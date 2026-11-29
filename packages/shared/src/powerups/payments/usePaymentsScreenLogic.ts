@@ -158,7 +158,8 @@ async function freshReference(): Promise<string> {
 // The key itself stands in until the resources are loaded, so nothing renders blank.
 const t = (key: string, options?: Record<string, unknown>): string => {
   const value: unknown = i18n.t(key, options);
-  return typeof value === 'string' ? value : key;
+  // i18next 26 answers '' before it is initialised.
+  return typeof value === 'string' && value.length > 0 ? value : key;
 };
 
 function durationLabel(expiresAt: number, now: number): string {
