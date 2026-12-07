@@ -126,6 +126,18 @@ describe("StepReview with Noventia's recipient check", () => {
     expect(runRecipientCheck).not.toHaveBeenCalled();
   });
 
+  it('renders at once and says the check is under way while it runs; Confirm stays open', () => {
+    renderInMode('dark', <StepReview {...baseProps()} recipientCheckStatus="checking" />);
+    expect(screen.getByTestId('send-review-noventia-checking')).toBeTruthy();
+    expect(confirm().disabled).toBe(false);
+  });
+
+  it('says the address was not checked when the check is unavailable; Confirm stays open', () => {
+    renderInMode('dark', <StepReview {...baseProps()} recipientCheckStatus="unavailable" />);
+    expect(screen.getByTestId('send-review-noventia-unavailable')).toBeTruthy();
+    expect(confirm().disabled).toBe(false);
+  });
+
   it('shows nothing and keeps Confirm as it was without an answer', () => {
     renderInMode('dark', <StepReview {...baseProps()} recipientCheck={null} />);
     expect(screen.queryByTestId('send-review-noventia')).toBeNull();

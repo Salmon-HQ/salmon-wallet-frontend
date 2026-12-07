@@ -5,7 +5,9 @@
  * contract (`packages/shared/src/types/ui/recipient-check-notice.ts`); the DOM
  * twin lives in `packages/ui/src/components/RecipientCheckNotice`. Built on
  * the kit's WarningNotice, whose body is one Text: the lines below are nested
- * Text, and the links are pressable Text that open in the browser.
+ * Text, and the links are pressable Text that open in the browser. While the
+ * check runs, one quiet line says so; an unavailable check says the address
+ * was not checked.
  */
 import React from 'react';
 import { Linking, StyleSheet, Text } from 'react-native';
@@ -35,6 +37,7 @@ const open = (url: string) => {
 };
 
 export function RecipientCheckNotice({
+  status,
   advice,
   address,
   holdsConfirm,
@@ -44,8 +47,29 @@ export function RecipientCheckNotice({
 }: RecipientCheckNoticeProps): React.ReactElement {
   const { t } = useTranslation();
   const styles = useThemedStyles(stylesFor);
-  const blocks = advice.decision === 'block';
 
+  if (status === 'checking') {
+    return (
+      <Text testID={`${testID}-checking`} accessibilityRole="text" style={[styles.checking, style]}>
+        {t('send.noventia.checking')}
+      </Text>
+    );
+  }
+
+  if (status === 'unavailable' || !advice) {
+    return (
+      <WarningNotice
+        tone="warning"
+        title={t('send.noventia.unavailableTitle')}
+        testID={`${testID}-unavailable`}
+        style={style}
+      >
+        <Text>{t('send.noventia.unavailableBody')}</Text>
+      </WarningNotice>
+    );
+  }
+
+  const blocks = advice.decision === 'block';
   return (
     <WarningNotice
       tone={blocks ? 'error' : 'warning'}
@@ -106,5 +130,9 @@ const stylesFor = (t: Semantic) =>
     link: {
       color: t.text.accent,
       textDecorationLine: 'underline',
+    },
+    checking: {
+      color: t.text.tertiary,
+      fontSize: s(fontSize.sm),
     },
   });

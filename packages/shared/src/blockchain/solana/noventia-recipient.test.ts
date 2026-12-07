@@ -1,6 +1,7 @@
 /**
- * Noventia recipient check: what the review shows for each answer, and that
- * every failure leaves the review exactly as it was (fail-open).
+ * Noventia recipient check: what the review shows for each answer, that every
+ * failure is `unavailable` (fail-open, and said on the review), and that the
+ * pre-warm carries nothing but the address of the check.
  *
  * Addresses and signatures here are synthetic: they belong to nobody.
  */
@@ -8,10 +9,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
   RECIPIENT_CHECK_TIMEOUT_MS,
-  checkRecipientWithNoventia,
+  checkRecipientOutcome,
   isRecipientCheckEnabled,
   noventiaAddressUrl,
   noventiaProofUrl,
+  prewarmNoventiaConnection,
   toRecipientAdvice,
   type NoventiaDecision,
   type NoventiaProof,
@@ -80,7 +82,7 @@ describe('toRecipientAdvice', () => {
   });
 });
 
-describe('checkRecipientWithNoventia', () => {
+describe('checkRecipientOutcome', () => {
   const fetchMock = vi.fn();
 
   beforeEach(() => {
@@ -98,19 +100,32 @@ describe('checkRecipientWithNoventia', () => {
   it('is off, and calls nothing, without a key', async () => {
     vi.stubEnv('VITE_NOVENTIA_API_KEY', '');
     expect(isRecipientCheckEnabled()).toBe(false);
-    await expect(checkRecipientWithNoventia({ from: FROM, to: TO })).resolves.toBeNull();
+    await expect(checkRecipientOutcome({ from: FROM, to: TO })).resolves.toEqual({
+      status: 'clear',
+    });
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
   it('asks the public recipient check with the key, and reads its verdict', async () => {
     fetchMock.mockReturnValueOnce(respond(200, answer('block')));
-    const advice = await checkRecipientWithNoventia({ from: FROM, to: TO, amount: '1000' });
-    expect(advice?.decision).toBe('block');
+    const outcome = await checkRecipientOutcome({ from: FROM, to: TO, amount: '1000' });
+    expect(outcome.status === 'advice' && outcome.advice.decision).toBe('block');
     const [url, init] = fetchMock.mock.calls[0];
     expect(url).toBe('https://core.noventia.app/v1/public/recipient');
     expect(init.method).toBe('POST');
+    expect(init.credentials).toBe('omit');
     expect(init.headers.Authorization).toBe('Bearer test-key');
     expect(JSON.parse(init.body)).toEqual({ from: FROM, to: TO, amount: '1000' });
+  });
+
+  it('is clear on an allow, and gives the advice on a review', async () => {
+    fetchMock.mockReturnValueOnce(respond(200, answer('allow')));
+    await expect(checkRecipientOutcome({ from: FROM, to: TO })).resolves.toEqual({
+      status: 'clear',
+    });
+    fetchMock.mockReturnValueOnce(respond(200, answer('review')));
+    const outcome = await checkRecipientOutcome({ from: FROM, to: TO });
+    expect(outcome.status === 'advice' && outcome.advice.decision).toBe('review');
   });
 
   it.each([
@@ -118,12 +133,19 @@ describe('checkRecipientWithNoventia', () => {
     ['a server error', () => respond(500, { error: { code: 'upstream_failed' } })],
     ['a body that is not JSON', () => Promise.resolve(new Response('<html>', { status: 200 }))],
     ['a network failure', () => Promise.reject(new TypeError('Failed to fetch'))],
-  ])('leaves the review as it was on %s', async (_, reply) => {
+    [
+      'an answer of a shape it cannot read',
+      () => respond(200, { verdict: { decision: 'review', reasons: [] } }),
+    ],
+  ])('is unavailable on %s', async (_, reply) => {
     fetchMock.mockImplementationOnce(reply);
-    await expect(checkRecipientWithNoventia({ from: FROM, to: TO })).resolves.toBeNull();
+    await expect(checkRecipientOutcome({ from: FROM, to: TO })).resolves.toEqual({
+      status: 'unavailable',
+    });
   });
 
-  it('gives up after 1.5 s and leaves the review as it was', async () => {
+  it('gives up after 2.5 s and says the check is unavailable', async () => {
+    expect(RECIPIENT_CHECK_TIMEOUT_MS).toBe(2500);
     vi.useFakeTimers();
     fetchMock.mockImplementationOnce(
       (_url: string, init: RequestInit) =>
@@ -133,11 +155,51 @@ describe('checkRecipientWithNoventia', () => {
           );
         })
     );
-    const pending = checkRecipientWithNoventia({ from: FROM, to: TO });
+    const pending = checkRecipientOutcome({ from: FROM, to: TO });
     await vi.advanceTimersByTimeAsync(RECIPIENT_CHECK_TIMEOUT_MS - 1);
     expect(fetchMock.mock.calls[0][1].signal.aborted).toBe(false);
     await vi.advanceTimersByTimeAsync(1);
-    await expect(pending).resolves.toBeNull();
+    await expect(pending).resolves.toEqual({ status: 'unavailable' });
+  });
+});
+
+describe('prewarmNoventiaConnection', () => {
+  const fetchMock = vi.fn();
+
+  beforeEach(() => {
+    vi.stubEnv('VITE_NOVENTIA_API_KEY', 'test-key');
+    vi.stubGlobal('fetch', fetchMock);
+  });
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.unstubAllGlobals();
+    fetchMock.mockReset();
+  });
+
+  it('sends one OPTIONS to the check, with no key, no body and no cookies', () => {
+    fetchMock.mockReturnValueOnce(Promise.resolve(new Response(null, { status: 204 })));
+    prewarmNoventiaConnection();
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    const [url, init] = fetchMock.mock.calls[0];
+    expect(url).toBe('https://core.noventia.app/v1/public/recipient');
+    expect(init).toEqual({ method: 'OPTIONS', credentials: 'omit' });
+  });
+
+  it('sends nothing when the check is off', () => {
+    vi.stubEnv('VITE_NOVENTIA_API_KEY', '');
+    prewarmNoventiaConnection();
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('drops a failure: nothing throws, nothing is left unhandled', async () => {
+    fetchMock.mockReturnValueOnce(Promise.reject(new TypeError('Failed to fetch')));
+    expect(() => prewarmNoventiaConnection()).not.toThrow();
+    fetchMock.mockImplementationOnce(() => {
+      throw new TypeError('fetch is not available');
+    });
+    expect(() => prewarmNoventiaConnection()).not.toThrow();
+    await Promise.resolve();
   });
 });
 

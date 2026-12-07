@@ -24,11 +24,13 @@ vi.mock('../contexts/PhraseBackupContext', () => ({
 }));
 
 // Off unless a test turns it on, so the rest of the flow runs as without it.
-const checkRecipientWithNoventia = vi.fn();
+const checkRecipientOutcome = vi.fn();
 const isRecipientCheckEnabled = vi.fn(() => false);
+const prewarmNoventiaConnection = vi.fn();
 vi.mock('../blockchain/solana/noventia-recipient', () => ({
-  checkRecipientWithNoventia: (...args: unknown[]) => checkRecipientWithNoventia(...args),
+  checkRecipientOutcome: (...args: unknown[]) => checkRecipientOutcome(...args),
   isRecipientCheckEnabled: () => isRecipientCheckEnabled(),
+  prewarmNoventiaConnection: () => prewarmNoventiaConnection(),
 }));
 
 import { SOL_CONSTANTS } from '../utils/balance';
@@ -385,6 +387,8 @@ describe("Noventia's recipient check", () => {
   const TO = 'RecipientSyntheticAddress111111111111111111';
   const withAccount = { ...params, account: { getReceiveAddress: () => FROM } as never };
   const block = { decision: 'block', reason: { text: 'A token mint.', proofs: [] } };
+  const blockOutcome = { status: 'advice', advice: block };
+  const clear = { status: 'clear' };
 
   beforeEach(() => {
     isRecipientCheckEnabled.mockReturnValue(true);
@@ -400,14 +404,14 @@ describe("Noventia's recipient check", () => {
   }
 
   it('asks once per transfer, with the mint and the amount in base units', async () => {
-    checkRecipientWithNoventia.mockResolvedValue(null);
+    checkRecipientOutcome.mockResolvedValue(clear);
     const { result } = await onReview();
 
     act(() => result.current.runRecipientCheck());
     act(() => result.current.runRecipientCheck());
 
-    expect(checkRecipientWithNoventia).toHaveBeenCalledTimes(1);
-    expect(checkRecipientWithNoventia).toHaveBeenCalledWith({
+    expect(checkRecipientOutcome).toHaveBeenCalledTimes(1);
+    expect(checkRecipientOutcome).toHaveBeenCalledWith({
       from: FROM,
       to: TO,
       mint: 'USDC',
@@ -419,13 +423,13 @@ describe("Noventia's recipient check", () => {
     isRecipientCheckEnabled.mockReturnValue(false);
     const { result } = await onReview();
     act(() => result.current.runRecipientCheck());
-    expect(checkRecipientWithNoventia).not.toHaveBeenCalled();
+    expect(checkRecipientOutcome).not.toHaveBeenCalled();
     expect(result.current.recipientCheck).toBeNull();
     expect(result.current.recipientCheckHoldsConfirm).toBe(false);
   });
 
   it('holds Confirm on a block until the user sends anyway', async () => {
-    checkRecipientWithNoventia.mockResolvedValue(block);
+    checkRecipientOutcome.mockResolvedValue(blockOutcome);
     const { result } = await onReview();
 
     act(() => result.current.runRecipientCheck());
@@ -436,14 +440,77 @@ describe("Noventia's recipient check", () => {
     expect(result.current.recipientCheckHoldsConfirm).toBe(false);
   });
 
-  it('holds nothing when the check failed or was slow (it answers null)', async () => {
-    checkRecipientWithNoventia.mockResolvedValue(null);
+  it('is clear on an allow: nothing shown, nothing held', async () => {
+    checkRecipientOutcome.mockResolvedValue(clear);
     const { result } = await onReview();
 
     act(() => result.current.runRecipientCheck());
-    await waitFor(() => expect(checkRecipientWithNoventia).toHaveBeenCalled());
+    await waitFor(() => expect(result.current.recipientCheckStatus).toBe('clear'));
     expect(result.current.recipientCheck).toBeNull();
     expect(result.current.recipientCheckHoldsConfirm).toBe(false);
+  });
+
+  it('says checking while the answer is on its way, without holding Confirm', async () => {
+    let answer: (o: unknown) => void = () => undefined;
+    checkRecipientOutcome.mockReturnValue(new Promise((r) => (answer = r)));
+    const { result } = await onReview();
+
+    expect(result.current.recipientCheckStatus).toBe('off');
+    act(() => result.current.runRecipientCheck());
+    expect(result.current.recipientCheckStatus).toBe('checking');
+    expect(result.current.recipientCheckHoldsConfirm).toBe(false);
+
+    await act(async () => answer(blockOutcome));
+    expect(result.current.recipientCheckStatus).toBe('advice');
+  });
+
+  it('says the check is unavailable when it failed or was slow, and holds nothing', async () => {
+    checkRecipientOutcome.mockResolvedValue({ status: 'unavailable' });
+    const { result } = await onReview();
+
+    act(() => result.current.runRecipientCheck());
+    await waitFor(() => expect(result.current.recipientCheckStatus).toBe('unavailable'));
+    expect(result.current.recipientCheck).toBeNull();
+    expect(result.current.recipientCheckHoldsConfirm).toBe(false);
+  });
+
+  describe('the pre-warm from the amount screen', () => {
+    it('opens the connection on Solana when the check is on', async () => {
+      const { result } = await onReview();
+      act(() => result.current.prewarmRecipientCheck());
+      expect(prewarmNoventiaConnection).toHaveBeenCalledTimes(1);
+    });
+
+    it('opens nothing when the check is off', async () => {
+      isRecipientCheckEnabled.mockReturnValue(false);
+      const { result } = await onReview();
+      act(() => result.current.prewarmRecipientCheck());
+      expect(prewarmNoventiaConnection).not.toHaveBeenCalled();
+    });
+
+    it('opens nothing on another chain', async () => {
+      const { result } = renderHook(() =>
+        useSendFlowState({ ...withAccount, blockchain: 'bitcoin' as never })
+      );
+      act(() => result.current.prewarmRecipientCheck());
+      expect(prewarmNoventiaConnection).not.toHaveBeenCalled();
+    });
+
+    it('waits for the browser permission (the extension), and asks the user nothing', async () => {
+      const denied = { granted: vi.fn(async () => false), request: vi.fn(async () => true) };
+      const first = await onReview(denied);
+      act(() => first.result.current.prewarmRecipientCheck());
+      await act(async () => {});
+      expect(prewarmNoventiaConnection).not.toHaveBeenCalled();
+      expect(denied.request).not.toHaveBeenCalled();
+
+      const allowed = { granted: vi.fn(async () => true), request: vi.fn(async () => true) };
+      const second = await onReview(allowed);
+      act(() => second.result.current.prewarmRecipientCheck());
+      await act(async () => {});
+      expect(prewarmNoventiaConnection).toHaveBeenCalledTimes(1);
+      expect(allowed.request).not.toHaveBeenCalled();
+    });
   });
 
   describe('behind a browser permission (the extension)', () => {
@@ -465,13 +532,13 @@ describe("Noventia's recipient check", () => {
       await settle();
 
       expect(gate.granted).toHaveBeenCalled();
-      expect(checkRecipientWithNoventia).not.toHaveBeenCalled();
+      expect(checkRecipientOutcome).not.toHaveBeenCalled();
       expect(result.current.recipientCheck).toBeNull();
       expect(result.current.recipientCheckHoldsConfirm).toBe(false);
     });
 
     it('asks Noventia once the user grants it from the tap that opened the review', async () => {
-      checkRecipientWithNoventia.mockResolvedValue(block);
+      checkRecipientOutcome.mockResolvedValue(blockOutcome);
       const gate = access([false, true], true);
       const { result } = await onReview(gate);
 
@@ -484,7 +551,7 @@ describe("Noventia's recipient check", () => {
       // The grant re-creates the callback, and the review runs it again.
       act(() => result.current.runRecipientCheck());
       await waitFor(() => expect(result.current.recipientCheck).toEqual(block));
-      expect(checkRecipientWithNoventia).toHaveBeenCalledTimes(1);
+      expect(checkRecipientOutcome).toHaveBeenCalledTimes(1);
     });
 
     it('asks the browser nothing when the check is off', async () => {
@@ -508,13 +575,13 @@ describe("Noventia's recipient check", () => {
       act(() => result.current.runRecipientCheck());
       await settle();
 
-      expect(checkRecipientWithNoventia).not.toHaveBeenCalled();
+      expect(checkRecipientOutcome).not.toHaveBeenCalled();
       expect(result.current.recipientCheckHoldsConfirm).toBe(false);
     });
   });
 
   it('drops an answer that belongs to an earlier transfer', async () => {
-    checkRecipientWithNoventia.mockResolvedValue(block);
+    checkRecipientOutcome.mockResolvedValue(blockOutcome);
     const { result } = await onReview();
 
     act(() => result.current.runRecipientCheck());

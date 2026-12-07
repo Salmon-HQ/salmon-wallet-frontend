@@ -73,7 +73,7 @@ export type {
 
 // Warning Notice
 export type { WarningNoticeTone, WarningNoticePropsBase } from './warning-notice';
-export type { RecipientCheckNoticePropsBase } from './recipient-check-notice';
+export type { RecipientCheckNoticePropsBase, RecipientCheckStatus } from './recipient-check-notice';
 
 // Transaction History — the row and the pieces the row and the detail share
 export type {

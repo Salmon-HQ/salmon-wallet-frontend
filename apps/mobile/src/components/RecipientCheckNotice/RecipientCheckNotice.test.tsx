@@ -39,6 +39,36 @@ const advice = (decision: RecipientAdvice['decision']): RecipientAdvice => ({
 });
 
 describe('RecipientCheckNotice', () => {
+  it('says the check is under way, quietly, while it runs', () => {
+    render(
+      <RecipientCheckNotice
+        status="checking"
+        address={ADDRESS}
+        holdsConfirm={false}
+        onSendAnyway={jest.fn()}
+      />
+    );
+    expect(screen.getByTestId('send-review-noventia-checking')).toHaveTextContent(
+      'send.noventia.checking'
+    );
+    expect(screen.queryByTestId('send-review-noventia')).toBeNull();
+  });
+
+  it('says the address was not checked when the check is unavailable, and offers no link', () => {
+    render(
+      <RecipientCheckNotice
+        status="unavailable"
+        address={ADDRESS}
+        holdsConfirm={false}
+        onSendAnyway={jest.fn()}
+      />
+    );
+    expect(screen.getByText('send.noventia.unavailableTitle')).toBeTruthy();
+    expect(screen.getByText('send.noventia.unavailableBody')).toBeTruthy();
+    expect(screen.queryByTestId('send-review-noventia-source')).toBeNull();
+    expect(screen.queryByTestId('send-review-noventia-send-anyway')).toBeNull();
+  });
+
   let openURL: jest.SpyInstance;
 
   beforeEach(() => {
@@ -52,6 +82,7 @@ describe('RecipientCheckNotice', () => {
   it('shows a review with the reason and no Send anyway', () => {
     render(
       <RecipientCheckNotice
+        status="advice"
         advice={advice('review')}
         address={ADDRESS}
         holdsConfirm={false}
@@ -68,6 +99,7 @@ describe('RecipientCheckNotice', () => {
   it('opens the proof and the address page in the browser', () => {
     render(
       <RecipientCheckNotice
+        status="advice"
         advice={advice('review')}
         address={ADDRESS}
         holdsConfirm={false}
@@ -85,6 +117,7 @@ describe('RecipientCheckNotice', () => {
     const onSendAnyway = jest.fn();
     render(
       <RecipientCheckNotice
+        status="advice"
         advice={advice('block')}
         address={ADDRESS}
         holdsConfirm

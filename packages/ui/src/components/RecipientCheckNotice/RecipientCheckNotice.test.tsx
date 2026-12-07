@@ -37,10 +37,43 @@ const advice = (decision: RecipientAdvice['decision']): RecipientAdvice => ({
 });
 
 describe('RecipientCheckNotice', () => {
+  it('says the check is under way, quietly, while it runs', () => {
+    renderInMode(
+      'dark',
+      <RecipientCheckNotice
+        status="checking"
+        address={ADDRESS}
+        holdsConfirm={false}
+        onSendAnyway={vi.fn()}
+      />
+    );
+    expect(screen.getByTestId('send-review-noventia-checking').textContent).toBe(
+      'send.noventia.checking'
+    );
+    expect(screen.queryByTestId('send-review-noventia')).toBeNull();
+  });
+
+  it('says the address was not checked when the check is unavailable, and offers no link', () => {
+    renderInMode(
+      'dark',
+      <RecipientCheckNotice
+        status="unavailable"
+        address={ADDRESS}
+        holdsConfirm={false}
+        onSendAnyway={vi.fn()}
+      />
+    );
+    expect(screen.getByText('send.noventia.unavailableTitle')).toBeTruthy();
+    expect(screen.getByText('send.noventia.unavailableBody')).toBeTruthy();
+    expect(screen.queryByTestId('send-review-noventia-source')).toBeNull();
+    expect(screen.queryByTestId('send-review-noventia-send-anyway')).toBeNull();
+  });
+
   it('shows a review as a warning with the reason, the proof and the source; no Send anyway', () => {
     renderInMode(
       'dark',
       <RecipientCheckNotice
+        status="advice"
         advice={advice('review')}
         address={ADDRESS}
         holdsConfirm={false}
@@ -66,6 +99,7 @@ describe('RecipientCheckNotice', () => {
     renderInMode(
       'dark',
       <RecipientCheckNotice
+        status="advice"
         advice={advice('review')}
         address={ADDRESS}
         holdsConfirm={false}
@@ -84,6 +118,7 @@ describe('RecipientCheckNotice', () => {
     renderInMode(
       'dark',
       <RecipientCheckNotice
+        status="advice"
         advice={advice('block')}
         address={ADDRESS}
         holdsConfirm
@@ -104,6 +139,7 @@ describe('RecipientCheckNotice', () => {
     renderInMode(
       'dark',
       <RecipientCheckNotice
+        status="advice"
         advice={advice('block')}
         address={ADDRESS}
         holdsConfirm={false}

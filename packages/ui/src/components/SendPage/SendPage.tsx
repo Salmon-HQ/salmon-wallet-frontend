@@ -156,7 +156,12 @@ export function SendPage({
   // request), the one moment the browser shows its prompt: the recipient
   // check asks for its permission there. Where there was no tap, the browser
   // refuses to prompt and that send goes ahead without the check.
-  const { requestRecipientCheckAccess } = flow;
+  const { requestRecipientCheckAccess, prewarmRecipientCheck } = flow;
+  // The amount screen opens the connection to Noventia once per visit, so the
+  // review's check reuses it; nothing waits for it.
+  useEffect(() => {
+    if (step === 'amount' && !nft) prewarmRecipientCheck();
+  }, [step, nft, prewarmRecipientCheck]);
   const goToStep = useCallback(
     (next: SendStep) => {
       if (next === 'review' && !nft) requestRecipientCheckAccess();
@@ -299,6 +304,7 @@ export function SendPage({
             liveBalance={flow.liveBalance}
             recipientWarning={flow.recipientWarning}
             recipientCheck={flow.recipientCheck}
+            recipientCheckStatus={flow.recipientCheckStatus}
             runRecipientCheck={flow.runRecipientCheck}
             recipientCheckHoldsConfirm={flow.recipientCheckHoldsConfirm}
             onSendAnyway={flow.sendAnyway}

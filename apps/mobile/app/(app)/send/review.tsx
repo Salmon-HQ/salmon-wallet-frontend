@@ -74,6 +74,7 @@ export default function SendReviewScreen() {
     liveBalance,
     recipientWarning,
     recipientCheck,
+    recipientCheckStatus,
     runRecipientCheck,
     recipientCheckHoldsConfirm,
     sendAnyway,
@@ -250,8 +251,17 @@ export default function SendReviewScreen() {
           />
         )}
 
-        {recipientCheck && (
+        {(recipientCheck ||
+          recipientCheckStatus === 'checking' ||
+          recipientCheckStatus === 'unavailable') && (
           <RecipientCheckNotice
+            status={
+              recipientCheck
+                ? 'advice'
+                : recipientCheckStatus === 'checking'
+                  ? 'checking'
+                  : 'unavailable'
+            }
             advice={recipientCheck}
             address={destinationAddress}
             holdsConfirm={recipientCheckHoldsConfirm}

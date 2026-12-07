@@ -14,10 +14,17 @@
  * - `block`: the reason, the full address and the proof; Confirm waits for
  *   "Send anyway", then the user can send.
  *
- * Fail-open: with no key configured, or when the check takes longer than
- * 1.5 s, the service is down, it answers an error or something this module
- * cannot read, the answer is `null` and the review is exactly as without
- * the check.
+ * Fail-open, and visible: with no key configured nothing is asked and the
+ * review is as it was. When the check takes longer than 2.5 s, the service is
+ * down, or it answers an error or something this module cannot read, the
+ * outcome is `unavailable`: the review says the address was not checked and
+ * Confirm stays open.
+ *
+ * Pre-warm: when the amount screen opens, {@link prewarmNoventiaConnection}
+ * opens the connection to the core (DNS, TCP, TLS) with one OPTIONS request
+ * that carries no key, no address, no amount and no wallet data, so the check
+ * from the review reuses it. The core answers it before any key, limit or
+ * credit is looked at.
  *
  * @module blockchain/solana/noventia-recipient
  */
@@ -65,8 +72,20 @@ export interface RecipientAdvice {
 const NOVENTIA_API_URL = 'https://core.noventia.app';
 /** The host pattern a browser grants before the check may call Noventia. */
 export const NOVENTIA_API_HOST_PATTERN = `${NOVENTIA_API_URL}/*`;
-/** Past this, the send screen behaves as if the check did not exist. */
-export const RECIPIENT_CHECK_TIMEOUT_MS = 1500;
+/** Past this, the review says the check is unavailable and Confirm stays open. */
+export const RECIPIENT_CHECK_TIMEOUT_MS = 2500;
+
+/**
+ * What the review shows for one transfer:
+ * - `clear`: an `allow`; nothing is shown;
+ * - `advice`: a `review` or a `block`, with its reason;
+ * - `unavailable`: no answer in time, an error, or an answer this module
+ *   cannot read; the review says the address was not checked.
+ */
+export type RecipientCheckOutcome =
+  | { readonly status: 'clear' }
+  | { readonly status: 'advice'; readonly advice: RecipientAdvice }
+  | { readonly status: 'unavailable' };
 
 /**
  * Where a platform asks the user before the wallet may call Noventia. The
@@ -117,15 +136,25 @@ export function toRecipientAdvice(response: unknown): RecipientAdvice | null {
   return { decision: verdict.decision, reason: { ...reason, proofs } };
 }
 
+/** The outcome of an answer: `clear` on `allow`, the advice on `review` or `block`, else `unavailable`. */
+function toRecipientOutcome(response: unknown): RecipientCheckOutcome {
+  if ((response as NoventiaRecipientResponse | null)?.verdict?.decision === 'allow')
+    return { status: 'clear' };
+  const advice = toRecipientAdvice(response);
+  return advice ? { status: 'advice', advice } : { status: 'unavailable' };
+}
+
 /**
- * One call per transfer. Never throws: any failure, and any answer that takes
- * longer than {@link RECIPIENT_CHECK_TIMEOUT_MS}, resolves to `null`.
+ * One call per transfer. Never throws: a failure, an error answer, an answer
+ * this module cannot read and any answer that takes longer than
+ * {@link RECIPIENT_CHECK_TIMEOUT_MS} resolve to `unavailable`. With no key
+ * configured it is `clear` and nothing is sent.
  */
-export async function checkRecipientWithNoventia(
+export async function checkRecipientOutcome(
   request: NoventiaRecipientRequest
-): Promise<RecipientAdvice | null> {
+): Promise<RecipientCheckOutcome> {
   const apiKey = getNoventiaApiKey();
-  if (!apiKey) return null;
+  if (!apiKey) return { status: 'clear' };
 
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), RECIPIENT_CHECK_TIMEOUT_MS);
@@ -138,14 +167,35 @@ export async function checkRecipientWithNoventia(
         Authorization: `Bearer ${apiKey}`,
       },
       body: JSON.stringify(request),
+      // No cookies, as the pre-warm: both share one connection pool.
+      credentials: 'omit',
       signal: controller.signal,
     });
-    if (!res.ok) return null;
-    return toRecipientAdvice(await res.json());
+    if (!res.ok) return { status: 'unavailable' };
+    return toRecipientOutcome(await res.json());
   } catch {
-    return null;
+    return { status: 'unavailable' };
   } finally {
     clearTimeout(timer);
+  }
+}
+
+/**
+ * Opens the connection to the core before the review needs it: one OPTIONS
+ * request to the check's own address, with no key, no body and no wallet
+ * data. Fire-and-forget: nothing waits for it and every error is dropped.
+ * The core sees that a connection was opened (an IP address and a time) and
+ * nothing else. A no-op when the check is off.
+ */
+export function prewarmNoventiaConnection(): void {
+  if (!getNoventiaApiKey()) return;
+  try {
+    void fetch(`${NOVENTIA_API_URL}/v1/public/recipient`, {
+      method: 'OPTIONS',
+      credentials: 'omit',
+    }).catch(() => undefined);
+  } catch {
+    // A platform without fetch: nothing to warm.
   }
 }
 

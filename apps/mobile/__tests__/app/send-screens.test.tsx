@@ -109,7 +109,9 @@ const mockFlow = {
   clearRequest: jest.fn(),
   recipientWarning: null as string | null,
   recipientCheck: null as unknown,
+  recipientCheckStatus: 'off' as string,
   runRecipientCheck: jest.fn(),
+  prewarmRecipientCheck: jest.fn(),
   recipientCheckHoldsConfirm: false,
   sendAnyway: jest.fn(),
 };
@@ -573,7 +575,22 @@ describe("the review screen — Noventia's recipient check", () => {
 
   afterEach(() => {
     mockFlow.recipientCheck = null;
+    mockFlow.recipientCheckStatus = 'off';
     mockFlow.recipientCheckHoldsConfirm = false;
+  });
+
+  it('renders at once and says the check is under way while it runs', () => {
+    mockFlow.recipientCheckStatus = 'checking';
+    render(<SendReviewScreen />);
+    expect(screen.getByTestId('send-review-noventia-checking')).toBeTruthy();
+    expect(screen.getByTestId('send-confirm-button').props.accessibilityState.disabled).toBe(false);
+  });
+
+  it('says the address was not checked when the check is unavailable, and keeps Confirm open', () => {
+    mockFlow.recipientCheckStatus = 'unavailable';
+    render(<SendReviewScreen />);
+    expect(screen.getByTestId('send-review-noventia-unavailable')).toBeTruthy();
+    expect(screen.getByTestId('send-confirm-button').props.accessibilityState.disabled).toBe(false);
   });
 
   it('asks for the check when the review opens', () => {
@@ -816,6 +833,11 @@ describe('the amount screen — the shortcuts', () => {
 });
 
 describe('the amount screen — what the frames put on it', () => {
+  it('opens the connection to Noventia once when it opens', () => {
+    render(<SendAmountScreen />);
+    expect(mockFlow.prewarmRecipientCheck).toHaveBeenCalledTimes(1);
+  });
+
   it('states the balance as a bare row, not inside a card', () => {
     render(<SendAmountScreen />);
 

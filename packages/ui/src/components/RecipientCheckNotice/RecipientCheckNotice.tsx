@@ -6,9 +6,11 @@
  * `apps/mobile/src/components/RecipientCheckNotice/RecipientCheckNotice.tsx`;
  * both read the `RecipientCheckNoticePropsBase` contract
  * (`packages/shared/src/types/ui/recipient-check-notice.ts`) and are built on
- * the kit's WarningNotice. A `review` shows the reason and its proof; a
- * `block` adds the full address and offers "Send anyway" while it holds
- * Confirm. "Checked by Noventia" opens Noventia's page about the address.
+ * the kit's WarningNotice. While the check runs, one quiet line says so; a
+ * `review` shows the reason and its proof; a `block` adds the full address
+ * and offers "Send anyway" while it holds Confirm; an unavailable check says
+ * the address was not checked. "Checked by Noventia" opens Noventia's page
+ * about the address.
  */
 import React from 'react';
 import { useTranslation } from 'react-i18next';
@@ -32,6 +34,7 @@ const proofId = (proof: NoventiaProof) =>
   proof.kind === 'solana-tx' ? proof.signature : proof.address;
 
 export function RecipientCheckNotice({
+  status,
   advice,
   address,
   holdsConfirm,
@@ -42,9 +45,36 @@ export function RecipientCheckNotice({
 }: RecipientCheckNoticeProps): React.ReactElement {
   const { t } = useTranslation();
   const { text } = useSemantic();
-  const blocks = advice.decision === 'block';
   const link: React.CSSProperties = { color: text.accent, textDecoration: 'underline' };
 
+  if (status === 'checking') {
+    return (
+      <div
+        data-testid={`${testID}-checking`}
+        role="status"
+        className={className}
+        style={{ color: text.tertiary, fontSize: fontSize.sm, ...style }}
+      >
+        {t('send.noventia.checking')}
+      </div>
+    );
+  }
+
+  if (status === 'unavailable' || !advice) {
+    return (
+      <WarningNotice
+        tone="warning"
+        title={t('send.noventia.unavailableTitle')}
+        testID={`${testID}-unavailable`}
+        style={style}
+        className={className}
+      >
+        {t('send.noventia.unavailableBody')}
+      </WarningNotice>
+    );
+  }
+
+  const blocks = advice.decision === 'block';
   return (
     <WarningNotice
       tone={blocks ? 'error' : 'warning'}

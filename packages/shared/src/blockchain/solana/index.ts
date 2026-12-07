@@ -153,7 +153,12 @@ export {
   noventiaAddressUrl,
   noventiaProofUrl,
 } from './noventia-recipient';
-export type { NoventiaProof, RecipientAdvice, RecipientCheckAccess } from './noventia-recipient';
+export type {
+  NoventiaProof,
+  RecipientAdvice,
+  RecipientCheckAccess,
+  RecipientCheckOutcome,
+} from './noventia-recipient';
 export type {
   ValidationResult,
   ValidationResultType,

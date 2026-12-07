@@ -20,6 +20,7 @@ import {
   spacing,
   type NftData,
   type RecipientAdvice,
+  type RecipientCheckStatus,
   type SendRecipient,
   type SendRequest,
   type SendToken,
@@ -64,6 +65,11 @@ export interface StepReviewProps {
   recipientWarning?: string | null;
   /** Noventia's advice on this transfer (`useSendFlowState`); null shows nothing. */
   recipientCheck?: RecipientAdvice | null;
+  /**
+   * Where the check is (`useSendFlowState`): `checking` shows a quiet line and
+   * `unavailable` says the address was not checked. The review never waits.
+   */
+  recipientCheckStatus?: RecipientCheckStatus;
   /** Asks for the check once per transfer, as the fee is asked. */
   runRecipientCheck?: () => void;
   /** A block holds Confirm until "Send anyway". */
@@ -91,6 +97,7 @@ export function StepReview({
   liveBalance,
   recipientWarning = null,
   recipientCheck = null,
+  recipientCheckStatus = 'off',
   runRecipientCheck,
   recipientCheckHoldsConfirm = false,
   onSendAnyway,
@@ -322,14 +329,24 @@ export function StepReview({
         />
       )}
 
-      {!nft && recipientCheck && (
-        <RecipientCheckNotice
-          advice={recipientCheck}
-          address={destinationAddress}
-          holdsConfirm={recipientCheckHoldsConfirm}
-          onSendAnyway={() => onSendAnyway?.()}
-        />
-      )}
+      {!nft &&
+        (recipientCheck ||
+          recipientCheckStatus === 'checking' ||
+          recipientCheckStatus === 'unavailable') && (
+          <RecipientCheckNotice
+            status={
+              recipientCheck
+                ? 'advice'
+                : recipientCheckStatus === 'checking'
+                  ? 'checking'
+                  : 'unavailable'
+            }
+            advice={recipientCheck}
+            address={destinationAddress}
+            holdsConfirm={recipientCheckHoldsConfirm}
+            onSendAnyway={() => onSendAnyway?.()}
+          />
+        )}
 
       <TokenPickerSheet
         visible={pickerOpen}
