@@ -133,6 +133,7 @@ const stylesFor = (t: Semantic) =>
     },
     checking: {
       color: t.text.tertiary,
+      fontFamily: fontFamilyNative.regular,
       fontSize: s(fontSize.sm),
     },
   });

@@ -53,7 +53,12 @@ export function RecipientCheckNotice({
         data-testid={`${testID}-checking`}
         role="status"
         className={className}
-        style={{ color: text.tertiary, fontSize: fontSize.sm, ...style }}
+        style={{
+          color: text.tertiary,
+          fontFamily: fontFamily.sans,
+          fontSize: fontSize.sm,
+          ...style,
+        }}
       >
         {t('send.noventia.checking')}
       </div>
