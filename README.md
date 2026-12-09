@@ -297,6 +297,14 @@ docs/ARCHITECTURE.md
 
 Analytics are pseudonymous and opt-in; the event catalog and privacy posture are documented in [`docs/ANALYTICS.md`](docs/ANALYTICS.md).
 
+### Solana integration reports
+
+How the wallet's Solana features are built, and how to verify each one:
+
+- [`docs/SOLANA_KIT_MIGRATION.md`](docs/SOLANA_KIT_MIGRATION.md): the Solana stack on `@solana/kit`. [Announcement on X](https://x.com/salmonwallet/status/2088035108230246610).
+- [`docs/OFF_CHAIN_MESSAGE_SIGNING.md`](docs/OFF_CHAIN_MESSAGE_SIGNING.md): off-chain message signing (OCMS v1) and the transaction-lookalike guard. [Video and thread on X](https://x.com/salmonwallet/status/2086803241094754650).
+- [`docs/SOLANA_FOUNDATION_MILESTONE_1.md`](docs/SOLANA_FOUNDATION_MILESTONE_1.md): Mobile Wallet Adapter and Seed Vault on the Solana Seeker, v1 transactions, and the durable nonce warning.
+
 ---
 
 ## Contributing
