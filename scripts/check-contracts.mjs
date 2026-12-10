@@ -324,7 +324,6 @@ export const NETWORK_OF = {
  * means a flow contract beside its first step, and an entry it covers fails until deleted.
  */
 export const UNCOVERED_FLOWS = [
-  'GET /v1/bitcoin-{env}/account/{address}/balance',
   'GET /v1/bitcoin-{env}/account/{address}/utxo',
   'GET /v1/chart/{coinId}',
   'GET /v1/chart/{platform}/contract/{address}',
@@ -337,7 +336,6 @@ export const UNCOVERED_FLOWS = [
   'GET /v1/ethereum-{env}/tokens/metadata',
   'GET /v1/exchange-rates',
   'GET /v1/networks',
-  'GET /v1/solana-{env}/account/{address}/balance',
   'GET /v1/solana-{env}/account/{address}/stakes',
   'GET /v1/solana-{env}/ft/search',
   'GET /v1/solana-{env}/ft/swap/build',
