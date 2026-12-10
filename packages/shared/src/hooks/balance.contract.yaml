@@ -1,0 +1,78 @@
+version: 1
+owner: Luca
+id: balance
+kind: flow
+summary: Shows on Home what the active account holds on the network on screen, each token with its amount and the US-dollar value the backend attaches to it, the total and its change over 24 hours; on a test network only the native coin is priced. Converting those values into the user's chosen currency and adding what the wallet has staked to the total are not described here yet.
+entries:
+  mobile:
+    route: /
+    file: 'apps/mobile/app/(app)/(tabs)/index.tsx'
+  extension:
+    file: apps/extension/src/pages/home/HomePage.tsx
+    page: home
+chains:
+  - name: solana
+    steps:
+      - at: 'packages/shared/src/hooks/useBalance.ts#useBalance'
+      - at: 'packages/shared/src/blockchain/solana/SolanaReadAccount.ts#SolanaReadAccount.getBalance'
+        handoff:
+          via: packages/shared/src/blockchain/solana/SolanaAccount.ts
+      - at: 'packages/shared/src/api/services/solana.ts#fetchSolanaAccountBalance'
+        handoff:
+          via: packages/shared/src/api/services/solana.ts
+  - name: bitcoin
+    steps:
+      - at: 'packages/shared/src/hooks/useBalance.ts#useBalance'
+      - at: 'packages/shared/src/blockchain/bitcoin/BitcoinAccount.ts#BitcoinAccount.getBalance'
+        handoff:
+          via: packages/shared/src/blockchain/bitcoin/factory.ts
+      - at: 'packages/shared/src/api/services/bitcoin.ts#fetchBitcoinAccountBalance'
+        handoff:
+          via: packages/shared/src/api/services/bitcoin.ts
+backendRoutes:
+  - 'GET /v1/solana-{env}/account/{address}/balance'
+  - 'GET /v1/bitcoin-{env}/account/{address}/balance'
+networkNode:
+  reads:
+    - logsNotifications
+  at: 'packages/shared/src/hooks/useAccountActivity.ts#useAccountActivity'
+  why: On Solana, Home keeps one subscription open with the node for every transaction that mentions the address; each notification asks the backend for the balance again.
+leavesDevice:
+  - what: The address of the account on screen and its network, asking for its balance with each token's logo; on Solana, whether unverified tokens are included (sent only when they are); and the platform the app runs on. When Home opens, the same request for each other network of the wallet whose balance is not held yet.
+    to: salmon-backend
+  - what: The address, inside the subscription to transactions that mention it (Solana only).
+    to: solana-node
+storage:
+  - key: HIDDEN_BALANCE
+    use: read-write
+    what: Whether amounts are hidden; the user's choice is stored and read again when Home opens.
+  - key: SETTINGS
+    field: showUnverifiedTokens
+    use: read
+    what: Whether tokens the backend marks as unverified are asked for and listed.
+  - key: SETTINGS
+    field: tokenList
+    use: read
+    what: How many tokens Home lists and from what value; the rest fold under one row.
+inMemory: Balances are kept in memory only, never written to storage, for up to 24 hours after the screen last showed them. Home asks the backend again each time it opens, even when it holds a balance; when the app or the browser window comes back to the front, it asks again only for a balance older than 15 seconds. Pull-to-refresh on mobile and Retry ask again at once. On Solana, activity the node reports asks again 1.5 seconds later, and again 8 and 25 seconds after that, while the backend catches up.
+onFailure:
+  - when: No balance is held for the account and network, and the request fails after one automatic retry.
+    outcome: In place of the token list, "Your tokens couldn't be loaded right now." with Retry.
+    copy:
+      - wallet.tokens_load_error
+      - actions.retry
+  - when: A balance is held and asking again fails.
+    outcome: The held amounts stay on screen under the warning "Some balances couldn't be loaded. Shown data may be incomplete."
+    copy:
+      - wallet.partial_load_error
+  - when: On Solana, the backend answers that the account holds no token.
+    outcome: '"No tokens found", with "Your tokens will appear here once you receive some".'
+    copy:
+      - wallet.no_tokens_found
+      - wallet.tokens_empty_subtitle
+networks:
+  - solana-mainnet
+  - solana-devnet
+  - bitcoin-mainnet
+  - bitcoin-testnet
+notOffered: An Ethereum balance path exists in the code, but the backend serves balances only for Solana and Bitcoin.

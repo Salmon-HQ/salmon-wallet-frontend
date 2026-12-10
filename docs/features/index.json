@@ -3,6 +3,39 @@
   "repository": "salmon-wallet-frontend",
   "features": [
     {
+      "id": "balance",
+      "kind": "flow",
+      "version": 1,
+      "owner": "Luca",
+      "contract": "packages/shared/src/hooks/balance.contract.yaml",
+      "page": "docs/features/balance.md",
+      "networks": [
+        "bitcoin-mainnet",
+        "bitcoin-testnet",
+        "solana-devnet",
+        "solana-mainnet"
+      ],
+      "screens": {
+        "mobile": [
+          "apps/mobile/app/(app)/(tabs)/index.tsx"
+        ],
+        "extension": [
+          "apps/extension/src/pages/home/HomePage.tsx"
+        ]
+      },
+      "backendRoutes": [
+        "GET /v1/bitcoin-{env}/account/{address}/balance",
+        "GET /v1/solana-{env}/account/{address}/balance"
+      ],
+      "nodeReads": [
+        "logsNotifications"
+      ],
+      "parties": [
+        "salmon-backend",
+        "solana-node"
+      ]
+    },
+    {
       "id": "memo",
       "kind": "powerup",
       "version": 1,
@@ -205,7 +238,6 @@
     }
   ],
   "uncovered": [
-    "GET /v1/bitcoin-{env}/account/{address}/balance",
     "GET /v1/bitcoin-{env}/account/{address}/utxo",
     "GET /v1/chart/{coinId}",
     "GET /v1/chart/{platform}/contract/{address}",
@@ -218,7 +250,6 @@
     "GET /v1/ethereum-{env}/tokens/metadata",
     "GET /v1/exchange-rates",
     "GET /v1/networks",
-    "GET /v1/solana-{env}/account/{address}/balance",
     "GET /v1/solana-{env}/account/{address}/stakes",
     "GET /v1/solana-{env}/ft/search",
     "GET /v1/solana-{env}/ft/swap/build",
