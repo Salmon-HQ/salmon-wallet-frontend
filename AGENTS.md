@@ -14,6 +14,11 @@ pnpm + turbo monorepo (the web app was retired on 2026-09-02; the extension
 is the only DOM app). The same business logic powers both apps, so
 ownership boundaries are the core discipline of this codebase.
 
+To answer "how does X work in the app", read `docs/features/README.md` first:
+one page per feature contract, generated from the contracts and checked
+against the code. Never edit a file under `docs/features/` by hand; change
+the contract and rebuild them with `pnpm generate:contracts`.
+
 ## Branches and pull requests
 
 A change starts from `staging` and its PR targets `staging`; it is

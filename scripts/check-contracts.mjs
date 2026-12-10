@@ -12,9 +12,22 @@
  * the code. Every finding names the feature, the field and the fix. Add to a
  * list in this file only with the owner's agreement.
  *
- * Usage: node scripts/check-contracts.mjs
+ * The same run renders one page per contract, an index and a JSON index under docs/features/,
+ * and fails when a committed file differs from what it renders, is missing, or has no contract.
+ *
+ * Usage: node scripts/check-contracts.mjs            (check)
+ *        node scripts/check-contracts.mjs --write    (regenerate docs/features/)
  */
-import { readFileSync, readdirSync, realpathSync, existsSync, statSync } from 'node:fs';
+import {
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  readdirSync,
+  realpathSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -28,8 +41,8 @@ const SUFFIX = '.contract.yaml';
 const VERSIONS = [1];
 const KINDS = ['powerup', 'flow'];
 
-// `finding` is the backend's (salmon-wallet-backend scripts/check-contracts.mjs). `looksSecret`
-// is the backend's plus two shapes it misses: credentials before a host, and a query value.
+// `finding`, `cell` and `label` are the backend's (salmon-wallet-backend scripts/check-contracts.mjs).
+// `looksSecret` is the backend's plus two shapes it misses: credentials before a host, and a query value.
 export const finding = (id, field, what, fix) => `${id} ${field}: ${what}\n  ${fix}`;
 
 /** An address (with a scheme, a host with a path or a query value, or credentials), or a token-shaped run of 20+ with a digit. */
@@ -38,6 +51,14 @@ export const looksSecret = (text) =>
   /\b[\w-]+(?:\.[\w-]+)*\.[a-z]{2,}(?:\/\S|\?[^\s=]+=\S)/i.test(text) ||
   /[^\s:@/]+:[^\s@/]+@[\w-]+\.[\w.-]+/.test(text) ||
   [...text.matchAll(/[A-Za-z0-9_+=-]{20,}/g)].some(([run]) => /\d/.test(run));
+
+/** A Markdown table cell: no pipe ends it early (nor a backslash that would unescape one), no newline breaks the row. */
+export const cell = (value) =>
+  String(value)
+    .replace(/\s*\n\s*/g, ' ')
+    .replace(/[\\|]/g, '\\$&');
+/** A quoted Mermaid label: GitHub renders braces, parentheses and slashes inside quotes. */
+export const label = (text) => `"${cell(text).replace(/"/g, '#quot;')}"`;
 
 const isMapping = (value) => Boolean(value) && typeof value === 'object' && !Array.isArray(value);
 const isText = (value) => typeof value === 'string';
@@ -994,6 +1015,10 @@ const readManifests = (model) => {
         value(key)
           ?.elements?.filter(ts.isStringLiteralLike)
           .map((e) => e.text) ?? [];
+      // A program is shown by the constant that holds it; an address written inline is never copied.
+      const programs = (value('programs')?.elements ?? []).map((e) =>
+        ts.isIdentifier(e) || ts.isPropertyAccessExpression(e) ? e.getText() : 'an inline address'
+      );
       const file = fileOf(node);
       return {
         file,
@@ -1003,7 +1028,9 @@ const readManifests = (model) => {
         locales: value('locales')?.text,
         networks: texts('networks'),
         endpoints: texts('endpoints'),
-        programs: value('programs')?.elements?.length ?? 0,
+        permissions: texts('permissions'),
+        requires: texts('requires'),
+        programs,
       };
     });
 };
@@ -1282,14 +1309,16 @@ const powerupFindings = (ctx, manifests, all, loaded) => {
     if (handoffErrors.length) continue;
 
     // Step 7: reach, both ways. A hand-off starts the walk once the walk reaches its caller.
+    const screens = screensOf(model, dir);
     const starts = [
       ...[...model.files.keys()]
         .filter((f) => f.startsWith(`${dir}/`))
-        .concat(screensOf(model, dir))
+        .concat(screens)
         .flatMap((f) => symbolsOf(model, f)),
       ...mountedFor(model, id),
       ...(node.at ? [node.at] : []),
     ];
+    ctx.views.push({ file, contract, manifest: m, starts, screens });
     const { reached, idle } = walkWithHandoffs(model, starts, handoffs);
     for (const { from, at } of idle)
       say(
@@ -1301,7 +1330,7 @@ const powerupFindings = (ctx, manifests, all, loaded) => {
 
     // Programs: the manifest's list is what the signature request checks against.
     const folderNodes = [...reached].filter((n) => n.startsWith(`${dir}/`));
-    if (m.programs) {
+    if (m.programs.length) {
       const passes = folderNodes.some((n) =>
         model.symbolOf(n)?.nodes.some(function has(x) {
           return (
@@ -1499,6 +1528,7 @@ const flowFindings = (ctx, flows) => {
       [...steps, ...(node.at ? [node.at] : [])],
       handoffs
     );
+    ctx.views.push({ file, contract });
     for (const { from, at } of idle)
       say(
         'handoffs',
@@ -1518,7 +1548,8 @@ const flowFindings = (ctx, flows) => {
   return { findings: out, covered };
 };
 
-export const check = (root, lists = {}) => {
+/** Steps 1–8, then step 9 once nothing else fails: the findings and the rendered files. */
+const run = (root, lists = {}) => {
   const all = loadContracts(root);
   const shaped = all.map(shapeFindings);
   const shapes = shaped.flat();
@@ -1528,6 +1559,7 @@ export const check = (root, lists = {}) => {
   const ctx = {
     root,
     model,
+    views: [],
     storageKeys: (
       unwrap(model.symbolOf(`${STORAGE_TYPES}#STORAGE_KEYS`)?.init)?.properties ?? []
     ).map((p) => p.name.getText()),
@@ -1538,6 +1570,7 @@ export const check = (root, lists = {}) => {
   };
   const ofKind = (kind) => loaded.filter(({ contract }) => contract.kind === kind);
   const flows = flowFindings(ctx, ofKind('flow'));
+  const uncoveredList = lists.uncovered ?? UNCOVERED_FLOWS;
   // Step 8: while a contract cannot be read, the list is not compared, so the finding to fix is the one shown.
   const uncovered =
     shapes.length || findings.length
@@ -1546,12 +1579,12 @@ export const check = (root, lists = {}) => {
           [...new Set(model.calls.map(({ key }) => key))]
             .filter((key) => !flows.covered.has(key))
             .sort(),
-          lists.uncovered ?? UNCOVERED_FLOWS,
+          uncoveredList,
           'uncovered flow',
           "Add a flow contract that declares it. Adding it to UNCOVERED_FLOWS needs the owner's agreement.",
           'scripts/check-contracts.mjs'
         );
-  return [
+  const errors = [
     ...shapes,
     ...findings,
     ...powerupFindings(ctx, manifests, all, ofKind('powerup')),
@@ -1559,16 +1592,451 @@ export const check = (root, lists = {}) => {
     ...uncovered,
     ...model.findings,
   ];
+  // Step 9: pages are rendered only from contracts the check accepts, so a page never shows a fact that fails.
+  if (errors.length) return { errors, rendered: new Map() };
+  const rendered = renderAll(ctx, uncoveredList);
+  return { errors: generatedFindings(root, rendered), rendered };
+};
+
+export const check = (root, lists = {}) => run(root, lists).errors;
+
+/** Every generated file by repository path, empty while the check has a finding other than the generated files. */
+export const render = (root, lists = {}) => run(root, lists).rendered;
+
+/** `--write`: writes the rendered files and deletes the orphans, or writes nothing while any finding stands. */
+export const generate = (root, lists = {}) => {
+  const { errors, rendered } = run(root, lists);
+  const blocking = errors.filter((error) => !error.startsWith('generated: '));
+  if (blocking.length) return { errors: blocking, written: 0 };
+  for (const file of featureFiles(root).filter((f) => !rendered.has(f)))
+    rmSync(path.join(root, file));
+  for (const [file, text] of rendered) {
+    mkdirSync(path.dirname(path.join(root, file)), { recursive: true });
+    writeFileSync(path.join(root, file), text);
+  }
+  return { errors: [], written: rendered.size };
+};
+
+const FEATURES = 'docs/features';
+const REGENERATE = 'pnpm generate:contracts';
+const PARTIES = {
+  'salmon-backend': 'Salmon backend',
+  'solana-node': 'Solana node chosen by the backend',
+  'ethereum-node': 'Ethereum node at a fixed public address',
+};
+const partyName = (to) => PARTIES[to] ?? to.replace(/^host:/, '');
+const APPS = { mobile: 'Mobile app', extension: 'Browser extension' };
+// ponytail: a screen outside apps/mobile counts as the extension's (packages/ui is its UI); give
+// shared code its own column if a shared file ever imports a Powerup's hook.
+const appOf = (file) => (file.startsWith('apps/mobile/') ? 'mobile' : 'extension');
+
+/** research.md R2 and data-model "Generated page" item 9: what the page leaves to a person, and why. */
+const CANNOT_JUDGE = [
+  'The order of the steps as a description of the flow: the check proves each step reaches the next, not that a request takes that path.',
+  'Every plain sentence: the `summary`, each `what`, `why`, `when` and `outcome`, `inMemory` and `notOffered`.',
+  'That `storage` and `onFailure` are complete: the check proves each storage key and copy key exists, not that the feature reads or shows nothing else.',
+  'That the walk sees exactly what runs. It over-approximates: inside one symbol every name counts whether or not its branch runs, and a member reached as `this.x` counts for every caller. It under-approximates: a call through an object handed over at run time has no import behind it, which is why a contract declares its hand-offs.',
+  "In which countries and on which platforms the feature is offered: the backend's availability table decides it, and no contract declares it.",
+];
+
+const row = (cells) => `| ${cells.map(cell).join(' | ')} |`;
+const table = (head, rows) => [row(head), row(head.map(() => '---')), ...rows.map(row)];
+const code = (text) => `\`${text}\``;
+const codes = (list) => list.map(code).join(', ') || 'none';
+const byText = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
+
+/** The screens that start a feature, each with its app: a Powerup's are found in the code, a flow's are its entries. */
+const startsOf = ({ contract, screens }) => {
+  if (screens) return screens.map((file) => ({ file, app: appOf(file), how: '' }));
+  const { mobile, extension } = contract.entries;
+  return [
+    ...(mobile ? [{ file: mobile.file, app: 'mobile', how: `route ${code(mobile.route)}` }] : []),
+    ...(extension
+      ? [
+          {
+            file: extension.file,
+            app: 'extension',
+            how: extension.page ? `page ${code(extension.page)}` : '',
+          },
+        ]
+      : []),
+    ...(contract.alsoFrom ?? []).map((file) => ({ file, app: appOf(file), how: 'also starts it' })),
+  ];
+};
+
+/** The Mermaid flowchart of one contract (data-model "Generated page" item 4). */
+const diagram = (model, view) => {
+  const { contract } = view;
+  const node = contract.networkNode === 'none' ? { reads: [] } : contract.networkNode;
+  const handoffs = contract.handoffs ?? [];
+  const home = contract.kind === 'powerup' ? `${path.posix.dirname(view.file)}/` : undefined;
+  const ids = new Map();
+  const id = (key) => {
+    if (!ids.has(key)) ids.set(key, `n${ids.size + 1}`);
+    return ids.get(key);
+  };
+  const walks = new Map();
+  /** A step's own walk, without hand-offs; the Powerup's starts from everything that is its code. */
+  const reach = (key) => {
+    if (!walks.has(key)) walks.set(key, model.walk(key === home ? view.starts : [key]));
+    return walks.get(key);
+  };
+  const keys = new Map();
+  const keysOf = (key) => {
+    if (!keys.has(key))
+      keys.set(key, new Set(model.calls.filter((c) => reach(key).has(c.at)).map((c) => c.key)));
+    return keys.get(key);
+  };
+  const handedOver = (via) => `-.->|${label(`handed over at run time, wired in ${via}`)}|`;
+  const edges = [];
+
+  const chains = home ? [[home]] : contract.chains.map(({ steps }) => steps.map(({ at }) => at));
+  chains.flat().forEach(id);
+  for (const { steps } of contract.chains ?? [])
+    steps.slice(1).forEach(({ at, handoff }, i) => {
+      const from = id(steps[i].at);
+      edges.push(
+        handoff ? `  ${from} ${handedOver(handoff.via)} ${id(at)}` : `  ${from} --> ${id(at)}`
+      );
+    });
+  /** A node off the chains hangs from the deepest drawn step whose walk reaches it, if one does. */
+  const attach = (key) => {
+    if (ids.has(key)) return;
+    const from = [...ids.keys()].reverse().find((each) => reach(each).has(key));
+    id(key);
+    if (from) edges.push(`  ${id(from)} --> ${id(key)}`);
+  };
+  for (const { from, at, via } of handoffs) {
+    attach(from);
+    id(at);
+    edges.push(`  ${id(from)} ${handedOver(via)} ${id(at)}`);
+  }
+  if (node.at) attach(node.at);
+
+  const entries = Object.keys(APPS).filter((app) => startsOf(view).some((s) => s.app === app));
+  const lines = [
+    ...entries.map((app, i) => `  a${i}([${label(APPS[app])}])`),
+    ...[...ids].map(([key, n]) =>
+      key === home ? `  ${n}[${label(`${contract.id} Powerup, ${home}`)}]` : `  ${n}[${label(key)}]`
+    ),
+  ];
+  const firsts = [...new Set(chains.map((chain) => chain[0]))];
+  edges.unshift(...entries.flatMap((_, i) => firsts.map((first) => `  a${i} --> ${id(first)}`)));
+
+  const parties = [...new Set(contract.leavesDevice.map(({ to }) => to))];
+  const units = [
+    ...contract.backendRoutes.map((key) => ({ party: 'salmon-backend', key, text: key })),
+    ...node.reads.map((read) => ({ party: 'solana-node', key: `solana-node ${read}`, text: read })),
+    ...parties
+      .filter((p) => p.startsWith('host:'))
+      .map((p) => ({ party: p, key: `direct ${p.slice(5)}`, text: p.slice(5) })),
+    ...(parties.includes('ethereum-node')
+      ? [{ party: 'ethereum-node', key: 'ethereum-node ', text: PARTIES['ethereum-node'] }]
+      : []),
+  ].map((unit, i) => ({ ...unit, n: `u${i}` }));
+  const hits = (unit) => (step) =>
+    [...keysOf(step)].some((k) =>
+      unit.key.endsWith(' ') ? k.startsWith(unit.key) : k === unit.key
+    );
+  const lanes = [
+    ...chains,
+    ...handoffs.map(({ from, at }) => [from, at]),
+    ...(node.at ? [[node.at]] : []),
+  ];
+  for (const [g, party] of ['salmon-backend', 'solana-node'].entries()) {
+    const inside = units.filter((unit) => unit.party === party);
+    if (inside.length)
+      lines.push(
+        `  subgraph g${g}[${label(PARTIES[party])}]`,
+        ...inside.map((unit) => `    ${unit.n}{{${label(unit.text)}}}`),
+        '  end'
+      );
+  }
+  lines.push(
+    ...units
+      .filter((unit) => !PARTIES[unit.party] || unit.party === 'ethereum-node')
+      .map((unit) => `  ${unit.n}{{${label(unit.text)}}}`)
+  );
+  for (const unit of units)
+    for (const lane of lanes) {
+      const from = [...lane].reverse().find(hits(unit));
+      if (from) edges.push(`  ${id(from)} --> ${unit.n}`);
+    }
+
+  const first = id(chains[0][0]);
+  contract.storage.forEach(({ key, field, use }, i) => {
+    lines.push(`  d${i}[(${label(field ? `${key}, field ${field}` : key)})]`);
+    edges.push(`  ${first} -.->|${label(use)}| d${i}`);
+  });
+  contract.onFailure.forEach(({ when, outcome }, i) => {
+    lines.push(`  f${i}[/${label(outcome)}/]`);
+    edges.push(`  ${first} -.->|${label(when)}| f${i}`);
+  });
+  return ['```mermaid', 'flowchart TD', ...lines, ...new Set(edges), '```'];
+};
+
+/** One row per fact; `check` when the check proves it against the code or reads it from the code, `reviewer` when a person confirms it (FR-014). */
+const facts = (view) => {
+  const { contract, manifest: m } = view;
+  const node = contract.networkNode === 'none' ? { reads: [] } : contract.networkNode;
+  const handoff = ({ from, at, via }) => [
+    'Hand-off',
+    `${code(from)} → ${code(at)}, wired in ${code(via)}`,
+    'check',
+  ];
+  const chained = (contract.chains ?? []).flatMap(({ steps }) =>
+    steps
+      .slice(1)
+      .flatMap(({ at, handoff: h }, i) => (h ? [{ from: steps[i].at, at, via: h.via }] : []))
+  );
+  const handoffs = [...chained, ...(contract.handoffs ?? [])];
+  const fromManifest = (list) => `${codes(list)}, from the manifest`;
+  return [
+    ['Kind', contract.kind, 'check'],
+    ['Owner', contract.owner, 'reviewer'],
+    ...(m
+      ? [
+          ['Networks', fromManifest(m.networks), 'check'],
+          ['Permissions', fromManifest(m.permissions), 'check'],
+          ['Endpoints', fromManifest(m.endpoints), 'check'],
+          ['Programs', fromManifest(m.programs), 'check'],
+          ['Requires', fromManifest(m.requires), 'check'],
+        ]
+      : [
+          ['Networks', codes(contract.networks), 'check'],
+          ...contract.chains.map(({ name, steps }) => [
+            `Steps, ${name}`,
+            steps.map(({ at }) => code(at)).join(' → '),
+            'check',
+          ]),
+          ['Order of the steps as the flow', 'as listed in Steps', 'reviewer'],
+        ]),
+    ['Backend routes', codes(contract.backendRoutes), 'check'],
+    ['Node reads', codes(node.reads), 'check'],
+    ...(node.at ? [['Walk also starts at', code(node.at), 'check']] : []),
+    ...(node.why ? [['Why it reads the node', node.why, 'reviewer']] : []),
+    ...handoffs.map(handoff),
+    ...(handoffs.length
+      ? [
+          [
+            'Hand-offs as calls made at run time',
+            'each hand-off: the first symbol calls the second while the app runs',
+            'reviewer',
+          ],
+        ]
+      : []),
+    ...(contract.notOffered ? [['Not offered', contract.notOffered, 'reviewer']] : []),
+  ];
+};
+
+/** One contract's page (data-model "Generated page"). */
+const page = (ctx, view) => {
+  const { file, contract } = view;
+  const english = (key) => {
+    const [first, ...rest] = key.split('.');
+    return [valueAt(ctx.mainLocale, key.split('.')), valueAt(ctx.powerupLocales[first], rest)].find(
+      isText
+    );
+  };
+  return [
+    `# ${contract.id}`,
+    '',
+    `Generated from \`${file}\` by \`${REGENERATE}\`. Never edit this page by hand: change the contract and run the command.`,
+    '',
+    contract.summary.trim(),
+    '',
+    '## Where it starts',
+    '',
+    view.manifest
+      ? "The screens are the files outside the Powerup's folder that use one of its hooks or components; the check finds them in the code and walks them as the Powerup's code."
+      : 'The check proves each screen reaches the first step of a chain.',
+    '',
+    ...table(
+      ['App', 'Screen', 'Checked by'],
+      startsOf(view).map(({ file: screen, app, how }) => [
+        APPS[app],
+        [code(screen), how].filter(Boolean).join(', '),
+        'check',
+      ])
+    ),
+    '',
+    '## Flow',
+    '',
+    'The diagram shows what the code can reach. A route or a node read hangs off the deepest step whose own walk reaches it; storage and failures hang off the first step.',
+    '',
+    ...diagram(ctx.model, view),
+    '',
+    '## Facts',
+    '',
+    ...table(['Fact', 'Value', 'Checked by'], facts(view)),
+    '',
+    '`check` means `pnpm check:contracts` proves the value against the code, or reads it from the code (the manifest); `reviewer` means a person confirms it.',
+    '',
+    '## What leaves the device',
+    '',
+    ...table(
+      ['What', 'To', 'Checked by'],
+      contract.leavesDevice.map(({ what, to }) => [
+        what,
+        partyName(to),
+        'reviewer (what), check (to)',
+      ])
+    ),
+    '',
+    '## On the device',
+    '',
+    ...(contract.storage.length
+      ? table(
+          ['Key', 'Field', 'Use', 'What', 'Checked by'],
+          contract.storage.map(({ key, field, use, what }) => [
+            code(key),
+            field ? code(field) : '-',
+            use,
+            what,
+            'check (key), reviewer (the rest)',
+          ])
+        )
+      : ['Nothing is stored on the device.']),
+    '',
+    `In memory only (reviewer): ${contract.inMemory ? cell(contract.inMemory) : 'nothing declared.'}`,
+    '',
+    '## On failure',
+    '',
+    ...(contract.onFailure.length
+      ? [
+          'Each copy key is checked against the English locale files; a reviewer confirms each sentence.',
+          '',
+          ...contract.onFailure.map(
+            ({ when, outcome, copy }) =>
+              `- ${cell(when)} → ${cell(outcome)}${
+                copy?.length
+                  ? ` Copy: ${copy.map((key) => `${code(key)} "${cell(english(key))}"`).join(', ')}`
+                  : ''
+              }`
+          ),
+        ]
+      : ['None declared.']),
+    '',
+    '## What the check cannot judge',
+    '',
+    ...CANNOT_JUDGE.map((item) => `- ${item}`),
+    '',
+  ].join('\n');
+};
+
+/** Every generated file by repository path: one page per contract, the index and the JSON index (FR-012). */
+const renderAll = (ctx, uncovered) => {
+  const views = [...ctx.views].sort((a, b) => byText(a.contract.id, b.contract.id));
+  const out = new Map();
+  const features = [];
+  const rows = [];
+  for (const view of views) {
+    const { file, contract, manifest: m } = view;
+    const pagePath = `${FEATURES}/${contract.id}.md`;
+    out.set(pagePath, page(ctx, view));
+    const starts = startsOf(view);
+    const networks = m ? m.networks : contract.networks;
+    const parties = [...new Set(contract.leavesDevice.map(({ to }) => to))].sort();
+    const screens = (app) =>
+      [...new Set(starts.filter((s) => s.app === app).map((s) => s.file))].sort();
+    rows.push([
+      `[${contract.id}](${contract.id}.md)`,
+      contract.kind,
+      Object.keys(APPS)
+        .filter((app) => screens(app).length)
+        .map((app) => APPS[app])
+        .join(', '),
+      codes(networks),
+      parties.map(partyName).join(', '),
+      contract.owner,
+    ]);
+    features.push({
+      id: contract.id,
+      kind: contract.kind,
+      version: contract.version,
+      owner: contract.owner,
+      contract: file,
+      page: pagePath,
+      networks: [...networks].sort(),
+      screens: { mobile: screens('mobile'), extension: screens('extension') },
+      backendRoutes: [...contract.backendRoutes].sort(),
+      nodeReads: [...(contract.networkNode === 'none' ? [] : contract.networkNode.reads)].sort(),
+      parties,
+    });
+  }
+  out.set(
+    `${FEATURES}/README.md`,
+    [
+      '# Feature contracts',
+      '',
+      `Generated by \`${REGENERATE}\` from the \`*.contract.yaml\` files under \`packages/\` and \`apps/\`. Never edit this page by hand. The same data for programs is in [index.json](index.json).`,
+      '',
+      ...table(['Feature', 'Kind', 'Starts on', 'Networks', 'Sends to', 'Owner'], rows),
+      '',
+      `Flows without a contract yet: ${uncovered.length}`,
+      '',
+      'Each is a backend route, a Solana node method or an outside address the app calls that no flow contract declares; the list is `UNCOVERED_FLOWS` in `scripts/check-contracts.mjs`, and it only shrinks.',
+      '',
+    ].join('\n')
+  );
+  out.set(
+    `${FEATURES}/index.json`,
+    `${JSON.stringify(
+      {
+        format: 1,
+        repository: 'salmon-wallet-frontend',
+        features,
+        uncovered: [...uncovered].sort(),
+      },
+      null,
+      2
+    )}\n`
+  );
+  return out;
+};
+
+const featureFiles = (root) => {
+  const dir = path.join(root, FEATURES);
+  if (!existsSync(dir)) return [];
+  return readdirSync(dir, { recursive: true, withFileTypes: true })
+    .filter((entry) => entry.isFile())
+    .map((entry) =>
+      path.relative(root, path.join(entry.parentPath, entry.name)).split(path.sep).join('/')
+    )
+    .sort();
+};
+
+/** Step 9: the committed files equal what the contracts render (FR-013). */
+const generatedFindings = (root, rendered) => {
+  const regenerate = `Run ${REGENERATE} and commit the result.`;
+  const errors = [];
+  for (const [file, text] of rendered) {
+    const full = path.join(root, file);
+    if (!existsSync(full)) errors.push(`generated: ${file} is missing.\n  ${regenerate}`);
+    else if (readFileSync(full, 'utf8') !== text)
+      errors.push(
+        `generated: ${file} differs from what the contracts and the code render.\n  ${regenerate} Never edit a generated file by hand.`
+      );
+  }
+  for (const file of featureFiles(root).filter((f) => !rendered.has(f)))
+    errors.push(
+      `generated: ${file} has no contract behind it.\n  Run ${REGENERATE}, which deletes it.`
+    );
+  return errors;
 };
 
 const self = fileURLToPath(import.meta.url);
 // A symlink to this file runs it too.
 if (process.argv[1] && realpathSync(process.argv[1]) === self) {
-  const errors = check(path.resolve(path.dirname(self), '..'));
+  const root = path.resolve(path.dirname(self), '..');
+  const write = process.argv.includes('--write');
+  const { errors, written } = write ? generate(root) : { errors: check(root) };
   if (errors.length) {
     console.error(errors.join('\n'));
-    console.error(`\ncontracts: ${errors.length} finding(s).`);
+    console.error(`\ncontracts: ${errors.length} finding(s)${write ? ', nothing written' : ''}.`);
     process.exit(1);
   }
-  console.log('contracts: no finding');
+  console.log(
+    write ? `contracts: wrote ${written} file(s) under ${FEATURES}/.` : 'contracts: no finding'
+  );
 }

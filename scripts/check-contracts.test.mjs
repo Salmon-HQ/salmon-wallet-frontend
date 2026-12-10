@@ -1,6 +1,15 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import {
+  appendFileSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  readdirSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -41,11 +50,14 @@ afterEach(() => {
   for (const dir of roots.splice(0)) rmSync(dir, { recursive: true, force: true });
 });
 
+const NONE = { networkOf: {}, uncovered: [] };
+
 /**
  * One minimal valid repository. `files` adds to it or replaces a file; `contractFiles` maps a
- * path to a contract object (written as YAML with js-yaml's `dump`) or to raw text.
+ * path to a contract object (written as YAML with js-yaml's `dump`) or to raw text. When the
+ * check has no other finding, `docs/features/` holds what `lists` renders, as after `--write`.
  */
-const repo = (files = {}, contractFiles = { [CONTRACT_PATH]: contract() }) => {
+const repo = (files = {}, contractFiles = { [CONTRACT_PATH]: contract() }, lists = NONE) => {
   const root = mkdtempSync(path.join(tmpdir(), 'contracts-'));
   roots.push(root);
   const all = {
@@ -74,10 +86,9 @@ const repo = (files = {}, contractFiles = { [CONTRACT_PATH]: contract() }) => {
     mkdirSync(path.join(root, path.dirname(file)), { recursive: true });
     writeFileSync(path.join(root, file), content);
   }
+  contracts.generate?.(root, lists);
   return root;
 };
-
-const NONE = { networkOf: {}, uncovered: [] };
 
 test('the minimal repository has no finding', () => {
   assert.deepEqual(check(repo(), NONE), []);
@@ -251,6 +262,19 @@ test("the helpers shared with the backend behave as the backend's", () => {
     ['Is it paid? Ask again at 10:30.', false],
   ])
     assert.equal(looksSecret(text), secret, text);
+  const { cell, label } = contracts;
+  for (const [text, escaped] of [
+    ['a|b', 'a\\|b'],
+    ['a\\|b', 'a\\\\\\|b'],
+    ['one\n  two', 'one two'],
+    [3, '3'],
+  ])
+    assert.equal(cell(text), escaped, text);
+  for (const [text, quoted] of [
+    ['Alpha "fast" (main) {x}', '"Alpha #quot;fast#quot; (main) {x}"'],
+    ['a|b', '"a\\|b"'],
+  ])
+    assert.equal(label(text), quoted, text);
 });
 
 test('the command runs when started through a symlink', () => {
@@ -982,7 +1006,7 @@ const flow = (overrides = {}) =>
 /** Every finding of the fixture with the flow contract `value` and `files` added. */
 const flowFindings = (value = flow(), files = {}, lists = NONE) =>
   check(
-    repo({ ...FLOW_FILES, ...files }, { [CONTRACT_PATH]: contract(), [FLOW_PATH]: value }),
+    repo({ ...FLOW_FILES, ...files }, { [CONTRACT_PATH]: contract(), [FLOW_PATH]: value }, lists),
     lists
   );
 
@@ -1251,9 +1275,312 @@ test('while any contract has a shape error, the uncovered list is not compared',
   assertFinding(errors, 'zz-history', 'summary', 'is not a string');
 });
 
+const FEATURES = 'docs/features';
+const DEMO_PAGE = `${FEATURES}/demo.md`;
+const FLOW_PAGE = `${FEATURES}/zz-history.md`;
+const ADDRESS = 'MemoSq4gqABAXKb96qnH8TysNcWxMyWCqXgDLGmfcHr';
+const RENDER_LISTS = { networkOf: {}, uncovered: ['GET /v1/thing'] };
+/** A Powerup with a hand-off, a program, storage and failures, beside the history-like flow. */
+const RENDER_FILES = {
+  ...FLOW_FILES,
+  ...HANDOFF_FILES,
+  [`${POWERUP}/manifest.ts`]: MANIFEST.replace('programs: []', 'programs: [DEMO_PROGRAM]').replace(
+    "';\n\nexport",
+    "';\nimport { DEMO_PROGRAM } from '../../core/verify';\n\nexport"
+  ),
+  [`${S}/core/verify.ts`]: `export const DEMO_PROGRAM = '${ADDRESS}';\n`,
+  [USE_DEMO]: [
+    "import { callIt } from '../../utils/caller';",
+    "import { demoManifest } from './manifest';",
+    '',
+    'export const useDemo = (f: any) => ({ allowedPrograms: demoManifest.programs, r: callIt(f) });',
+  ].join('\n'),
+  'apps/mobile/src/components/DemoScreen.tsx':
+    "import { useDemo } from '@salmon/shared/powerups/demo/useDemo';\n\nexport const DemoScreen = () => useDemo(1);\n",
+  'packages/ui/src/components/DemoPage.tsx':
+    "import { useDemo } from '@salmon/shared/powerups/demo/useDemo';\n\nexport const DemoPage = () => useDemo(1);\n",
+};
+const RENDER_CONTRACTS = {
+  [FLOW_PATH]: flow(),
+  [CONTRACT_PATH]: {
+    ...handoff(),
+    leavesDevice: [{ what: 'The address a\\|b.', to: 'salmon-backend' }],
+    storage: [{ key: 'SETTINGS', field: 'theme', use: 'read', what: 'The theme.' }],
+    inMemory: 'The last answer, until the screen closes.',
+    onFailure: [
+      { when: 'It says "no".', outcome: 'Shown.', copy: ['demo.errors.failed', 'common.retry'] },
+    ],
+  },
+};
+const renderRepo = () => repo(RENDER_FILES, RENDER_CONTRACTS, RENDER_LISTS);
+const diagramOf = (text) => text.split('```mermaid\n')[1].split('```')[0];
+/** Every file under `docs/features/` of `root`, by repository path. */
+const generatedFiles = (root) =>
+  new Map(
+    readdirSync(path.join(root, FEATURES))
+      .sort()
+      .map((name) => [`${FEATURES}/${name}`, readFileSync(path.join(root, FEATURES, name), 'utf8')])
+  );
+
+test('rendering is byte-identical run to run, with no date, no machine path and no carriage return', () => {
+  const root = renderRepo();
+  assert.deepEqual(check(root, RENDER_LISTS), []);
+  const first = contracts.render(root, RENDER_LISTS);
+  const second = contracts.render(root, RENDER_LISTS);
+  assert.deepEqual([...first.keys()].sort(), [
+    `${FEATURES}/README.md`,
+    DEMO_PAGE,
+    `${FEATURES}/index.json`,
+    FLOW_PAGE,
+  ]);
+  for (const [file, text] of first) {
+    assert.equal(text, second.get(file), file);
+    assert.ok(!/\d{4}-\d{2}-\d{2}/.test(text), `${file} holds a date`);
+    assert.ok(!text.includes(root) && !text.includes(tmpdir()), `${file} holds the temp path`);
+    assert.ok(!text.includes('\r') && text.endsWith('\n') && !text.endsWith('\n\n'), file);
+  }
+});
+
+test('a page has its sections in the order of the data model', () => {
+  const files = contracts.render(renderRepo(), RENDER_LISTS);
+  for (const [file, source] of [
+    [DEMO_PAGE, CONTRACT_PATH],
+    [FLOW_PAGE, FLOW_PATH],
+  ]) {
+    const text = files.get(file);
+    const id = path.basename(file, '.md');
+    const sections = [
+      `# ${id}\n\nGenerated from \`${source}\` by \`pnpm generate:contracts\`. Never edit this page by hand`,
+      file === DEMO_PAGE ? 'Shows a demo.' : 'Shows past items.',
+      '## Where it starts',
+      '## Flow',
+      '```mermaid\nflowchart TD\n',
+      '## Facts',
+      '| Fact | Value | Checked by |',
+      '## What leaves the device',
+      '| What | To | Checked by |',
+      '## On the device',
+      '## On failure',
+      '## What the check cannot judge',
+    ];
+    const at = sections.map((part) => text.indexOf(part));
+    assert.ok(
+      at.every((i, n) => i >= 0 && (n === 0 || i > at[n - 1])),
+      `${file} ${at}\n${text}`
+    );
+    assert.match(text.split('## What the check cannot judge')[1], /\n- \S/);
+  }
+});
+
+test('the diagram is a Mermaid flowchart: every label quoted, hand-offs dashed and named by their wiring file', () => {
+  const files = contracts.render(renderRepo(), RENDER_LISTS);
+  const demo = diagramOf(files.get(DEMO_PAGE));
+  const history = diagramOf(files.get(FLOW_PAGE));
+  for (const diagram of [demo, history]) {
+    assert.ok(diagram.startsWith('flowchart TD\n'), diagram);
+    const shapes = diagram.split('\n').filter((line) => /^ +\w+[[({]/.test(line));
+    assert.ok(shapes.length > 4, diagram);
+    for (const line of shapes) assert.match(line, /^ +\w+[[({/]+"[^"]*"[\])}/]+$/, line);
+    for (const line of diagram.split('\n').filter((l) => l.includes('-->') || l.includes('-.->')))
+      assert.match(line, /^ +\w+ (-->|-\.->)(\|"[^"]*"\|)? \w+$/, line);
+    for (const line of diagram.split('\n').filter((l) => l.trim().startsWith('subgraph')))
+      assert.match(line, /^ +subgraph \w+\["[^"]*"\]$/, line);
+  }
+  assert.match(demo, /\n {2}a0\(\["Mobile app"\]\)\n {2}a1\(\["Browser extension"\]\)\n/);
+  assert.match(demo, /\n {2}a0 --> n1\n {2}a1 --> n1\n/);
+  assert.match(demo, /\[\/"Shown\."\/\]/);
+  assert.match(demo, /-\.->\|"It says #quot;no#quot;\."\|/);
+  assert.match(demo, /\[\("SETTINGS, field theme"\)\]/);
+  assert.match(
+    demo,
+    new RegExp(`-\\.->\\|"handed over at run time, wired in ${S}/utils/wiring\\.ts"\\|`)
+  );
+  assert.match(demo, /\{\{"GET \/v1\/thing"\}\}/);
+  assert.match(
+    history,
+    new RegExp(`-\\.->\\|"handed over at run time, wired in ${S}/utils/account\\.ts"\\|`)
+  );
+  assert.match(history, new RegExp(`\\["${HOOKS}/useHist\\.ts#useHist"\\]`));
+  assert.match(history, /\{\{"logsNotifications"\}\}/);
+  assert.match(history, /subgraph \w+\["Solana node chosen by the backend"\]/);
+  assert.match(history, /subgraph \w+\["Salmon backend"\]/);
+});
+
+test('each fact row says check or reviewer', () => {
+  const files = contracts.render(renderRepo(), RENDER_LISTS);
+  for (const file of [DEMO_PAGE, FLOW_PAGE]) {
+    const facts = files.get(file).split('| Fact | Value | Checked by |')[1].split('\n\n')[0];
+    const rows = facts.split('\n').slice(2);
+    assert.ok(rows.length > 4, facts);
+    for (const row of rows) assert.match(row, /\| (check|reviewer) \|$/, row);
+    assert.match(facts, /\| Owner \| Ana \| reviewer \|/);
+    assert.match(facts, /\| Backend routes \| [^\n]* \| check \|/);
+  }
+  const demo = files.get(DEMO_PAGE);
+  assert.match(demo, /\| Programs \| `DEMO_PROGRAM`, from the manifest \| check \|/);
+  assert.match(demo, /\| Hand-off \| [^\n]*wired in [^\n]* \| check \|/);
+  assert.match(demo, /\| Hand-offs as calls made at run time \| [^\n]* \| reviewer \|/);
+  const history = files.get(FLOW_PAGE);
+  assert.match(history, /\| Steps, solana \| [^\n]* → [^\n]* \| check \|/);
+  assert.match(history, /\| Order of the steps as the flow \| [^\n]* \| reviewer \|/);
+});
+
+test('programs show by constant name, and no generated file holds an address or a secret-shaped value', () => {
+  const files = contracts.render(renderRepo(), RENDER_LISTS);
+  assert.ok(files.get(DEMO_PAGE).includes('`DEMO_PROGRAM`'));
+  for (const [file, text] of files) {
+    assert.ok(!text.includes(ADDRESS), file);
+    assert.equal(contracts.looksSecret(text), false, file);
+  }
+});
+
+test('table cells escape backslash and pipe', () => {
+  const text = contracts.render(renderRepo(), RENDER_LISTS).get(DEMO_PAGE);
+  assert.ok(text.includes('| The address a\\\\\\|b. | Salmon backend |'), text);
+});
+
+test('the index has one row per contract sorted by id, each linking its page, and the uncovered count', () => {
+  const index = contracts.render(renderRepo(), RENDER_LISTS).get(`${FEATURES}/README.md`);
+  assert.match(index, /\| Feature \| Kind \| Starts on \| Networks \| Sends to \| Owner \|/);
+  const rows = index.split('\n').filter((line) => line.startsWith('| ['));
+  assert.deepEqual(
+    rows.map((row) => row.match(/^\| \[([\w-]+)\]\(([\w-]+)\.md\) \| (\w+) \|/).slice(1)),
+    [
+      ['demo', 'demo', 'powerup'],
+      ['zz-history', 'zz-history', 'flow'],
+    ]
+  );
+  assert.ok(
+    rows.every((row) => row.endsWith('| Ana |')),
+    index
+  );
+  assert.match(index, /\nFlows without a contract yet: 1\n/);
+});
+
+test('index.json has the example shape: key order, format 1, sorted lists, one final newline', () => {
+  const text = contracts.render(renderRepo(), RENDER_LISTS).get(`${FEATURES}/index.json`);
+  assert.ok(text.endsWith('}\n') && !text.endsWith('\n\n'));
+  const index = JSON.parse(text);
+  assert.deepEqual(Object.keys(index), ['format', 'repository', 'features', 'uncovered']);
+  assert.equal(index.format, 1);
+  assert.equal(index.repository, 'salmon-wallet-frontend');
+  assert.deepEqual(index.uncovered, ['GET /v1/thing']);
+  assert.deepEqual(
+    index.features.map((feature) => feature.id),
+    ['demo', 'zz-history']
+  );
+  const sorted = (list) => [...list].sort();
+  for (const feature of index.features) {
+    assert.deepEqual(Object.keys(feature), [
+      'id',
+      'kind',
+      'version',
+      'owner',
+      'contract',
+      'page',
+      'networks',
+      'screens',
+      'backendRoutes',
+      'nodeReads',
+      'parties',
+    ]);
+    assert.deepEqual(Object.keys(feature.screens), ['mobile', 'extension']);
+    for (const list of [
+      feature.networks,
+      feature.screens.mobile,
+      feature.screens.extension,
+      feature.backendRoutes,
+      feature.nodeReads,
+      feature.parties,
+    ])
+      assert.deepEqual(list, sorted(list));
+  }
+  const [demo, history] = index.features;
+  assert.deepEqual(demo.networks, ['solana-devnet', 'solana-mainnet']);
+  assert.equal(demo.contract, CONTRACT_PATH);
+  assert.equal(demo.page, DEMO_PAGE);
+  assert.deepEqual(history.screens, {
+    mobile: [MOBILE_ENTRY, SEND_ENTRY],
+    extension: [EXTENSION_ENTRY],
+  });
+  assert.deepEqual(history.backendRoutes, [HIST_ROUTE]);
+  assert.deepEqual(history.nodeReads, ['logsNotifications']);
+  assert.deepEqual(history.parties, ['salmon-backend', 'solana-node']);
+});
+
+/** The findings once `change(root)` has edited the generated minimal repository. */
+const afterChange = (change) => {
+  const root = repo();
+  change(root);
+  return check(root, NONE);
+};
+const assertGenerated = (errors, file, what) =>
+  assert.ok(
+    errors.some(
+      (error) =>
+        error.startsWith(`generated: ${file} ${what}`) && error.includes('pnpm generate:contracts')
+    ),
+    errors.join('\n')
+  );
+const PAGE = `${FEATURES}/demo.md`;
+const writeIn = (root, file, text) => writeFileSync(path.join(root, file), text);
+
+test('a stale page, a hand-edited page and a hand-edited index.json differ from what the contracts render', () => {
+  const stale = afterChange((root) =>
+    writeIn(root, CONTRACT_PATH, dump(contract({ summary: 'Shows two demos.' })))
+  );
+  assertGenerated(stale, PAGE, 'differs from what the contracts and the code render');
+  const edited = afterChange((root) => appendFileSync(path.join(root, PAGE), 'A note.\n'));
+  assertGenerated(edited, PAGE, 'differs from what the contracts and the code render');
+  assert.equal(edited.length, 1, edited.join('\n'));
+  const json = afterChange((root) =>
+    appendFileSync(path.join(root, `${FEATURES}/index.json`), ' ')
+  );
+  assertGenerated(json, `${FEATURES}/index.json`, 'differs');
+});
+
+test('a missing page and a page with no contract behind it are findings', () => {
+  const missing = afterChange((root) => rmSync(path.join(root, PAGE)));
+  assertGenerated(missing, PAGE, 'is missing');
+  const orphan = afterChange((root) => writeIn(root, `${FEATURES}/zz.md`, '# zz\n'));
+  assertGenerated(orphan, `${FEATURES}/zz.md`, 'has no contract behind it');
+});
+
+test('with a shape error in any contract, --write writes nothing and no page is compared', () => {
+  const root = repo();
+  const before = generatedFiles(root);
+  assert.ok(before.has(PAGE), [...before.keys()].join(', '));
+  writeIn(root, CONTRACT_PATH, dump(contract({ summary: 'Shows two demos.', sumary: 'Typo.' })));
+  const { errors, written } = contracts.generate(root, NONE);
+  assert.equal(written, 0);
+  assert.deepEqual(
+    errors.map((error) => error.split(':')[0]),
+    ['demo sumary']
+  );
+  assert.deepEqual(generatedFiles(root), before);
+  assert.deepEqual(
+    check(root, NONE).map((error) => error.split(':')[0]),
+    ['demo sumary']
+  );
+});
+
+test('--write deletes an orphan page and writes what the contracts render', () => {
+  const root = repo();
+  writeIn(root, `${FEATURES}/zz.md`, '# zz\n');
+  writeIn(root, CONTRACT_PATH, dump(contract({ summary: 'Shows two demos.' })));
+  const { errors, written } = contracts.generate(root, NONE);
+  assert.deepEqual(errors, []);
+  assert.equal(written, 3);
+  assert.deepEqual(check(root, NONE), []);
+  assert.ok(!generatedFiles(root).has(`${FEATURES}/zz.md`));
+  assert.ok(generatedFiles(root).get(PAGE).includes('Shows two demos.'));
+});
+
 test('the real tree passes', () => {
   const root = fileURLToPath(new URL('..', import.meta.url));
   const errors = check(root);
   assert.deepEqual(errors, []);
   assert.ok(!errors.join('\n').includes(root));
+  for (const [file, text] of generatedFiles(root))
+    assert.equal(contracts.looksSecret(text), false, file);
 });
