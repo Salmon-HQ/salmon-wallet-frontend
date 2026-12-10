@@ -156,7 +156,7 @@ function PowerupTabBody({
   onNavigateHome,
   sheetHeight,
 }: {
-  tabKey: string;
+  tabKey: HomeSubTabKey;
   onNavigateHome: () => void;
   sheetHeight?: number;
 }) {
@@ -631,12 +631,12 @@ export default function HomeScreen() {
       if (token.address === STAKED_SOL_KEY) router.push('/staking');
       else if (token.address === STAKED_SKR_KEY) {
         if (skrTabOffered) setActiveSubTab('skr');
-        else openCatalogAt('skr');
+        else openCatalogAt('skr' satisfies PowerupId);
       }
     },
     [router, setActiveSubTab, skrTabOffered, openCatalogAt]
   );
-  const skrOffered = powerupAllowlist.enabled.includes('skr');
+  const skrOffered = powerupAllowlist.enabled.includes('skr' satisfies PowerupId);
   const stakingBlocks = stakingSectionBlocks(
     {
       tokens: staking.tokens,

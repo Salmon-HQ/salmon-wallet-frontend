@@ -174,10 +174,16 @@ Package names: `@salmon/shared`, `@salmon/ui`, `@salmon/mobile`,
   request to the backend or any other network call. `apiClient` is used
   only under `packages/shared/src/api`, and `fetch` and axios only under
   `packages/shared/src/api` and `packages/shared/src/blockchain`, so what
-  leaves the device can be read in two folders. The files that break a rule
-  today are listed in `scripts/check-architecture.mjs`; a list only shrinks,
-  so fix the finding instead of adding to it, and delete an entry in the
-  change that fixes it.
+  leaves the device can be read in two folders. A Powerup id written outside
+  its manifest (`id === 'swap'`) is compared with or passed to a value typed
+  `PowerupId` or a union that holds it (`HomeSubTabKey`), or written
+  `'swap' satisfies PowerupId`, never a plain `string`, so `tsc` rejects a
+  misspelt or renamed id; the apps keep the literal because the build with
+  Powerups off exports no manifest. The analytics list of ids
+  (`packages/shared/src/analytics/events.ts`) is the one permanent
+  exception. The files that break a rule today are listed in
+  `scripts/check-architecture.mjs`; a list only shrinks, so fix the finding
+  instead of adding to it, and delete an entry in the change that fixes it.
 - Feature contracts: `pnpm check:contracts` (strict in CI) after changing
   what a Powerup reaches. Each Powerup's `<id>.contract.yaml`, beside its
   manifest, lists the backend routes, Solana node reads and outside parties

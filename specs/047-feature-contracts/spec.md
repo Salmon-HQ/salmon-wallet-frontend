@@ -62,7 +62,7 @@ A reviewer, a partner or an agent reads what a Powerup calls and trusts it, beca
 
 ### User Story 2 - Powerup ids come from the manifests (Priority: P1)
 
-A developer adding or renaming a Powerup changes one manifest, and nothing else in the code repeats the id by hand. A rule that understands types tells a Powerup id apart from the same word used with another meaning, and the places that still write an id by hand are on a list that only shrinks.
+A developer adding or renaming a Powerup changes one manifest, and every other place that writes the id is checked against it by the compiler: the value the id is compared with or passed to is typed `PowerupId` (or a union that holds it), so a misspelt or renamed id fails the build. The apps keep the literal itself, because the build with Powerups compiled off exports no manifest and an app that imported one would break that build or carry Powerup code into it (owner decision, 2026-12-10, tasks.md T031). A rule that understands types tells a Powerup id apart from the same word used with another meaning, and the places that still write an id against a plain `string` are on a list that only shrinks.
 
 **Why this priority**: a hand-written id is a second source of truth that silently breaks when a Powerup is renamed; it pairs with Story 1 because both make the manifest the one record.
 
@@ -70,9 +70,9 @@ A developer adding or renaming a Powerup changes one manifest, and nothing else 
 
 **Acceptance Scenarios**:
 
-1. **Given** code that compares a value meaning a Powerup with a hand-written id (for example `id === 'payments'`, a tab key `=== 'skr'`, an offered-ids list `.includes('skr')`), **When** CI runs, **Then** it is a finding that says to use the manifest's id instead.
+1. **Given** code that compares a value meaning a Powerup with a hand-written id (for example `id === 'payments'`, a tab key `=== 'skr'`, an offered-ids list `.includes('skr')`), **When** CI runs, **Then** it is a finding when that value is typed `string` (or wider) in a file that imports Powerup code, and the finding says to type the value `PowerupId`; when the value is typed `PowerupId` or a union that holds it, it is not a finding.
 2. **Given** the same words with another meaning (`transaction.type === 'memo'`, the Solana Pay `memo` field, the request review's `memo` row, `action === 'swap'`), **When** CI runs, **Then** none is a finding.
-3. **Given** an entry on the exceptions list whose file no longer writes the id, **When** CI runs, **Then** the check fails until the entry is deleted.
+3. **Given** an entry on the exceptions list whose file no longer writes the id against a `string`, **When** CI runs, **Then** the check fails until the entry is deleted.
 4. **Given** the analytics list of Powerup ids, **When** CI runs, **Then** it is not a finding, because it is a documented closed list guarded by its own test.
 
 ---
@@ -156,7 +156,7 @@ Each contract (each Powerup and each covered flow) renders one page with a Merma
 
 - **FR-015**: The first contracts are the four Powerups (Stories 1 and 4) and transaction history (Story 3), stating the facts listed under "What exists today" as the code stands. History declares `GET /v1/solana-{env}/account/{address}/transactions` with exactly the backend contract's route key, so the later cross-repository check joins the two.
 - **FR-016**: A Powerup's reads of the Solana network node are declared in its contract and shown on its generated page only. The manifest and what the catalogue tells the user before install do not change in this feature; changing that disclosure is a product and legal decision and a separate task.
-- **FR-017**: No change to what the apps do or show: no screen, copy, request or stored value changes because of this feature. Code changes are limited to types and to replacing hand-written Powerup ids with the manifest's.
+- **FR-017**: No change to what the apps do or show: no screen, copy, request or stored value changes because of this feature. Code changes are limited to types, including typing the values hand-written Powerup ids are compared with or passed to as `PowerupId`; the emitted JavaScript of the apps stays byte-identical.
 - **FR-018**: The tooling follows the repository's conventions: a `scripts/check-<topic>.mjs` with exported pure functions and a `node:test` suite on fixture repositories, `check:<topic>` and generate scripts in `package.json`, a step in the CI checks job, a line in the README and AGENTS.md tooling list. No paid service; no new package in the lockfile.
 
 ### Key Entities
