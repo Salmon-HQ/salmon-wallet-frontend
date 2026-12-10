@@ -77,12 +77,16 @@ const repo = (files = {}, contractFiles = { [CONTRACT_PATH]: contract() }) => {
   return root;
 };
 
+const NONE = { networkOf: {}, uncovered: [] };
+
 test('the minimal repository has no finding', () => {
-  assert.deepEqual(check(repo(), { networkOf: {} }), []);
+  assert.deepEqual(check(repo(), NONE), []);
 });
 
-const NONE = { networkOf: {} };
-const findings = (contractFiles, files = {}) => check(repo(files, contractFiles), NONE);
+/** The findings of every rule but the uncovered list, which its own tests judge. */
+const judged = (root, lists = NONE) =>
+  check(root, lists).filter((error) => !error.startsWith('uncovered flow: '));
+const findings = (contractFiles, files = {}) => judged(repo(files, contractFiles));
 /** One finding starts with `<id> <field>: ` and says `text`. */
 const assertFinding = (errors, id, field, text) =>
   assert.ok(
@@ -153,21 +157,26 @@ test('every nested mapping allows only its keys, each with its type and the requ
   assertFinding(errors, 'demo', 'leavesDevice', 'is not a list of mappings');
 });
 
-test('a flow contract is an unknown kind until the flow rules exist', () => {
+test('a flow contract allows only its keys, each with its type, nested ones included', () => {
   const errors = findings({
     [CONTRACT_PATH]: contract(),
-    'packages/shared/src/hooks/made-up.contract.yaml': contract({
-      id: 'made-up',
+    'packages/shared/src/hooks/zz-flow.contract.yaml': contract({
+      id: 'zz-flow',
       kind: 'flow',
-      backendRoutes: ['GET /v1/zz/made-up'],
-      storage: [{ key: 'MADE_UP', use: 'read', what: 'x' }],
-      entries: { mobile: { route: '/zz', file: 'apps/mobile/app/zz.tsx' } },
-      onFailure: [{ when: 'x', outcome: 'y', copy: ['zz.made.up'] }],
+      entries: { mobile: { route: '/zz', colour: 'z' }, desktop: {} },
+      chains: [{ name: 'solana', steps: [{ at: 'a.ts#b', handoff: { via: 3 } }] }],
+      networks: 'solana-mainnet',
+      alsoFrom: [1],
     }),
   });
-  assert.equal(errors.length, 1, errors.join('\n'));
-  assertFinding(errors, 'made-up', 'kind', 'flow is not a kind');
-  assertFinding(errors, 'made-up', 'kind', 'Kinds: powerup.');
+  assertFinding(errors, 'zz-flow', 'entries', 'colour is not a key of entries.mobile');
+  assertFinding(errors, 'zz-flow', 'entries', 'file is missing');
+  assertFinding(errors, 'zz-flow', 'entries', 'desktop is not a key of entries');
+  assertFinding(errors, 'zz-flow', 'chains', 'via is not a string');
+  assertFinding(errors, 'zz-flow', 'networks', 'is not a list of strings');
+  assertFinding(errors, 'zz-flow', 'alsoFrom', 'is not a list of strings');
+  const powerupOnly = findings({ [CONTRACT_PATH]: contract({ chains: [] }) });
+  assertFinding(powerupOnly, 'demo', 'chains', 'is not a contract key');
 });
 
 test('storage use is read, write or read-write; no written text is empty; a copy key names one text', () => {
@@ -423,11 +432,12 @@ test('an untyped network part is a finding naming NETWORK_OF; a listed entry tha
       'export const typed = (networkId: SolanaNetworkId) => apiClient.get(`/v1/${networkId}/y`);',
     ].join('\n')
   );
-  const unlisted = check(repo(files), NONE);
+  const unlisted = judged(repo(files));
   assert.equal(unlisted.length, 1, unlisted.join('\n'));
   assert.match(unlisted[0], new RegExp(`^network part: ${SERVICE}#build\\n.*NETWORK_OF`));
 
-  const stale = check(repo(files), {
+  const stale = judged(repo(files), {
+    uncovered: [],
     networkOf: {
       [`${SERVICE}#build`]: 'solana',
       [`${SERVICE}#typed`]: 'solana',
@@ -444,7 +454,7 @@ test('an untyped network part is a finding naming NETWORK_OF; a listed entry tha
 });
 
 test('a variable first argument is a finding', () => {
-  const errors = check(
+  const errors = judged(
     repo(service('export const any = (url: string) => apiClient.get(url);')),
     NONE
   );
@@ -462,7 +472,7 @@ test('any use of the API client other than .<verb>(path) is "not a literal", mat
     "import * as api from '../index';\nexport const f = () => api.apiClient.request({ url: '/v1/x' });",
     'export const g = (k: string) => apiClient.get(`${BASE}/zz/${k}`);\nconst BASE = 1;',
   ]) {
-    const errors = check(repo(service(body)), NONE);
+    const errors = judged(repo(service(body)));
     assert.equal(errors.length, 1, `${body}\n${errors.join('\n')}`);
     assert.match(errors[0], /^backend call: .*not a literal/, body);
   }
@@ -600,7 +610,7 @@ test('a Powerup contract in a folder with no registry manifest is a finding', ()
 
 test('a Powerup folder not named by its id is a finding', () => {
   const other = 'packages/shared/src/powerups/other';
-  const errors = check(
+  const errors = judged(
     repo(
       {
         'packages/shared/src/powerups/registry.ts':
@@ -914,6 +924,331 @@ test('the screens are the importers outside the folder: their calls count for th
     'backendRoutes',
     'the code calls GET /v1/page in packages/ui/src/DemoPage.tsx'
   );
+});
+
+const HOOKS = `${S}/hooks`;
+const FLOW_PATH = `${HOOKS}/zz-history.contract.yaml`;
+const USE_HIST = `${HOOKS}/useHist.ts#useHist`;
+const RECENT = `${S}/blockchain/Acct.ts#Acct.recent`;
+const FETCH_HIST = `${S}/api/services/hist.ts#fetchHist`;
+const WATCH = `${HOOKS}/useWatch.ts#useWatch`;
+const HIST_ROUTE = 'GET /v1/solana-{env}/hist';
+const MOBILE_ENTRY = 'apps/mobile/app/(app)/hist.tsx';
+const EXTENSION_ENTRY = 'apps/extension/src/pages/home/HomePage.tsx';
+const SEND_ENTRY = 'apps/mobile/app/(app)/send/index.tsx';
+const useHistIn = (name) =>
+  `import { useHist } from '@salmon/shared/hooks/useHist';\nexport default function ${name}() {\n  return useHist({ recent: () => 1 });\n}\n`;
+/** A history-like flow: hook → account method (handed over, wired in utils/account.ts) → service. */
+const FLOW_FILES = {
+  [`${HOOKS}/useHist.ts`]:
+    'export const useHist = (account: { recent: () => unknown }) => account.recent();\n',
+  [`${S}/blockchain/Acct.ts`]:
+    "import { fetchHist } from '../api/services/hist';\n\nexport class Acct {\n  recent() {\n    return fetchHist('solana-mainnet');\n  }\n}\n",
+  [`${S}/utils/account.ts`]:
+    "import { Acct } from '../blockchain/Acct';\n\nexport const make = () => new Acct();\n",
+  [`${S}/api/services/hist.ts`]: [
+    "import { apiClient } from '../client';",
+    "import type { SolanaNetworkId } from '../../types/blockchain';",
+    'export const fetchHist = (networkId: SolanaNetworkId) => apiClient.get(`/v1/${networkId}/hist`);',
+  ].join('\n'),
+  [`${HOOKS}/useWatch.ts`]:
+    'export const useWatch = (subs: any, a: string) => subs.logsNotifications(a).subscribe();\n',
+  [MOBILE_ENTRY]: useHistIn('Hist'),
+  [SEND_ENTRY]: useHistIn('Send'),
+  [EXTENSION_ENTRY]: useHistIn('HomePage'),
+  'apps/extension/src/pages/home/pages.ts': "export type PageView = 'home' | 'activity';\n",
+};
+const STEPS = [{ at: USE_HIST }, { at: RECENT, handoff: { via: `${S}/utils/account.ts` } }];
+const flow = (overrides = {}) =>
+  contract({
+    id: 'zz-history',
+    kind: 'flow',
+    summary: 'Shows past items.',
+    entries: {
+      mobile: { route: '/hist', file: MOBILE_ENTRY },
+      extension: { file: EXTENSION_ENTRY, page: 'activity' },
+    },
+    alsoFrom: [SEND_ENTRY],
+    chains: [{ name: 'solana', steps: [...STEPS, { at: FETCH_HIST }] }],
+    backendRoutes: [HIST_ROUTE],
+    networkNode: { reads: ['logsNotifications'], at: WATCH, why: 'Refreshes.' },
+    leavesDevice: [
+      { what: 'The address.', to: 'salmon-backend' },
+      { what: 'The address.', to: 'solana-node' },
+    ],
+    networks: ['solana-mainnet', 'solana-devnet'],
+    ...overrides,
+  });
+/** Every finding of the fixture with the flow contract `value` and `files` added. */
+const flowFindings = (value = flow(), files = {}, lists = NONE) =>
+  check(
+    repo({ ...FLOW_FILES, ...files }, { [CONTRACT_PATH]: contract(), [FLOW_PATH]: value }),
+    lists
+  );
+
+test('a flow whose entries, chain, routes, node reads and networks match the code has no finding', () => {
+  assert.deepEqual(flowFindings(), []);
+});
+
+test("a mobile entry outside apps/mobile/app, or whose route is not the file's Expo Router path, is a finding", () => {
+  const outside = flowFindings(
+    flow({ entries: { mobile: { route: '/hist', file: `${HOOKS}/useHist.ts` } } })
+  );
+  assertFinding(
+    outside,
+    'zz-history',
+    'entries',
+    `${HOOKS}/useHist.ts is not under apps/mobile/app/`
+  );
+  const route = flowFindings(
+    flow({ entries: { mobile: { route: '/app/hist', file: MOBILE_ENTRY } } })
+  );
+  assertFinding(route, 'zz-history', 'entries', '/app/hist is not the route of');
+  assertFinding(route, 'zz-history', 'entries', 'Write /hist');
+  const index = flowFindings(flow({ entries: { mobile: { route: '/send', file: SEND_ENTRY } } }));
+  assert.deepEqual(index, []);
+});
+
+test('an extension page that is not a member of PageView is a finding', () => {
+  assertFinding(
+    flowFindings(flow({ entries: { extension: { file: EXTENSION_ENTRY, page: 'history' } } })),
+    'zz-history',
+    'entries',
+    'history is not a member of PageView'
+  );
+});
+
+test('an entry needs a mobile or an extension screen', () => {
+  assertFinding(flowFindings(flow({ entries: {} })), 'zz-history', 'entries', 'names no screen');
+});
+
+test('an entry or an alsoFrom file that is missing, or whose walk reaches no first step, is a finding', () => {
+  const lonely = { 'apps/mobile/app/(app)/other.tsx': 'export default function Other() {}\n' };
+  assertFinding(
+    flowFindings(flow({ alsoFrom: ['apps/mobile/app/(app)/other.tsx'] }), lonely),
+    'zz-history',
+    'alsoFrom',
+    `apps/mobile/app/(app)/other.tsx reaches no first step`
+  );
+  assertFinding(
+    flowFindings(
+      flow({ entries: { mobile: { route: '/other', file: 'apps/mobile/app/(app)/other.tsx' } } }),
+      lonely
+    ),
+    'zz-history',
+    'entries',
+    `apps/mobile/app/(app)/other.tsx does not reach ${USE_HIST}`
+  );
+  assertFinding(
+    flowFindings(flow({ alsoFrom: ['apps/mobile/app/(app)/gone.tsx'] })),
+    'zz-history',
+    'alsoFrom',
+    'apps/mobile/app/(app)/gone.tsx does not exist'
+  );
+});
+
+test('a step whose file is missing, or whose symbol is only re-exported there, is a finding', () => {
+  const missing = flowFindings(
+    flow({ chains: [{ name: 'solana', steps: [...STEPS, { at: `${S}/api/gone.ts#fetchHist` }] }] })
+  );
+  assertFinding(
+    missing,
+    'zz-history',
+    'chains',
+    `${S}/api/gone.ts#fetchHist is not declared in that file`
+  );
+  const reexported = flowFindings(
+    flow({
+      chains: [
+        { name: 'solana', steps: [...STEPS, { at: `${S}/api/services/index.ts#fetchHist` }] },
+      ],
+    }),
+    { [`${S}/api/services/index.ts`]: "export { fetchHist } from './hist';\n" }
+  );
+  assertFinding(
+    reexported,
+    'zz-history',
+    'chains',
+    `${S}/api/services/index.ts#fetchHist is not declared`
+  );
+});
+
+test('a step that reaches neither the next step nor its hand-off proof names the broken link', () => {
+  const noHandoff = flowFindings(
+    flow({
+      chains: [{ name: 'solana', steps: [{ at: USE_HIST }, { at: RECENT }, { at: FETCH_HIST }] }],
+    })
+  );
+  assertFinding(noHandoff, 'zz-history', 'chains', `${USE_HIST} does not reach ${RECENT}`);
+  const badVia = flowFindings(
+    flow({
+      chains: [
+        {
+          name: 'solana',
+          steps: [
+            { at: USE_HIST },
+            { at: RECENT, handoff: { via: `${HOOKS}/useWatch.ts` } },
+            { at: FETCH_HIST },
+          ],
+        },
+      ],
+    })
+  );
+  assertFinding(badVia, 'zz-history', 'chains', `${HOOKS}/useWatch.ts does not import ${RECENT}`);
+});
+
+test('modules in the wrong order with every link present pass', () => {
+  const files = {
+    [`${S}/api/services/hist.ts`]: [
+      "import { apiClient } from '../client';",
+      "import type { SolanaNetworkId } from '../../types/blockchain';",
+      "import { useHist } from '../../hooks/useHist';",
+      'export const fetchHist = (networkId: SolanaNetworkId) => useHist({ recent: () => apiClient.get(`/v1/${networkId}/hist`) });',
+    ].join('\n'),
+    [`${HOOKS}/useHist.ts`]:
+      "import { fetchHist } from '../api/services/hist';\nexport const useHist = (account: { recent: () => unknown }) => account.recent() ?? fetchHist('solana-mainnet');\n",
+  };
+  const reversed = flow({
+    chains: [{ name: 'solana', steps: [{ at: FETCH_HIST }, { at: USE_HIST }] }],
+  });
+  const errors = check(
+    repo(
+      { ...FLOW_FILES, ...files },
+      {
+        [CONTRACT_PATH]: contract(),
+        [`${S}/api/services/zz-history.contract.yaml`]: reversed,
+      }
+    ),
+    NONE
+  );
+  assert.deepEqual(errors, []);
+});
+
+test("networkNode.at is walked: its node reads count, and without it they are not the flow's", () => {
+  const without = flowFindings(flow({ networkNode: { reads: ['logsNotifications'], why: 'x' } }));
+  assertFinding(
+    without,
+    'zz-history',
+    'networkNode',
+    'logsNotifications is declared and the code no longer'
+  );
+});
+
+test('an unknown network id, an empty networks, a chain with no network, a network with no chain are findings', () => {
+  assertFinding(
+    flowFindings(flow({ networks: ['solana-mainnet', 'solana-moon'] })),
+    'zz-history',
+    'networks',
+    'solana-moon is not a network id of the wallet'
+  );
+  assertFinding(flowFindings(flow({ networks: [] })), 'zz-history', 'networks', 'is empty');
+  assertFinding(
+    flowFindings(flow({ networks: ['bitcoin-mainnet'] })),
+    'zz-history',
+    'networks',
+    'the chain solana has no network'
+  );
+  assertFinding(
+    flowFindings(flow({ networks: ['solana-mainnet', 'ethereum-mainnet'] })),
+    'zz-history',
+    'networks',
+    'ethereum-mainnet is on no chain of the flow'
+  );
+  assertFinding(
+    flowFindings(flow({ chains: [{ name: 'tron', steps: [...STEPS, { at: FETCH_HIST }] }] })),
+    'zz-history',
+    'chains',
+    'tron is not a chain'
+  );
+});
+
+test("a flow contract not beside its first step's file is a finding", () => {
+  const errors = check(
+    repo(FLOW_FILES, {
+      [CONTRACT_PATH]: contract(),
+      [`${S}/api/zz-history.contract.yaml`]: flow(),
+    }),
+    NONE
+  );
+  assertFinding(errors, 'zz-history', 'chains', `placed in ${S}/api; it belongs in ${HOOKS}`);
+});
+
+test('a route the chain calls that the flow omits names the feature, the file and the route', () => {
+  const errors = flowFindings(flow({ backendRoutes: [] }));
+  assertFinding(
+    errors,
+    'zz-history',
+    'backendRoutes',
+    `the code calls ${HIST_ROUTE} in ${S}/api/services/hist.ts and the contract omits it`
+  );
+  const stale = flowFindings(flow({ backendRoutes: [HIST_ROUTE, 'GET /v1/solana-{env}/zz'] }));
+  assertFinding(
+    stale,
+    'zz-history',
+    'backendRoutes',
+    'GET /v1/solana-{env}/zz is declared and the code no longer'
+  );
+});
+
+test('a flow that sends an analytics event declares the events route', () => {
+  const files = {
+    [`${S}/analytics/transport.ts`]:
+      "import { getAnalyticsUrl } from '../api/config';\nexport function createHttpTransport(store: boolean) {\n  return () => fetch(`${getAnalyticsUrl(store)}/v1/events`, { method: 'POST' });\n}\n",
+    [`${S}/analytics/client.ts`]: 'export function trackEvent(e: string) {\n  return e;\n}\n',
+    [`${HOOKS}/useHist.ts`]:
+      "import { trackEvent } from '../analytics/client';\nexport const useHist = (account: { recent: () => unknown }) => trackEvent('x') ?? account.recent();\n",
+  };
+  assertFinding(flowFindings(flow(), files), 'zz-history', 'backendRoutes', 'POST /v1/events');
+});
+
+const UNIT_FILES = {
+  [`${S}/api/services/other.ts`]:
+    "import { apiClient } from '../client';\nexport const rates = () => apiClient.get('/v1/zz-rates');\n",
+};
+
+test('a unit no flow contract declares and the list omits is a finding', () => {
+  const errors = flowFindings(flow(), UNIT_FILES);
+  assert.deepEqual(errors, [
+    "uncovered flow: GET /v1/zz-rates\n  Add a flow contract that declares it. Adding it to UNCOVERED_FLOWS needs the owner's agreement.",
+  ]);
+  assert.deepEqual(
+    flowFindings(flow(), UNIT_FILES, { ...NONE, uncovered: ['GET /v1/zz-rates'] }),
+    []
+  );
+});
+
+test('an entry a flow contract declares, or whose unit is gone, is a finding', () => {
+  const errors = flowFindings(
+    flow(),
+    {},
+    { ...NONE, uncovered: [HIST_ROUTE, 'solana-node getGone'] }
+  );
+  assert.deepEqual(errors.map((error) => error.split('\n')[0]).sort(), [
+    `uncovered flow: "${HIST_ROUTE}" is fixed. Delete it from the list in scripts/check-contracts.mjs.`,
+    'uncovered flow: "solana-node getGone" is fixed. Delete it from the list in scripts/check-contracts.mjs.',
+  ]);
+});
+
+test('a route declared only by a Powerup contract is still uncovered', () => {
+  const errors = check(
+    repo(ROUTE_CODE, {
+      [CONTRACT_PATH]: contract({ backendRoutes: [ROUTE], leavesDevice: BACKEND }),
+    }),
+    NONE
+  );
+  assert.deepEqual(
+    errors.map((error) => error.split('\n')[0]),
+    [`uncovered flow: ${ROUTE}`]
+  );
+});
+
+test('while any contract has a shape error, the uncovered list is not compared', () => {
+  const errors = flowFindings(flow({ summary: 3 }), UNIT_FILES, {
+    ...NONE,
+    uncovered: ['zz gone'],
+  });
+  assert.equal(errors.length, 1, errors.join('\n'));
+  assertFinding(errors, 'zz-history', 'summary', 'is not a string');
 });
 
 test('the real tree passes', () => {

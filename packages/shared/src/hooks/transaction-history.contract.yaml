@@ -1,0 +1,74 @@
+version: 1
+owner: Luca
+id: transaction-history
+kind: flow
+summary: Shows the wallet's past transactions for the active account and network, a page at a time, and on Solana refreshes them when the network reports new activity for the address.
+entries:
+  mobile:
+    route: /activity
+    file: 'apps/mobile/app/(app)/activity.tsx'
+  extension:
+    file: apps/extension/src/pages/home/HomePage.tsx
+    page: activity
+alsoFrom:
+  - 'apps/mobile/app/(app)/send/index.tsx'
+  - packages/ui/src/components/SendPage/StepRecipient.tsx
+chains:
+  - name: solana
+    steps:
+      - at: 'packages/shared/src/hooks/useTransactions.ts#useTransactions'
+      - at: 'packages/shared/src/blockchain/solana/SolanaReadAccount.ts#SolanaReadAccount.getRecentTransactions'
+        handoff:
+          via: packages/shared/src/blockchain/solana/SolanaAccount.ts
+      - at: 'packages/shared/src/blockchain/solana/transactions.ts#getRecentTransactions'
+      - at: 'packages/shared/src/api/services/solana.ts#getSolanaTransactions'
+        handoff:
+          via: packages/shared/src/api/services/solana.ts
+  - name: bitcoin
+    steps:
+      - at: 'packages/shared/src/hooks/useTransactions.ts#useTransactions'
+      - at: 'packages/shared/src/blockchain/bitcoin/BitcoinAccount.ts#BitcoinAccount.getRecentTransactions'
+        handoff:
+          via: packages/shared/src/blockchain/bitcoin/factory.ts
+      - at: 'packages/shared/src/api/services/bitcoin.ts#fetchBitcoinAccountRecentTransactions'
+        handoff:
+          via: packages/shared/src/api/services/bitcoin.ts
+backendRoutes:
+  - 'GET /v1/solana-{env}/account/{address}/transactions'
+  - 'GET /v1/bitcoin-{env}/account/{address}/transactions'
+networkNode:
+  reads:
+    - logsNotifications
+  at: 'packages/shared/src/hooks/useAccountActivity.ts#useAccountActivity'
+  why: On Solana, Home keeps one subscription open with the node for every transaction that mentions the address; each notification refreshes the history.
+leavesDevice:
+  - what: The address and the network, the page size, the cursor of the next page, on Solana whether unverified tokens are shown (sent only when they are), and the platform the app runs on.
+    to: salmon-backend
+  - what: The address, inside the subscription to transactions that mention it (Solana only).
+    to: solana-node
+storage:
+  - key: SETTINGS
+    field: showUnverifiedTokens
+    use: read
+    what: Whether transactions made only of unverified tokens are shown.
+  - key: CONTACTS
+    use: read
+    what: The address book, to name the other side of a row.
+  - key: HIDDEN_BALANCE
+    use: read
+    what: Whether amounts are hidden; when they are, the rows hide them too.
+inMemory: Pages of history are kept in memory only, never written to storage, for up to 24 hours after the screen last showed them; for 60 seconds after a load, opening the screen again shows them without asking the backend.
+onFailure:
+  - when: On Solana, the backend answers "not found" for the address.
+    outcome: An empty list, with no error.
+  - when: Any other failure of the request, on either chain; on Bitcoin, "not found" too.
+    outcome: '"Failed to load transactions" in place of the list, with "Tap to retry". On Solana, a failure other than a dropped connection is also written to the app log.'
+    copy:
+      - transactions.loadError
+      - transactions.tapToRetry
+networks:
+  - solana-mainnet
+  - solana-devnet
+  - bitcoin-mainnet
+  - bitcoin-testnet
+notOffered: An Ethereum history path exists in the code, but the backend offers no Ethereum network and serves no Ethereum history route.

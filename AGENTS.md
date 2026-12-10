@@ -181,7 +181,13 @@ Package names: `@salmon/shared`, `@salmon/ui`, `@salmon/mobile`,
   whose network part is an untyped `string` is listed in `NETWORK_OF` in
   `scripts/check-contracts.mjs`; that list only shrinks, and the fix is to
   type the parameter `SolanaNetworkId`, `BitcoinNetworkId` or
-  `EthereumNetworkId` and delete the entry.
+  `EthereumNetworkId` and delete the entry. Flows that are not Powerups
+  (transaction history today) carry a `kind: flow` contract beside the first
+  module of their chain. Every backend route, node read and direct call that
+  no flow contract declares is listed in `UNCOVERED_FLOWS` in the same
+  script; that list only shrinks: cover a flow with a contract beside its
+  first step and delete its entries (see "Cover a flow that has no
+  contract" in `specs/047-feature-contracts/quickstart.md`).
 - Package boundaries are lint errors: `packages/shared` imports no
   platform package outside a `*.native.*` file and nothing from
   `packages/ui` or an app; `packages/ui` imports no React Native.
