@@ -239,9 +239,11 @@ export const check = (root, lists = {}) => {
     apiClient = KNOWN_API_CLIENT_OUTSIDE_API,
     network = KNOWN_NETWORK_CALLS,
     powerupIds: knownIds = KNOWN_POWERUP_ID_LITERALS,
+    // The Powerup-id rule loads the type checker (about 2 s). The commit hook leaves it to CI.
+    types = true,
   } = lists;
   const found = measure(root);
-  const idHits = measurePowerupIds(root);
+  const idHits = types ? measurePowerupIds(root) : [];
   const keys = [...new Set(idHits.map((hit) => hit.key))].sort();
   const withLines = (key) => {
     const lines = [...new Set(idHits.filter((hit) => hit.key === key).map((hit) => hit.line))];
@@ -262,7 +264,7 @@ export const check = (root, lists = {}) => {
     ),
     ...againstList(
       keys,
-      knownIds,
+      types ? knownIds : [],
       'powerup id',
       "Type the value it is compared with or passed to as PowerupId, or a union that holds it such as HomeSubTabKey (type-only import), or write '<id>' satisfies PowerupId."
     ).map((error) => {
@@ -275,13 +277,14 @@ export const check = (root, lists = {}) => {
 // A symlink to this file runs it too.
 if (process.argv[1] && realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-  const errors = check(root);
+  const types = !process.argv.includes('--no-types');
+  const errors = check(root, { types });
   if (errors.length) {
     console.error(errors.join('\n'));
     console.error(`\narchitecture: ${errors.length} finding(s).`);
     process.exit(1);
   }
   console.log(
-    `architecture: no new finding (${KNOWN_API_CLIENT_OUTSIDE_API.length} backend-call, ${KNOWN_NETWORK_CALLS.length} network-call and ${KNOWN_POWERUP_ID_LITERALS.length} powerup-id entries left to fix)`
+    `architecture: no new finding (${KNOWN_API_CLIENT_OUTSIDE_API.length} backend-call, ${KNOWN_NETWORK_CALLS.length} network-call and ${KNOWN_POWERUP_ID_LITERALS.length} powerup-id entries left to fix${types ? '' : '; the Powerup-id rule was skipped, CI runs it'})`
   );
 }
