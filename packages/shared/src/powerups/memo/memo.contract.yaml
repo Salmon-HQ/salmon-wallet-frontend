@@ -1,0 +1,31 @@
+# networks, permissions, endpoints, programs and entries are read from manifest.ts, never repeated here.
+version: 1
+owner: Luca
+id: memo
+kind: powerup
+summary: Writes a short note on the Solana network. The Salmon backend builds a transaction that carries the note, and the user reviews and signs it in the wallet.
+backendRoutes:
+  - 'GET /v1/solana-{env}/powerups/{id}/build'
+networkNode: none
+leavesDevice:
+  - what: The wallet address, the note and the network, with the platform the app runs on, to build the transaction. The signed transaction is sent by the wallet's own signing step, outside this Powerup.
+    to: salmon-backend
+storage: []
+onFailure:
+  - when: The note is longer than 256 bytes (checked on the device before sending, and refused by the backend with note_too_long).
+    outcome: The note stays typed and the error is shown under it.
+    copy:
+      - memo.errors.tooLong
+  - when: The backend says the Powerup is not offered in this country or for this wallet.
+    outcome: The Powerup explains it is unavailable; nothing is signed.
+    copy:
+      - powerups.unavailable.region
+      - powerups.unavailable.wallet
+  - when: The network is busy, the backend's provider limit is reached, or the request gets no answer.
+    outcome: The user is asked to try again in a moment; nothing is signed.
+    copy:
+      - transaction.errors.networkBusy
+  - when: Any other build failure.
+    outcome: The user is asked to try again; nothing is signed.
+    copy:
+      - memo.errors.buildFailed

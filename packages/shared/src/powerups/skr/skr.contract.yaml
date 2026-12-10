@@ -1,0 +1,25 @@
+# networks, permissions, endpoints, programs, requires and entries are read from manifest.ts, never repeated here.
+version: 1
+owner: Luca
+id: skr
+kind: powerup
+summary: Shows what the wallet holds in Solana Mobile's SKR staking (staked, earned, guardian and payout history) beside SKR's price and chart. It reads from the Salmon backend only and builds and signs nothing.
+backendRoutes:
+  - 'GET /v1/chart/{coinId}'
+  - 'GET /v1/chart/{platform}/contract/{address}'
+  - 'GET /v1/coin/{coinId}'
+  - 'GET /v1/coin/{platform}/contract/{address}'
+  - 'GET /v1/solana-{env}/skr/stake'
+networkNode: none
+leavesDevice:
+  - what: The wallet address, to read its SKR staking position on Solana mainnet; SKR's market id and mint address, with the chosen period and the currency, to read its price, chart and supply.
+    to: salmon-backend
+storage: []
+onFailure:
+  - when: The staking position cannot be read.
+    outcome: The tab shows an error in place of the position, with a button to try again.
+    copy:
+      - skr.error.title
+      - actions.retry
+  - when: SKR's market data cannot be read and no price series is on screen yet.
+    outcome: The chart shows its error state; the staking position still shows.

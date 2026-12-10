@@ -33,6 +33,9 @@ const contract = (overrides = {}) =>
     }).filter(([, value]) => value !== undefined)
   );
 
+const MANIFEST =
+  "import type { PowerupManifest } from '../manifest';\n\nexport const demoManifest = {\n  id: 'demo',\n  networks: ['solana-mainnet', 'solana-devnet'],\n  permissions: [],\n  endpoints: [],\n  programs: [],\n  locales: 'demo',\n  entries: { tab: 'demo' },\n} as const satisfies PowerupManifest;\n";
+
 const roots = [];
 afterEach(() => {
   for (const dir of roots.splice(0)) rmSync(dir, { recursive: true, force: true });
@@ -50,10 +53,9 @@ const repo = (files = {}, contractFiles = { [CONTRACT_PATH]: contract() }) => {
       'export interface PowerupManifest {\n  id: string;\n  networks: readonly string[];\n}\n',
     'packages/shared/src/powerups/registry.ts':
       "import { demoManifest } from './demo/manifest';\n\nconst MANIFESTS = [demoManifest] as const;\n\nexport const POWERUPS = MANIFESTS;\n",
-    [`${POWERUP}/manifest.ts`]:
-      "import type { PowerupManifest } from '../manifest';\n\nexport const demoManifest = {\n  id: 'demo',\n  networks: ['solana-mainnet', 'solana-devnet'],\n  permissions: [],\n  endpoints: [],\n  programs: [],\n  locales: 'demo',\n  entries: { tab: 'demo' },\n} as const satisfies PowerupManifest;\n",
+    [`${POWERUP}/manifest.ts`]: MANIFEST,
     [`${POWERUP}/useDemo.ts`]: "export const useDemo = () => 'demo';\n",
-    [`${POWERUP}/locales/en.json`]: '{ "demo": { "title": "Demo" } }\n',
+    [`${POWERUP}/locales/en.json`]: '{ "errors": { "failed": "Failed" } }\n',
     'packages/shared/src/storage/types.ts':
       "export const STORAGE_KEYS = {\n  SETTINGS: 'salmon_settings',\n  POWERUP_STATE: 'salmon_powerup_state',\n} as const;\n",
     'packages/shared/src/types/blockchain.ts':
@@ -448,4 +450,250 @@ test('api/test-backend.ts and test files are not production code', () => {
     [`${S}/api/services/thing.test.ts`]: "export const t = () => fetch('https://a.io/x');\n",
   });
   assert.deepEqual(model.calls, []);
+});
+
+const USE_DEMO = `${POWERUP}/useDemo.ts`;
+/** The fixture's Powerup code is `body`, importing the API client. */
+const demoCode = (body) => ({
+  [USE_DEMO]: ["import { apiClient } from '../../api/client';", '', body].join('\n'),
+});
+const ROUTE_CODE = demoCode(
+  "export const useDemo = () => apiClient.get('/v1/solana-mainnet/demo');"
+);
+const ROUTE = 'GET /v1/solana-{env}/demo';
+const BACKEND = [{ what: 'The address.', to: 'salmon-backend' }];
+
+test('a registry manifest with no contract is a finding', () => {
+  assertFinding(findings({}), 'demo', 'manifest', 'has no contract');
+});
+
+test('a Powerup contract in a folder with no registry manifest is a finding', () => {
+  const errors = findings({
+    [CONTRACT_PATH]: contract(),
+    'packages/shared/src/powerups/ghost/ghost.contract.yaml': contract({ id: 'ghost' }),
+  });
+  assert.equal(errors.length, 1, errors.join('\n'));
+  assertFinding(errors, 'ghost', 'id', 'no manifest in the registry');
+});
+
+test('a Powerup folder not named by its id is a finding', () => {
+  const other = 'packages/shared/src/powerups/other';
+  const errors = check(
+    repo(
+      {
+        'packages/shared/src/powerups/registry.ts':
+          "import { demoManifest } from './other/manifest';\n\nconst MANIFESTS = [demoManifest] as const;\n",
+        [`${other}/manifest.ts`]: MANIFEST,
+      },
+      { [`${other}/demo.contract.yaml`]: contract() }
+    ),
+    NONE
+  );
+  assert.equal(errors.length, 1, errors.join('\n'));
+  assertFinding(errors, 'demo', 'id', `in ${other}`);
+});
+
+test('a key the manifest owns is refused in a Powerup contract, naming the manifest', () => {
+  for (const key of ['networks', 'permissions', 'endpoints', 'programs', 'requires', 'entries'])
+    assertFinding(
+      findings({ [CONTRACT_PATH]: contract({ [key]: [] }) }),
+      'demo',
+      key,
+      'is read from the manifest'
+    );
+});
+
+test('a route the code calls and the contract omits names the Powerup, route, file and fix', () => {
+  const errors = findings({ [CONTRACT_PATH]: contract({ leavesDevice: BACKEND }) }, ROUTE_CODE);
+  assert.equal(errors.length, 1, errors.join('\n'));
+  assert.equal(
+    errors[0],
+    `demo backendRoutes: the code calls ${ROUTE} in ${USE_DEMO} and the contract omits it.\n  Declare the route or remove the call.`
+  );
+  assert.deepEqual(
+    findings(
+      { [CONTRACT_PATH]: contract({ backendRoutes: [ROUTE], leavesDevice: BACKEND }) },
+      ROUTE_CODE
+    ),
+    []
+  );
+});
+
+test('a declared route, node read or endpoint the code no longer reaches is a finding', () => {
+  const errors = findings(
+    {
+      [CONTRACT_PATH]: contract({
+        backendRoutes: [ROUTE],
+        networkNode: { reads: ['getBalance'], why: 'x' },
+        leavesDevice: [...BACKEND, { what: 'x', to: 'solana-node' }],
+      }),
+    },
+    { [`${POWERUP}/manifest.ts`]: MANIFEST.replace('endpoints: []', "endpoints: ['https://a.io']") }
+  );
+  assertFinding(errors, 'demo', 'backendRoutes', `${ROUTE} is declared and the code no longer`);
+  assertFinding(errors, 'demo', 'networkNode', 'getBalance is declared and the code no longer');
+  assertFinding(errors, 'demo', 'endpoints', 'https://a.io is in the manifest');
+});
+
+test('programs: a non-empty list needs allowedPrograms from the manifest; an empty one, no signature request', () => {
+  const withPrograms = {
+    [`${POWERUP}/manifest.ts`]: MANIFEST.replace('programs: []', "programs: ['P']"),
+  };
+  assertFinding(
+    findings({ [CONTRACT_PATH]: contract() }, withPrograms),
+    'demo',
+    'programs',
+    'allowedPrograms'
+  );
+  const passed = {
+    ...withPrograms,
+    [USE_DEMO]:
+      "import { demoManifest } from './manifest';\n\nexport const useDemo = () => ({ allowedPrograms: demoManifest.programs });\n",
+  };
+  assert.deepEqual(findings({ [CONTRACT_PATH]: contract() }, passed), []);
+  const signs = {
+    [USE_DEMO]:
+      "import { useRequestSignature } from '../../core/confirmation/SignatureRequestContext';\n\nexport const useDemo = () => useRequestSignature();\n",
+    'packages/shared/src/core/confirmation/SignatureRequestContext.ts':
+      'export const useRequestSignature = () => 1;\n',
+  };
+  assertFinding(
+    findings({ [CONTRACT_PATH]: contract() }, signs),
+    'demo',
+    'programs',
+    'useRequestSignature'
+  );
+});
+
+test('a direct origin must be in the manifest endpoints; one the code does not spell out is a finding', () => {
+  const host = demoCode("export const useDemo = () => fetch('https://b.io/x');");
+  const leaves = { [CONTRACT_PATH]: contract({ leavesDevice: [{ what: 'x', to: 'host:b.io' }] }) };
+  assertFinding(findings(leaves, host), 'demo', 'endpoints', 'omit https://b.io');
+  const declared = {
+    ...host,
+    [`${POWERUP}/manifest.ts`]: MANIFEST.replace('endpoints: []', "endpoints: ['https://b.io']"),
+  };
+  assert.deepEqual(findings(leaves, declared), []);
+  assertFinding(
+    findings(
+      { [CONTRACT_PATH]: contract() },
+      demoCode('export const useDemo = (u: string) => fetch(u);')
+    ),
+    'demo',
+    'endpoints',
+    `${USE_DEMO}#useDemo fetches an address`
+  );
+});
+
+test("a route whose chain is not one of the manifest's networks is a finding", () => {
+  const code = demoCode(
+    "import type { BitcoinNetworkId } from '../../types/blockchain';\nexport const useDemo = (networkId: BitcoinNetworkId) => apiClient.get(`/v1/${networkId}/x`);"
+  );
+  assertFinding(
+    findings(
+      {
+        [CONTRACT_PATH]: contract({
+          backendRoutes: ['GET /v1/bitcoin-{env}/x'],
+          leavesDevice: BACKEND,
+        }),
+      },
+      code
+    ),
+    'demo',
+    'backendRoutes',
+    'bitcoin is not a network of the manifest'
+  );
+});
+
+test('a storage key not in STORAGE_KEYS and a copy key in neither locale are findings', () => {
+  const errors = findings({
+    [CONTRACT_PATH]: contract({
+      storage: [
+        { key: 'POWERUP_STATE', use: 'read', what: 'x' },
+        { key: 'NOPE', use: 'read', what: 'x' },
+      ],
+      onFailure: [
+        {
+          when: 'x',
+          outcome: 'y',
+          copy: ['common.retry', 'demo.errors.failed', 'demo.errors.gone', 'common.gone'],
+        },
+      ],
+    }),
+  });
+  assert.equal(errors.length, 3, errors.join('\n'));
+  assertFinding(errors, 'demo', 'storage', 'NOPE is not a key of STORAGE_KEYS');
+  assertFinding(errors, 'demo', 'onFailure', 'demo.errors.gone is not in');
+  assertFinding(errors, 'demo', 'onFailure', 'common.gone is not in');
+});
+
+test('leavesDevice: a party not reached and a reached party with no entry are findings', () => {
+  assertFinding(
+    findings({ [CONTRACT_PATH]: contract({ leavesDevice: BACKEND }) }),
+    'demo',
+    'leavesDevice',
+    'salmon-backend is declared and the code does not reach it'
+  );
+  assertFinding(
+    findings({ [CONTRACT_PATH]: contract({ backendRoutes: [ROUTE] }) }, ROUTE_CODE),
+    'demo',
+    'leavesDevice',
+    'the code reaches salmon-backend and no entry'
+  );
+});
+
+test('a hand-off counts only when its wiring file reaches it, and then its route counts', () => {
+  const files = {
+    [`${S}/api/services/thing.ts`]:
+      "import { apiClient } from '../client';\n\nexport const fetchThing = () => apiClient.get('/v1/thing');\n",
+    [`${S}/utils/wiring.ts`]:
+      "import { fetchThing } from '../api/services/thing';\n\nexport const fns = { fetchThing };\n",
+    [`${S}/utils/other.ts`]: 'export const nothing = 1;\n',
+  };
+  const handoff = (via) =>
+    contract({
+      backendRoutes: ['GET /v1/thing'],
+      leavesDevice: BACKEND,
+      handoffs: [{ at: `${S}/api/services/thing.ts#fetchThing`, via }],
+    });
+  assert.deepEqual(findings({ [CONTRACT_PATH]: handoff(`${S}/utils/wiring.ts`) }, files), []);
+  assertFinding(
+    findings({ [CONTRACT_PATH]: handoff(`${S}/utils/other.ts`) }, files),
+    'demo',
+    'handoffs',
+    `${S}/utils/other.ts does not reach ${S}/api/services/thing.ts#fetchThing`
+  );
+  assertFinding(
+    findings(
+      {
+        [CONTRACT_PATH]: contract({
+          handoffs: [{ at: `${S}/api/services/thing.ts#gone`, via: `${S}/utils/wiring.ts` }],
+        }),
+      },
+      files
+    ),
+    'demo',
+    'handoffs',
+    'is not declared in that file'
+  );
+});
+
+test('the screens are the importers outside the folder: their calls count for the Powerup', () => {
+  const files = {
+    'packages/ui/src/DemoPage.tsx':
+      "import { apiClient } from '@salmon/shared/api/client';\nimport { useDemo } from '@salmon/shared/powerups/demo/useDemo';\n\nexport const DemoPage = () => useDemo() + apiClient.get('/v1/page');\n",
+  };
+  assertFinding(
+    findings({ [CONTRACT_PATH]: contract({ leavesDevice: BACKEND }) }, files),
+    'demo',
+    'backendRoutes',
+    'the code calls GET /v1/page in packages/ui/src/DemoPage.tsx'
+  );
+});
+
+test('the real tree passes', () => {
+  const root = fileURLToPath(new URL('..', import.meta.url));
+  const errors = check(root);
+  assert.deepEqual(errors, []);
+  assert.ok(!errors.join('\n').includes(root));
 });

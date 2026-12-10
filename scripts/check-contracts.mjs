@@ -94,6 +94,9 @@ KEYS.flow = {
   notOffered: 'text?',
 };
 
+/** What a Powerup's manifest declares; its contract never repeats it (FR-003). */
+const MANIFEST_KEYS = ['networks', 'permissions', 'endpoints', 'programs', 'requires', 'entries'];
+
 /** Findings for one mapping at `where` (a KEYS path) of the top-level `field`: keys, presence, types, recursively. */
 const keyFindings = (id, field, where, mapping) => {
   const keys = KEYS[where];
@@ -104,19 +107,26 @@ const keyFindings = (id, field, where, mapping) => {
     ...Object.keys(mapping)
       .filter((key) => !(key in keys))
       .map((key) =>
-        field
+        where === 'powerup' && MANIFEST_KEYS.includes(key)
           ? finding(
               id,
-              field,
-              `${key} is not a key of ${where}.`,
-              `Keys: ${Object.keys(keys).join(', ')}.`
-            )
-          : finding(
-              id,
               key,
-              'is not a contract key.',
-              `Fix its spelling or remove it. Keys: ${Object.keys(keys).join(', ')}.`
+              'is read from the manifest, never written in the contract.',
+              "Remove it: the page shows the manifest's value."
             )
+          : field
+            ? finding(
+                id,
+                field,
+                `${key} is not a key of ${where}.`,
+                `Keys: ${Object.keys(keys).join(', ')}.`
+              )
+            : finding(
+                id,
+                key,
+                'is not a contract key.',
+                `Fix its spelling or remove it. Keys: ${Object.keys(keys).join(', ')}.`
+              )
       ),
     ...Object.entries(keys).flatMap(([key, spec]) => {
       const type = spec.replace('?', '');
@@ -736,15 +746,330 @@ export const codeModel = (root, networkOf = NETWORK_OF) => {
       'scripts/check-contracts.mjs'
     )
   );
-  return { files, resolve, walk, calls, findings };
+  return { files, resolve, walk, calls, findings, symbolOf, targets };
+};
+
+const REGISTRY = 'packages/shared/src/powerups/registry.ts';
+const STORAGE_TYPES = 'packages/shared/src/storage/types.ts';
+const MAIN_LOCALE = 'packages/shared/src/locales/en/translation.json';
+const ROUTE = /^[A-Z]+ \//;
+const unwrap = (node) =>
+  node &&
+  (ts.isAsExpression(node) || ts.isSatisfiesExpression(node) || ts.isParenthesizedExpression(node))
+    ? unwrap(node.expression)
+    : node;
+const fileOf = (node) => node.split('#')[0];
+
+/** The registry's manifests, read with the parser: `MANIFESTS` in registry.ts, each followed to its object. */
+const readManifests = (model) => {
+  const list = unwrap(model.symbolOf(`${REGISTRY}#MANIFESTS`)?.init);
+  if (!list || !ts.isArrayLiteralExpression(list)) return [];
+  return list.elements
+    .filter(ts.isIdentifier)
+    .flatMap((element) => model.targets(REGISTRY, element.text))
+    .map((node) => {
+      const object = unwrap(model.symbolOf(node)?.init);
+      const value = (key) =>
+        unwrap(
+          object?.properties?.find((p) => ts.isPropertyAssignment(p) && p.name.getText() === key)
+            ?.initializer
+        );
+      const texts = (key) =>
+        value(key)
+          ?.elements?.filter(ts.isStringLiteralLike)
+          .map((e) => e.text) ?? [];
+      const file = fileOf(node);
+      return {
+        file,
+        binding: node.split('#')[1],
+        dir: path.posix.dirname(file),
+        id: value('id')?.text,
+        locales: value('locales')?.text,
+        networks: texts('networks'),
+        endpoints: texts('endpoints'),
+        programs: value('programs')?.elements?.length ?? 0,
+      };
+    });
+};
+
+/** Each file outside a Powerup's folder that imports a symbol declared in it (manifest aside): its screens (R8). */
+const importersOf = (model, dir) =>
+  [...model.files]
+    .filter(([file]) => !file.startsWith(`${dir}/`))
+    .filter(([file, info]) =>
+      [...info.imports.keys()].some((local) =>
+        model
+          .targets(file, local)
+          .some((node) => node.startsWith(`${dir}/`) && fileOf(node) !== `${dir}/manifest.ts`)
+      )
+    )
+    .map(([file]) => file);
+
+const symbolsOf = (model, file) =>
+  [...(model.files.get(file)?.symbols.keys() ?? [])].map((name) => `${file}#${name}`);
+
+const readJson = (root, file) => {
+  try {
+    return JSON.parse(readFileSync(path.join(root, file), 'utf8'));
+  } catch {
+    return undefined;
+  }
+};
+const hasKey = (object, segments) =>
+  segments.reduce((value, segment) => (isMapping(value) ? value[segment] : undefined), object) !==
+  undefined;
+
+/** Hand-offs (step 6): each `at` is declared, and the walk of every symbol of `via` reaches it (or its class). */
+const handoffFindings = (model, id, handoffs) =>
+  handoffs.flatMap(({ at, via }) => {
+    if (!model.symbolOf(at))
+      return [
+        finding(
+          id,
+          'handoffs',
+          `${at} is not declared in that file.`,
+          'Name a top-level symbol or Class.member the file declares.'
+        ),
+      ];
+    const reached = model.walk(symbolsOf(model, via));
+    const cls = model.symbolOf(at).cls;
+    return reached.has(at) || (cls && reached.has(`${fileOf(at)}#${cls}`))
+      ? []
+      : [
+          finding(
+            id,
+            'handoffs',
+            `${via} does not reach ${at}.`,
+            'Name the file that wires the object at run time, or remove the hand-off.'
+          ),
+        ];
+  });
+
+/**
+ * Steps 3, 5, 6 and 7 for Powerup contracts: identity against the registry, references,
+ * hand-offs, and reach both ways (routes, node reads, parties, endpoints, programs).
+ */
+const powerupFindings = (root, model, all, loaded) => {
+  const manifests = readManifests(model);
+  const out = manifests
+    .filter((m) => !all.some((c) => c.path === `${m.dir}/${m.id}${SUFFIX}`))
+    .map((m) =>
+      finding(
+        m.id,
+        'manifest',
+        `${m.file} has no contract beside it.`,
+        `Add ${m.id}${SUFFIX} beside the manifest.`
+      )
+    );
+  const storageKeys = Object.keys(
+    Object.fromEntries(
+      (unwrap(model.symbolOf(`${STORAGE_TYPES}#STORAGE_KEYS`)?.init)?.properties ?? []).map((p) => [
+        p.name.getText(),
+        true,
+      ])
+    )
+  );
+  const mainLocale = readJson(root, MAIN_LOCALE);
+  for (const { path: file, contract } of loaded.filter((c) => c.contract.kind === 'powerup')) {
+    const { id } = contract;
+    const dir = path.posix.dirname(file);
+    const m = manifests.find((each) => each.dir === dir && each.id === id);
+    if (!m || path.posix.basename(dir) !== id) {
+      out.push(
+        finding(
+          id,
+          'id',
+          `no manifest in the registry has the id ${id} in ${dir}.`,
+          'A Powerup contract sits beside the manifest.ts that MANIFESTS in registry.ts lists, in the folder named by its id.'
+        )
+      );
+      continue;
+    }
+    const say = (field, what, fix) => out.push(finding(id, field, what, fix));
+    const handoffs = contract.handoffs ?? [];
+    const node = contract.networkNode === 'none' ? { reads: [] } : contract.networkNode;
+
+    // Step 5: references.
+    const chains = new Set(m.networks.map((network) => network.split('-')[0]));
+    for (const route of contract.backendRoutes) {
+      const chain = route.match(/^[A-Z]+ \/v1\/(\w+)-\{env\}\//)?.[1];
+      if (chain && !chains.has(chain))
+        say(
+          'backendRoutes',
+          `${route} calls a chain the Powerup does not run on: ${chain} is not a network of the manifest.`,
+          'Remove the route, or add the network to the manifest.'
+        );
+    }
+    for (const { key } of contract.storage)
+      if (!storageKeys.includes(key))
+        say(
+          'storage',
+          `${key} is not a key of STORAGE_KEYS.`,
+          `Use a member name of STORAGE_KEYS in ${STORAGE_TYPES}.`
+        );
+    const powerupLocales = Object.fromEntries(
+      manifests.map((each) => [each.locales, readJson(root, `${each.dir}/locales/en.json`)])
+    );
+    for (const key of contract.onFailure.flatMap((failure) => failure.copy ?? [])) {
+      const [first, ...rest] = key.split('.');
+      if (!hasKey(mainLocale, key.split('.')) && !hasKey(powerupLocales[first], rest))
+        say(
+          'onFailure',
+          `${key} is not in the main locale nor in the Powerup's locales/en.json.`,
+          `Write a key of ${MAIN_LOCALE}, or of powerups/<namespace>/locales/en.json after its namespace.`
+        );
+    }
+    if (node.at && !model.symbolOf(node.at))
+      say(
+        'networkNode',
+        `${node.at} is not declared in that file.`,
+        'Name a top-level symbol or Class.member the file declares.'
+      );
+
+    // Step 6: hand-offs; a proven one starts the walk too.
+    const handoffErrors = handoffFindings(model, id, handoffs);
+    out.push(...handoffErrors);
+    if (handoffErrors.length) continue;
+
+    // Step 7: reach, both ways.
+    const folderFiles = [...model.files.keys()].filter((f) => f.startsWith(`${dir}/`));
+    const reached = model.walk([
+      ...[...folderFiles, ...importersOf(model, dir)].flatMap((f) => symbolsOf(model, f)),
+      ...handoffs.map(({ at }) => at),
+      ...(node.at ? [node.at] : []),
+    ]);
+    const calls = model.calls.filter((call) => reached.has(call.at));
+    const firstFile = (key) =>
+      calls
+        .filter((call) => call.key === key)
+        .map((call) => fileOf(call.at))
+        .sort()[0];
+    const keys = (pattern) => [...new Set(calls.map((c) => c.key).filter((k) => pattern.test(k)))];
+    const routes = keys(ROUTE);
+    const reads = keys(/^solana-node /).map((key) => key.slice('solana-node '.length));
+    const direct = keys(/^direct /).map((key) => key.slice('direct '.length));
+    const hosts = direct.filter((target) => !target.includes('#'));
+
+    const bothWays = (field, found, declared, omitted, stale) => {
+      for (const item of found.filter((x) => !declared.includes(x)).sort())
+        say(field, ...omitted(item));
+      for (const item of declared.filter((x) => !found.includes(x)).sort())
+        say(field, ...stale(item));
+    };
+    const noLonger = (item) => [
+      `${item} is declared and the code no longer reaches it.`,
+      'Remove it from the contract, or restore the call.',
+    ];
+    bothWays(
+      'backendRoutes',
+      routes,
+      contract.backendRoutes,
+      (route) => [
+        `the code calls ${route} in ${firstFile(route)} and the contract omits it.`,
+        'Declare the route or remove the call.',
+      ],
+      noLonger
+    );
+    bothWays(
+      'networkNode',
+      reads,
+      node.reads,
+      (read) => [
+        `the code reads ${read} from the Solana node in ${firstFile(`solana-node ${read}`)} and the contract omits it.`,
+        'Declare the read in networkNode.reads or remove the call.',
+      ],
+      noLonger
+    );
+    for (const target of direct.filter((t) => t.includes('#')))
+      say(
+        'endpoints',
+        `${target} fetches an address the code does not spell out.`,
+        'Write the origin as a constant https:// string, so the check can read it.'
+      );
+    bothWays(
+      'endpoints',
+      hosts.map((host) => `https://${host}`),
+      m.endpoints,
+      (endpoint) => [
+        `the code calls ${endpoint.slice(8)} in ${firstFile(`direct ${endpoint.slice(8)}`)} and the manifest's endpoints omit ${endpoint}.`,
+        'Add it to endpoints in manifest.ts, or remove the call.',
+      ],
+      (endpoint) => [
+        `${endpoint} is in the manifest's endpoints and the code no longer reaches it.`,
+        'Remove it from manifest.ts, or restore the call.',
+      ]
+    );
+    bothWays(
+      'leavesDevice',
+      [
+        ...(routes.length ? ['salmon-backend'] : []),
+        ...(reads.length ? ['solana-node'] : []),
+        ...(keys(/^ethereum-node /).length ? ['ethereum-node'] : []),
+        ...hosts.map((host) => `host:${host}`),
+      ],
+      [...new Set(contract.leavesDevice.map(({ to }) => to))],
+      (party) => [
+        `the code reaches ${party} and no entry says what goes to it.`,
+        `Add an entry: what leaves the device, and to: ${party}.`,
+      ],
+      (party) => [
+        `${party} is declared and the code does not reach it.`,
+        'Remove the entry, or name the party the code reaches.',
+      ]
+    );
+
+    // Programs: the manifest's list is what the signature request checks against.
+    const folderNodes = [...reached].filter((n) => n.startsWith(`${dir}/`));
+    if (m.programs) {
+      const passes = folderNodes.some((n) =>
+        model.symbolOf(n)?.nodes.some(function has(x) {
+          return (
+            (ts.isPropertyAssignment(x) &&
+              x.name.getText() === 'allowedPrograms' &&
+              ts.isPropertyAccessExpression(x.initializer) &&
+              x.initializer.name.text === 'programs' &&
+              model.files.get(fileOf(n)).imports.get(x.initializer.expression.getText())?.spec ===
+                './manifest') ||
+            Boolean(ts.forEachChild(x, has))
+          );
+        })
+      );
+      if (!passes)
+        say(
+          'programs',
+          `the manifest lists programs and no file of the Powerup passes allowedPrograms: ${m.binding}.programs.`,
+          "Pass the manifest's programs to the signature request, so the transaction is checked against them."
+        );
+    } else {
+      const signer = folderNodes.find((n) => model.symbolOf(n)?.uses.has('useRequestSignature'));
+      if (signer)
+        say(
+          'programs',
+          `the manifest lists no program and ${fileOf(signer)} asks for a signature (useRequestSignature).`,
+          "List every program the transaction invokes in the manifest's programs."
+        );
+    }
+  }
+  return out;
 };
 
 export const check = (root, lists = {}) => {
   const all = loadContracts(root);
   const shapes = all.map(shapeFindings);
-  const loaded = all.filter((_, i) => !shapes[i].length);
+  const shaped = all.filter((_, i) => !shapes[i].length);
+  const identity = identityFindings(shaped);
+  const loaded = shaped.filter(
+    ({ path: file, contract }) =>
+      path.basename(file, SUFFIX) === contract.id &&
+      shaped.filter((c) => c.contract.id === contract.id).length === 1
+  );
   const model = codeModel(root, lists.networkOf ?? NETWORK_OF);
-  return [...shapes.flat(), ...identityFindings(loaded), ...model.findings];
+  return [
+    ...shapes.flat(),
+    ...identity,
+    ...powerupFindings(root, model, all, loaded),
+    ...model.findings,
+  ];
 };
 
 const self = fileURLToPath(import.meta.url);

@@ -17,3 +17,4 @@ pnpm check:dead-code
 pnpm check:cycles
 pnpm check:single-kit
 pnpm check:architecture
+pnpm check:contracts
