@@ -65,6 +65,47 @@
       ]
     },
     {
+      "id": "send",
+      "kind": "flow",
+      "version": 1,
+      "owner": "Luca",
+      "contract": "packages/shared/src/hooks/send.contract.yaml",
+      "page": "docs/features/send.md",
+      "networks": [
+        "solana-devnet",
+        "solana-mainnet"
+      ],
+      "screens": {
+        "mobile": [
+          "apps/mobile/app/(app)/send/_layout.tsx"
+        ],
+        "extension": [
+          "apps/extension/src/pages/home/HomePage.tsx"
+        ]
+      },
+      "backendRoutes": [
+        "POST /v1/events"
+      ],
+      "nodeReads": [
+        "fetchEncodedAccount",
+        "fetchMaybeToken",
+        "fetchMint",
+        "getAccountInfo",
+        "getEpochInfo",
+        "getFeeForMessage",
+        "getLatestBlockhash",
+        "getRecentPrioritizationFees",
+        "getSignatureStatuses",
+        "getTokenAccountsByOwner",
+        "sendTransaction",
+        "simulateTransaction"
+      ],
+      "parties": [
+        "salmon-backend",
+        "solana-node"
+      ]
+    },
+    {
       "id": "skr",
       "kind": "powerup",
       "version": 1,
@@ -186,7 +227,6 @@
     "GET /v1/solana-{env}/powerups/availability",
     "GET /v1/solana-{env}/powerups/{id}/build",
     "GET /v1/solana-{env}/skr/stake",
-    "POST /v1/events",
     "POST /v1/solana-{env}/nft/{mintAddress}",
     "POST /v1/solana-{env}/nft/{mintAddress}/transfer",
     "direct api.ethplorer.io",
@@ -195,25 +235,13 @@
     "direct www.salmonwallet.io",
     "ethereum-node packages/shared/src/blockchain/ethereum/EthereumAccount.ts#EthereumAccount.getConnection",
     "solana-node decompileTransactionMessageFetchingLookupTables",
-    "solana-node fetchEncodedAccount",
     "solana-node fetchMaybeAddressLookupTable",
-    "solana-node fetchMaybeToken",
-    "solana-node fetchMint",
-    "solana-node getAccountInfo",
     "solana-node getBalance",
     "solana-node getBlockHeight",
-    "solana-node getEpochInfo",
-    "solana-node getFeeForMessage",
-    "solana-node getLatestBlockhash",
     "solana-node getMultipleAccounts",
-    "solana-node getRecentPrioritizationFees",
-    "solana-node getSignatureStatuses",
     "solana-node getSignaturesForAddress",
     "solana-node getSlot",
-    "solana-node getTokenAccountsByOwner",
     "solana-node getTransaction",
-    "solana-node isBlockhashValid",
-    "solana-node sendTransaction",
-    "solana-node simulateTransaction"
+    "solana-node isBlockhashValid"
   ]
 }
