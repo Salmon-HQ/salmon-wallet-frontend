@@ -223,6 +223,7 @@ pnpm check:dead-code                    # no unused export or file, every import
 pnpm check:cycles                       # no import cycle at run time (madge)
 pnpm check:audit                        # no high or critical advisory in the lockfile
 pnpm check:single-kit                   # one version of @solana/kit and of each @solana-program client in the lockfile
+pnpm check:architecture                 # backend calls only under shared/api, fetch and axios only under shared/api and shared/blockchain
 pnpm check:manifest                     # extension permissions match the reviewed baseline (after an extension build)
 pnpm check:no-secrets                   # nothing that looks like a seed phrase or a keypair in tracked files
 pnpm check:hidden-unicode               # no zero-width, bidirectional or tag character in tracked files
@@ -327,6 +328,7 @@ pnpm check:parity
 pnpm check:dead-code
 pnpm check:cycles
 pnpm check:single-kit
+pnpm check:architecture
 ```
 
 For user-facing copy, update both English and Spanish translations in:
