@@ -171,6 +171,22 @@ export const focus = (openCatalogAt: (id: string) => void) => openCatalogAt('swa
   ]);
 });
 
+test('without the type rule a Powerup id is not judged, and its list is not called stale', () => {
+  const root = powerupRepo({
+    'apps/extension/src/home/bodies.tsx': `${IMPORTS_POWERUPS}export const page = (id: string) => (id === 'payments' ? 1 : 0);\n`,
+  });
+  assert.equal(powerupFindings(root).length, 1);
+  assert.deepEqual(check(root, { ...NO_DEBT, powerupIds: [], types: false }), []);
+  assert.deepEqual(
+    check(root, {
+      ...NO_DEBT,
+      powerupIds: ['apps/extension/src/home/gone.tsx memo'],
+      types: false,
+    }),
+    []
+  );
+});
+
 test('a Powerup id against a value typed PowerupId, or a union that holds it, is not a finding', () => {
   const root = powerupRepo({
     'apps/extension/src/home/bodies.tsx': `${IMPORTS_POWERUPS}export const page = (id: PowerupId) => (id === 'payments' ? 1 : 0);

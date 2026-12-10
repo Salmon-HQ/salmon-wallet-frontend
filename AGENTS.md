@@ -181,7 +181,8 @@ Package names: `@salmon/shared`, `@salmon/ui`, `@salmon/mobile`,
   misspelt or renamed id; the apps keep the literal because the build with
   Powerups off exports no manifest. The analytics list of ids
   (`packages/shared/src/analytics/events.ts`) is the one permanent
-  exception. The files that break a rule today are listed in
+  exception; that rule loads the type checker, so the commit hook skips
+  it (`--no-types`) and CI runs it. The files that break a rule today are listed in
   `scripts/check-architecture.mjs`; a list only shrinks, so fix the finding
   instead of adding to it, and delete an entry in the change that fixes it.
 - Feature contracts: `pnpm check:contracts` (strict in CI) after changing
