@@ -110,6 +110,125 @@ test('sources and againstList are shared, and the stale message names the given 
   );
 });
 
+// A repository with the four manifests, the registry deriving `PowerupId`
+// and one tsconfig per package. It has no node_modules: TypeScript comes
+// from the script's own folder.
+const TSCONFIG = JSON.stringify({
+  compilerOptions: {
+    strict: true,
+    target: 'es2022',
+    module: 'esnext',
+    moduleResolution: 'bundler',
+    jsx: 'preserve',
+    noEmit: true,
+    types: [],
+  },
+  include: ['src'],
+});
+
+const powerupRepo = (files) =>
+  repo({
+    'packages/shared/tsconfig.json': TSCONFIG,
+    'apps/extension/tsconfig.json': TSCONFIG,
+    ...Object.fromEntries(
+      ['swap', 'payments', 'memo', 'skr'].map((id) => [
+        `packages/shared/src/powerups/${id}/manifest.ts`,
+        `export const ${id}Manifest = {\n  id: '${id}',\n  tier: 'core',\n} as const;\n`,
+      ])
+    ),
+    'packages/shared/src/powerups/registry.ts':
+      "import { memoManifest } from './memo/manifest';\nimport { paymentsManifest } from './payments/manifest';\nimport { skrManifest } from './skr/manifest';\nimport { swapManifest } from './swap/manifest';\nconst MANIFESTS = [swapManifest, paymentsManifest, memoManifest, skrManifest] as const;\nexport type PowerupId = (typeof MANIFESTS)[number]['id'];\n",
+    'packages/shared/src/powerups/index.ts':
+      "export type { PowerupId } from './registry';\nexport const POWERUPS_ENABLED = true;\n",
+    ...files,
+  });
+
+const IMPORTS_POWERUPS =
+  "import { POWERUPS_ENABLED, type PowerupId } from '../../../../packages/shared/src/powerups';\nexport const on = POWERUPS_ENABLED;\n";
+
+const powerupFindings = (root, powerupIds = []) =>
+  check(root, { ...NO_DEBT, powerupIds }).map((e) => e.split('\n')[0]);
+
+test('a Powerup id compared with or passed to a string, in Powerup code, is a finding', () => {
+  const root = powerupRepo({
+    'apps/extension/src/home/bodies.tsx': `${IMPORTS_POWERUPS}export const page = (id: string) => (id === 'payments' ? 1 : 0);
+export const pick = (id: string) => {
+  switch (id) {
+    case 'memo':
+      return 1;
+  }
+  return 0;
+};
+export const offered = (enabled: readonly string[]) => enabled.includes('skr');
+export const focus = (openCatalogAt: (id: string) => void) => openCatalogAt('swap');
+`,
+  });
+  assert.deepEqual(powerupFindings(root), [
+    'powerup id: apps/extension/src/home/bodies.tsx memo (line 6)',
+    'powerup id: apps/extension/src/home/bodies.tsx payments (line 3)',
+    'powerup id: apps/extension/src/home/bodies.tsx skr (line 11)',
+    'powerup id: apps/extension/src/home/bodies.tsx swap (line 12)',
+  ]);
+});
+
+test('a Powerup id against a value typed PowerupId, or a union that holds it, is not a finding', () => {
+  const root = powerupRepo({
+    'apps/extension/src/home/bodies.tsx': `${IMPORTS_POWERUPS}export const page = (id: PowerupId) => (id === 'payments' ? 1 : 0);
+type TabKey = 'portfolio' | 'nfts' | PowerupId;
+export const has = (tabs: { key: TabKey }[]) => tabs.some((tab) => tab.key === 'skr');
+export const pick = (id: PowerupId) => {
+  switch (id) {
+    case 'memo':
+      return 1;
+  }
+  return 0;
+};
+export const offered = (enabled: readonly string[]) => enabled.includes('skr' satisfies PowerupId);
+export const open = (setTab: (key: TabKey) => void) => setTab('swap');
+`,
+  });
+  assert.deepEqual(powerupFindings(root), []);
+});
+
+test('the same words with another meaning are not findings', () => {
+  const root = powerupRepo({
+    'apps/extension/src/home/history.tsx': `${IMPORTS_POWERUPS}type TransactionType = 'memo' | 'transfer';
+type TransactionAction = 'swap' | 'send';
+type SwapLabel = 'swap';
+// The swap and memo tabs.
+export const isMemo = (transaction: { type: TransactionType }) => transaction.type === 'memo';
+export const isSwap = (action: TransactionAction | undefined) => action === 'swap';
+export const row: { key: 'memo' | 'requestedBy' | 'for' } = { key: 'memo' };
+export const label: SwapLabel | null = null;
+`,
+    'packages/shared/src/blockchain/solana/transfer-request.ts': `export const field = (name: string) => {
+  switch (name) {
+    case 'memo':
+      return 1;
+  }
+  return 0;
+};
+`,
+    'packages/shared/src/analytics/events.ts':
+      "import type { PowerupId } from '../powerups';\nexport const IDS: readonly string[] = ['swap', 'payments', 'memo', 'skr'];\nexport type Id = PowerupId;\n",
+  });
+  assert.deepEqual(powerupFindings(root), []);
+});
+
+test('a listed Powerup id passes, and fails once its file no longer writes it', () => {
+  const file = 'apps/extension/src/home/bodies.tsx';
+  const listed = [`${file} payments`];
+  const written = `${IMPORTS_POWERUPS}export const page = (id: string) => (id === 'payments' ? 1 : 0);\n`;
+  assert.deepEqual(powerupFindings(powerupRepo({ [file]: written }), listed), []);
+
+  const typed = `${IMPORTS_POWERUPS}export const page = (id: PowerupId) => (id === 'payments' ? 1 : 0);\n`;
+  const [error] = check(powerupRepo({ [file]: typed }), { ...NO_DEBT, powerupIds: listed });
+  assert.match(
+    error,
+    /^powerup id: "apps\/extension\/src\/home\/bodies\.tsx payments" is fixed\. Delete it/
+  );
+});
+
 test('the command runs when started through a symlink', () => {
   const dir = mkdtempSync(path.join(tmpdir(), 'arch-link-'));
   roots.push(dir);

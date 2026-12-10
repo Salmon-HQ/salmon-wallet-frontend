@@ -79,6 +79,7 @@ import {
   PowerupsPage,
   getPowerupCatalog,
 } from '@salmon/ui/powerups';
+import type { PowerupId } from '@salmon/shared/powerups';
 
 import { PlaceholderPage } from './PlaceholderPage';
 import { renderPowerupBody, renderPowerupScreen } from './powerupBodies';
@@ -388,7 +389,9 @@ export function HomePage({ onAddAccount: _onAddAccount }: HomePageProps) {
   }, []);
 
   // A Powerup's pushed screen (Payments' history): which one is up.
-  const [powerupScreen, setPowerupScreen] = useState<{ id: string; screen: string } | null>(null);
+  const [powerupScreen, setPowerupScreen] = useState<{ id: HomeSubTabKey; screen: string } | null>(
+    null
+  );
   const handlePowerupScreenBack = useCallback(() => {
     setCurrentPage('home');
     setPowerupScreen(null);
@@ -660,13 +663,13 @@ export function HomePage({ onAddAccount: _onAddAccount }: HomePageProps) {
       if (token.address === STAKED_SOL_KEY) setCurrentPage('staking');
       else if (token.address === STAKED_SKR_KEY) {
         if (skrTabOffered) setActiveSubTab('skr');
-        else openCatalogAt('skr');
+        else openCatalogAt('skr' satisfies PowerupId);
       }
     },
     [setActiveSubTab, skrTabOffered, openCatalogAt]
   );
 
-  const skrOffered = powerupAllowlist.enabled.includes('skr');
+  const skrOffered = powerupAllowlist.enabled.includes('skr' satisfies PowerupId);
   const canStakingPress = useCallback(
     (token: Token) => token.address !== STAKED_SKR_KEY || skrOffered,
     [skrOffered]

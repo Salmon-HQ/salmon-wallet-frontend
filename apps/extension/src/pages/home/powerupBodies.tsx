@@ -14,7 +14,14 @@
  */
 import React from 'react';
 import { useTranslation } from 'react-i18next';
-import { fontFamily, fontSize, fontWeight, lineHeight, spacing } from '@salmon/shared';
+import {
+  fontFamily,
+  fontSize,
+  fontWeight,
+  lineHeight,
+  spacing,
+  type HomeSubTabKey,
+} from '@salmon/shared';
 import { getPowerup, type PowerupId } from '@salmon/shared/powerups';
 import { useSemantic } from '../../components';
 import {
@@ -50,7 +57,7 @@ export interface PowerupScreenContext {
  * the tab owns — the catalogue's split (owner, 2026-09-17).
  */
 export function renderPowerupScreen(
-  id: string,
+  id: HomeSubTabKey,
   screen: string,
   ctx: PowerupScreenContext
 ): React.ReactElement | null {
@@ -71,7 +78,10 @@ export function renderPowerupScreen(
  * build with Powerups off (every page is `null` there), or a stored tab whose
  * Powerup is gone.
  */
-export function renderPowerupBody(id: string, ctx: PowerupBodyContext): React.ReactElement | null {
+export function renderPowerupBody(
+  id: HomeSubTabKey,
+  ctx: PowerupBodyContext
+): React.ReactElement | null {
   const page = renderPowerupPage(id, ctx);
   if (!page) return null;
   return (
@@ -117,7 +127,7 @@ function PowerupUsage({ id }: { id: string }) {
   );
 }
 
-function renderPowerupPage(id: string, ctx: PowerupBodyContext): React.ReactElement | null {
+function renderPowerupPage(id: HomeSubTabKey, ctx: PowerupBodyContext): React.ReactElement | null {
   if (id === 'skr' && SkrPage) {
     return <SkrPage publicKey={ctx.publicKey} />;
   }

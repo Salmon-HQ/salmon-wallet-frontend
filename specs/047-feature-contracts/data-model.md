@@ -145,7 +145,7 @@ The two Bitcoin relay calls stay keyed by `file#symbol` because their URLs come 
 
 ## Powerup-id exceptions (US2)
 
-`KNOWN_POWERUP_ID_LITERALS` in `scripts/check-architecture.mjs`, entries `'<file> <id>'`, checked both ways with `againstList`. `POWERUP_ID_LIST_OWNERS = ['packages/shared/src/analytics/events.ts']` is the permanent, documented exception (the closed analytics list guarded by its own test), skipped by the rule. Initial content of the shrinking list: empty if the US2 pull request replaces the 17 lines with the manifests' ids (the plan's default); otherwise the 10 pairs `HomePage.tsx skr`, `(tabs)/index.tsx skr`, `powerupBodies.tsx memo|payments|skr|swap`, `apps/mobile/src/powerups/index.ts memo|payments|skr|swap`.
+`KNOWN_POWERUP_ID_LITERALS` in `scripts/check-architecture.mjs`, entries `'<file> <id>'`, checked both ways with `againstList`. `POWERUP_ID_LIST_OWNERS = ['packages/shared/src/analytics/events.ts']` is the permanent, documented exception (the closed analytics list guarded by its own test), skipped by the rule. Initial content of the shrinking list: empty, because the US2 pull request types the partner of each of the 17 lines `PowerupId` or `HomeSubTabKey` (owner decision, 2026-12-10, tasks.md T031); the pairs it would otherwise hold are `HomePage.tsx skr`, `(tabs)/index.tsx skr`, `powerupBodies.tsx memo|payments|skr|swap`, `apps/mobile/src/powerups/index.ts memo|payments|skr|swap`.
 
 ## Generated page (`docs/features/<id>.md`)
 
@@ -172,7 +172,7 @@ Machine-readable twin of the index, for the cross-repository check and the knowl
 ## State of a hand-written id (US2) and of a network declaration
 
 ```text
-literal id in Powerup-aware code --(US2 PR replaces it with <m>.id)--> no finding
+literal id against a string in Powerup-aware code --(US2 PR types the partner PowerupId)--> no finding
 literal id listed as exception   --(code fixed)--> check fails: "is fixed, delete it"
 NETWORK_OF entry                 --(parameter typed)--> check fails: "resolves on its own, delete it"
 uncovered unit                   --(flow contract declares it)--> check fails: "is covered, delete it"
