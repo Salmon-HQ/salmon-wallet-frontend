@@ -16,7 +16,7 @@
  *
  * Usage: node scripts/check-architecture.mjs
  */
-import { existsSync, readFileSync, readdirSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync, realpathSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -44,7 +44,7 @@ const walk = (dir, out = []) => {
 };
 
 /** Source files of every package and app, as paths relative to the repo root. */
-const sources = (root) => {
+export const sources = (root) => {
   const files = [];
   for (const group of ['packages', 'apps']) {
     const groupDir = path.join(root, group);
@@ -76,14 +76,17 @@ export const measure = (root) => {
 };
 
 /** The same list checked both ways: nothing new, nothing stale. */
-const againstList = (found, known, label, fix) => [
+export const againstList = (
+  found,
+  known,
+  label,
+  fix,
+  script = 'scripts/check-architecture.mjs'
+) => [
   ...found.filter((item) => !known.includes(item)).map((item) => `${label}: ${item}\n  ${fix}`),
   ...known
     .filter((item) => !found.includes(item))
-    .map(
-      (item) =>
-        `${label}: "${item}" is fixed. Delete it from the list in scripts/check-architecture.mjs.`
-    ),
+    .map((item) => `${label}: "${item}" is fixed. Delete it from the list in ${script}.`),
 ];
 
 export const check = (root, lists = {}) => {
@@ -105,7 +108,8 @@ export const check = (root, lists = {}) => {
   ];
 };
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
+// A symlink to this file runs it too.
+if (process.argv[1] && realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
   const errors = check(root);
   if (errors.length) {

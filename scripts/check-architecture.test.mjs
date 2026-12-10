@@ -1,18 +1,25 @@
 import assert from 'node:assert/strict';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { afterEach, test } from 'node:test';
 
-import { check } from './check-architecture.mjs';
+import * as architecture from './check-architecture.mjs';
+
+const { check } = architecture;
 
 const NO_DEBT = { apiClient: [], network: [] };
 
-let root;
-afterEach(() => root && rmSync(root, { recursive: true, force: true }));
+const roots = [];
+afterEach(() => {
+  for (const dir of roots.splice(0)) rmSync(dir, { recursive: true, force: true });
+});
 
 const repo = (files) => {
-  root = mkdtempSync(path.join(tmpdir(), 'arch-'));
+  const root = mkdtempSync(path.join(tmpdir(), 'arch-'));
+  roots.push(root);
   for (const [file, content] of Object.entries(files)) {
     mkdirSync(path.join(root, path.dirname(file)), { recursive: true });
     writeFileSync(path.join(root, file), content);
@@ -73,4 +80,29 @@ test('a listed file passes, and fails once it no longer breaks the rule', () => 
 
   const [error] = check(repo({ [file]: 'export {};\n' }), { ...NO_DEBT, network: [file] });
   assert.match(error, /is fixed\. Delete it from the list/);
+});
+
+test('sources and againstList are shared, and the stale message names the given script', () => {
+  const root = repo({ 'packages/shared/src/a.ts': '', 'packages/shared/src/a.test.ts': '' });
+  assert.deepEqual(architecture.sources(root), ['packages/shared/src/a.ts']);
+  const [error] = architecture.againstList(
+    [],
+    ['x'],
+    'label',
+    'fix',
+    'scripts/check-contracts.mjs'
+  );
+  assert.equal(
+    error,
+    'label: "x" is fixed. Delete it from the list in scripts/check-contracts.mjs.'
+  );
+});
+
+test('the command runs when started through a symlink', () => {
+  const dir = mkdtempSync(path.join(tmpdir(), 'arch-link-'));
+  roots.push(dir);
+  const link = path.join(dir, 'check-architecture.mjs');
+  symlinkSync(fileURLToPath(new URL('check-architecture.mjs', import.meta.url)), link);
+  const { stdout, stderr } = spawnSync(process.execPath, [link], { encoding: 'utf8' });
+  assert.match(`${stdout}${stderr}`, /^architecture: /m);
 });
