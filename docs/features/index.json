@@ -1,0 +1,219 @@
+{
+  "format": 1,
+  "repository": "salmon-wallet-frontend",
+  "features": [
+    {
+      "id": "memo",
+      "kind": "powerup",
+      "version": 1,
+      "owner": "Luca",
+      "contract": "packages/shared/src/powerups/memo/memo.contract.yaml",
+      "page": "docs/features/memo.md",
+      "networks": [
+        "solana-devnet",
+        "solana-mainnet"
+      ],
+      "screens": {
+        "mobile": [
+          "apps/mobile/src/components/MemoScreen/MemoScreen.tsx"
+        ],
+        "extension": [
+          "packages/ui/src/components/MemoPage/MemoPage.tsx"
+        ]
+      },
+      "backendRoutes": [
+        "GET /v1/solana-{env}/powerups/{id}/build",
+        "POST /v1/events"
+      ],
+      "nodeReads": [],
+      "parties": [
+        "salmon-backend"
+      ]
+    },
+    {
+      "id": "payments",
+      "kind": "powerup",
+      "version": 1,
+      "owner": "Luca",
+      "contract": "packages/shared/src/powerups/payments/payments.contract.yaml",
+      "page": "docs/features/payments.md",
+      "networks": [
+        "solana-devnet",
+        "solana-mainnet"
+      ],
+      "screens": {
+        "mobile": [
+          "apps/mobile/src/components/PaymentsScreen/PaymentsHistorySheet.tsx",
+          "apps/mobile/src/components/PaymentsScreen/PaymentsScreen.tsx"
+        ],
+        "extension": [
+          "packages/ui/src/components/PaymentsPage/PaymentsHistoryPage.tsx",
+          "packages/ui/src/components/PaymentsPage/PaymentsPage.tsx"
+        ]
+      },
+      "backendRoutes": [
+        "GET /v1/solana-{env}/account/{address}/balance",
+        "POST /v1/events"
+      ],
+      "nodeReads": [
+        "getSignaturesForAddress",
+        "getTransaction"
+      ],
+      "parties": [
+        "salmon-backend",
+        "solana-node"
+      ]
+    },
+    {
+      "id": "skr",
+      "kind": "powerup",
+      "version": 1,
+      "owner": "Luca",
+      "contract": "packages/shared/src/powerups/skr/skr.contract.yaml",
+      "page": "docs/features/skr.md",
+      "networks": [
+        "solana-mainnet"
+      ],
+      "screens": {
+        "mobile": [
+          "apps/mobile/src/components/SkrScreen/SkrScreen.tsx"
+        ],
+        "extension": [
+          "packages/ui/src/components/SkrPage/SkrPage.tsx"
+        ]
+      },
+      "backendRoutes": [
+        "GET /v1/chart/{coinId}",
+        "GET /v1/chart/{platform}/contract/{address}",
+        "GET /v1/coin/{coinId}",
+        "GET /v1/coin/{platform}/contract/{address}",
+        "GET /v1/solana-{env}/skr/stake"
+      ],
+      "nodeReads": [],
+      "parties": [
+        "salmon-backend"
+      ]
+    },
+    {
+      "id": "swap",
+      "kind": "powerup",
+      "version": 1,
+      "owner": "Luca",
+      "contract": "packages/shared/src/powerups/swap/swap.contract.yaml",
+      "page": "docs/features/swap.md",
+      "networks": [
+        "solana-mainnet"
+      ],
+      "screens": {
+        "mobile": [
+          "apps/mobile/src/components/SwapScreen/SwapScreen.tsx"
+        ],
+        "extension": [
+          "packages/ui/src/components/SwapPage/SwapPage.tsx"
+        ]
+      },
+      "backendRoutes": [
+        "GET /v1/solana-{env}/account/{address}/balance",
+        "GET /v1/solana-{env}/ft/search",
+        "GET /v1/solana-{env}/ft/swap/build",
+        "GET /v1/solana-{env}/ft/verified",
+        "POST /v1/events"
+      ],
+      "nodeReads": [
+        "getMultipleAccounts"
+      ],
+      "parties": [
+        "salmon-backend",
+        "solana-node"
+      ]
+    },
+    {
+      "id": "transaction-history",
+      "kind": "flow",
+      "version": 1,
+      "owner": "Luca",
+      "contract": "packages/shared/src/hooks/transaction-history.contract.yaml",
+      "page": "docs/features/transaction-history.md",
+      "networks": [
+        "bitcoin-mainnet",
+        "bitcoin-testnet",
+        "solana-devnet",
+        "solana-mainnet"
+      ],
+      "screens": {
+        "mobile": [
+          "apps/mobile/app/(app)/activity.tsx",
+          "apps/mobile/app/(app)/send/index.tsx"
+        ],
+        "extension": [
+          "apps/extension/src/pages/home/HomePage.tsx",
+          "packages/ui/src/components/SendPage/StepRecipient.tsx"
+        ]
+      },
+      "backendRoutes": [
+        "GET /v1/bitcoin-{env}/account/{address}/transactions",
+        "GET /v1/solana-{env}/account/{address}/transactions"
+      ],
+      "nodeReads": [
+        "logsNotifications"
+      ],
+      "parties": [
+        "salmon-backend",
+        "solana-node"
+      ]
+    }
+  ],
+  "uncovered": [
+    "GET /v1/bitcoin-{env}/account/{address}/balance",
+    "GET /v1/bitcoin-{env}/account/{address}/utxo",
+    "GET /v1/chart/{coinId}",
+    "GET /v1/chart/{platform}/contract/{address}",
+    "GET /v1/coin/{coinId}",
+    "GET /v1/coin/{platform}/contract/{address}",
+    "GET /v1/dapp/metadata",
+    "GET /v1/ethereum-{env}/account/{address}/balance",
+    "GET /v1/ethereum-{env}/account/{address}/tokens",
+    "GET /v1/ethereum-{env}/account/{address}/transactions",
+    "GET /v1/ethereum-{env}/tokens/metadata",
+    "GET /v1/exchange-rates",
+    "GET /v1/networks",
+    "GET /v1/solana-{env}/account/{address}/balance",
+    "GET /v1/solana-{env}/account/{address}/stakes",
+    "GET /v1/solana-{env}/ft/search",
+    "GET /v1/solana-{env}/ft/swap/build",
+    "GET /v1/solana-{env}/ft/verified",
+    "GET /v1/solana-{env}/nft",
+    "GET /v1/solana-{env}/powerups/availability",
+    "GET /v1/solana-{env}/powerups/{id}/build",
+    "GET /v1/solana-{env}/skr/stake",
+    "POST /v1/events",
+    "POST /v1/solana-{env}/nft/{mintAddress}",
+    "POST /v1/solana-{env}/nft/{mintAddress}/transfer",
+    "direct api.ethplorer.io",
+    "direct packages/shared/src/api/services/bitcoin.ts#fetchTransactionHex",
+    "direct packages/shared/src/api/services/bitcoin.ts#postToRelay",
+    "direct www.salmonwallet.io",
+    "ethereum-node packages/shared/src/blockchain/ethereum/EthereumAccount.ts#EthereumAccount.getConnection",
+    "solana-node decompileTransactionMessageFetchingLookupTables",
+    "solana-node fetchEncodedAccount",
+    "solana-node fetchMaybeAddressLookupTable",
+    "solana-node fetchMaybeToken",
+    "solana-node fetchMint",
+    "solana-node getAccountInfo",
+    "solana-node getBalance",
+    "solana-node getBlockHeight",
+    "solana-node getEpochInfo",
+    "solana-node getFeeForMessage",
+    "solana-node getLatestBlockhash",
+    "solana-node getMultipleAccounts",
+    "solana-node getRecentPrioritizationFees",
+    "solana-node getSignatureStatuses",
+    "solana-node getSignaturesForAddress",
+    "solana-node getSlot",
+    "solana-node getTokenAccountsByOwner",
+    "solana-node getTransaction",
+    "solana-node isBlockhashValid",
+    "solana-node sendTransaction",
+    "solana-node simulateTransaction"
+  ]
+}

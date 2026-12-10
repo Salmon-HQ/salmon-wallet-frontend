@@ -10,6 +10,7 @@ ios
 pnpm-lock.yaml
 patches/
 duplication-report/
+docs/features/
 
 # Suite-local outputs
 playwright-report
