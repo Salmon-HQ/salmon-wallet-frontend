@@ -2,7 +2,7 @@ version: 1
 owner: Luca
 id: send
 kind: flow
-summary: Sends SOL or a Solana token from the active account to an address or a domain name, signs the transfer on the device, broadcasts it to the Solana node and shows the receipt only once the network confirms it. The same screens also send Bitcoin; that path is not described here yet, because the check cannot read the addresses of the Bitcoin relays from the code.
+summary: Sends SOL, a Solana token or bitcoin from the active account to an address (on Solana, also to a domain name) and signs the transfer on the device. On Solana it broadcasts the transfer to the Solana node and shows the receipt only once the network confirms it; on Bitcoin it hands the signed transaction to a public relay, never to the Salmon backend, and shows the receipt once a relay accepts it.
 entries:
   extension:
     file: apps/extension/src/pages/home/HomePage.tsx
@@ -18,6 +18,18 @@ chains:
         handoff:
           via: packages/shared/src/blockchain/solana/factory.ts
       - at: 'packages/shared/src/blockchain/solana/transfer.ts#createTransfer'
+  - name: bitcoin
+    steps:
+      - at: 'packages/shared/src/hooks/useSendFlowState.ts#useSendFlowState'
+      - at: 'packages/shared/src/hooks/useSendTransaction.ts#useSendTransaction'
+      - at: 'packages/shared/src/blockchain/bitcoin/BitcoinAccount.ts#BitcoinAccount.transfer'
+        handoff:
+          via: packages/shared/src/blockchain/bitcoin/factory.ts
+      - at: 'packages/shared/src/blockchain/bitcoin/BitcoinAccount.ts#BitcoinAccount.broadcast'
+      - at: 'packages/shared/src/api/services/bitcoin.ts#broadcastTransaction'
+        handoff:
+          via: packages/shared/src/api/services/bitcoin.ts
+      - at: 'packages/shared/src/api/services/bitcoin.ts#postToRelay'
 handoffs:
   - from: 'packages/shared/src/hooks/useSendTransaction.ts#useSendTransaction'
     at: 'packages/shared/src/blockchain/solana/SolanaAccount.ts#SolanaAccount.estimateTransferFee'
@@ -31,7 +43,17 @@ handoffs:
   - from: 'packages/shared/src/hooks/useAddressValidation.ts#useAddressValidation'
     at: 'packages/shared/src/blockchain/solana/SolanaReadAccount.ts#SolanaReadAccount.validateDestinationAccount'
     via: packages/shared/src/blockchain/solana/SolanaAccount.ts
+  - from: 'packages/shared/src/hooks/useSendTransaction.ts#useSendTransaction'
+    at: 'packages/shared/src/blockchain/bitcoin/BitcoinAccount.ts#BitcoinAccount.estimateTransferFee'
+    via: packages/shared/src/blockchain/bitcoin/factory.ts
+  - from: 'packages/shared/src/blockchain/bitcoin/BitcoinAccount.ts#BitcoinAccount.getUtxos'
+    at: 'packages/shared/src/api/services/bitcoin.ts#fetchUtxos'
+    via: packages/shared/src/api/services/bitcoin.ts
+  - from: 'packages/shared/src/blockchain/bitcoin/BitcoinAccount.ts#BitcoinAccount.transfer'
+    at: 'packages/shared/src/api/services/bitcoin.ts#fetchTransactionHex'
+    via: packages/shared/src/api/services/bitcoin.ts
 backendRoutes:
+  - 'GET /v1/bitcoin-{env}/account/{address}/utxo'
   - 'POST /v1/events'
 networkNode:
   reads:
@@ -50,10 +72,16 @@ networkNode:
   at: 'packages/shared/src/hooks/useAddressValidation.ts#useAddressValidation'
   why: The recipient step asks the node whether the address holds anything; the transfer reads the token's rules and the recipient's token account, prices the fee, broadcasts the signed transaction and asks the node whether it landed. simulateTransaction runs only on a dry run, which Send never asks for.
 leavesDevice:
-  - what: Only with the user's analytics consent, the anonymous events send_completed (the chain family and whether the send succeeded) and, once per install, first_send_completed, with the install's random id, the session id, the platform, the app version and the day. Never the address, the amount or the token. A send whose outcome is unknown reports nothing.
+  - what: Only with the user's analytics consent, the anonymous events send_completed (the chain family and whether the send succeeded) and, once per install, first_send_completed, with the install's random id, the session id, the platform, the app version and the day. Never the address, the amount or the token. On Solana, a send whose outcome is unknown reports nothing; on Bitcoin, it is reported as not succeeded.
+    to: salmon-backend
+  - what: On Bitcoin, the sender's address and its network, to list the coins it can spend, once to estimate the fee and again to send; with the platform the app runs on.
     to: salmon-backend
   - what: The recipient's address or domain name, the sender's address and the token, to check the recipient and read the accounts and fees the transfer needs; then the signed transaction, sent again every 2 seconds until the network gives its verdict. The private key never leaves the device; on a Seeker whose key lives in Seed Vault, Seed Vault signs.
     to: solana-node
+  - what: "On Bitcoin, before signing: the identifier of the transaction behind each coin the account can spend, to read that transaction whole, a few at a time. Then the signed transaction itself, which shows the sender's address, the recipient's address, the amount, the change that returns to the sender and the fee. mempool.space is a public service that is not Salmon's; like any server, it also sees the device's internet address."
+    to: host:mempool.space
+  - what: The same, only when mempool.space cannot be reached or gives no usable answer; when mempool.space refuses the signed transaction, the refusal is final and the transaction does not go here. blockstream.info is a public service that is not Salmon's; like any server, it also sees the device's internet address.
+    to: host:blockstream.info
 storage:
   - key: UNCONFIRMED_PHRASES
     use: read-write
@@ -82,7 +110,7 @@ onFailure:
     copy:
       - transaction.sendFailed
       - transaction.errors.memoRequired
-  - when: The node refuses the transaction, the network rejects it, or its blockhash expires before it lands.
+  - when: On Solana, the node refuses the transaction, the network rejects it, or its blockhash expires before it lands.
     outcome: '"Send failed" with the reason and, when the network said more, its own words on the line below; Retry sends the same transfer again, Back to wallet leaves.'
     copy:
       - transaction.sendFailed
@@ -97,7 +125,26 @@ onFailure:
       - transaction.errors.generic
       - actions.retry
       - transaction.continue
-  - when: The transaction was broadcast but the network could not be asked whether it landed.
+  - when: On Bitcoin, the transaction behind one of the account's coins cannot be read from either relay.
+    outcome: Nothing is signed; "Send failed" with the reason, and Retry or Back to wallet.
+    copy:
+      - transaction.sendFailed
+      - transaction.errors.inputUnavailable
+      - actions.retry
+      - transaction.continue
+  - when: On Bitcoin, the account holds too little for the amount and the fee, or a relay refuses the signed transaction.
+    outcome: '"Send failed" and, on the line below, the wallet''s or the relay''s own words; Retry sends the same transfer again, Back to wallet leaves.'
+    copy:
+      - transaction.sendFailed
+      - transaction.errors.generic
+      - actions.retry
+      - transaction.continue
+  - when: On Bitcoin, neither relay can be reached or says it took the signed transaction.
+    outcome: '"Send unconfirmed", with no Retry because the money may already be moving; nothing follows the transaction afterwards.'
+    copy:
+      - transaction.sendUnconfirmed
+      - transaction.errors.broadcastUnknown
+  - when: On Solana, the transaction was broadcast but the network could not be asked whether it landed.
     outcome: '"Send unconfirmed", with no Retry because the money may already be moving; the banner follows the signature until the network answers.'
     copy:
       - transaction.sendUnconfirmed
@@ -105,4 +152,6 @@ onFailure:
 networks:
   - solana-mainnet
   - solana-devnet
+  - bitcoin-mainnet
+  - bitcoin-testnet
 notOffered: An Ethereum transfer path exists in the code, but the backend offers no Ethereum network.

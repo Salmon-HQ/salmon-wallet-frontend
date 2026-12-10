@@ -129,7 +129,7 @@ No Powerup reaches `POST /v1/events` by import: `trackEvent` queues the event an
 
 ## R10. The uncovered list (FR-010)
 
-**Decision**: `UNCOVERED_FLOWS` in `scripts/check-contracts.mjs`, checked both ways against the enumeration with `againstList` (exported from `check-architecture.mjs`, where it is a private function today, `scripts/check-architecture.mjs:79-87`). A unit is covered when a **flow** contract declares it; a Powerup contract declaring a route does not cover it, because the route may serve other screens too (swap and Home's token list both reach `ft/verified`).
+**Decision**: `UNCOVERED_FLOWS` in `scripts/check-contracts.mjs`, checked both ways against the enumeration with `againstList` (exported from `check-architecture.mjs`, where it is a private function today, `scripts/check-architecture.mjs:79-87`). A unit is covered when a **flow** contract declares it; a Powerup contract declaring a route does not cover it, because the route may serve other screens too (swap and Home's token list both reach `ft/verified`). Owner's decision, 2026-12-10, replaces this: a Powerup contract covers a unit it declares while no app code outside every Powerup reaches it, so `ft/verified` stays listed (data-model "Powerup contract", "Coverage").
 
 **Measured initial content**: 54 units enumerated, 3 covered by `transaction-history` (`GET /v1/solana-{env}/account/{address}/transactions`, `GET /v1/bitcoin-{env}/account/{address}/transactions`, `solana-node logsNotifications`), **51 entries**: 25 backend routes (including `POST /v1/events`), 4 direct calls, 1 Ethereum provider, 21 Solana node calls. The full list is in data-model.md.
 

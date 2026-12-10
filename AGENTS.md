@@ -194,12 +194,20 @@ Package names: `@salmon/shared`, `@salmon/ui`, `@salmon/mobile`,
   `scripts/check-contracts.mjs`; that list only shrinks, and the fix is to
   type the parameter `SolanaNetworkId`, `BitcoinNetworkId` or
   `EthereumNetworkId` and delete the entry. Flows that are not Powerups
-  (transaction history today) carry a `kind: flow` contract beside the first
-  module of their chain. Every backend route, node read and direct call that
-  no flow contract declares is listed in `UNCOVERED_FLOWS` in the same
-  script; that list only shrinks: cover a flow with a contract beside its
-  first step and delete its entries (see "Cover a flow that has no
-  contract" in `specs/047-feature-contracts/quickstart.md`).
+  (transaction history, send, balance) carry a `kind: flow` contract beside
+  the first module of their chain; a call that belongs to no network and
+  starts in a provider every app mounts (exchange rates) is a chain named
+  `app`, entered from the files that mount the provider (`alsoFrom`).
+  Every backend route, node read and direct call that no contract covers is
+  listed in `UNCOVERED_FLOWS` in the same script; a Powerup's contract
+  covers what it declares only while no app code outside every Powerup
+  reaches it too. That list only shrinks: cover a flow with a contract
+  beside its first step and delete its entries (see "Cover a flow that has
+  no contract" in `specs/047-feature-contracts/quickstart.md`). Ethereum's
+  units are on `NOT_OFFERED_NETWORK` instead, because the backend offers no
+  Ethereum network (Linear DEV-228 decides whether that code goes); the
+  check accepts only Ethereum code there. An address built by a function in
+  `packages/shared/src/config/` (the Bitcoin relays) is read as its hosts.
 - Package boundaries are lint errors: `packages/shared` imports no
   platform package outside a `*.native.*` file and nothing from
   `packages/ui` or an app; `packages/ui` imports no React Native.
