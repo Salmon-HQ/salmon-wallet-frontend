@@ -1,0 +1,144 @@
+version: 1
+owner: Luca
+id: dapp-approval
+kind: flow
+summary: "Lets a website (in the browser extension) or another app on an Android phone, the Seeker included (through Mobile Wallet Adapter), connect to the active Solana account, and asks the user before each message, sign-in or transaction it wants signed; the wallet shows who is asking and previews what a transaction would do, signs on the device only after the user approves, and hands back only the account's address and what it signed, or broadcasts the transaction itself when the site asks it to. The extension also asks the Salmon backend for the name and icon of the site, only when the user accepted analytics, and the window then loads that icon from the address in the answer."
+# The extension's approval pages are mounted by its popup window (apps/extension/src/entrypoints/popup/App.tsx), not by a Home page, so they name no PageView. Mobile Wallet Adapter's screen is not an Expo Router route: apps/mobile/index.js registers MwaRoot as its own Android component.
+entries:
+  extension:
+    file: apps/extension/src/pages/dapp/DAppTransactionApprovalPage.tsx
+alsoFrom:
+  - apps/extension/src/pages/dapp/DAppConnectPage.tsx
+  - apps/extension/src/pages/dapp/DAppSignMessageApprovalPage.tsx
+  - apps/extension/src/pages/dapp/DAppSignInApprovalPage.tsx
+  - apps/mobile/src/mwa/MwaRoot.tsx
+chains:
+  - name: solana
+    steps:
+      - at: 'packages/shared/src/hooks/useSolanaTransactionApproval.ts#useSolanaTransactionApproval'
+      - at: 'packages/shared/src/utils/dapp-approval.ts#loadSolanaTransactionApprovalDetails'
+      - at: 'packages/shared/src/api/services/network.ts#getNetworks'
+  - name: solana
+    steps:
+      - at: 'packages/shared/src/hooks/useSolanaTransactionApproval.ts#useSolanaTransactionApproval'
+      - at: 'packages/shared/src/utils/dapp-approval.ts#previewSolanaApprovalEffects'
+  - name: solana
+    steps:
+      - at: 'packages/shared/src/hooks/useSolanaTransactionApproval.ts#useSolanaTransactionApproval'
+      - at: 'packages/shared/src/hooks/useTokenCatalog.ts#useTokenCatalog'
+      - at: 'packages/shared/src/api/services/tokens.ts#getTokenList'
+  - name: solana
+    steps:
+      - at: 'packages/shared/src/hooks/useDAppMetadata.ts#useDAppMetadata'
+      - at: 'packages/shared/src/api/services/dapp.ts#getMetadata'
+  - name: solana
+    steps:
+      - at: 'packages/shared/src/utils/dapp-approval.ts#approveSolanaTransactionRequest'
+  - name: solana
+    steps:
+      - at: 'apps/extension/src/pages/dapp/useDAppApproval.ts#trackDAppApproval'
+      - at: 'packages/shared/src/analytics/client.ts#trackEvent'
+backendRoutes:
+  - 'GET /v1/dapp/metadata'
+  - 'GET /v1/networks'
+  - 'GET /v1/solana-{env}/ft/verified'
+  - 'POST /v1/events'
+networkNode:
+  reads:
+    - getFeeForMessage
+    - getMultipleAccounts
+    - sendTransaction
+    - simulateTransaction
+  why: "To describe a transaction before the user decides, the wallet asks the node, on the active network, for the fee of each transaction in the request (up to 20; above that the fee is shown as unknown), and simulates a single transaction with every signature slot empty, reading the accounts it touches, to preview what it would do to the account's balances; nothing is signed for the preview. When the site asked the wallet to send what it signed, the wallet broadcasts it with only the send options it accepts (skip the preflight check, preflight commitment, retries, minimum slot) and hands back the signature as soon as the node takes it (when the node's answer is lost, the signature the wallet computed); it does not wait for the verdict, which the site follows itself."
+leavesDevice:
+  - what: "In the extension, and only when the user accepted analytics: the address of the site asking (its scheme, host and port, such as a site's https address), to read the name and icon it is shown under, with the platform the app runs on; each approval window asks again, because a window keeps nothing from the one before. That is a list of the sites the user approves things for, arriving from the same internet address as the wallet's other requests. Without consent nothing is asked, and the window shows the site's address and a globe. The Mobile Wallet Adapter screen never asks."
+    to: salmon-backend
+  - what: "For a transaction: the active network, to read the catalogue of verified tokens that names the tokens in the preview, and a request for the backend's list of networks, asked once per extension window or app run; each with the platform and no address. Outside a developer's local build, a node address in that list is used only when it is https and on a host the wallet already knows."
+    to: salmon-backend
+  - what: "Only with the user's analytics consent under its current text, the anonymous events dapp_connected, dapp_message_signed (a message or, in the extension, a sign-in) and dapp_transaction_signed, once the approval succeeded, with the install's random id, the session id, the platform and the app version, and the time it happened (only the day for dapp_transaction_signed). Never the site, the address or the transaction."
+    to: salmon-backend
+  - what: 'The transactions the site wrote, before they are signed, to price their fees and simulate them, with the accounts they touch; then, only when the site asked the wallet to send them, the signed transactions. Messages and sign-ins never reach the node. The private key never leaves the device.'
+    to: solana-node
+storage:
+  - key: TRUSTED_APPS
+    use: read-write
+    what: "The connected sites and apps, per network and per site address (scheme, host and port): the name and icon they are shown under and the account address the user approved; for a Mobile Wallet Adapter app also the random token it was handed. Connecting writes it; the settings list of connected sites, or an app's disconnect, removes the site from every network. The extension's background reads it before a connect or a signing request opens a window."
+  - key: CONNECTION
+    use: read
+    what: "The active account's chain, network and address, which the extension's background compares with a site's grant: a site approved for another account is not connected."
+  - key: NETWORK_ID
+    use: read
+    what: 'The active network; a site the extension trusts on it is connected without a window.'
+  - key: UNCONFIRMED_PHRASES
+    use: read-write
+    what: 'The wallets whose recovery phrase check was skipped; approving their first transaction waits for the check, and passing it removes the wallet from the list.'
+  - key: ANALYTICS_CONSENT
+    use: read
+    what: "Whether the user accepted analytics: it decides whether the site's name and icon are asked for and whether the events are sent."
+inMemory: "The request, its preview and its fee are kept in memory only, for as long as the approval is on screen. A site's name and icon and the token catalogue are reused for 5 minutes, and the list of networks for the whole run, inside one extension window or app run only. The extension's background keeps in memory the one approval window that may be open, and for 30 seconds each site and tab whose request the user turned down; restarting the background forgets both."
+onFailure:
+  - when: 'In the extension, a site the user never connected, whose grant was revoked, or that was approved for another account than the active one asks for a signature (a sign-in excepted).'
+    outcome: 'No window opens; the site hears that it is not connected and has to connect again. A window that opens anyway refuses the same way when the active account changed meanwhile.'
+  - when: 'In the extension, another approval window is already open, or the user turned down this site or tab less than 30 seconds ago.'
+    outcome: No window opens and the site's request is refused.
+  - when: The page asking has no address of its own (a sandboxed frame) or asks for a method the wallet does not know.
+    outcome: The request is not answered, or is refused, and no window opens.
+  - when: 'In the extension, the transaction names another network than the active one.'
+    outcome: The window says so and Approve stays off; the wallet never switches network on a site's word.
+    copy:
+      - dapp.network_mismatch
+  - when: The transaction cannot be decoded, or uses a format this version does not read.
+    outcome: The window says the review is unavailable and Approve stays off.
+    copy:
+      - dapp.transaction_unavailable
+      - dapp.decode_error
+  - when: 'The preview is still running, or the window has not been in front long enough with the pointer or the keyboard focus moved onto Approve.'
+    outcome: 'Approve stays off, so a reflex click or a click the site planned cannot sign.'
+    copy:
+      - dapp.approve_arming_hint
+  - when: "The preview says the network would reject the transaction, cannot tell what it does (several transactions in one request, a transaction that never expires, programs it cannot read, the node unreachable), or shows it granting someone the right to move the account's tokens."
+    outcome: 'The window explains it, and Approve becomes a button the user has to hold. A transaction the preview cannot judge is not blocked.'
+    copy:
+      - dapp.effects_would_fail_title
+      - dapp.effects_undetermined_title
+      - dapp.effects_approval_title
+      - dapp.hold_to_approve
+  - when: 'The site asks the extension to sign a message whose bytes read as a Solana transaction.'
+    outcome: The window says signing is blocked, Approve stays off, and the wallet refuses to sign it.
+    copy:
+      - dapp.sign_message_tx_lookalike_title
+  - when: A sign-in, or a message written as one, names another site than the one asking.
+    outcome: The wallet refuses to sign it, and the sign-in window says why.
+    copy:
+      - dapp.siws_domain_mismatch_title
+  - when: 'In the extension, the site asks to send a transaction whose bytes differ from the one shown for approval.'
+    outcome: Nothing is signed; the window closes and the site hears that the approval failed.
+  - when: Signing or sending fails after the user approved in the extension.
+    outcome: The window closes and the site hears a generic failure; the reason stays on the device.
+  - when: 'On Android, the app asks for a network Salmon does not offer, one where the active wallet has no account, does not say which site it is, or the active wallet only watches balances.'
+    outcome: A sheet says the request was refused and why.
+    copy:
+      - dapp.mwa_refused_title
+      - dapp.mwa_network_unsupported
+      - dapp.mwa_network_not_held
+      - dapp.mwa_identity_missing
+      - dapp.mwa_watch_only
+  - when: 'On Android, Salmon cannot confirm that the calling app belongs to the site it names (Digital Asset Links, the Android check that an app and a website share an owner).'
+    outcome: 'The site is shown as an unverified claim in red, and approving costs a hold; while the check runs, nothing can be approved.'
+    copy:
+      - dapp.mwa_unverified
+      - dapp.mwa_unverified_origin
+  - when: 'On Android, a connecting app asks for a network the wallet holds but is not on, and switching fails.'
+    outcome: A sheet says the switch did not happen and the request is refused.
+    copy:
+      - dapp.mwa_switch_failed
+  - when: 'On Android, there is no wallet yet.'
+    outcome: A sheet says to create or import one, with a button that opens Salmon.
+    copy:
+      - dapp.mwa_no_wallet_title
+      - dapp.mwa_no_wallet_message
+  - when: 'On Android, a request other than a connect carries no token, one the wallet did not hand this site for the active account, or more than 10 transactions or messages.'
+    outcome: The app hears a refusal at once and nothing is shown.
+networks:
+  - solana-mainnet
+  - solana-devnet

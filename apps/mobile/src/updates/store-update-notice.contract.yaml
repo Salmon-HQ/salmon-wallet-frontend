@@ -1,0 +1,30 @@
+version: 1
+owner: Luca
+id: store-update-notice
+kind: flow
+summary: 'At launch, the mobile app reads the oldest app version the team still supports, from a small file Salmon publishes on its own website, and when the installed version is older it shows a screen asking the user to update from the store instead of opening the wallet. It runs once per launch, on every network, only in store builds for iPhone and Android.'
+entries: {}
+alsoFrom:
+  - apps/mobile/app/_layout.tsx
+chains:
+  - name: app
+    steps:
+      - at: 'apps/mobile/src/updates/useStoreUpdateGate.ts#useStoreUpdateGate'
+      - at: 'apps/mobile/src/updates/useStoreUpdateGate.ts#readPublishedFile'
+backendRoutes: []
+networkNode: none
+leavesDevice:
+  - what: "A request for the published file of minimum versions, once each time the app starts, asking for a fresh copy rather than a stored one. It names no address, no account, no app version and no platform: the app compares the versions on the device. Like any request, it shows the website the device's internet address. Builds made for development never ask."
+    to: host:www.salmonwallet.io
+storage: []
+inMemory: 'Only whether an update is required, for as long as the app runs; the file itself is not kept. The splash screen stays up while the app waits for the answer, at most 8 seconds.'
+onFailure:
+  - when: 'The website cannot be reached, answers with an error, takes longer than 8 seconds, or sends a file without a readable minimum version for the platform.'
+    outcome: The app opens on the installed version as if no update were required; no message is shown.
+  - when: The installed version is older than the published minimum for the platform.
+    outcome: "The wallet does not open: a screen says this version is no longer supported and the accounts and funds are safe, with one button that opens the app's page in the App Store or Google Play. The store address is fixed in the app, never read from the file. The screen cannot be dismissed."
+    copy:
+      - updates.required_title
+      - updates.required_body
+      - updates.open_store
+networks: []

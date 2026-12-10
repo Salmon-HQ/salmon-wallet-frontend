@@ -1,0 +1,52 @@
+version: 1
+owner: Luca
+id: powerup-catalog
+kind: flow
+summary: 'Asks the Salmon backend which Powerups (optional add-ons such as Swap or Memo) it offers this user on the Solana network on screen, and uses the answer on Home: the catalogue behind the + button lists only what is offered, and an installed Powerup keeps its tab only while it is offered or switched off with a reason. Which Powerups the user installed is kept on the device. What each Powerup does once opened is on its own page.'
+entries:
+  mobile:
+    route: /
+    file: 'apps/mobile/app/(app)/(tabs)/index.tsx'
+  extension:
+    file: apps/extension/src/pages/home/HomePage.tsx
+    page: home
+chains:
+  - name: solana
+    steps:
+      - at: 'packages/shared/src/hooks/useNetworkPowerups.ts#useNetworkPowerups'
+      - at: 'packages/shared/src/api/services/powerups.ts#getPowerupAvailability'
+  - name: solana
+    steps:
+      - at: 'packages/shared/src/hooks/useInstalledPowerups.ts#useInstalledPowerups'
+      - at: 'packages/shared/src/analytics/client.ts#trackEvent'
+  - name: solana
+    steps:
+      - at: 'packages/shared/src/hooks/useHomePowerups.ts#useHomePowerupsCatalog'
+backendRoutes:
+  - 'GET /v1/solana-{env}/powerups/availability'
+  - 'POST /v1/events'
+networkNode: none
+leavesDevice:
+  - what: "The Solana network on screen, asking which Powerups are offered, and the platform the app runs on; the backend decides from the platform and from the country the request comes from. No address, no account and nothing about what the user installed. Home asks each time it opens on a Solana network and each time the app or the browser window comes back to the front; on Bitcoin it asks nothing. A watch-only wallet asks too, and is offered no Powerup whatever the answer. A build without Powerups still asks, and its Home shows no + button. Only with the user's analytics consent, the anonymous events powerup_installed and powerup_uninstalled (which Powerup), with the install's random id, the session id, the platform, the app version and the time."
+    to: salmon-backend
+storage:
+  - key: INSTALLED_POWERUPS
+    use: read-write
+    what: The Powerups the user installed on this device, in the order they were installed; nothing is installed out of the box. Read when Home first opens, written when the user installs or removes one.
+inMemory: 'The last answer for each network is kept in memory for as long as the app runs, so Home shows it at once when it opens again while it asks anew; it is never written to storage. Each request gives up after 10 seconds, and is tried again at most twice when the connection fails or the backend answers that it is busy or failed.'
+onFailure:
+  - when: The backend cannot be reached, answers with an error, or answers something the wallet cannot read, when Home opens.
+    outcome: No Powerup is offered on that network, the catalogue lists none and no Powerup tab shows; no message is shown.
+  - when: The request made when the app or the window comes back to the front fails.
+    outcome: Home keeps the last answer.
+  - when: The backend switches off a Powerup the user installed, for their region, for maintenance or because it is retired.
+    outcome: Its tab stays and says why, and the catalogue lists it with the same reason; a Powerup switched off without a reason is not offered and its tab hides.
+    copy:
+      - powerups.disabled.region
+      - powerups.disabled.maintenance
+      - powerups.disabled.deprecated
+  - when: The stored list of installed Powerups cannot be read.
+    outcome: Home shows no Powerup as installed.
+networks:
+  - solana-mainnet
+  - solana-devnet

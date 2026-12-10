@@ -1,0 +1,64 @@
+version: 1
+owner: Luca
+id: market-data
+kind: flow
+summary: Shows a token's market on its detail screen, and Bitcoin's on Home's Bitcoin view, with figures the Salmon backend serves from the CoinGecko market data service; its price chart over a chosen period, the change over that period, its market figures (market capitalisation, 24-hour volume, supply) and its description; for Bitcoin also the price and 24-hour change on its row. The prices and 24-hour change in Home's token list come with the balance and are the balance contract's.
+entries:
+  mobile:
+    route: '/token/[id]'
+    file: 'apps/mobile/app/(app)/token/[id].tsx'
+  extension:
+    file: apps/extension/src/pages/home/HomePage.tsx
+    page: tokenDetail
+alsoFrom:
+  - 'apps/mobile/app/(app)/(tabs)/index.tsx'
+chains:
+  - name: solana
+    steps:
+      - at: 'packages/shared/src/hooks/useCoinMarketData.ts#useCoinMarketData'
+      - at: 'packages/shared/src/api/services/price.ts#getTokenCoinInfo'
+      - at: 'packages/shared/src/api/services/price.ts#getContractCoinInfo'
+  - name: solana
+    steps:
+      - at: 'packages/shared/src/hooks/useCoinMarketData.ts#useCoinMarketData'
+      - at: 'packages/shared/src/api/services/price.ts#getTokenMarketChart'
+      - at: 'packages/shared/src/api/services/price.ts#getContractMarketChart'
+  - name: bitcoin
+    steps:
+      - at: 'packages/shared/src/hooks/useCoinMarketData.ts#useCoinMarketData'
+      - at: 'packages/shared/src/api/services/price.ts#getTokenCoinInfo'
+      - at: 'packages/shared/src/api/services/price.ts#getCoinInfo'
+  - name: bitcoin
+    steps:
+      - at: 'packages/shared/src/hooks/useCoinMarketData.ts#useCoinMarketData'
+      - at: 'packages/shared/src/api/services/price.ts#getTokenMarketChart'
+      - at: 'packages/shared/src/api/services/price.ts#getMarketChart'
+backendRoutes:
+  - 'GET /v1/chart/{coinId}'
+  - 'GET /v1/chart/{platform}/contract/{address}'
+  - 'GET /v1/coin/{coinId}'
+  - 'GET /v1/coin/{platform}/contract/{address}'
+networkNode: none
+leavesDevice:
+  - what: Which token's market is asked for, and nothing about the account. A token CoinGecko lists goes by its CoinGecko name (Bitcoin is always "bitcoin"); any other token goes by its mint (its identifier on Solana), sent as a Solana token. Each request also carries the currency, always US dollars, the chart's period in days and the platform the app runs on. No address, no account, no balance and not the user's chosen currency are sent. The token asked for is one the user opened, and so normally one the wallet holds; the backend sees that together with the device's internet address. The Bitcoin row's logo loads directly from GitHub's raw file host.
+    to: salmon-backend
+storage: []
+inMemory: The chart and the market figures are kept in memory only, never written to storage, for up to 24 hours after a screen last showed them. Opening the screen, or the app or the browser window coming back to the front, asks again only for figures older than 60 seconds. Each chart period is its own request; while a newly chosen period loads, the chart of the previous one stays on screen. Once the backend answers which CoinGecko name a mint has, later requests for that token go by the name until the app or the extension window closes.
+onFailure:
+  - when: For a token looked up by its mint, the chart or the market figures cannot be loaded after the automatic retries and no chart is held.
+    outcome: The chart area says "Couldn't load chart data"; whatever could not be loaded, the market figures and the description among it, is left out.
+    copy:
+      - token.chart.loadError
+  - when: For a token looked up by its CoinGecko name, the request fails after the automatic retries; or CoinGecko has no chart or figures for the token.
+    outcome: No message. On a token's detail screen the chart is left out; on Bitcoin's view the chart area says "No data available". The market figures and the description are left out, and on Bitcoin's view so is the Bitcoin row.
+    copy:
+      - token.chart.noData
+  - when: On mobile, Home's Bitcoin view on a test network.
+    outcome: Nothing is asked for; the chart area says "No data available" and the market figures and the Bitcoin row are left out.
+    copy:
+      - token.chart.noData
+networks:
+  - solana-mainnet
+  - solana-devnet
+  - bitcoin-mainnet
+  - bitcoin-testnet
