@@ -1,0 +1,108 @@
+version: 1
+owner: Luca
+id: send
+kind: flow
+summary: Sends SOL or a Solana token from the active account to an address or a domain name, signs the transfer on the device, broadcasts it to the Solana node and shows the receipt only once the network confirms it. The same screens also send Bitcoin; that path is not described here yet, because the check cannot read the addresses of the Bitcoin relays from the code.
+entries:
+  extension:
+    file: apps/extension/src/pages/home/HomePage.tsx
+    page: send
+alsoFrom:
+  - 'apps/mobile/app/(app)/send/_layout.tsx'
+chains:
+  - name: solana
+    steps:
+      - at: 'packages/shared/src/hooks/useSendFlowState.ts#useSendFlowState'
+      - at: 'packages/shared/src/hooks/useSendTransaction.ts#useSendTransaction'
+      - at: 'packages/shared/src/blockchain/solana/SolanaAccount.ts#SolanaAccount.transfer'
+        handoff:
+          via: packages/shared/src/blockchain/solana/factory.ts
+      - at: 'packages/shared/src/blockchain/solana/transfer.ts#createTransfer'
+handoffs:
+  - from: 'packages/shared/src/hooks/useSendTransaction.ts#useSendTransaction'
+    at: 'packages/shared/src/blockchain/solana/SolanaAccount.ts#SolanaAccount.estimateTransferFee'
+    via: packages/shared/src/blockchain/solana/factory.ts
+  - from: 'packages/shared/src/hooks/useSendTransaction.ts#useSendTransaction'
+    at: 'packages/shared/src/blockchain/solana/SolanaReadAccount.ts#SolanaReadAccount.requiresMemo'
+    via: packages/shared/src/blockchain/solana/SolanaAccount.ts
+  - from: 'packages/shared/src/hooks/useRecipientWarning.ts#useRecipientWarning'
+    at: 'packages/shared/src/blockchain/solana/SolanaReadAccount.ts#SolanaReadAccount.validateDestinationAccount'
+    via: packages/shared/src/blockchain/solana/SolanaAccount.ts
+  - from: 'packages/shared/src/hooks/useAddressValidation.ts#useAddressValidation'
+    at: 'packages/shared/src/blockchain/solana/SolanaReadAccount.ts#SolanaReadAccount.validateDestinationAccount'
+    via: packages/shared/src/blockchain/solana/SolanaAccount.ts
+backendRoutes:
+  - 'POST /v1/events'
+networkNode:
+  reads:
+    - fetchEncodedAccount
+    - fetchMaybeToken
+    - fetchMint
+    - getAccountInfo
+    - getEpochInfo
+    - getFeeForMessage
+    - getLatestBlockhash
+    - getRecentPrioritizationFees
+    - getSignatureStatuses
+    - getTokenAccountsByOwner
+    - sendTransaction
+    - simulateTransaction
+  at: 'packages/shared/src/hooks/useAddressValidation.ts#useAddressValidation'
+  why: The recipient step asks the node whether the address holds anything; the transfer reads the token's rules and the recipient's token account, prices the fee, broadcasts the signed transaction and asks the node whether it landed. simulateTransaction runs only on a dry run, which Send never asks for.
+leavesDevice:
+  - what: Only with the user's analytics consent, the anonymous events send_completed (the chain family and whether the send succeeded) and, once per install, first_send_completed, with the install's random id, the session id, the platform, the app version and the day. Never the address, the amount or the token. A send whose outcome is unknown reports nothing.
+    to: salmon-backend
+  - what: The recipient's address or domain name, the sender's address and the token, to check the recipient and read the accounts and fees the transfer needs; then the signed transaction, sent again every 2 seconds until the network gives its verdict. The private key never leaves the device; on a Seeker whose key lives in Seed Vault, Seed Vault signs.
+    to: solana-node
+storage:
+  - key: UNCONFIRMED_PHRASES
+    use: read-write
+    what: The wallets whose recovery phrase check was skipped; their first send waits for the check, and passing it removes the wallet from the list.
+  - key: PENDING_TRANSACTIONS
+    use: read-write
+    what: A send whose outcome is unknown, so the banner keeps following its signature after the app closes.
+  - key: ANALYTICS_FIRST_SEND
+    use: read-write
+    what: Whether first_send_completed was already reported; read and written only with analytics consent.
+inMemory: The token, the recipient, the amount and the fee estimate of the send in progress are kept in memory only, and dropped when the user leaves the flow or finishes it.
+onFailure:
+  - when: The recipient is not an address, a domain name does not resolve, a .sol name is used while those names are paused, or the node cannot be asked.
+    outcome: The recipient step shows why under the field and Continue stays disabled.
+    copy:
+      - send.validation.invalid
+      - send.validation.invalid_domain
+      - send.validation.sol_domain_paused
+      - send.validation.network_error
+  - when: The fee cannot be estimated.
+    outcome: The review shows a warning and the user can still confirm.
+    copy:
+      - send.fee_estimate_failed
+  - when: The recipient's token account requires a note on every incoming transfer.
+    outcome: Nothing is signed; "Send failed" with the reason, and Retry or Back to wallet.
+    copy:
+      - transaction.sendFailed
+      - transaction.errors.memoRequired
+  - when: The node refuses the transaction, the network rejects it, or its blockhash expires before it lands.
+    outcome: '"Send failed" with the reason and, when the network said more, its own words on the line below; Retry sends the same transfer again, Back to wallet leaves.'
+    copy:
+      - transaction.sendFailed
+      - transaction.errors.insufficientFunds
+      - transaction.errors.insufficientFeeSol
+      - transaction.errors.insufficientRent
+      - transaction.errors.expired
+      - transaction.errors.networkBusy
+      - transaction.errors.programRejected
+      - transaction.errors.accountFrozen
+      - transaction.errors.nonTransferable
+      - transaction.errors.generic
+      - actions.retry
+      - transaction.continue
+  - when: The transaction was broadcast but the network could not be asked whether it landed.
+    outcome: '"Send unconfirmed", with no Retry because the money may already be moving; the banner follows the signature until the network answers.'
+    copy:
+      - transaction.sendUnconfirmed
+      - transaction.errors.broadcastUnknown
+networks:
+  - solana-mainnet
+  - solana-devnet
+notOffered: An Ethereum transfer path exists in the code, but the backend offers no Ethereum network.
