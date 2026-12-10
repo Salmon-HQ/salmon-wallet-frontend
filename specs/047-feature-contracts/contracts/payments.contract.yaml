@@ -1,0 +1,44 @@
+# Committed as packages/shared/src/powerups/payments/payments.contract.yaml.
+# networks, permissions, endpoints, programs and entries are read from manifest.ts, never repeated here.
+version: 1
+owner: Luca
+id: payments
+kind: powerup
+summary: Lets the user ask for a USDC payment by showing a payment code, and watches the Solana network to know when it was paid. It builds and signs nothing.
+backendRoutes:
+  - 'GET /v1/solana-{env}/account/{address}/balance'
+handoffs:
+  # useBalance (reached by import) calls account.getBalance(); the account object is built in utils/account.ts.
+  - at: 'packages/shared/src/blockchain/solana/SolanaReadAccount.ts#SolanaReadAccount.getBalance'
+    via: packages/shared/src/utils/account.ts
+  # getBalance calls the balance fetcher the account was built with: solanaApiFunctions.
+  - at: 'packages/shared/src/api/services/solana.ts#fetchSolanaAccountBalance'
+    via: packages/shared/src/utils/account.ts
+networkNode:
+  reads:
+    - getSignaturesForAddress
+    - getTransaction
+  why: Each open request has its own reference key. Every 5 seconds the wallet asks the Solana node which transactions mention that key, then reads a matching transaction to confirm the amount and the payer.
+leavesDevice:
+  - what: The wallet address and the network, to read the USDC balance shown beside the request.
+    to: salmon-backend
+  - what: The reference key of each open request, and the signatures of the transactions that mention it.
+    to: solana-node
+storage:
+  - key: POWERUP_STATE
+    field: payments
+    use: read-write
+    what: The requests this wallet made on this network (amount, note, reference key, expiry, status and who paid), kept on the device only.
+onFailure:
+  - when: USDC is not offered on the active network.
+    outcome: The form explains it and asks for nothing.
+    copy:
+      - payments.errors.usdcUnavailable
+  - when: Creating the request fails.
+    outcome: The user is asked to try again.
+    copy:
+      - payments.errors.createFailed
+  - when: The Solana node does not answer while a request is being watched.
+    outcome: The request keeps its last known state and says the network could not be checked; watching continues.
+    copy:
+      - payments.status.checkFailed
