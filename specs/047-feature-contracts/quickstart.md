@@ -25,7 +25,7 @@ A finding names the feature, the field and the fix. Change the contract to say w
 
 1. Pick an entry of `UNCOVERED_FLOWS` in `scripts/check-contracts.mjs`.
 2. Write `<id>.contract.yaml` beside the first module of the chain (example: `contracts/transaction-history.contract.yaml`). For a link the code makes through an account object or an injected function, add `handoff: { via: <file that builds the object> }`.
-3. `pnpm check:contracts` fails with "is covered, delete it from the list": delete the entry, run `pnpm generate:contracts`, commit.
+3. `pnpm check:contracts` fails with `uncovered flow: "<entry>" is fixed. Delete it from the list`: delete the entry, run `pnpm generate:contracts`, commit.
 
 ## Unresolved network part
 

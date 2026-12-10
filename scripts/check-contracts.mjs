@@ -26,8 +26,7 @@ import { againstList, sources } from './check-architecture.mjs';
 const SUFFIX = '.contract.yaml';
 /** Contract format versions this check reads. */
 const VERSIONS = [1];
-/** `flow` joins when its rules exist (tasks.md Phase 4). */
-const KINDS = ['powerup'];
+const KINDS = ['powerup', 'flow'];
 
 // `finding` is the backend's (salmon-wallet-backend scripts/check-contracts.mjs). `looksSecret`
 // is the backend's plus two shapes it misses: credentials before a host, and a query value.
@@ -46,26 +45,42 @@ const isText = (value) => typeof value === 'string';
 const TYPES = {
   text: [isText, 'a string'],
   number: [Number.isFinite, 'a number'],
+  mapping: [isMapping, 'a mapping'],
   texts: [(value) => Array.isArray(value) && value.every(isText), 'a list of strings'],
   mappings: [(value) => Array.isArray(value) && value.every(isMapping), 'a list of mappings'],
   mappingOrNone: [(value) => value === 'none' || isMapping(value), 'a mapping or none'],
 };
+const COMMON = {
+  version: 'number',
+  owner: 'text',
+  id: 'text',
+  kind: 'text',
+  summary: 'text',
+  backendRoutes: 'texts',
+  networkNode: 'mappingOrNone',
+  handoffs: 'mappings?',
+  leavesDevice: 'mappings',
+  storage: 'mappings',
+  inMemory: 'text?',
+  onFailure: 'mappings',
+};
 /** The keys of each mapping, by path, with their types; `?` marks an optional key. */
 const KEYS = {
-  powerup: {
-    version: 'number',
-    owner: 'text',
-    id: 'text',
-    kind: 'text',
-    summary: 'text',
-    backendRoutes: 'texts',
-    networkNode: 'mappingOrNone',
-    handoffs: 'mappings?',
-    leavesDevice: 'mappings',
-    storage: 'mappings',
-    inMemory: 'text?',
-    onFailure: 'mappings',
+  powerup: COMMON,
+  flow: {
+    ...COMMON,
+    entries: 'mapping',
+    alsoFrom: 'texts?',
+    chains: 'mappings',
+    networks: 'texts',
+    notOffered: 'text?',
   },
+  entries: { mobile: 'mapping?', extension: 'mapping?' },
+  'entries.mobile': { route: 'text', file: 'text' },
+  'entries.extension': { file: 'text', page: 'text?' },
+  chains: { name: 'text', steps: 'mappings' },
+  'chains.steps': { at: 'text', handoff: 'mapping?' },
+  'chains.steps.handoff': { via: 'text' },
   networkNode: { reads: 'texts', at: 'text?', why: 'text' },
   handoffs: { from: 'text', at: 'text', via: 'text' },
   leavesDevice: { what: 'text', to: 'text' },
@@ -281,6 +296,65 @@ export const NETWORK_OF = {
   'packages/shared/src/powerups/backend/api.ts#buildPowerup': 'solana',
   'packages/shared/src/powerups/swap/api.ts#buildSwap': 'solana',
 };
+
+/**
+ * Units of the code (backend routes, Solana node methods, the Ethereum provider, direct calls)
+ * that no flow contract declares yet (research R10). The list only shrinks: covering a flow
+ * means a flow contract beside its first step, and an entry it covers fails until deleted.
+ */
+export const UNCOVERED_FLOWS = [
+  'GET /v1/bitcoin-{env}/account/{address}/balance',
+  'GET /v1/bitcoin-{env}/account/{address}/utxo',
+  'GET /v1/chart/{coinId}',
+  'GET /v1/chart/{platform}/contract/{address}',
+  'GET /v1/coin/{coinId}',
+  'GET /v1/coin/{platform}/contract/{address}',
+  'GET /v1/dapp/metadata',
+  'GET /v1/ethereum-{env}/account/{address}/balance',
+  'GET /v1/ethereum-{env}/account/{address}/tokens',
+  'GET /v1/ethereum-{env}/account/{address}/transactions',
+  'GET /v1/ethereum-{env}/tokens/metadata',
+  'GET /v1/exchange-rates',
+  'GET /v1/networks',
+  'GET /v1/solana-{env}/account/{address}/balance',
+  'GET /v1/solana-{env}/account/{address}/stakes',
+  'GET /v1/solana-{env}/ft/search',
+  'GET /v1/solana-{env}/ft/swap/build',
+  'GET /v1/solana-{env}/ft/verified',
+  'GET /v1/solana-{env}/nft',
+  'GET /v1/solana-{env}/powerups/availability',
+  'GET /v1/solana-{env}/powerups/{id}/build',
+  'GET /v1/solana-{env}/skr/stake',
+  'POST /v1/events',
+  'POST /v1/solana-{env}/nft/{mintAddress}',
+  'POST /v1/solana-{env}/nft/{mintAddress}/transfer',
+  'direct api.ethplorer.io',
+  'direct packages/shared/src/api/services/bitcoin.ts#fetchTransactionHex',
+  'direct packages/shared/src/api/services/bitcoin.ts#postToRelay',
+  'direct www.salmonwallet.io',
+  'ethereum-node packages/shared/src/blockchain/ethereum/EthereumAccount.ts#EthereumAccount.getConnection',
+  'solana-node decompileTransactionMessageFetchingLookupTables',
+  'solana-node fetchEncodedAccount',
+  'solana-node fetchMaybeAddressLookupTable',
+  'solana-node fetchMaybeToken',
+  'solana-node fetchMint',
+  'solana-node getAccountInfo',
+  'solana-node getBalance',
+  'solana-node getBlockHeight',
+  'solana-node getEpochInfo',
+  'solana-node getFeeForMessage',
+  'solana-node getLatestBlockhash',
+  'solana-node getMultipleAccounts',
+  'solana-node getRecentPrioritizationFees',
+  'solana-node getSignatureStatuses',
+  'solana-node getSignaturesForAddress',
+  'solana-node getSlot',
+  'solana-node getTokenAccountsByOwner',
+  'solana-node getTransaction',
+  'solana-node isBlockhashValid',
+  'solana-node sendTransaction',
+  'solana-node simulateTransaction',
+];
 
 const API_CLIENT = 'packages/shared/src/api/client.ts';
 /** The address helpers: a `fetch` to an address they build goes to the Salmon backend. */
@@ -980,14 +1054,14 @@ const valueAt = (object, segments) =>
   segments.reduce((value, segment) => (isMapping(value) ? value[segment] : undefined), object);
 
 /** Hand-offs (step 6): `from` and `at` are declared, and `via` imports `at` or its class (or, in `at`'s own file, names it). */
-const handoffFindings = (model, id, handoffs) =>
+const handoffFindings = (model, id, handoffs, field = 'handoffs') =>
   handoffs.flatMap(({ from, at, via }) => {
     const missing = [from, at].find((node) => !model.symbolOf(node));
     if (missing)
       return [
         finding(
           id,
-          'handoffs',
+          field,
           `${missing} is not declared in that file.`,
           'Name a top-level symbol or Class.member the file declares.'
         ),
@@ -1010,19 +1084,152 @@ const handoffFindings = (model, id, handoffs) =>
       : [
           finding(
             id,
-            'handoffs',
+            field,
             `${via} does not import ${at}${cls ? ` nor its class ${cls}` : ''}.`,
             'Name the file that imports it and wires it in at run time, or remove the hand-off.'
           ),
         ];
   });
 
+/** The walk from `starts`, plus each hand-off's `at` once the walk reaches its `from`; `idle` are the hand-offs never reached. */
+const walkWithHandoffs = (model, starts, handoffs) => {
+  let active = [];
+  let reached = model.walk(starts);
+  for (;;) {
+    const next = handoffs.filter((h) => reached.has(h.from));
+    if (next.length === active.length) break;
+    active = next;
+    reached = model.walk([...starts, ...active.map(({ at }) => at)]);
+  }
+  return { reached, idle: handoffs.filter((h) => !active.includes(h)) };
+};
+
+/** Step 5 for both kinds: storage keys, copy keys and `networkNode.at` exist. */
+const referenceFindings = ({ model, storageKeys, mainLocale, powerupLocales }, contract, say) => {
+  for (const { key } of contract.storage)
+    if (!storageKeys.includes(key))
+      say(
+        'storage',
+        `${key} is not a key of STORAGE_KEYS.`,
+        `Use a member name of STORAGE_KEYS in ${STORAGE_TYPES}.`
+      );
+  for (const key of contract.onFailure.flatMap((failure) => failure.copy ?? [])) {
+    const [first, ...rest] = key.split('.');
+    const found = [valueAt(mainLocale, key.split('.')), valueAt(powerupLocales[first], rest)];
+    if (!found.some(isText))
+      say(
+        'onFailure',
+        found.some(isMapping)
+          ? `${key} is not a text: it names a group of keys.`
+          : `${key} is not in the main locale nor in the Powerup's locales/en.json.`,
+        `Write the key of one text in ${MAIN_LOCALE}, or in powerups/<namespace>/locales/en.json after its namespace.`
+      );
+  }
+  const { at } = contract.networkNode === 'none' ? {} : contract.networkNode;
+  if (at && !model.symbolOf(at))
+    say(
+      'networkNode',
+      `${at} is not declared in that file.`,
+      'Name a top-level symbol or Class.member the file declares.'
+    );
+};
+
+/**
+ * Step 7 for both kinds: the routes, node reads and parties the reached code calls equal the
+ * contract's, both ways; for a Powerup, its direct origins equal the manifest's `endpoints`.
+ * Returns the unit keys the reached code calls.
+ */
+const reachFindings = (model, contract, reached, say, endpoints) => {
+  const node = contract.networkNode === 'none' ? { reads: [] } : contract.networkNode;
+  const calls = model.calls.filter((call) => reached.has(call.at));
+  const firstFile = (key) =>
+    calls
+      .filter((call) => call.key === key)
+      .map((call) => fileOf(call.at))
+      .sort()[0];
+  const keys = (pattern) => [...new Set(calls.map((c) => c.key).filter((k) => pattern.test(k)))];
+  const routes = keys(ROUTE);
+  const reads = keys(/^solana-node /).map((key) => key.slice('solana-node '.length));
+  const direct = keys(/^direct /).map((key) => key.slice('direct '.length));
+  const hosts = direct.filter((target) => !target.includes('#'));
+
+  const bothWays = (field, found, declared, omitted, stale) => {
+    for (const item of found.filter((x) => !declared.includes(x)).sort())
+      say(field, ...omitted(item));
+    for (const item of declared.filter((x) => !found.includes(x)).sort())
+      say(field, ...stale(item));
+  };
+  const noLonger = (item) => [
+    `${item} is declared and the code no longer reaches it.`,
+    'Remove it from the contract, or restore the call.',
+  ];
+  bothWays(
+    'backendRoutes',
+    routes,
+    contract.backendRoutes,
+    (route) => [
+      `the code calls ${route} in ${firstFile(route)} and the contract omits it.`,
+      'Declare the route or remove the call.',
+    ],
+    noLonger
+  );
+  bothWays(
+    'networkNode',
+    reads,
+    node.reads,
+    (read) => [
+      `the code reads ${read} from the Solana node in ${firstFile(`solana-node ${read}`)} and the contract omits it.`,
+      'Declare the read in networkNode.reads or remove the call.',
+    ],
+    noLonger
+  );
+  for (const target of direct.filter((t) => t.includes('#')))
+    say(
+      endpoints ? 'endpoints' : 'leavesDevice',
+      `${target} fetches an address the code does not spell out.`,
+      'Write the origin as a constant https:// string, or build it with the API address helpers, so the check can read it.'
+    );
+  if (endpoints)
+    bothWays(
+      'endpoints',
+      hosts.map((host) => `https://${host}`),
+      endpoints,
+      (endpoint) => [
+        `the code calls ${endpoint.slice(8)} in ${firstFile(`direct ${endpoint.slice(8)}`)} and the manifest's endpoints omit ${endpoint}.`,
+        'Add it to endpoints in manifest.ts, or remove the call.',
+      ],
+      (endpoint) => [
+        `${endpoint} is in the manifest's endpoints and the code no longer reaches it.`,
+        'Remove it from manifest.ts, or restore the call.',
+      ]
+    );
+  bothWays(
+    'leavesDevice',
+    [
+      ...(routes.length ? ['salmon-backend'] : []),
+      ...(reads.length ? ['solana-node'] : []),
+      ...(keys(/^ethereum-node /).length ? ['ethereum-node'] : []),
+      ...hosts.map((host) => `host:${host}`),
+    ],
+    [...new Set(contract.leavesDevice.map(({ to }) => to))],
+    (party) => [
+      `the code reaches ${party} and no entry says what goes to it.`,
+      `Add an entry: what leaves the device, and to: ${party}.`,
+    ],
+    (party) => [
+      `${party} is declared and the code does not reach it.`,
+      'Remove the entry, or name the party the code reaches.',
+    ]
+  );
+  return [...new Set(calls.map((call) => call.key))];
+};
+
 /**
  * Steps 3, 5, 6 and 7 for Powerup contracts: identity against the registry, references,
  * hand-offs, and reach both ways (routes, node reads, parties, endpoints, programs).
  */
-const powerupFindings = (root, model, all, loaded) => {
-  const manifests = readManifests(model);
+const powerupFindings = (ctx, manifests, all, loaded) => {
+  const { model } = ctx;
   if (!manifests)
     return [
       `registry: MANIFESTS in ${REGISTRY} is not a literal list of manifest names, so no Powerup can be judged.\n  Write it as [aManifest, bManifest, …], each a manifest imported by name.`,
@@ -1037,13 +1244,6 @@ const powerupFindings = (root, model, all, loaded) => {
         `Add ${m.id}${SUFFIX} beside the manifest.`
       )
     );
-  const storageKeys = (
-    unwrap(model.symbolOf(`${STORAGE_TYPES}#STORAGE_KEYS`)?.init)?.properties ?? []
-  ).map((p) => p.name.getText());
-  const mainLocale = readJson(root, MAIN_LOCALE);
-  const powerupLocales = Object.fromEntries(
-    manifests.map((each) => [each.locales, readJson(root, `${each.dir}/locales/en.json`)])
-  );
   for (const { path: file, contract } of loaded) {
     const { id } = contract;
     const dir = path.posix.dirname(file);
@@ -1074,31 +1274,7 @@ const powerupFindings = (root, model, all, loaded) => {
           'Remove the route, or add the network to the manifest.'
         );
     }
-    for (const { key } of contract.storage)
-      if (!storageKeys.includes(key))
-        say(
-          'storage',
-          `${key} is not a key of STORAGE_KEYS.`,
-          `Use a member name of STORAGE_KEYS in ${STORAGE_TYPES}.`
-        );
-    for (const key of contract.onFailure.flatMap((failure) => failure.copy ?? [])) {
-      const [first, ...rest] = key.split('.');
-      const found = [valueAt(mainLocale, key.split('.')), valueAt(powerupLocales[first], rest)];
-      if (!found.some(isText))
-        say(
-          'onFailure',
-          found.some(isMapping)
-            ? `${key} is not a text: it names a group of keys.`
-            : `${key} is not in the main locale nor in the Powerup's locales/en.json.`,
-          `Write the key of one text in ${MAIN_LOCALE}, or in powerups/<namespace>/locales/en.json after its namespace.`
-        );
-    }
-    if (node.at && !model.symbolOf(node.at))
-      say(
-        'networkNode',
-        `${node.at} is not declared in that file.`,
-        'Name a top-level symbol or Class.member the file declares.'
-      );
+    referenceFindings(ctx, contract, say);
 
     // Step 6: hand-offs.
     const handoffErrors = handoffFindings(model, id, handoffs);
@@ -1114,99 +1290,14 @@ const powerupFindings = (root, model, all, loaded) => {
       ...mountedFor(model, id),
       ...(node.at ? [node.at] : []),
     ];
-    let active = [];
-    let reached = model.walk(starts);
-    for (;;) {
-      const next = handoffs.filter((h) => reached.has(h.from));
-      if (next.length === active.length) break;
-      active = next;
-      reached = model.walk([...starts, ...active.map(({ at }) => at)]);
-    }
-    for (const { from, at } of handoffs.filter((h) => !active.includes(h)))
+    const { reached, idle } = walkWithHandoffs(model, starts, handoffs);
+    for (const { from, at } of idle)
       say(
         'handoffs',
         `the Powerup no longer reaches ${from}, so nothing hands it ${at}.`,
         'Remove the hand-off and what the contract declares only through it, or restore the call.'
       );
-    const calls = model.calls.filter((call) => reached.has(call.at));
-    const firstFile = (key) =>
-      calls
-        .filter((call) => call.key === key)
-        .map((call) => fileOf(call.at))
-        .sort()[0];
-    const keys = (pattern) => [...new Set(calls.map((c) => c.key).filter((k) => pattern.test(k)))];
-    const routes = keys(ROUTE);
-    const reads = keys(/^solana-node /).map((key) => key.slice('solana-node '.length));
-    const direct = keys(/^direct /).map((key) => key.slice('direct '.length));
-    const hosts = direct.filter((target) => !target.includes('#'));
-
-    const bothWays = (field, found, declared, omitted, stale) => {
-      for (const item of found.filter((x) => !declared.includes(x)).sort())
-        say(field, ...omitted(item));
-      for (const item of declared.filter((x) => !found.includes(x)).sort())
-        say(field, ...stale(item));
-    };
-    const noLonger = (item) => [
-      `${item} is declared and the code no longer reaches it.`,
-      'Remove it from the contract, or restore the call.',
-    ];
-    bothWays(
-      'backendRoutes',
-      routes,
-      contract.backendRoutes,
-      (route) => [
-        `the code calls ${route} in ${firstFile(route)} and the contract omits it.`,
-        'Declare the route or remove the call.',
-      ],
-      noLonger
-    );
-    bothWays(
-      'networkNode',
-      reads,
-      node.reads,
-      (read) => [
-        `the code reads ${read} from the Solana node in ${firstFile(`solana-node ${read}`)} and the contract omits it.`,
-        'Declare the read in networkNode.reads or remove the call.',
-      ],
-      noLonger
-    );
-    for (const target of direct.filter((t) => t.includes('#')))
-      say(
-        'endpoints',
-        `${target} fetches an address the code does not spell out.`,
-        'Write the origin as a constant https:// string, or build it with the API address helpers, so the check can read it.'
-      );
-    bothWays(
-      'endpoints',
-      hosts.map((host) => `https://${host}`),
-      m.endpoints,
-      (endpoint) => [
-        `the code calls ${endpoint.slice(8)} in ${firstFile(`direct ${endpoint.slice(8)}`)} and the manifest's endpoints omit ${endpoint}.`,
-        'Add it to endpoints in manifest.ts, or remove the call.',
-      ],
-      (endpoint) => [
-        `${endpoint} is in the manifest's endpoints and the code no longer reaches it.`,
-        'Remove it from manifest.ts, or restore the call.',
-      ]
-    );
-    bothWays(
-      'leavesDevice',
-      [
-        ...(routes.length ? ['salmon-backend'] : []),
-        ...(reads.length ? ['solana-node'] : []),
-        ...(keys(/^ethereum-node /).length ? ['ethereum-node'] : []),
-        ...hosts.map((host) => `host:${host}`),
-      ],
-      [...new Set(contract.leavesDevice.map(({ to }) => to))],
-      (party) => [
-        `the code reaches ${party} and no entry says what goes to it.`,
-        `Add an entry: what leaves the device, and to: ${party}.`,
-      ],
-      (party) => [
-        `${party} is declared and the code does not reach it.`,
-        'Remove the entry, or name the party the code reaches.',
-      ]
-    );
+    reachFindings(model, contract, reached, say, m.endpoints);
 
     // Programs: the manifest's list is what the signature request checks against.
     const folderNodes = [...reached].filter((n) => n.startsWith(`${dir}/`));
@@ -1243,15 +1334,229 @@ const powerupFindings = (root, model, all, loaded) => {
   return out;
 };
 
+const PAGES = 'apps/extension/src/pages/home/pages.ts';
+const NETWORK_IDS = 'packages/shared/src/types/blockchain.ts';
+const MOBILE_APP = 'apps/mobile/app/';
+const CHAINS = [...new Set(Object.values(NETWORK_TYPES))];
+
+/** The string members of the union types `names` declares in `file`: `type A = 'x' | 'y'`. */
+const unionMembers = (root, file, names) =>
+  ts
+    .createSourceFile(
+      file,
+      existsSync(path.join(root, file)) ? readFileSync(path.join(root, file), 'utf8') : '',
+      ts.ScriptTarget.Latest,
+      true
+    )
+    .statements.filter((s) => ts.isTypeAliasDeclaration(s) && names.includes(s.name.text))
+    .flatMap((s) => (ts.isUnionTypeNode(s.type) ? s.type.types : [s.type]))
+    .flatMap((t) =>
+      ts.isLiteralTypeNode(t) && ts.isStringLiteral(t.literal) ? [t.literal.text] : []
+    );
+
+/** The Expo Router path of a screen file: groups `(…)` removed, a last `index` dropped. */
+const expoRoute = (file) => {
+  const segments = file
+    .slice(MOBILE_APP.length)
+    .replace(/\.tsx?$/, '')
+    .split('/')
+    .filter((segment) => !/^\(.*\)$/.test(segment));
+  if (segments.at(-1) === 'index') segments.pop();
+  return `/${segments.join('/')}`;
+};
+
+/**
+ * Steps 5, 6 and 7 for flow contracts: networks, steps and their links, placement, entries,
+ * hand-offs, and reach both ways from the steps and `networkNode.at`. Returns the findings and
+ * the units the flows cover: each unit their code reaches and their contracts declare.
+ */
+const flowFindings = (ctx, flows) => {
+  const { root, model } = ctx;
+  const out = [];
+  const covered = new Set();
+  const pages = unionMembers(root, PAGES, ['PageView']);
+  const networkIds = unionMembers(root, NETWORK_IDS, Object.keys(NETWORK_TYPES));
+  for (const { path: file, contract } of flows) {
+    const { id } = contract;
+    const say = (field, what, fix) => out.push(finding(id, field, what, fix));
+    referenceFindings(ctx, contract, say);
+
+    // Networks: wallet ids, at least one per chain, each on a chain of the flow.
+    const names = contract.chains.map(({ name }) => name);
+    for (const name of names.filter((n) => !CHAINS.includes(n)))
+      say('chains', `${name} is not a chain the wallet knows.`, `Chains: ${CHAINS.join(', ')}.`);
+    if (!contract.networks.length)
+      say('networks', 'is empty.', 'List every network the flow serves.');
+    for (const network of contract.networks)
+      if (!networkIds.includes(network))
+        say(
+          'networks',
+          `${network} is not a network id of the wallet.`,
+          `Network ids: ${networkIds.join(', ')}.`
+        );
+      else if (!names.includes(network.split('-')[0]))
+        say(
+          'networks',
+          `${network} is on no chain of the flow.`,
+          'Remove it, or add the chain that serves it.'
+        );
+    for (const name of names.filter(
+      (n) => CHAINS.includes(n) && !contract.networks.some((each) => each.startsWith(`${n}-`))
+    ))
+      say('networks', `the chain ${name} has no network.`, `List the ${name} networks it serves.`);
+
+    // Steps: each declared; the links are judged only once every step exists.
+    if (!contract.chains.length || contract.chains.some(({ steps }) => !steps.length)) {
+      say('chains', 'a chain has no step.', 'List each chain with its steps, first module first.');
+      continue;
+    }
+    const steps = contract.chains.flatMap(({ steps: each }) => each.map(({ at }) => at));
+    const undeclared = [...new Set(steps.filter((at) => !model.symbolOf(at)))];
+    for (const at of undeclared)
+      say(
+        'chains',
+        `${at} is not declared in that file.`,
+        'Name a top-level symbol or Class.member the file declares, not a re-export.'
+      );
+    if (undeclared.length) continue;
+
+    const first = steps[0];
+    const home = path.posix.dirname(fileOf(first));
+    if (path.posix.dirname(file) !== home)
+      say(
+        'chains',
+        `the contract is placed in ${path.posix.dirname(file)}; it belongs in ${home}, beside its first step ${first}.`,
+        `Move ${id}${SUFFIX} to ${home}.`
+      );
+    for (const { steps: chain } of contract.chains)
+      chain.slice(1).forEach(({ at, handoff }, i) => {
+        const from = chain[i].at;
+        if (handoff)
+          out.push(...handoffFindings(model, id, [{ from, at, via: handoff.via }], 'chains'));
+        else if (!model.walk([from]).has(at))
+          say(
+            'chains',
+            `${from} does not reach ${at}: no import carries the link.`,
+            'Name the step it calls, or add handoff: { via: <the file that wires it in> } when the link is made at run time.'
+          );
+      });
+
+    // Entries: the mobile route is its file's, the extension page a PageView, and each screen reaches the first step of every chain.
+    const firsts = [...new Set(contract.chains.map(({ steps: each }) => each[0].at))];
+    const fromScreen = (screen) => model.walk(symbolsOf(model, screen));
+    const { mobile, extension } = contract.entries;
+    if (!mobile && !extension)
+      say('entries', 'names no screen.', 'Write entries.mobile, entries.extension, or both.');
+    if (mobile && !mobile.file.startsWith(MOBILE_APP))
+      say(
+        'entries',
+        `${mobile.file} is not under ${MOBILE_APP}.`,
+        'A mobile entry is the Expo Router screen file that starts the flow.'
+      );
+    else if (mobile && mobile.route !== expoRoute(mobile.file))
+      say(
+        'entries',
+        `${mobile.route} is not the route of ${mobile.file}.`,
+        `Write ${expoRoute(mobile.file)}.`
+      );
+    if (extension?.page !== undefined && !pages.includes(extension.page))
+      say(
+        'entries',
+        `${extension.page} is not a member of PageView in ${PAGES}.`,
+        `Pages: ${pages.join(', ')}.`
+      );
+    for (const screen of [mobile?.file, extension?.file].filter(Boolean)) {
+      if (!model.files.has(screen)) {
+        say('entries', `${screen} does not exist.`, 'Name the screen file that starts the flow.');
+        continue;
+      }
+      const reached = fromScreen(screen);
+      for (const at of firsts.filter((each) => !reached.has(each)))
+        say(
+          'entries',
+          `${screen} does not reach ${at}.`,
+          'Name the screen that starts the flow, or the first step it calls.'
+        );
+    }
+    for (const screen of contract.alsoFrom ?? [])
+      if (!model.files.has(screen))
+        say('alsoFrom', `${screen} does not exist.`, 'Name a screen file that starts the flow.');
+      else if (!firsts.some((at) => fromScreen(screen).has(at)))
+        say(
+          'alsoFrom',
+          `${screen} reaches no first step.`,
+          'Name a screen that starts the flow, or remove it.'
+        );
+
+    // Hand-offs and reach, from every step and networkNode.at.
+    const handoffs = contract.handoffs ?? [];
+    const handoffErrors = handoffFindings(model, id, handoffs);
+    out.push(...handoffErrors);
+    if (handoffErrors.length) continue;
+    const node = contract.networkNode === 'none' ? { reads: [] } : contract.networkNode;
+    const { reached, idle } = walkWithHandoffs(
+      model,
+      [...steps, ...(node.at ? [node.at] : [])],
+      handoffs
+    );
+    for (const { from, at } of idle)
+      say(
+        'handoffs',
+        `the flow no longer reaches ${from}, so nothing hands it ${at}.`,
+        'Remove the hand-off and what the contract declares only through it, or restore the call.'
+      );
+    const parties = new Set(contract.leavesDevice.map(({ to }) => to));
+    for (const key of reachFindings(model, contract, reached, say))
+      if (
+        contract.backendRoutes.includes(key) ||
+        node.reads.includes(key.replace(/^solana-node /, '')) ||
+        parties.has(key.replace(/^direct /, 'host:')) ||
+        (key.startsWith('ethereum-node ') && parties.has('ethereum-node'))
+      )
+        covered.add(key);
+  }
+  return { findings: out, covered };
+};
+
 export const check = (root, lists = {}) => {
   const all = loadContracts(root);
-  const shapes = all.map(shapeFindings);
-  const { findings, loaded } = identity(all.filter((_, i) => !shapes[i].length));
+  const shaped = all.map(shapeFindings);
+  const shapes = shaped.flat();
+  const { findings, loaded } = identity(all.filter((_, i) => !shaped[i].length));
   const model = codeModel(root, lists.networkOf ?? NETWORK_OF);
+  const manifests = readManifests(model);
+  const ctx = {
+    root,
+    model,
+    storageKeys: (
+      unwrap(model.symbolOf(`${STORAGE_TYPES}#STORAGE_KEYS`)?.init)?.properties ?? []
+    ).map((p) => p.name.getText()),
+    mainLocale: readJson(root, MAIN_LOCALE),
+    powerupLocales: Object.fromEntries(
+      (manifests ?? []).map((each) => [each.locales, readJson(root, `${each.dir}/locales/en.json`)])
+    ),
+  };
+  const ofKind = (kind) => loaded.filter(({ contract }) => contract.kind === kind);
+  const flows = flowFindings(ctx, ofKind('flow'));
+  // Step 8: while a contract cannot be read, the list is not compared, so the finding to fix is the one shown.
+  const uncovered =
+    shapes.length || findings.length
+      ? []
+      : againstList(
+          [...new Set(model.calls.map(({ key }) => key))]
+            .filter((key) => !flows.covered.has(key))
+            .sort(),
+          lists.uncovered ?? UNCOVERED_FLOWS,
+          'uncovered flow',
+          "Add a flow contract that declares it. Adding it to UNCOVERED_FLOWS needs the owner's agreement.",
+          'scripts/check-contracts.mjs'
+        );
   return [
-    ...shapes.flat(),
+    ...shapes,
     ...findings,
-    ...powerupFindings(root, model, all, loaded),
+    ...powerupFindings(ctx, manifests, all, ofKind('powerup')),
+    ...flows.findings,
+    ...uncovered,
     ...model.findings,
   ];
 };

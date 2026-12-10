@@ -112,7 +112,7 @@ export const UNCOVERED_FLOWS = [
   'direct packages/shared/src/api/services/bitcoin.ts#fetchTransactionHex',
   'direct packages/shared/src/api/services/bitcoin.ts#postToRelay',
   'direct www.salmonwallet.io',
-  'ethereum-node packages/shared/src/blockchain/ethereum/EthereumAccount.ts#EthereumAccount',
+  'ethereum-node packages/shared/src/blockchain/ethereum/EthereumAccount.ts#EthereumAccount.getConnection',
   'solana-node decompileTransactionMessageFetchingLookupTables',
   'solana-node fetchEncodedAccount',
   'solana-node fetchMaybeAddressLookupTable',
