@@ -1,0 +1,51 @@
+# networks, permissions, endpoints, programs and entries are read from manifest.ts, never repeated here.
+version: 1
+owner: Luca
+id: payments
+kind: powerup
+summary: Lets the user ask for a USDC payment by showing a payment code, and watches the Solana network to know when it was paid. It builds and signs no transaction itself; its Pay button opens the wallet's Send screen, where a payment is made.
+backendRoutes:
+  - 'GET /v1/solana-{env}/account/{address}/balance'
+  - 'POST /v1/events'
+handoffs:
+  # useBalance's fetchSolanaBalance calls getBalance() on the account it is given; every Solana account is a SolanaReadAccount, which SolanaAccount.ts extends.
+  - from: 'packages/shared/src/hooks/useBalance.ts#fetchSolanaBalance'
+    at: 'packages/shared/src/blockchain/solana/SolanaReadAccount.ts#SolanaReadAccount.getBalance'
+    via: packages/shared/src/blockchain/solana/SolanaAccount.ts
+  # getBalance calls the balance fetcher the account was built with; solanaApiFunctions in solana.ts hands it fetchSolanaAccountBalance.
+  - from: 'packages/shared/src/blockchain/solana/SolanaReadAccount.ts#SolanaReadAccount.fetchSolanaBalance'
+    at: 'packages/shared/src/api/services/solana.ts#fetchSolanaAccountBalance'
+    via: packages/shared/src/api/services/solana.ts
+networkNode:
+  reads:
+    - getSignaturesForAddress
+    - getTransaction
+  why: Each request has its own reference key. While an unpaid request is open on screen, every 5 seconds the wallet asks the Solana node which transactions mention its key, then reads a matching transaction to confirm the amount and the payer. When the payments screen opens, it checks every unpaid request once the same way.
+leavesDevice:
+  - what: The wallet address and the network, with the platform the app runs on, to read the price of the USDC the wallet holds, which turns the amount typed into the line that shows it in the user's currency.
+    to: salmon-backend
+  - what: Only when the user accepted analytics, an event saying a request was created or paid, with the anonymous install id, a session id, the platform and the app version, and the time it happened (only the day for a paid request). No address and no amount.
+    to: salmon-backend
+  - what: The reference key of each open request, and the signatures of the transactions that mention it.
+    to: solana-node
+storage:
+  - key: POWERUP_STATE
+    field: payments
+    use: read-write
+    what: The requests this wallet made on this network (amount, note, reference key, expiry, status and who paid), kept on the device only.
+  - key: HIDDEN_BALANCE
+    use: read
+    what: Whether the user chose to hide balances. The shared balance reader loads it; this Powerup does not change it.
+onFailure:
+  - when: USDC is not offered on the active network.
+    outcome: The form explains it and asks for nothing.
+    copy:
+      - payments.errors.usdcUnavailable
+  - when: Creating the request fails.
+    outcome: The user is asked to try again.
+    copy:
+      - payments.errors.createFailed
+  - when: The Solana node does not answer while a request is being watched.
+    outcome: The request keeps its last known state and says the network could not be checked; watching continues.
+    copy:
+      - payments.status.checkFailed

@@ -91,6 +91,9 @@ importers:
       eslint-plugin-react-hooks:
         specifier: ~7.0.1
         version: 7.0.1(eslint@9.39.4(jiti@2.7.0))
+      js-yaml:
+        specifier: '>=4.3.2 <5'
+        version: 4.3.2
       jscpd:
         specifier: ^5.3.3
         version: 5.3.3
@@ -109,6 +112,9 @@ importers:
       turbo:
         specifier: ^2.11.5
         version: 2.11.5
+      typescript:
+        specifier: ~5.9.2
+        version: 5.9.3
 
   apps/extension:
     dependencies:

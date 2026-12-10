@@ -173,6 +173,15 @@ Package names: `@salmon/shared`, `@salmon/ui`, `@salmon/mobile`,
   today are listed in `scripts/check-architecture.mjs`; a list only shrinks,
   so fix the finding instead of adding to it, and delete an entry in the
   change that fixes it.
+- Feature contracts: `pnpm check:contracts` (strict in CI) after changing
+  what a Powerup reaches. Each Powerup's `<id>.contract.yaml`, beside its
+  manifest, lists the backend routes, Solana node reads and outside parties
+  its code reaches, and the check fails both ways: a call the contract
+  omits, and a declaration the code no longer reaches. A backend call
+  whose network part is an untyped `string` is listed in `NETWORK_OF` in
+  `scripts/check-contracts.mjs`; that list only shrinks, and the fix is to
+  type the parameter `SolanaNetworkId`, `BitcoinNetworkId` or
+  `EthereumNetworkId` and delete the entry.
 - Package boundaries are lint errors: `packages/shared` imports no
   platform package outside a `*.native.*` file and nothing from
   `packages/ui` or an app; `packages/ui` imports no React Native.

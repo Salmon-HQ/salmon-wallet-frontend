@@ -109,6 +109,13 @@ jobs:
           node --test scripts/check-architecture.test.mjs
           node scripts/check-architecture.mjs
 
+      # Each Powerup's contract says what its code reaches (backend routes,
+      # node reads, what leaves the device), both ways. Fixtures run first.
+      - name: Feature contracts
+        run: |
+          node --test scripts/check-contracts.test.mjs
+          node scripts/check-contracts.mjs
+
       # Every selector the e2e suites use still exists (spec 035): a flow on a
       # removed element fails here, naming it, not minutes into a device run.
       - name: e2e selector audit
