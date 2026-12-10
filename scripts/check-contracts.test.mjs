@@ -62,7 +62,10 @@ const repo = (files = {}, contractFiles = { [CONTRACT_PATH]: contract() }) => {
       "export type SolanaNetworkId = 'solana-mainnet' | 'solana-devnet';\nexport type BitcoinNetworkId = 'bitcoin-mainnet' | 'bitcoin-testnet';\nexport type EthereumNetworkId = 'ethereum-mainnet' | 'ethereum-sepolia';\n",
     'packages/shared/src/locales/en/translation.json': '{ "common": { "retry": "Retry" } }\n',
     'packages/shared/src/api/client.ts':
-      "import axios from 'axios';\n\nexport const apiClient = axios.create();\n\nexport async function get<T>(url: string): Promise<T> {\n  const response = await apiClient.get<T>(url);\n  return response.data;\n}\n",
+      "import axios from 'axios';\n\nexport const apiClient = axios.create();\n\nexport async function get<T>(url: string): Promise<T> {\n  const response = await apiClient.get<T>(url);\n  return response.data;\n}\n\nexport { axios };\n",
+    'packages/shared/src/api/index.ts': "export { apiClient, get, axios } from './client';\n",
+    'packages/shared/src/api/config.ts':
+      "export const getApiUrl = () => 'x';\nexport const getAnalyticsUrl = (store: boolean) => (store ? 'a' : 'b');\n",
     ...files,
   };
   for (const [file, value] of Object.entries(contractFiles))
@@ -146,22 +149,43 @@ test('every nested mapping allows only its keys, each with its type and the requ
     assertFinding(errors, 'demo', field, `colour is not a key of ${field}`);
   assertFinding(errors, 'demo', 'storage', 'use is missing');
   assertFinding(errors, 'demo', 'handoffs', 'via is not a string');
+  assertFinding(errors, 'demo', 'handoffs', 'from is missing');
   assertFinding(errors, 'demo', 'leavesDevice', 'is not a list of mappings');
 });
 
-test('a flow checks the keys of its entries and of every chain step', () => {
+test('a flow contract is an unknown kind until the flow rules exist', () => {
   const errors = findings({
-    [CONTRACT_PATH]: contract({
+    [CONTRACT_PATH]: contract(),
+    'packages/shared/src/hooks/made-up.contract.yaml': contract({
+      id: 'made-up',
       kind: 'flow',
-      entries: { mobile: { route: '/demo', file: 'apps/mobile/app/demo.tsx', colour: 'z' } },
-      chains: [
-        { name: 'solana', steps: [{ at: 'a.ts#b', handoff: { via: 'c.ts', colour: 'z' } }] },
-      ],
-      networks: ['solana-mainnet'],
+      backendRoutes: ['GET /v1/zz/made-up'],
+      storage: [{ key: 'MADE_UP', use: 'read', what: 'x' }],
+      entries: { mobile: { route: '/zz', file: 'apps/mobile/app/zz.tsx' } },
+      onFailure: [{ when: 'x', outcome: 'y', copy: ['zz.made.up'] }],
     }),
   });
-  assertFinding(errors, 'demo', 'entries', 'colour is not a key of entries.mobile');
-  assertFinding(errors, 'demo', 'chains', 'colour is not a key of chains.steps.handoff');
+  assert.equal(errors.length, 1, errors.join('\n'));
+  assertFinding(errors, 'made-up', 'kind', 'flow is not a kind');
+  assertFinding(errors, 'made-up', 'kind', 'Kinds: powerup.');
+});
+
+test('storage use is read, write or read-write; no written text is empty; a copy key names one text', () => {
+  const errors = findings({
+    [CONTRACT_PATH]: contract({
+      summary: '',
+      storage: [{ key: 'SETTINGS', use: 'sometimes', what: 'x' }],
+      onFailure: [{ when: 'x', outcome: ' ', copy: ['demo.errors'] }],
+    }),
+  });
+  assertFinding(errors, 'demo', 'summary', 'is empty');
+  assertFinding(errors, 'demo', 'onFailure', 'onFailure[0].outcome is empty');
+  assertFinding(errors, 'demo', 'storage', 'use is sometimes, not one of read, write, read-write');
+  const copy = findings({
+    [CONTRACT_PATH]: contract({ onFailure: [{ when: 'x', outcome: 'y', copy: ['demo.errors'] }] }),
+  });
+  assert.equal(copy.length, 1, copy.join('\n'));
+  assertFinding(copy, 'demo', 'onFailure', 'demo.errors is not a text');
 });
 
 test('a secret-shaped string anywhere in a contract is a finding', () => {
@@ -170,11 +194,24 @@ test('a secret-shaped string anywhere in a contract is a finding', () => {
     'Calls api.host.io/path for it.',
     'Token abcdefghij0123456789 here.',
     'Program MemoSq4gqABAXKb96qnH8TysNcWxMyWCqXgDLGmfcHr is used.',
+    'Reads user:pass@db.example.test first.',
+    'Calls api.example.test?key=abc123 for it.',
   ]) {
     const errors = findings({
-      [CONTRACT_PATH]: contract({ onFailure: [{ when: text, outcome: 'Nothing.' }] }),
+      [CONTRACT_PATH]: contract({
+        onFailure: [
+          { when: 'x', outcome: 'Nothing.' },
+          { when: text, outcome: 'Nothing.' },
+        ],
+      }),
     });
-    assertFinding(errors, 'demo', 'onFailure', 'looks like a URL or a credential');
+    assertFinding(
+      errors,
+      'demo',
+      'onFailure',
+      'onFailure[1].when looks like a URL or a credential'
+    );
+    assert.ok(!errors.join('\n').includes(text), errors.join('\n'));
   }
 });
 
@@ -189,22 +226,22 @@ test('the id equals the file stem and is unique', () => {
 });
 
 test("the helpers shared with the backend behave as the backend's", () => {
-  const { finding, looksSecret, cell, label } = contracts;
+  const { finding, looksSecret } = contracts;
   assert.equal(finding('a', 'b', 'c.', 'd.'), 'a b: c.\n  d.');
   for (const [text, secret] of [
     ['https://x', true],
     ['api.host.io/path', true],
     ['abcdefghij0123456789', true],
     ['MemoSq4gqABAXKb96qnH8TysNcWxMyWCqXgDLGmfcHr', true],
+    ['user:pass@db.example.test', true],
+    ['api.example.test?key=abc123', true],
     ['api.ethplorer.io', false],
     ['getSignaturesForAddress', false],
     ['packages/shared/src/hooks/useTransactions.ts#useTransactions', false],
+    ['GET /v1/solana-{env}/account/{address}/transactions', false],
+    ['Is it paid? Ask again at 10:30.', false],
   ])
     assert.equal(looksSecret(text), secret, text);
-  assert.equal(cell('a|b'), 'a\\|b');
-  assert.equal(cell('a\\|b'), 'a\\\\\\|b');
-  assert.equal(cell('a\n  b'), 'a b');
-  assert.equal(label('say "hi" | x'), '"say #quot;hi#quot; \\| x"');
 });
 
 test('the command runs when started through a symlink', () => {
@@ -354,9 +391,10 @@ test('route keys are derived from the code, one example per row of the plan', ()
         ].join('\n')
       ),
       [`${S}/analytics/transport.ts`]: [
+        "import { getAnalyticsUrl } from '../api/config';",
         "export const EVENTS_ENDPOINT = '/v1/events';",
-        'export function createHttpTransport(base: string) {',
-        '  const url = `${base}${EVENTS_ENDPOINT}`;',
+        'export function createHttpTransport(store: boolean) {',
+        '  const url = `${getAnalyticsUrl(store)}${EVENTS_ENDPOINT}`;',
         "  return () => fetch(url, { method: 'POST' });",
         '}',
       ].join('\n'),
@@ -414,6 +452,73 @@ test('a variable first argument is a finding', () => {
   assert.match(errors[0], new RegExp(`^backend call: ${SERVICE}#any `));
 });
 
+test('any use of the API client other than .<verb>(path) is "not a literal", matched by symbol', () => {
+  for (const body of [
+    "export const a = () => { const c = apiClient; return c.get('/v1/x'); };",
+    "export const b = () => { const { post } = apiClient; return post('/v1/x'); };",
+    "export const c = () => apiClient.request({ url: '/v1/x' });",
+    "export const d = () => (apiClient as any)({ url: '/v1/x' });",
+    "import { apiClient as renamed } from '../index';\nexport const e = () => renamed.request({ url: '/v1/x' });",
+    "import * as api from '../index';\nexport const f = () => api.apiClient.request({ url: '/v1/x' });",
+    'export const g = (k: string) => apiClient.get(`${BASE}/zz/${k}`);\nconst BASE = 1;',
+  ]) {
+    const errors = check(repo(service(body)), NONE);
+    assert.equal(errors.length, 1, `${body}\n${errors.join('\n')}`);
+    assert.match(errors[0], /^backend call: .*not a literal/, body);
+  }
+});
+
+test('the request helpers and the re-exported axios count through a barrel', () => {
+  const model = modelOf({
+    [SERVICE]: [
+      "import { get, axios } from '../index';",
+      "export const viaBarrel = () => get('/v1/x');",
+      "export const outside = () => axios.get('https://example.test/x');",
+    ].join('\n'),
+  });
+  assert.deepEqual(keysAt(model, `${SERVICE}#viaBarrel`), ['GET /v1/x']);
+  assert.deepEqual(keysAt(model, `${SERVICE}#outside`), ['direct example.test']);
+  assert.deepEqual(model.findings, []);
+});
+
+test('a fetch counts as the backend only when its address comes from the address helpers', () => {
+  const file = `${S}/blockchain/thing.ts`;
+  const model = modelOf({
+    [file]: [
+      "import { getApiUrl } from '../api/config';",
+      "import { otherUrl } from './other';",
+      "export const ours = () => fetch(`${getApiUrl()}/v1/x?a=1`, { method: 'POST' });",
+      'export const theirs = () => fetch(`${otherUrl()}/v1/x`);',
+    ].join('\n'),
+    [`${S}/blockchain/other.ts`]: "export const otherUrl = () => 'https://b.io';\n",
+  });
+  assert.deepEqual(keysAt(model, `${file}#ours`), ['POST /v1/x']);
+  assert.deepEqual(keysAt(model, `${file}#theirs`), [`direct ${file}#theirs`]);
+});
+
+test('a dynamic import or require of a literal is a use of the whole module', () => {
+  const model = modelOf({
+    [`${S}/lazy.ts`]: 'export const zzDyn = () => 1;\nexport const other = () => 2;\n',
+    [`${S}/required.ts`]: 'export const req = () => 3;\n',
+    [`${S}/start.ts`]: [
+      "export const start = async () => (await import('./lazy')).zzDyn();",
+      "export const startReq = () => require('./required').req();",
+    ].join('\n'),
+  });
+  assert.ok(model.walk([`${S}/start.ts#start`]).has(`${S}/lazy.ts#zzDyn`));
+  assert.ok(model.walk([`${S}/start.ts#startReq`]).has(`${S}/required.ts#req`));
+});
+
+test('a platform twin (.native.ts, .web.ts) is walked with the file it shadows', () => {
+  const model = modelOf({
+    [`${S}/utils/zz.ts`]: '',
+    [`${S}/utils/zz.native.ts`]: "export const zz = () => fetch('https://other.test/x');\n",
+    [`${S}/start.ts`]: "import { zz } from './utils/zz';\nexport const start = () => zz();\n",
+  });
+  const reached = model.walk([`${S}/start.ts#start`]);
+  assert.ok(reached.has(`${S}/utils/zz.native.ts#zz`));
+});
+
 test('node calls, outside origins and the Ethereum provider are keyed', () => {
   const file = `${S}/blockchain/thing.ts`;
   const model = modelOf({
@@ -429,9 +534,23 @@ test('node calls, outside origins and the Ethereum provider are keyed', () => {
       'export const tx = (id: string) => fetch(`${MEMPOOL}/tx/${id}`);',
       'export const anywhere = (url: string) => fetch(url);',
       "export const provider = () => new JsonRpcProvider('x');",
+      "import { solanaRpcFor, type SolanaRpc } from './networks';",
+      'export const split = (n: any, k: string) => {',
+      '  const rpc = solanaRpcFor(n);',
+      '  const req = rpc.getAccountInfo(k);',
+      '  return req.send();',
+      '};',
+      'export const helper = (n: any, k: string) => fetchMint(solanaRpcFor(n), k);',
+      'export const typed = (client: SolanaRpc) => wait(client.getEpochInfo());',
+      'const wait = (x: unknown) => x;',
     ].join('\n'),
+    [`${S}/blockchain/networks.ts`]:
+      "import { createSolanaRpc } from '@solana/kit';\nexport type SolanaRpc = unknown;\nexport const solanaRpcFor = (n: string) => createSolanaRpc(n);\n",
   });
   for (const [symbol, key] of [
+    ['split', 'solana-node getAccountInfo'],
+    ['helper', 'solana-node fetchMint'],
+    ['typed', 'solana-node getEpochInfo'],
     ['balance', 'solana-node getBalance'],
     ['watch', 'solana-node logsNotifications'],
     ['mint', 'solana-node fetchMint'],
@@ -444,12 +563,15 @@ test('node calls, outside origins and the Ethereum provider are keyed', () => {
   assert.deepEqual(keysAt(model, `${file}#notRpc`), []);
 });
 
-test('api/test-backend.ts and test files are not production code', () => {
+test('api/test-backend.ts, test files and test-utils are not production code', () => {
   const model = modelOf({
     [`${S}/api/test-backend.ts`]: "export const up = () => fetch('https://a.io/health');\n",
     [`${S}/api/services/thing.test.ts`]: "export const t = () => fetch('https://a.io/x');\n",
+    [`${S}/test-utils/helper.ts`]:
+      "import { apiClient } from '../api/client';\nimport { DEMO } from '../powerups/demo/useDemo';\nexport const h = () => apiClient.get(`/v1/${DEMO}`);\n",
   });
   assert.deepEqual(model.calls, []);
+  assert.deepEqual(model.findings, []);
 });
 
 const USE_DEMO = `${POWERUP}/useDemo.ts`;
@@ -642,40 +764,143 @@ test('leavesDevice: a party not reached and a reached party with no entry are fi
   );
 });
 
-test('a hand-off counts only when its wiring file reaches it, and then its route counts', () => {
+const THING = `${S}/api/services/thing.ts#fetchThing`;
+const CALLER = `${S}/utils/caller.ts#callIt`;
+const HANDOFF_FILES = {
+  [`${S}/api/services/thing.ts`]:
+    "import { apiClient } from '../client';\n\nexport const fetchThing = () => apiClient.get('/v1/thing');\n",
+  [`${S}/utils/wiring.ts`]:
+    "import { fetchThing } from '../api/services/thing';\n\nexport const fns = { fetchThing };\n",
+  [`${S}/utils/indirect.ts`]: "import { fns } from './wiring';\n\nexport const more = { fns };\n",
+  [`${S}/utils/caller.ts`]:
+    'export const callIt = (f: { fetchThing: () => unknown }) => f.fetchThing();\n',
+  [USE_DEMO]:
+    "import { callIt } from '../../utils/caller';\n\nexport const useDemo = (f: any) => callIt(f);\n",
+};
+const handoff = (fields) =>
+  contract({
+    backendRoutes: ['GET /v1/thing'],
+    leavesDevice: BACKEND,
+    handoffs: [{ from: CALLER, at: THING, via: `${S}/utils/wiring.ts`, ...fields }],
+  });
+
+test('a hand-off counts when the Powerup reaches its caller and its wiring file imports it', () => {
+  assert.deepEqual(findings({ [CONTRACT_PATH]: handoff() }, HANDOFF_FILES), []);
+  assertFinding(
+    findings({ [CONTRACT_PATH]: handoff({ via: `${S}/utils/indirect.ts` }) }, HANDOFF_FILES),
+    'demo',
+    'handoffs',
+    `${S}/utils/indirect.ts does not import ${THING}`
+  );
+  for (const field of ['at', 'from'])
+    assertFinding(
+      findings(
+        { [CONTRACT_PATH]: handoff({ [field]: `${S}/utils/wiring.ts#gone` }) },
+        HANDOFF_FILES
+      ),
+      'demo',
+      'handoffs',
+      'is not declared in that file'
+    );
+});
+
+test('a hand-off whose caller the Powerup no longer reaches makes its routes stale', () => {
+  const errors = findings(
+    { [CONTRACT_PATH]: handoff() },
+    { ...HANDOFF_FILES, [USE_DEMO]: "export const useDemo = () => 'demo';\n" }
+  );
+  assertFinding(errors, 'demo', 'handoffs', `the Powerup no longer reaches ${CALLER}`);
+  assertFinding(
+    errors,
+    'demo',
+    'backendRoutes',
+    'GET /v1/thing is declared and the code no longer'
+  );
+});
+
+test('sending an analytics event reaches the events route', () => {
   const files = {
-    [`${S}/api/services/thing.ts`]:
-      "import { apiClient } from '../client';\n\nexport const fetchThing = () => apiClient.get('/v1/thing');\n",
-    [`${S}/utils/wiring.ts`]:
-      "import { fetchThing } from '../api/services/thing';\n\nexport const fns = { fetchThing };\n",
-    [`${S}/utils/other.ts`]: 'export const nothing = 1;\n',
+    [`${S}/analytics/transport.ts`]: [
+      "import { getAnalyticsUrl } from '../api/config';",
+      'export function createHttpTransport(store: boolean) {',
+      "  return () => fetch(`${getAnalyticsUrl(store)}/v1/events`, { method: 'POST' });",
+      '}',
+    ].join('\n'),
+    [`${S}/analytics/client.ts`]:
+      'let instance: { track: (e: string) => void } | null = null;\nexport function trackEvent(e: string) {\n  instance?.track(e);\n}\n',
+    [`${S}/analytics/first-time.ts`]:
+      "import { trackEvent } from './client';\nexport const trackFirstTime = (e: string) => trackEvent(e);\n",
+    [USE_DEMO]:
+      "import { trackFirstTime } from '../../analytics/first-time';\nexport const useDemo = () => trackFirstTime('x');\n",
   };
-  const handoff = (via) =>
-    contract({
-      backendRoutes: ['GET /v1/thing'],
-      leavesDevice: BACKEND,
-      handoffs: [{ at: `${S}/api/services/thing.ts#fetchThing`, via }],
-    });
-  assert.deepEqual(findings({ [CONTRACT_PATH]: handoff(`${S}/utils/wiring.ts`) }, files), []);
   assertFinding(
-    findings({ [CONTRACT_PATH]: handoff(`${S}/utils/other.ts`) }, files),
+    findings({ [CONTRACT_PATH]: contract({ leavesDevice: BACKEND }) }, files),
     'demo',
-    'handoffs',
-    `${S}/utils/other.ts does not reach ${S}/api/services/thing.ts#fetchThing`
+    'backendRoutes',
+    'the code calls POST /v1/events in packages/shared/src/analytics/client.ts'
   );
+});
+
+test('the components an app mounts for a Powerup are walked; a file importing only a constant is no screen', () => {
+  const helper = {
+    'apps/mobile/src/zz.ts':
+      "import { apiClient } from '@salmon/shared/api/client';\nexport const zz = () => apiClient.get('/v1/solana-mainnet/zz/new');\n",
+  };
+  const mobile = {
+    ...helper,
+    'apps/mobile/src/powerups/index.ts':
+      "import DemoTab from '../screens/DemoTab';\nexport function getPowerupTab(id: string) {\n  if (id === 'demo') return DemoTab;\n  return null;\n}\n",
+    'apps/mobile/src/screens/DemoTab.tsx':
+      "import { zz } from '../zz';\nexport default function DemoTab() {\n  const onPress = () => zz();\n  return onPress;\n}\n",
+  };
+  const extension = {
+    ...helper,
+    'apps/extension/src/pages/home/powerupBodies.tsx':
+      "import { DemoPage } from './DemoPage';\nexport function renderPowerupBody(id: string) {\n  if (id === 'demo' && DemoPage) return <DemoPage />;\n  return null;\n}\n",
+    'apps/extension/src/pages/home/DemoPage.tsx':
+      "import { zz } from '../../../../mobile/src/zz';\nexport const DemoPage = () => zz();\n",
+  };
+  for (const files of [mobile, extension])
+    assertFinding(
+      findings({ [CONTRACT_PATH]: contract({ leavesDevice: BACKEND }) }, files),
+      'demo',
+      'backendRoutes',
+      'GET /v1/solana-{env}/zz/new'
+    );
+  const constantOnly = {
+    ...helper,
+    [USE_DEMO]: "export const useDemo = () => 'demo';\nexport const DEMO_MAX = 1;\n",
+    'apps/mobile/app/(app)/staking.tsx':
+      "import { DEMO_MAX } from '@salmon/shared/powerups/demo/useDemo';\nimport { zz } from '@/src/zz';\nexport default function Staking() {\n  return zz() + DEMO_MAX;\n}\n",
+  };
+  assert.deepEqual(findings({ [CONTRACT_PATH]: contract() }, constantOnly), []);
+});
+
+test('the mobile hooks folder is production code a Powerup screen reaches', () => {
+  const files = {
+    'apps/mobile/hooks/zzleakHook.ts':
+      "export const useZz = () => fetch('https://other.test/x');\n",
+    'apps/mobile/app/demo.tsx':
+      "import { useDemo } from '@salmon/shared/powerups/demo/useDemo';\nimport { useZz } from '@/hooks/zzleakHook';\nexport default function Demo() {\n  return [useDemo(), useZz()];\n}\n",
+  };
   assertFinding(
-    findings(
-      {
-        [CONTRACT_PATH]: contract({
-          handoffs: [{ at: `${S}/api/services/thing.ts#gone`, via: `${S}/utils/wiring.ts` }],
-        }),
-      },
-      files
-    ),
+    findings({ [CONTRACT_PATH]: contract() }, files),
     'demo',
-    'handoffs',
-    'is not declared in that file'
+    'endpoints',
+    'omit https://other.test'
   );
+});
+
+test('a registry whose MANIFESTS is not a literal list of names is one finding', () => {
+  const errors = findings(
+    { [CONTRACT_PATH]: contract() },
+    {
+      'packages/shared/src/powerups/registry.ts':
+        "import { demoManifest } from './demo/manifest';\n\nconst MANIFESTS = [demoManifest].filter(Boolean);\n",
+    }
+  );
+  assert.equal(errors.length, 1, errors.join('\n'));
+  assert.match(errors[0], /^registry: .*MANIFESTS/);
 });
 
 test('the screens are the importers outside the folder: their calls count for the Powerup', () => {

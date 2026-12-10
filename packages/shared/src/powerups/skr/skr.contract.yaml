@@ -12,7 +12,7 @@ backendRoutes:
   - 'GET /v1/solana-{env}/skr/stake'
 networkNode: none
 leavesDevice:
-  - what: The wallet address, to read its SKR staking position on Solana mainnet; SKR's market id and mint address, with the chosen period and the currency, to read its price, chart and supply.
+  - what: The wallet address, to read its SKR staking position on Solana mainnet; SKR's market id and mint address, with the chosen period and the currency, to read its price, chart and supply. Every request carries the platform the app runs on.
     to: salmon-backend
 storage: []
 onFailure:
@@ -22,4 +22,6 @@ onFailure:
       - skr.error.title
       - actions.retry
   - when: SKR's market data cannot be read and no price series is on screen yet.
-    outcome: The chart shows its error state; the staking position still shows.
+    outcome: The chart says it could not load its data; the staking position still shows.
+    copy:
+      - token.chart.loadError

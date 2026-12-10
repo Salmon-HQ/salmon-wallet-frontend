@@ -20,20 +20,20 @@ chains:
       - at: 'packages/shared/src/hooks/useTransactions.ts#useTransactions'
       - at: 'packages/shared/src/blockchain/solana/SolanaReadAccount.ts#SolanaReadAccount.getRecentTransactions'
         handoff:
-          via: packages/shared/src/utils/account.ts
+          via: packages/shared/src/blockchain/solana/SolanaAccount.ts
       - at: 'packages/shared/src/blockchain/solana/transactions.ts#getRecentTransactions'
       - at: 'packages/shared/src/api/services/solana.ts#getSolanaTransactions'
         handoff:
-          via: packages/shared/src/utils/account.ts
+          via: packages/shared/src/api/services/solana.ts
   - name: bitcoin
     steps:
       - at: 'packages/shared/src/hooks/useTransactions.ts#useTransactions'
       - at: 'packages/shared/src/blockchain/bitcoin/BitcoinAccount.ts#BitcoinAccount.getRecentTransactions'
         handoff:
-          via: packages/shared/src/utils/account.ts
+          via: packages/shared/src/blockchain/bitcoin/factory.ts
       - at: 'packages/shared/src/api/services/bitcoin.ts#fetchBitcoinAccountRecentTransactions'
         handoff:
-          via: packages/shared/src/utils/account.ts
+          via: packages/shared/src/api/services/bitcoin.ts
 backendRoutes:
   - 'GET /v1/solana-{env}/account/{address}/transactions'
   - 'GET /v1/bitcoin-{env}/account/{address}/transactions'

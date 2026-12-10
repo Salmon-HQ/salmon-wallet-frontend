@@ -120,6 +120,30 @@ Reference implementations (read-only): the frontend's `scripts/check-architectur
 
 ---
 
+## Phase 3b: fixes from the review of 74e19edf (still inside PR 1)
+
+Each fix is test-first: a fixture test that fails, then the code. Gate G at the end; `pnpm -s check:contracts` on the real tree must end with no finding.
+
+- [x] V01 Only `kind: powerup` is a known kind until the flow rules exist (Phase 4 adds `flow` back together with its checks); the flow-only keys leave the script.
+- [x] V02 A hand-off names who makes the call (`from: file#symbol`); its `at` counts as reached only when the Powerup's own walk, without hand-offs, reaches `from`. A Powerup that stops using the caller makes the routes behind the hand-off stale, and the check says so. The two real contracts that use hand-offs are updated.
+- [x] V03 `via` must import `at` (or its class) directly; a file that only reaches it transitively is refused. The real contracts name the file that makes the link.
+- [x] V04 A call to `trackEvent` (and the first-time helpers that send an event) counts as reaching `POST /v1/events`. `memo`, `payments` and `swap` declare that route and say in `leavesDevice` what the event carries (event name, outcome, the anonymous install id, the platform) and that it leaves only when the user accepted analytics. Verify each sentence in `packages/shared/src/analytics/`.
+- [x] V05 The walk also starts from the components each app mounts for a Powerup (`getPowerupTab` in `apps/mobile/src/powerups/index.ts`, the branches of `apps/extension/src/pages/home/powerupBodies.tsx`), and a file counts as a screen of the Powerup only when it imports one of its hooks or components, never a constant alone.
+- [x] V06 Any use of `apiClient`, `staticApiClient` or the re-exported `axios` that is not `.<verb>(literal or template)` is the finding "not a literal": an alias, a destructured verb, `.request({url})`, a call of the client itself, a wrapper imported through a barrel. The import is matched by the resolved symbol.
+- [x] V07 A path that does not start with `/` (a template that opens with an interpolation) is the finding "not a literal", never a key silently dropped.
+- [x] V08 `import('x')` and `require('x')` with a literal count as a use of the whole module.
+- [x] V09 A node read is any call `X.m(…)` where `X` comes from `solanaRpcFor()` or `createSolanaRpc()` or is a parameter typed as the RPC client, whether or not `.send()` is chained on the same expression (the two reads in `blockchain/solana/confirm.ts` are seen). The real contracts and `NETWORK_OF` follow whatever this adds.
+- [x] V10 `sources()` also reads `apps/mobile/hooks` and `apps/mobile/utils`, and resolving `X.ts` also walks `X.native.ts` and `X.web.ts`. If this adds a finding to `check:architecture`, stop on this item and report it: the lists there change only with the owner's agreement.
+- [x] V11 `packages/shared/src/test-utils` is not production code for either script.
+- [x] V12 A `fetch` counts as the Salmon backend only when its address comes from the API or analytics address helpers; any other unreadable address is its own finding.
+- [x] V13 `storage[].use` is one of `read`, `write`, `read-write`; no human-written text is empty; a `copy` key must be a string in the locale file, not a group of keys.
+- [x] V14 `looksSecret` also refuses `user:password@host` and a host followed by a query string with a value.
+- [x] V15 A registry the check cannot read (`MANIFESTS` not a literal list of identifiers) is one finding that says so; a secret-shaped finding names which entry of the field, never the value.
+- [x] V16 The four real contracts against the code: memo's length case says what the app does (the byte count shows it and the sign button stays off) and gains the unknown-outcome case; payments' three sentences are rewritten (watching happens while a request is open on screen and once when the list opens; the balance route feeds the fiat line; "builds and signs nothing" does not hide the Pay button that leads to Send); every contract that calls the backend names the platform header in `leavesDevice`; the shared failure texts the Powerup can show are in `onFailure`; a storage key the Powerup reads through shared code (`HIDDEN_BALANCE`) is listed. Each sentence carries the file and line that proves it in your report.
+- [x] V17 Simplifications: helpers only the tests use leave the script until the generator needs them; the locale table is built once; identity is computed once.
+
+**PR boundary**: PR 1 ends here.
+
 ## Phase 4: User Story 3 — A verified answer about transaction history (P2) (PR2)
 
 **Goal**: the history flow has a checked contract, and every other flow is on a list that only shrinks.

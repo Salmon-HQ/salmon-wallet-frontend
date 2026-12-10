@@ -6,14 +6,21 @@ kind: powerup
 summary: Writes a short note on the Solana network. The Salmon backend builds a transaction that carries the note, and the user reviews and signs it in the wallet.
 backendRoutes:
   - 'GET /v1/solana-{env}/powerups/{id}/build'
+  - 'POST /v1/events'
 networkNode: none
 leavesDevice:
   - what: The wallet address, the note and the network, with the platform the app runs on, to build the transaction. The signed transaction is sent by the wallet's own signing step, outside this Powerup.
     to: salmon-backend
+  - what: Only when the user accepted analytics, an event saying a memo was written and whether it succeeded, with the anonymous install id, a session id, the platform, the app version and the day it happened. No address and no note.
+    to: salmon-backend
 storage: []
 onFailure:
-  - when: The note is longer than 256 bytes (checked on the device before sending, and refused by the backend with note_too_long).
-    outcome: The note stays typed and the error is shown under it.
+  - when: The note is longer than 256 bytes. The field stops at 256 characters, but a character such as an accent or an emoji takes more than one byte.
+    outcome: The byte count under the note shows its size and the Write memo button stays off, so nothing is sent or signed.
+    copy:
+      - memo.review.bytes
+  - when: The backend refuses the note as too long.
+    outcome: The note stays typed and the error is shown under it; nothing is signed.
     copy:
       - memo.errors.tooLong
   - when: The backend says the Powerup is not offered in this country or for this wallet.
@@ -21,11 +28,25 @@ onFailure:
     copy:
       - powerups.unavailable.region
       - powerups.unavailable.wallet
+  - when: The backend says the Powerup is paused or has nothing to build.
+    outcome: The Powerup says it is paused for maintenance; nothing is signed.
+    copy:
+      - powerups.disabled.maintenance
   - when: The network is busy, the backend's provider limit is reached, or the request gets no answer.
     outcome: The user is asked to try again in a moment; nothing is signed.
     copy:
       - transaction.errors.networkBusy
+  - when: The backend says a value of the request is missing or wrong, refuses a transaction it built itself, finds no way to build it, or its trial run says the transaction would fail.
+    outcome: The reason is shown under the note; nothing is signed.
+    copy:
+      - transaction.errors.buildFailed
+      - transaction.errors.noRoute
+      - transaction.errors.simulationFailed
   - when: Any other build failure.
     outcome: The user is asked to try again; nothing is signed.
     copy:
       - memo.errors.buildFailed
+  - when: The memo was sent and the network did not confirm whether it landed.
+    outcome: The note is cleared so the same memo is not written twice, and the wallet says the outcome is not known yet and to check the activity before writing it again.
+    copy:
+      - transaction.errors.broadcastUnknown

@@ -31,7 +31,7 @@ export const KNOWN_NETWORK_CALLS = [
 ];
 
 const SKIP =
-  /\.(test|spec)\.|\.d\.ts$|(^|\/)(__tests__|__mocks__|fixtures|node_modules|dist|\.output|\.expo|\.maestro|\.playwright)(\/|$)/;
+  /\.(test|spec)\.|\.d\.ts$|(^|\/)(__tests__|__mocks__|fixtures|test-utils|node_modules|dist|\.output|\.expo|\.maestro|\.playwright)(\/|$)/;
 
 const walk = (dir, out = []) => {
   if (!existsSync(dir)) return out;
@@ -50,7 +50,8 @@ export const sources = (root) => {
     const groupDir = path.join(root, group);
     if (!existsSync(groupDir)) continue;
     for (const name of readdirSync(groupDir)) {
-      for (const sub of ['src', 'app']) walk(path.join(groupDir, name, sub), files);
+      for (const sub of ['src', 'app', 'hooks', 'utils'])
+        walk(path.join(groupDir, name, sub), files);
     }
   }
   return files

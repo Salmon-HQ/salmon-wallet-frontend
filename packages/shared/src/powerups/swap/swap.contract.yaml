@@ -9,19 +9,24 @@ backendRoutes:
   - 'GET /v1/solana-{env}/ft/search'
   - 'GET /v1/solana-{env}/ft/swap/build'
   - 'GET /v1/solana-{env}/ft/verified'
+  - 'POST /v1/events'
 handoffs:
-  # useBalance (reached by import) calls account.getBalance(); the account object is built in utils/account.ts.
-  - at: 'packages/shared/src/blockchain/solana/SolanaReadAccount.ts#SolanaReadAccount.getBalance'
-    via: packages/shared/src/utils/account.ts
-  # getBalance calls the balance fetcher the account was built with: solanaApiFunctions.
-  - at: 'packages/shared/src/api/services/solana.ts#fetchSolanaAccountBalance'
-    via: packages/shared/src/utils/account.ts
+  # useBalance's fetchSolanaBalance calls getBalance() on the account it is given; every Solana account is a SolanaReadAccount, which SolanaAccount.ts extends.
+  - from: 'packages/shared/src/hooks/useBalance.ts#fetchSolanaBalance'
+    at: 'packages/shared/src/blockchain/solana/SolanaReadAccount.ts#SolanaReadAccount.getBalance'
+    via: packages/shared/src/blockchain/solana/SolanaAccount.ts
+  # getBalance calls the balance fetcher the account was built with; solanaApiFunctions in solana.ts hands it fetchSolanaAccountBalance.
+  - from: 'packages/shared/src/blockchain/solana/SolanaReadAccount.ts#SolanaReadAccount.fetchSolanaBalance'
+    at: 'packages/shared/src/api/services/solana.ts#fetchSolanaAccountBalance'
+    via: packages/shared/src/api/services/solana.ts
 networkNode:
   reads:
     - getMultipleAccounts
   why: Before the user signs, the wallet reads the two token mints from the Solana node to learn their decimals, because neither the token lists nor the build may change how amounts are scaled.
 leavesDevice:
-  - what: The wallet address, the token paid with, the token received and the amount, to build the swap; the text typed in the token search (three characters or more); the wallet address and the network, to read the balances the pay side lists.
+  - what: The wallet address, the token paid with, the token received and the amount, to build the swap; the text typed in the token search (three characters or more); the wallet address and the network, to read the balances the pay side lists. Every request carries the platform the app runs on.
+    to: salmon-backend
+  - what: Only when the user accepted analytics, an event saying a swap was completed and whether it succeeded, and once per install an event for the first successful swap, with the anonymous install id, a session id, the platform, the app version and the day it happened. No address, token or amount.
     to: salmon-backend
   - what: The addresses of the two token mints, to read their decimals.
     to: solana-node
@@ -29,6 +34,9 @@ storage:
   - key: ANALYTICS_FIRST_SWAP
     use: read-write
     what: Whether this install already reported its first completed swap. Read and set only when the user allowed analytics.
+  - key: HIDDEN_BALANCE
+    use: read
+    what: Whether the user chose to hide balances. The shared balance reader loads it; this Powerup does not change it.
 onFailure:
   - when: The wallet holds too little SOL for the network fee and the token accounts a swap opens (checked on the device before asking the backend).
     outcome: A warning says how much SOL is missing and the swap cannot be asked for.
@@ -51,6 +59,14 @@ onFailure:
     copy:
       - powerups.unavailable.region
       - powerups.unavailable.wallet
+  - when: The backend says the Powerup is paused or has nothing to build.
+    outcome: The Powerup says it is paused for maintenance; nothing is signed.
+    copy:
+      - powerups.disabled.maintenance
+  - when: The backend says a value of the request is missing or wrong, or refuses a transaction it built itself.
+    outcome: The reason is shown under the form; nothing is signed.
+    copy:
+      - transaction.errors.buildFailed
   - when: The network is busy, the backend's provider is misconfigured or limited, or the request gets no answer.
     outcome: The user is asked to try again in a moment; nothing is signed.
     copy:

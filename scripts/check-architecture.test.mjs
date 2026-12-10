@@ -71,6 +71,18 @@ test('tests and fixtures are not production code', () => {
   assert.deepEqual(check(repo(files), NO_DEBT), []);
 });
 
+test('sources reads the mobile hooks and utils folders, and skips the shared test-utils', () => {
+  const root = repo({
+    'apps/mobile/hooks/useX.ts': '',
+    'apps/mobile/utils/x.native.ts': '',
+    'packages/shared/src/test-utils/helper.ts': "import { apiClient } from '../api/client';\n",
+  });
+  assert.deepEqual(architecture.sources(root), [
+    'apps/mobile/hooks/useX.ts',
+    'apps/mobile/utils/x.native.ts',
+  ]);
+});
+
 test('a listed file passes, and fails once it no longer breaks the rule', () => {
   const file = 'packages/shared/src/analytics/transport.ts';
   assert.deepEqual(

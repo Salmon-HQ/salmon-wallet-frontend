@@ -1,12 +1,12 @@
 #!/usr/bin/env node
 /**
  * Feature contracts agree with the code. A contract (`<id>.contract.yaml`,
- * beside a Powerup's manifest or beside the first step of a flow) says what
- * a feature reaches: the backend routes it calls, what it reads from a
- * network node, what leaves the device and to whom, what it stores and how
- * it fails. This check reads the TypeScript sources with the compiler's
- * parser and fails when a contract says something the code does not do, or
- * the code does something its contract does not say.
+ * beside a Powerup's manifest) says what a feature reaches: the backend
+ * routes it calls, what it reads from a network node, what leaves the device
+ * and to whom, what it stores and how it fails. This check reads the
+ * TypeScript sources with the compiler's parser and fails when a contract
+ * says something the code does not do, or the code does something its
+ * contract does not say.
  *
  * To fix a finding: change the contract to say what the code does, or change
  * the code. Every finding names the feature, the field and the fix. Add to a
@@ -14,7 +14,7 @@
  *
  * Usage: node scripts/check-contracts.mjs
  */
-import { existsSync, readFileSync, readdirSync, realpathSync, statSync } from 'node:fs';
+import { readFileSync, readdirSync, realpathSync, existsSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -26,25 +26,19 @@ import { againstList, sources } from './check-architecture.mjs';
 const SUFFIX = '.contract.yaml';
 /** Contract format versions this check reads. */
 const VERSIONS = [1];
-const KINDS = ['powerup', 'flow'];
+/** `flow` joins when its rules exist (tasks.md Phase 4). */
+const KINDS = ['powerup'];
 
-// The helpers below are the backend's (salmon-wallet-backend scripts/check-contracts.mjs),
-// copied unchanged; both test files carry the same table for them.
+// `finding` is the backend's (salmon-wallet-backend scripts/check-contracts.mjs). `looksSecret`
+// is the backend's plus two shapes it misses: credentials before a host, and a query value.
 export const finding = (id, field, what, fix) => `${id} ${field}: ${what}\n  ${fix}`;
 
-/** An address (with a scheme, or a host with a path), or a token-shaped run of 20+ with a digit. */
+/** An address (with a scheme, a host with a path or a query value, or credentials), or a token-shaped run of 20+ with a digit. */
 export const looksSecret = (text) =>
   text.includes('://') ||
-  /\b[\w-]+(?:\.[\w-]+)*\.[a-z]{2,}\/\S/i.test(text) ||
+  /\b[\w-]+(?:\.[\w-]+)*\.[a-z]{2,}(?:\/\S|\?[^\s=]+=\S)/i.test(text) ||
+  /[^\s:@/]+:[^\s@/]+@[\w-]+\.[\w.-]+/.test(text) ||
   [...text.matchAll(/[A-Za-z0-9_+=-]{20,}/g)].some(([run]) => /\d/.test(run));
-
-/** A Markdown table cell: no pipe ends it early (nor a backslash that would unescape one), no newline breaks the row. */
-export const cell = (value) =>
-  String(value)
-    .replace(/\s*\n\s*/g, ' ')
-    .replace(/[\\|]/g, '\\$&');
-/** A quoted Mermaid label: GitHub renders braces, parentheses and slashes inside quotes. */
-export const label = (text) => `"${cell(text).replace(/"/g, '#quot;')}"`;
 
 const isMapping = (value) => Boolean(value) && typeof value === 'object' && !Array.isArray(value);
 const isText = (value) => typeof value === 'string';
@@ -53,7 +47,6 @@ const TYPES = {
   text: [isText, 'a string'],
   number: [Number.isFinite, 'a number'],
   texts: [(value) => Array.isArray(value) && value.every(isText), 'a list of strings'],
-  mapping: [isMapping, 'a mapping'],
   mappings: [(value) => Array.isArray(value) && value.every(isMapping), 'a list of mappings'],
   mappingOrNone: [(value) => value === 'none' || isMapping(value), 'a mapping or none'],
 };
@@ -74,25 +67,13 @@ const KEYS = {
     onFailure: 'mappings',
   },
   networkNode: { reads: 'texts', at: 'text?', why: 'text' },
-  handoffs: { at: 'text', via: 'text' },
+  handoffs: { from: 'text', at: 'text', via: 'text' },
   leavesDevice: { what: 'text', to: 'text' },
   storage: { key: 'text', field: 'text?', use: 'text', what: 'text' },
   onFailure: { when: 'text', outcome: 'text', copy: 'texts?' },
-  entries: { mobile: 'mapping?', extension: 'mapping?' },
-  'entries.mobile': { route: 'text', file: 'text' },
-  'entries.extension': { file: 'text', page: 'text?' },
-  chains: { name: 'text', steps: 'mappings' },
-  'chains.steps': { at: 'text', handoff: 'mapping?' },
-  'chains.steps.handoff': { via: 'text' },
 };
-KEYS.flow = {
-  ...KEYS.powerup,
-  entries: 'mapping',
-  alsoFrom: 'texts?',
-  chains: 'mappings',
-  networks: 'texts',
-  notOffered: 'text?',
-};
+/** The values a key may take, by path. */
+const ENUMS = { 'storage.use': ['read', 'write', 'read-write'] };
 
 /** What a Powerup's manifest declares; its contract never repeats it (FR-003). */
 const MANIFEST_KEYS = ['networks', 'permissions', 'endpoints', 'programs', 'requires', 'entries'];
@@ -147,21 +128,33 @@ const keyFindings = (id, field, where, mapping) => {
       const [ok, what] = TYPES[type];
       if (!ok(value)) return [finding(id, at(key), `${name(key)} is not ${what}.`.trim(), fix)];
       const inner = field ? `${where}.${key}` : key;
+      if (ENUMS[inner] && !ENUMS[inner].includes(value))
+        return [
+          finding(
+            id,
+            at(key),
+            `${key} is ${value}, not one of ${ENUMS[inner].join(', ')}.`,
+            'Write one of those values.'
+          ),
+        ];
       if (!KEYS[inner] || value === 'none') return [];
       return [value].flat().flatMap((item) => keyFindings(id, at(key), inner, item));
     }),
   ];
 };
 
-const strings = (value) =>
-  typeof value === 'string'
-    ? [value]
-    : value && typeof value === 'object'
-      ? Object.values(value).flatMap(strings)
-      : [];
+/** Every string of a value with where it sits: `onFailure[1].when`. */
+const textsAt = (value, at) =>
+  isText(value)
+    ? [[at, value]]
+    : Array.isArray(value)
+      ? value.flatMap((item, i) => textsAt(item, `${at}[${i}]`))
+      : isMapping(value)
+        ? Object.entries(value).flatMap(([key, item]) => textsAt(item, `${at}.${key}`))
+        : [];
 
 /** Step 1: every contract under the source folders, sorted, parsed or with its YAML error. */
-export const loadContracts = (root) =>
+const loadContracts = (root) =>
   [
     ...['packages', 'apps'].flatMap((group) =>
       existsSync(path.join(root, group))
@@ -186,7 +179,7 @@ export const loadContracts = (root) =>
       }
     });
 
-/** Step 2: a contract that is not a mapping of known keys, each of its type and none secret-shaped, is not judged further. */
+/** Step 2: a contract that is not a mapping of known keys, each of its type, none empty or secret-shaped, is not judged further. */
 const shapeFindings = ({ path: file, contract, error }) => {
   const stem = path.basename(file, SUFFIX);
   if (error)
@@ -219,54 +212,54 @@ const shapeFindings = ({ path: file, contract, error }) => {
           ),
         ]
       : []),
-    ...(isText(contract.owner) && !contract.owner.trim()
-      ? [
-          finding(
-            id,
-            'owner',
-            'is empty.',
-            'Name the person who answers whether the page is still right.'
-          ),
-        ]
-      : []),
-    ...Object.entries(contract)
-      .filter(([, value]) => strings(value).some(looksSecret))
-      .map(([key]) =>
-        finding(
-          id,
-          key,
-          'holds a value that looks like a URL or a credential.',
-          'Name hosts bare (api.example.io) and programs by constant, never by address.'
-        )
-      ),
+    ...Object.entries(contract).flatMap(([key, value]) =>
+      textsAt(value, key).flatMap(([at, text]) =>
+        !text.trim()
+          ? [finding(id, key, `${at} is empty.`, 'Write the text, or remove the entry.')]
+          : looksSecret(text)
+            ? [
+                finding(
+                  id,
+                  key,
+                  `${at} looks like a URL or a credential.`,
+                  'Name hosts bare (api.example.io) and programs by constant, never by address.'
+                ),
+              ]
+            : []
+      )
+    ),
   ];
 };
 
-/** Step 3: id = file stem, unique. */
-const identityFindings = (loaded) => {
-  const byId = Map.groupBy(loaded, ({ contract }) => contract.id);
-  return [
-    ...loaded
-      .filter(({ path: file, contract }) => path.basename(file, SUFFIX) !== contract.id)
-      .map(({ path: file, contract: { id } }) =>
-        finding(
-          id,
-          'id',
-          `differs from the file name ${file}.`,
-          `Name the file ${id}${SUFFIX}, or write the id the file name says.`
-        )
-      ),
-    ...[...byId]
-      .filter(([, same]) => same.length > 1)
-      .map(([id, same]) =>
-        finding(
-          id,
-          'id',
-          `is used by ${same.map((c) => c.path).join(', ')}.`,
-          'Give each contract its own id.'
-        )
-      ),
-  ];
+/** Step 3: id = file stem, unique. Returns the findings and the contracts that pass. */
+const identity = (shaped) => {
+  const byId = Map.groupBy(shaped, ({ contract }) => contract.id);
+  const stemOk = ({ path: file, contract }) => path.basename(file, SUFFIX) === contract.id;
+  return {
+    findings: [
+      ...shaped
+        .filter((each) => !stemOk(each))
+        .map(({ path: file, contract: { id } }) =>
+          finding(
+            id,
+            'id',
+            `differs from the file name ${file}.`,
+            `Name the file ${id}${SUFFIX}, or write the id the file name says.`
+          )
+        ),
+      ...[...byId]
+        .filter(([, same]) => same.length > 1)
+        .map(([id, same]) =>
+          finding(
+            id,
+            'id',
+            `is used by ${same.map((c) => c.path).join(', ')}.`,
+            'Give each contract its own id.'
+          )
+        ),
+    ],
+    loaded: shaped.filter((each) => stemOk(each) && byId.get(each.contract.id).length === 1),
+  };
 };
 
 /**
@@ -290,17 +283,37 @@ export const NETWORK_OF = {
 };
 
 const API_CLIENT = 'packages/shared/src/api/client.ts';
+/** The address helpers: a `fetch` to an address they build goes to the Salmon backend. */
+const BACKEND_URL = ['getApiUrl', 'getStaticApiUrl', 'getAnalyticsUrl'].map(
+  (name) => `packages/shared/src/api/config.ts#${name}`
+);
+/** `trackEvent` queues an event the analytics transport later posts (V04): it reaches that route. */
+const ANALYTICS_SEND = {
+  from: 'packages/shared/src/analytics/client.ts#trackEvent',
+  to: 'packages/shared/src/analytics/transport.ts#createHttpTransport',
+};
 const NOT_PRODUCTION = /(^|\/)api\/test-backend\.ts$/;
 const PACKAGES = { '@salmon/shared': 'packages/shared/src', '@salmon/ui': 'packages/ui/src' };
 /** The `@/` alias of each app's tsconfig `paths`. */
 const APP_ALIAS = { 'apps/extension/': 'apps/extension/src', 'apps/mobile/': 'apps/mobile' };
-const CANDIDATES = ['.ts', '.tsx', '/index.ts', '/index.tsx'];
+const CANDIDATES = ['.ts', '.tsx', '/index.ts', '/index.tsx', '.native.ts', '.native.tsx'];
 const HTTP = {
   get: 'GET',
   post: 'POST',
   put: 'PUT',
   patch: 'PATCH',
   delete: 'DELETE',
+  del: 'DELETE',
+};
+/** What `api/client.ts` exports that sends a request: the clients, axios, and the helpers' methods. */
+const CLIENT = {
+  apiClient: 'client',
+  staticApiClient: 'client',
+  axios: 'axios',
+  get: 'GET',
+  post: 'POST',
+  put: 'PUT',
+  patch: 'PATCH',
   del: 'DELETE',
 };
 const NETWORK_TYPES = {
@@ -310,11 +323,34 @@ const NETWORK_TYPES = {
 };
 const NETWORK_ID = /^(solana|bitcoin|ethereum)-[a-z]+$/;
 const SOLANA_LIBRARY = /^@(solana|solana-program|solana-name-service|onsol)\//;
+const RPC_MAKERS = ['createSolanaRpc', 'solanaRpcFor'];
+const RPC_TYPE = /^(SolanaRpc|Rpc<[\s\S]*>|ReturnType<\w+\['getRpc'\]>)$/;
 const MODULE = '(module)';
+/** A use that names a whole module: `import('x')`, `require('x')`. */
+const IMPORT = 'import:';
+const BACKEND = Symbol('backend address');
 const isExported = (node) => Boolean(ts.getCombinedModifierFlags(node) & ts.ModifierFlags.Export);
 const isDefault = (node) => Boolean(ts.getCombinedModifierFlags(node) & ts.ModifierFlags.Default);
+const unwrap = (node) =>
+  node &&
+  (ts.isAsExpression(node) ||
+    ts.isSatisfiesExpression(node) ||
+    ts.isParenthesizedExpression(node) ||
+    ts.isAwaitExpression(node))
+    ? unwrap(node.expression)
+    : node;
+const fileOf = (node) => node.split('#')[0];
+/** Whether an identifier names a value here: not a declared name, a property name or a label. */
+const isReference = (node) => {
+  const { parent } = node;
+  return !(
+    (parent.name === node && !ts.isShorthandPropertyAssignment(parent)) ||
+    parent.propertyName === node ||
+    parent.label === node
+  );
+};
 
-/** The value names a piece of code uses: `a`, `a.b` for a property of a name, `this.b`. Types, comments and declared names are not uses. */
+/** The value names a piece of code uses: `a`, `a.b` for a property of a name, `this.b`, `import:x`. Types, comments and declared names are not uses. */
 const usesOf = (nodes) => {
   const out = new Set();
   const visit = (node) => {
@@ -330,6 +366,16 @@ const usesOf = (nodes) => {
       ts.isImportDeclaration(node)
     )
       return;
+    if (
+      ts.isCallExpression(node) &&
+      (node.expression.kind === ts.SyntaxKind.ImportKeyword ||
+        (ts.isIdentifier(node.expression) && node.expression.text === 'require')) &&
+      node.arguments[0] &&
+      ts.isStringLiteralLike(node.arguments[0])
+    ) {
+      out.add(`${IMPORT}${node.arguments[0].text}`);
+      return;
+    }
     if (ts.isPropertyAccessExpression(node)) {
       const { expression, name } = node;
       if (expression.kind === ts.SyntaxKind.ThisKeyword) out.add(`this.${name.text}`);
@@ -338,12 +384,7 @@ const usesOf = (nodes) => {
       return;
     }
     if (ts.isIdentifier(node)) {
-      const { parent } = node;
-      const declared =
-        (parent.name === node && !ts.isShorthandPropertyAssignment(parent)) ||
-        parent.propertyName === node ||
-        parent.label === node;
-      if (!declared) out.add(node.text);
+      if (isReference(node)) out.add(node.text);
       return;
     }
     ts.forEachChild(node, visit);
@@ -357,6 +398,40 @@ const boundNames = (name) =>
   ts.isIdentifier(name)
     ? [name.text]
     : name.elements.flatMap((element) => (element.name ? boundNames(element.name) : []));
+
+/** The parameter or variable an identifier names, looking out from where it is used. */
+const declarationOf = (identifier) => {
+  const name = identifier.text;
+  for (let scope = identifier.parent; scope; scope = scope.parent) {
+    if (ts.isFunctionLike(scope)) {
+      const parameter = scope.parameters.find(
+        (p) => ts.isIdentifier(p.name) && p.name.text === name
+      );
+      if (parameter) return parameter;
+    }
+    if (ts.isBlock(scope) || ts.isSourceFile(scope))
+      for (const statement of scope.statements)
+        if (ts.isVariableStatement(statement))
+          for (const declaration of statement.declarationList.declarations)
+            if (ts.isIdentifier(declaration.name) && declaration.name.text === name)
+              return declaration;
+  }
+  return undefined;
+};
+
+/** Whether an expression is a Solana RPC client: made by `solanaRpcFor`/`createSolanaRpc`, or a parameter typed as one. */
+const isRpc = (expression, depth = 0) => {
+  const node = unwrap(expression);
+  if (!node || depth > 5) return false;
+  if (ts.isCallExpression(node))
+    return ts.isIdentifier(node.expression) && RPC_MAKERS.includes(node.expression.text);
+  if (!ts.isIdentifier(node)) return false;
+  const declaration = declarationOf(node);
+  if (!declaration) return false;
+  if (ts.isParameter(declaration))
+    return Boolean(declaration.type && RPC_TYPE.test(declaration.type.getText()));
+  return isRpc(declaration.initializer, depth + 1);
+};
 
 /** One file: its imports, exports and re-exports, and its top-level symbols with the code of each. */
 const parseFile = (file, text) => {
@@ -497,18 +572,31 @@ export const codeModel = (root, networkOf = NETWORK_OF) => {
     resolved.set(cacheKey, file);
     return file;
   };
+  /** A file and the platform files that replace it on one app (`x.native.ts`, `x.web.ts`). */
+  const withTwins = (file) => [
+    file,
+    ...['native', 'web']
+      .map((platform) => file.replace(/(?<!\.(native|web))\.(tsx?)$/, `.${platform}.$2`))
+      .filter((twin) => twin !== file && files.has(twin)),
+  ];
 
   const symbolOf = (node) => {
     const [file, name] = node.split('#');
     return files.get(file)?.symbols.get(name);
   };
-  const exportedNodes = (file, name, seen = new Set()) => {
+  const exportedNodes = (file, name, seen = new Set()) =>
+    withTwins(file).flatMap((each) => exportedFrom(each, name, seen));
+  const exportedFrom = (file, name, seen) => {
     const info = files.get(file);
     if (!info || seen.has(`${file}#${name}`)) return [];
     seen.add(`${file}#${name}`);
     const local = info.exports.get(name);
-    if (local !== undefined)
-      return info.symbols.has(local) ? [`${file}#${local}`] : targets(file, local);
+    if (local !== undefined) {
+      if (info.symbols.has(local)) return [`${file}#${local}`];
+      // An import re-exported as is (`export { axios }`): the export itself, when it leads nowhere.
+      const found = targets(file, local);
+      return found.length ? found : [`${file}#${local}`];
+    }
     const re = info.reexports.get(name);
     if (re) {
       const to = resolve(file, re.spec);
@@ -523,19 +611,20 @@ export const codeModel = (root, networkOf = NETWORK_OF) => {
   };
   // ponytail: a namespace used whole (passed around, not `ns.x`) reaches every export of the
   // module it names; narrow it if a page ever lists far more than the code calls.
-  const allExports = (file) => {
-    const info = files.get(file);
-    if (!info) return [];
-    return [
-      ...[...info.exports.keys(), ...info.reexports.keys()].flatMap((name) =>
-        exportedNodes(file, name)
-      ),
-      ...info.stars.flatMap((spec) => {
-        const to = resolve(file, spec);
-        return to ? allExports(to) : [];
-      }),
-    ];
-  };
+  const allExports = (file) =>
+    withTwins(file).flatMap((each) => {
+      const info = files.get(each);
+      if (!info) return [];
+      return [
+        ...[...info.exports.keys(), ...info.reexports.keys()].flatMap((name) =>
+          exportedNodes(each, name)
+        ),
+        ...info.stars.flatMap((spec) => {
+          const to = resolve(each, spec);
+          return to ? allExports(to) : [];
+        }),
+      ];
+    });
   const memberOf = (file, cls, member, depth = 0) => {
     const info = files.get(file);
     if (info?.symbols.has(`${cls}.${member}`)) return [`${file}#${cls}.${member}`];
@@ -546,9 +635,13 @@ export const codeModel = (root, networkOf = NETWORK_OF) => {
       return memberOf(to, name, member, depth + 1);
     });
   };
-  /** The nodes a use in `file` names: a local symbol, or an import followed to its declaration. */
+  /** The nodes a use in `file` names: a local symbol, an import followed to its declaration, or a whole module. */
   const targets = (file, use, cls) => {
     const info = files.get(file);
+    if (use.startsWith(IMPORT)) {
+      const to = resolve(file, use.slice(IMPORT.length));
+      return to ? [`${to}#${MODULE}`, ...allExports(to)] : [];
+    }
     if (use.startsWith('this.')) return cls ? memberOf(file, cls, use.slice(5)) : [];
     const [head, prop] = use.split('.');
     if (info.symbols.has(head))
@@ -561,7 +654,7 @@ export const codeModel = (root, networkOf = NETWORK_OF) => {
     return nodes.map((node) => (prop && symbolOf(`${node}.${prop}`) ? `${node}.${prop}` : node));
   };
 
-  /** Every node reached from `starts` (`file#symbol`); entering a file runs its module-level code. */
+  /** Every node reached from `starts` (`file#symbol`); entering a file runs its module-level code and its platform twins'. */
   const walk = (starts) => {
     const seen = new Set();
     const stack = [...starts];
@@ -572,7 +665,7 @@ export const codeModel = (root, networkOf = NETWORK_OF) => {
       const [file] = node.split('#');
       const symbol = symbolOf(node);
       if (!symbol) continue;
-      stack.push(`${file}#${MODULE}`);
+      for (const each of withTwins(file)) stack.push(`${each}#${MODULE}`);
       for (const member of symbol.members ?? []) stack.push(`${node}.${member}`);
       for (const use of symbol.uses) stack.push(...targets(file, use, symbol.cls));
       for (const spec of symbol.sideImports ?? []) {
@@ -583,7 +676,7 @@ export const codeModel = (root, networkOf = NETWORK_OF) => {
     return seen;
   };
 
-  /** A constant's text pieces, `null` where the code computes a value. */
+  /** A constant's text pieces: `null` where the code computes a value, BACKEND where an address helper does. */
   const pieces = (file, expression, depth = 0) => {
     if (!expression || depth > 5) return [null];
     if (ts.isStringLiteralLike(expression)) return [expression.text];
@@ -595,22 +688,18 @@ export const codeModel = (root, networkOf = NETWORK_OF) => {
           span.literal.text,
         ]),
       ];
+    if (ts.isCallExpression(expression) && ts.isIdentifier(expression.expression))
+      return targets(file, expression.expression.text).some((node) => BACKEND_URL.includes(node))
+        ? [BACKEND]
+        : [null];
     if (!ts.isIdentifier(expression)) return [null];
-    const name = expression.text;
-    for (let scope = expression.parent; scope; scope = scope.parent) {
-      if (!ts.isBlock(scope) && !ts.isSourceFile(scope)) continue;
-      for (const statement of scope.statements)
-        if (
-          ts.isVariableStatement(statement) &&
-          statement.declarationList.flags & ts.NodeFlags.Const
-        )
-          for (const declaration of statement.declarationList.declarations)
-            if (ts.isIdentifier(declaration.name) && declaration.name.text === name)
-              return pieces(file, declaration.initializer, depth + 1);
-    }
-    const [node] = targets(file, name);
+    const declaration = declarationOf(expression);
+    if (declaration && ts.isParameter(declaration)) return [null];
+    if (declaration && declaration.parent.flags & ts.NodeFlags.Const)
+      return pieces(file, declaration.initializer, depth + 1);
+    const [node] = targets(file, expression.text);
     const init = node && symbolOf(node)?.init;
-    return init ? pieces(node.split('#')[0], init, depth + 1) : [null];
+    return init ? pieces(fileOf(node), init, depth + 1) : [null];
   };
 
   /** The chain of a `${name}` network part: the parameter's network id type, or its literal default. */
@@ -641,14 +730,14 @@ export const codeModel = (root, networkOf = NETWORK_OF) => {
   const calls = [];
   const unresolved = new Set();
   const findings = [];
+  const notLiteral = (at) =>
+    findings.push(
+      `backend call: ${at} passes a URL that is not a literal, or uses the API client other than .<verb>(path).\n  Call apiClient.<verb>('/v1/…') with the path as a literal or a template that starts with /, so the route can be read from the code.`
+    );
   /** `<METHOD> <path>` of a backend call, or undefined (with a finding) when the code does not say. */
   const routeKey = (at, method, call, url) => {
-    if (!ts.isStringLiteralLike(url) && !ts.isTemplateExpression(url)) {
-      findings.push(
-        `backend call: ${at} passes a URL that is not a literal or a template.\n  Write the path as a literal or a template, so the route can be read from the code.`
-      );
-      return undefined;
-    }
+    if (!url || (!ts.isStringLiteralLike(url) && !ts.isTemplateExpression(url)))
+      return notLiteral(at);
     const segments = ts.isStringLiteralLike(url)
       ? [url.text]
       : [
@@ -658,7 +747,9 @@ export const codeModel = (root, networkOf = NETWORK_OF) => {
             span.literal.text,
           ]),
         ];
-    const parts = segments.join('').split('?')[0].split('/');
+    const joined = segments.join('');
+    if (!joined.startsWith('/')) return notLiteral(at);
+    const parts = joined.split('?')[0].split('/');
     if (parts[1] === 'v1' && parts[2]) {
       const literal = parts[2].match(NETWORK_ID);
       const name = parts[2].match(/^\{(\w+)\}$/)?.[1];
@@ -673,14 +764,70 @@ export const codeModel = (root, networkOf = NETWORK_OF) => {
     }
     return `${method} ${parts.join('/')}`;
   };
+  /** The key of a request to an address the code builds: a backend route, an outside host, or the symbol when unreadable. */
+  const addressKey = (file, at, url, method) => {
+    const text = pieces(file, url).filter((piece) => piece !== '');
+    if (text[0] === BACKEND) {
+      const route = text
+        .slice(1)
+        .map((piece) => (isText(piece) ? piece : '{param}'))
+        .join('')
+        .split('?')[0];
+      if (route.startsWith('/')) return `${method} ${route}`;
+    }
+    const plain = text.map((piece) => (isText(piece) ? piece : null));
+    const unknown = plain.indexOf(null);
+    const prefix = plain.slice(0, unknown < 0 ? plain.length : unknown).join('');
+    const origin = prefix.match(/^https:\/\/([^/?#]+)([/?#]|$)/);
+    return origin && (origin[2] || unknown < 0) ? `direct ${origin[1]}` : `direct ${at}`;
+  };
+  /** The export of `api/client.ts` a use names, or undefined. */
+  const clientName = (file, use) =>
+    targets(file, use)
+      .filter((node) => fileOf(node) === API_CLIENT)
+      .map((node) => node.split('#')[1])
+      .find((name) => name in CLIENT);
 
   for (const [file, info] of files)
     for (const [name, symbol] of info.symbols) {
       const at = `${file}#${name}`;
       const key = (value) => value && calls.push({ at, key: value });
-      const importOf = (identifier) =>
-        ts.isIdentifier(identifier) && info.imports.get(identifier.text);
+      /** A use of the API client: only `.<verb>(path)` on a client, or a helper called with the path, is readable. */
+      const clientUse = (ref, kind) => {
+        const { parent } = ref;
+        if (kind !== 'client' && kind !== 'axios') {
+          if (ts.isCallExpression(parent) && parent.expression === ref)
+            return key(routeKey(at, kind, parent, parent.arguments[0]));
+          return notLiteral(at);
+        }
+        const verb =
+          ts.isPropertyAccessExpression(parent) &&
+          parent.expression === ref &&
+          HTTP[parent.name.text];
+        const call = verb && parent.parent;
+        if (!verb || !ts.isCallExpression(call) || call.expression !== parent)
+          return notLiteral(at);
+        return key(
+          kind === 'axios'
+            ? addressKey(file, at, call.arguments[0], verb)
+            : routeKey(at, verb, call, call.arguments[0])
+        );
+      };
       const visit = (node) => {
+        if (ts.isTypeNode(node)) return;
+        if (ts.isIdentifier(node) && file !== API_CLIENT && isReference(node)) {
+          const binding = info.imports.get(node.text);
+          const ns =
+            binding?.name === '*' &&
+            ts.isPropertyAccessExpression(node.parent) &&
+            node.parent.expression === node
+              ? node.parent
+              : undefined;
+          if (binding && (ns || binding.name in CLIENT)) {
+            const client = clientName(file, ns ? `${node.text}.${ns.name.text}` : node.text);
+            if (client) clientUse(ns ?? node, CLIENT[client]);
+          }
+        }
         if (
           ts.isNewExpression(node) &&
           ts.isIdentifier(node.expression) &&
@@ -690,17 +837,9 @@ export const codeModel = (root, networkOf = NETWORK_OF) => {
         if (ts.isCallExpression(node)) {
           const callee = node.expression;
           const [url, init] = node.arguments;
-          const binding = importOf(callee);
-          if (
-            file !== API_CLIENT &&
-            ts.isPropertyAccessExpression(callee) &&
-            ts.isIdentifier(callee.expression) &&
-            ['apiClient', 'staticApiClient'].includes(callee.expression.text) &&
-            HTTP[callee.name.text]
-          )
-            key(routeKey(at, HTTP[callee.name.text], node, url));
-          else if (binding && HTTP[binding.name] && resolve(file, binding.spec) === API_CLIENT)
-            key(routeKey(at, HTTP[binding.name], node, url));
+          const binding = ts.isIdentifier(callee) && info.imports.get(callee.text);
+          if (ts.isPropertyAccessExpression(callee) && isRpc(callee.expression))
+            key(`solana-node ${callee.name.text}`);
           else if (
             ts.isPropertyAccessExpression(callee) &&
             ['send', 'subscribe'].includes(callee.name.text) &&
@@ -711,31 +850,33 @@ export const codeModel = (root, networkOf = NETWORK_OF) => {
           else if (
             binding &&
             SOLANA_LIBRARY.test(binding.spec) &&
-            node.arguments.some((argument) => /rpc/i.test(paramName(argument)))
+            node.arguments.some((argument) => /rpc/i.test(paramName(argument)) || isRpc(argument))
           )
             key(`solana-node ${binding.name}`);
           else if (ts.isIdentifier(callee) && callee.text === 'fetch') {
-            const text = pieces(file, url);
-            const unknown = text.indexOf(null);
-            const prefix = text.slice(0, unknown < 0 ? text.length : unknown).join('');
-            const suffix = text.slice(text.lastIndexOf(null) + 1).join('');
-            const origin = prefix.match(/^https:\/\/([^/?#]+)([/?#]|$)/);
-            const host = origin && (origin[2] || unknown < 0) ? origin[1] : undefined;
             const method =
               init && ts.isObjectLiteralExpression(init)
                 ? init.properties.find((p) => p.name?.getText() === 'method')?.initializer
                 : undefined;
-            if (unknown >= 0 && suffix.startsWith('/v1/'))
-              key(
-                `${method && ts.isStringLiteralLike(method) ? method.text.toUpperCase() : 'GET'} ${suffix.split('?')[0]}`
-              );
-            else key(host ? `direct ${host}` : `direct ${at}`);
+            key(
+              addressKey(
+                file,
+                at,
+                url,
+                method && ts.isStringLiteralLike(method) ? method.text.toUpperCase() : 'GET'
+              )
+            );
           }
         }
         ts.forEachChild(node, visit);
       };
       symbol.nodes.forEach(visit);
     }
+  calls.push(
+    ...calls
+      .filter((call) => call.at === ANALYTICS_SEND.to)
+      .map((call) => ({ at: ANALYTICS_SEND.from, key: call.key }))
+  );
 
   findings.push(
     ...againstList(
@@ -752,20 +893,21 @@ export const codeModel = (root, networkOf = NETWORK_OF) => {
 const REGISTRY = 'packages/shared/src/powerups/registry.ts';
 const STORAGE_TYPES = 'packages/shared/src/storage/types.ts';
 const MAIN_LOCALE = 'packages/shared/src/locales/en/translation.json';
+/** The files where each app picks the component it mounts for a Powerup id. */
+const MOUNTS = [
+  'apps/mobile/src/powerups/index.ts',
+  'apps/extension/src/pages/home/powerupBodies.tsx',
+];
 const ROUTE = /^[A-Z]+ \//;
-const unwrap = (node) =>
-  node &&
-  (ts.isAsExpression(node) || ts.isSatisfiesExpression(node) || ts.isParenthesizedExpression(node))
-    ? unwrap(node.expression)
-    : node;
-const fileOf = (node) => node.split('#')[0];
+/** A hook (`useX`) or a component (`PascalCase`): what makes an importer a screen; a constant does not. */
+const SCREEN_SYMBOL = /^(use[A-Z]|[A-Z][a-z])/;
 
-/** The registry's manifests, read with the parser: `MANIFESTS` in registry.ts, each followed to its object. */
+/** The registry's manifests, read with the parser: `MANIFESTS` in registry.ts, each followed to its object; undefined when it is not a literal list of names. */
 const readManifests = (model) => {
   const list = unwrap(model.symbolOf(`${REGISTRY}#MANIFESTS`)?.init);
-  if (!list || !ts.isArrayLiteralExpression(list)) return [];
+  if (!list || !ts.isArrayLiteralExpression(list) || !list.elements.every(ts.isIdentifier))
+    return undefined;
   return list.elements
-    .filter(ts.isIdentifier)
     .flatMap((element) => model.targets(REGISTRY, element.text))
     .map((node) => {
       const object = unwrap(model.symbolOf(node)?.init);
@@ -792,18 +934,37 @@ const readManifests = (model) => {
     });
 };
 
-/** Each file outside a Powerup's folder that imports a symbol declared in it (manifest aside): its screens (R8). */
-const importersOf = (model, dir) =>
+/** Each file outside a Powerup's folder that imports one of its hooks or components: its screens (R8). */
+const screensOf = (model, dir) =>
   [...model.files]
     .filter(([file]) => !file.startsWith(`${dir}/`))
     .filter(([file, info]) =>
       [...info.imports.keys()].some((local) =>
         model
           .targets(file, local)
-          .some((node) => node.startsWith(`${dir}/`) && fileOf(node) !== `${dir}/manifest.ts`)
+          .some((node) => node.startsWith(`${dir}/`) && SCREEN_SYMBOL.test(node.split('#')[1]))
       )
     )
     .map(([file]) => file);
+
+/** What each app mounts for the Powerup `id`: the names used by every `if (id === '<id>' …)` branch of MOUNTS. */
+const mountedFor = (model, id) =>
+  MOUNTS.flatMap((file) =>
+    [...(model.files.get(file)?.symbols.values() ?? [])].flatMap(({ nodes }) => {
+      const found = [];
+      const visit = (node) => {
+        if (
+          ts.isIfStatement(node) &&
+          node.expression.getText().match(/\bid === '([\w-]+)'/)?.[1] === id
+        )
+          for (const use of usesOf([node.expression, node.thenStatement]))
+            found.push(...model.targets(file, use));
+        ts.forEachChild(node, visit);
+      };
+      nodes.forEach(visit);
+      return found;
+    })
+  );
 
 const symbolsOf = (model, file) =>
   [...(model.files.get(file)?.symbols.keys() ?? [])].map((name) => `${file}#${name}`);
@@ -815,32 +976,43 @@ const readJson = (root, file) => {
     return undefined;
   }
 };
-const hasKey = (object, segments) =>
-  segments.reduce((value, segment) => (isMapping(value) ? value[segment] : undefined), object) !==
-  undefined;
+const valueAt = (object, segments) =>
+  segments.reduce((value, segment) => (isMapping(value) ? value[segment] : undefined), object);
 
-/** Hand-offs (step 6): each `at` is declared, and the walk of every symbol of `via` reaches it (or its class). */
+/** Hand-offs (step 6): `from` and `at` are declared, and `via` imports `at` or its class (or, in `at`'s own file, names it). */
 const handoffFindings = (model, id, handoffs) =>
-  handoffs.flatMap(({ at, via }) => {
-    if (!model.symbolOf(at))
+  handoffs.flatMap(({ from, at, via }) => {
+    const missing = [from, at].find((node) => !model.symbolOf(node));
+    if (missing)
       return [
         finding(
           id,
           'handoffs',
-          `${at} is not declared in that file.`,
+          `${missing} is not declared in that file.`,
           'Name a top-level symbol or Class.member the file declares.'
         ),
       ];
-    const reached = model.walk(symbolsOf(model, via));
-    const cls = model.symbolOf(at).cls;
-    return reached.has(at) || (cls && reached.has(`${fileOf(at)}#${cls}`))
+    const { cls } = model.symbolOf(at);
+    const named = [at, ...(cls ? [`${fileOf(at)}#${cls}`] : [])];
+    const info = model.files.get(via);
+    const links =
+      info &&
+      ([...info.imports.keys()].some((local) =>
+        model.targets(via, local).some((node) => named.includes(node))
+      ) ||
+        (via === fileOf(at) &&
+          [...info.symbols].some(
+            ([name, symbol]) =>
+              !named.includes(`${via}#${name}`) && symbol.uses.has(at.split('#')[1])
+          )));
+    return links
       ? []
       : [
           finding(
             id,
             'handoffs',
-            `${via} does not reach ${at}.`,
-            'Name the file that wires the object at run time, or remove the hand-off.'
+            `${via} does not import ${at}${cls ? ` nor its class ${cls}` : ''}.`,
+            'Name the file that imports it and wires it in at run time, or remove the hand-off.'
           ),
         ];
   });
@@ -851,6 +1023,10 @@ const handoffFindings = (model, id, handoffs) =>
  */
 const powerupFindings = (root, model, all, loaded) => {
   const manifests = readManifests(model);
+  if (!manifests)
+    return [
+      `registry: MANIFESTS in ${REGISTRY} is not a literal list of manifest names, so no Powerup can be judged.\n  Write it as [aManifest, bManifest, …], each a manifest imported by name.`,
+    ];
   const out = manifests
     .filter((m) => !all.some((c) => c.path === `${m.dir}/${m.id}${SUFFIX}`))
     .map((m) =>
@@ -861,16 +1037,14 @@ const powerupFindings = (root, model, all, loaded) => {
         `Add ${m.id}${SUFFIX} beside the manifest.`
       )
     );
-  const storageKeys = Object.keys(
-    Object.fromEntries(
-      (unwrap(model.symbolOf(`${STORAGE_TYPES}#STORAGE_KEYS`)?.init)?.properties ?? []).map((p) => [
-        p.name.getText(),
-        true,
-      ])
-    )
-  );
+  const storageKeys = (
+    unwrap(model.symbolOf(`${STORAGE_TYPES}#STORAGE_KEYS`)?.init)?.properties ?? []
+  ).map((p) => p.name.getText());
   const mainLocale = readJson(root, MAIN_LOCALE);
-  for (const { path: file, contract } of loaded.filter((c) => c.contract.kind === 'powerup')) {
+  const powerupLocales = Object.fromEntries(
+    manifests.map((each) => [each.locales, readJson(root, `${each.dir}/locales/en.json`)])
+  );
+  for (const { path: file, contract } of loaded) {
     const { id } = contract;
     const dir = path.posix.dirname(file);
     const m = manifests.find((each) => each.dir === dir && each.id === id);
@@ -907,16 +1081,16 @@ const powerupFindings = (root, model, all, loaded) => {
           `${key} is not a key of STORAGE_KEYS.`,
           `Use a member name of STORAGE_KEYS in ${STORAGE_TYPES}.`
         );
-    const powerupLocales = Object.fromEntries(
-      manifests.map((each) => [each.locales, readJson(root, `${each.dir}/locales/en.json`)])
-    );
     for (const key of contract.onFailure.flatMap((failure) => failure.copy ?? [])) {
       const [first, ...rest] = key.split('.');
-      if (!hasKey(mainLocale, key.split('.')) && !hasKey(powerupLocales[first], rest))
+      const found = [valueAt(mainLocale, key.split('.')), valueAt(powerupLocales[first], rest)];
+      if (!found.some(isText))
         say(
           'onFailure',
-          `${key} is not in the main locale nor in the Powerup's locales/en.json.`,
-          `Write a key of ${MAIN_LOCALE}, or of powerups/<namespace>/locales/en.json after its namespace.`
+          found.some(isMapping)
+            ? `${key} is not a text: it names a group of keys.`
+            : `${key} is not in the main locale nor in the Powerup's locales/en.json.`,
+          `Write the key of one text in ${MAIN_LOCALE}, or in powerups/<namespace>/locales/en.json after its namespace.`
         );
     }
     if (node.at && !model.symbolOf(node.at))
@@ -926,18 +1100,34 @@ const powerupFindings = (root, model, all, loaded) => {
         'Name a top-level symbol or Class.member the file declares.'
       );
 
-    // Step 6: hand-offs; a proven one starts the walk too.
+    // Step 6: hand-offs.
     const handoffErrors = handoffFindings(model, id, handoffs);
     out.push(...handoffErrors);
     if (handoffErrors.length) continue;
 
-    // Step 7: reach, both ways.
-    const folderFiles = [...model.files.keys()].filter((f) => f.startsWith(`${dir}/`));
-    const reached = model.walk([
-      ...[...folderFiles, ...importersOf(model, dir)].flatMap((f) => symbolsOf(model, f)),
-      ...handoffs.map(({ at }) => at),
+    // Step 7: reach, both ways. A hand-off starts the walk once the walk reaches its caller.
+    const starts = [
+      ...[...model.files.keys()]
+        .filter((f) => f.startsWith(`${dir}/`))
+        .concat(screensOf(model, dir))
+        .flatMap((f) => symbolsOf(model, f)),
+      ...mountedFor(model, id),
       ...(node.at ? [node.at] : []),
-    ]);
+    ];
+    let active = [];
+    let reached = model.walk(starts);
+    for (;;) {
+      const next = handoffs.filter((h) => reached.has(h.from));
+      if (next.length === active.length) break;
+      active = next;
+      reached = model.walk([...starts, ...active.map(({ at }) => at)]);
+    }
+    for (const { from, at } of handoffs.filter((h) => !active.includes(h)))
+      say(
+        'handoffs',
+        `the Powerup no longer reaches ${from}, so nothing hands it ${at}.`,
+        'Remove the hand-off and what the contract declares only through it, or restore the call.'
+      );
     const calls = model.calls.filter((call) => reached.has(call.at));
     const firstFile = (key) =>
       calls
@@ -984,7 +1174,7 @@ const powerupFindings = (root, model, all, loaded) => {
       say(
         'endpoints',
         `${target} fetches an address the code does not spell out.`,
-        'Write the origin as a constant https:// string, so the check can read it.'
+        'Write the origin as a constant https:// string, or build it with the API address helpers, so the check can read it.'
       );
     bothWays(
       'endpoints',
@@ -1056,17 +1246,11 @@ const powerupFindings = (root, model, all, loaded) => {
 export const check = (root, lists = {}) => {
   const all = loadContracts(root);
   const shapes = all.map(shapeFindings);
-  const shaped = all.filter((_, i) => !shapes[i].length);
-  const identity = identityFindings(shaped);
-  const loaded = shaped.filter(
-    ({ path: file, contract }) =>
-      path.basename(file, SUFFIX) === contract.id &&
-      shaped.filter((c) => c.contract.id === contract.id).length === 1
-  );
+  const { findings, loaded } = identity(all.filter((_, i) => !shapes[i].length));
   const model = codeModel(root, lists.networkOf ?? NETWORK_OF);
   return [
     ...shapes.flat(),
-    ...identity,
+    ...findings,
     ...powerupFindings(root, model, all, loaded),
     ...model.findings,
   ];
