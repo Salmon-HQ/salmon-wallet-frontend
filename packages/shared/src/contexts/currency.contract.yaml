@@ -1,0 +1,29 @@
+version: 1
+owner: Luca
+id: currency
+kind: flow
+summary: Converts every amount the wallet shows from US dollars into the currency the user chose, with exchange rates the Salmon backend serves; it runs for the whole app, on every network.
+entries: {}
+alsoFrom:
+  - apps/mobile/src/providers/AppProviders.tsx
+  - apps/extension/src/AppProviders.tsx
+chains:
+  - name: app
+    steps:
+      - at: 'packages/shared/src/contexts/CurrencyContext.tsx#CurrencyProvider'
+      - at: 'packages/shared/src/api/services/exchangeRates.ts#getExchangeRates'
+backendRoutes:
+  - 'GET /v1/exchange-rates'
+networkNode: none
+leavesDevice:
+  - what: A request for the exchange rates, with the platform the app runs on. It names no address, no account and not the currency the user chose, which stays on the device. The app asks only once the wallet is unlocked, and asks again every 15 minutes while it stays unlocked.
+    to: salmon-backend
+storage:
+  - key: CURRENCY
+    use: read-write
+    what: The currency the user chose; read when the app starts and written when the user picks another one.
+inMemory: The rates are kept in memory only, never written to storage; a request within 15 minutes of the last answer with rates reuses that answer instead of asking the backend.
+onFailure:
+  - when: The backend cannot be reached after the automatic retries, answers without rates, or has no rate for the chosen currency.
+    outcome: Every amount is shown in US dollars with the dollar sign, never a dollar figure under another currency's symbol; no message is shown, and the next request 15 minutes later tries again.
+networks: []

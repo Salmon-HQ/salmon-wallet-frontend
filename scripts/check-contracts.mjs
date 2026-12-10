@@ -319,50 +319,54 @@ export const NETWORK_OF = {
 };
 
 /**
- * Units of the code (backend routes, Solana node methods, the Ethereum provider, direct calls)
- * that no flow contract declares yet (research R10). The list only shrinks: covering a flow
- * means a flow contract beside its first step, and an entry it covers fails until deleted.
+ * Units of the code (backend routes, Solana node methods, direct calls) that no contract covers
+ * yet (research R10). A flow contract covers what it declares; a Powerup contract covers what it
+ * declares only while no app code outside every Powerup reaches it too. The list only shrinks:
+ * covering a flow means a flow contract beside its first step, and an entry it covers fails until
+ * deleted. Ethereum's units are on NOT_OFFERED_NETWORK instead.
  */
 export const UNCOVERED_FLOWS = [
-  'GET /v1/bitcoin-{env}/account/{address}/utxo',
   'GET /v1/chart/{coinId}',
   'GET /v1/chart/{platform}/contract/{address}',
   'GET /v1/coin/{coinId}',
   'GET /v1/coin/{platform}/contract/{address}',
   'GET /v1/dapp/metadata',
-  'GET /v1/ethereum-{env}/account/{address}/balance',
-  'GET /v1/ethereum-{env}/account/{address}/tokens',
-  'GET /v1/ethereum-{env}/account/{address}/transactions',
-  'GET /v1/ethereum-{env}/tokens/metadata',
-  'GET /v1/exchange-rates',
   'GET /v1/networks',
   'GET /v1/solana-{env}/account/{address}/stakes',
-  'GET /v1/solana-{env}/ft/search',
-  'GET /v1/solana-{env}/ft/swap/build',
   'GET /v1/solana-{env}/ft/verified',
   'GET /v1/solana-{env}/nft',
   'GET /v1/solana-{env}/powerups/availability',
-  'GET /v1/solana-{env}/powerups/{id}/build',
   'GET /v1/solana-{env}/skr/stake',
   'POST /v1/solana-{env}/nft/{mintAddress}',
   'POST /v1/solana-{env}/nft/{mintAddress}/transfer',
-  'direct api.ethplorer.io',
-  'direct packages/shared/src/api/services/bitcoin.ts#fetchTransactionHex',
-  'direct packages/shared/src/api/services/bitcoin.ts#postToRelay',
   'direct www.salmonwallet.io',
-  'ethereum-node packages/shared/src/blockchain/ethereum/EthereumAccount.ts#EthereumAccount.getConnection',
   'solana-node decompileTransactionMessageFetchingLookupTables',
   'solana-node fetchMaybeAddressLookupTable',
   'solana-node getBalance',
   'solana-node getBlockHeight',
   'solana-node getMultipleAccounts',
-  'solana-node getSignaturesForAddress',
   'solana-node getSlot',
-  'solana-node getTransaction',
   'solana-node isBlockhashValid',
 ];
 
+/**
+ * Units of Ethereum code that no contract covers. The backend offers no Ethereum network, so no
+ * flow contract will ever describe them; Linear DEV-228 decides whether that code is deleted. An
+ * entry is accepted only when the check sees it is Ethereum's (NOT_OFFERED_CODE), and one the code
+ * no longer calls fails until deleted.
+ */
+export const NOT_OFFERED_NETWORK = [
+  'GET /v1/ethereum-{env}/account/{address}/balance',
+  'GET /v1/ethereum-{env}/account/{address}/tokens',
+  'GET /v1/ethereum-{env}/account/{address}/transactions',
+  'GET /v1/ethereum-{env}/tokens/metadata',
+  'direct api.ethplorer.io',
+  'ethereum-node packages/shared/src/blockchain/ethereum/EthereumAccount.ts#EthereumAccount.getConnection',
+];
+
 const API_CLIENT = 'packages/shared/src/api/client.ts';
+/** The folder whose functions build addresses from literals the check may read (`config/bitcoin-relays.ts`). */
+const CONFIG = 'packages/shared/src/config/';
 /** The address helpers: a `fetch` to an address they build goes to the Salmon backend. */
 const BACKEND_URL = ['getApiUrl', 'getStaticApiUrl', 'getAnalyticsUrl'].map(
   (name) => `packages/shared/src/api/config.ts#${name}`
@@ -734,13 +738,13 @@ export const codeModel = (root, networkOf = NETWORK_OF) => {
     return nodes.map((node) => (prop && symbolOf(`${node}.${prop}`) ? `${node}.${prop}` : node));
   };
 
-  /** Every node reached from `starts` (`file#symbol`); entering a file runs its module-level code and its platform twins'. */
-  const walk = (starts) => {
+  /** Every node reached from `starts` (`file#symbol`), never entering `blocked`; entering a file runs its module-level code and its platform twins'. */
+  const walk = (starts, blocked) => {
     const seen = new Set();
     const stack = [...starts];
     while (stack.length) {
       const node = stack.pop();
-      if (seen.has(node)) continue;
+      if (seen.has(node) || blocked?.has(node)) continue;
       seen.add(node);
       const [file] = node.split('#');
       const symbol = symbolOf(node);
@@ -844,8 +848,83 @@ export const codeModel = (root, networkOf = NETWORK_OF) => {
     }
     return `${method} ${parts.join('/')}`;
   };
-  /** The key of a request to an address the code builds: a backend route, an outside host, or the symbol when unreadable. */
-  const addressKey = (file, at, url, method) => {
+  /** The host an address starts with, read from its constant pieces, or undefined. */
+  const hostOf = (file, url) => {
+    const plain = pieces(file, url)
+      .filter((piece) => piece !== '')
+      .map((piece) => (isText(piece) ? piece : null));
+    const unknown = plain.indexOf(null);
+    const prefix = plain.slice(0, unknown < 0 ? plain.length : unknown).join('');
+    const origin = prefix.match(/^https:\/\/([^/?#]+)([/?#]|$)/);
+    return origin && (origin[2] || unknown < 0) ? origin[1] : undefined;
+  };
+  /** The hosts of every https:// literal a function in a config file reaches inside the config files. */
+  const configHosts = (node) =>
+    [...walk([node])]
+      .filter((each) => each.startsWith(CONFIG))
+      .flatMap((each) => {
+        const found = [];
+        const visit = (x) => {
+          if (ts.isStringLiteralLike(x) || ts.isTemplateHead(x))
+            found.push(x.text.match(/^https:\/\/([^/?#]+)/)?.[1]);
+          ts.forEachChild(x, visit);
+        };
+        symbolOf(each)?.nodes.forEach(visit);
+        return found.filter(Boolean);
+      });
+  /**
+   * The hosts an address can have when no constant spells it at the call: a config function's
+   * literals, followed through a `for…of` over it, an array taken apart from it, and the
+   * parameter of a function whose every call in its file passes a readable address. Empty when
+   * any of those cannot be read.
+   */
+  // ponytail: only config functions and same-file callers are followed; follow imports of the
+  // calling function if a fetch helper ever moves to its own file.
+  const hostsOf = (file, expression, depth = 0) => {
+    const node = unwrap(expression);
+    if (!node || depth > 5) return [];
+    const host = hostOf(file, node);
+    if (host) return [host];
+    if (ts.isCallExpression(node) && ts.isIdentifier(node.expression)) {
+      const [target] = targets(file, node.expression.text);
+      return target?.startsWith(CONFIG) ? configHosts(target) : [];
+    }
+    if (!ts.isIdentifier(node)) return [];
+    const name = node.text;
+    for (let scope = node.parent; scope; scope = scope.parent) {
+      if (
+        ts.isForOfStatement(scope) &&
+        ts.isVariableDeclarationList(scope.initializer) &&
+        scope.initializer.declarations.some((d) => boundNames(d.name).includes(name))
+      )
+        return hostsOf(file, scope.expression, depth + 1);
+      if (ts.isBlock(scope))
+        for (const statement of scope.statements)
+          if (ts.isVariableStatement(statement))
+            for (const d of statement.declarationList.declarations)
+              if (ts.isArrayBindingPattern(d.name) && boundNames(d.name).includes(name))
+                return hostsOf(file, d.initializer, depth + 1);
+      if (!ts.isFunctionLike(scope)) continue;
+      const index = scope.parameters.findIndex(
+        (p) => ts.isIdentifier(p.name) && p.name.text === name
+      );
+      if (index < 0) continue;
+      const callee = scope.name?.text;
+      const args = [];
+      const visit = (x) => {
+        if (ts.isCallExpression(x) && ts.isIdentifier(x.expression) && x.expression.text === callee)
+          args.push(x.arguments[index]);
+        ts.forEachChild(x, visit);
+      };
+      if (callee)
+        for (const symbol of files.get(file).symbols.values()) symbol.nodes.forEach(visit);
+      const each = args.map((arg) => hostsOf(file, arg, depth + 1));
+      return each.length && each.every((hosts) => hosts.length) ? [...new Set(each.flat())] : [];
+    }
+    return [];
+  };
+  /** The keys of a request to an address the code builds: a backend route, its outside hosts, or the symbol when unreadable. */
+  const addressKeys = (file, at, url, method) => {
     const text = pieces(file, url).filter((piece) => piece !== '');
     if (text[0] === BACKEND) {
       const route = text
@@ -853,13 +932,10 @@ export const codeModel = (root, networkOf = NETWORK_OF) => {
         .map((piece) => (isText(piece) ? piece : '{param}'))
         .join('')
         .split('?')[0];
-      if (route.startsWith('/')) return `${method} ${route}`;
+      if (route.startsWith('/')) return [`${method} ${route}`];
     }
-    const plain = text.map((piece) => (isText(piece) ? piece : null));
-    const unknown = plain.indexOf(null);
-    const prefix = plain.slice(0, unknown < 0 ? plain.length : unknown).join('');
-    const origin = prefix.match(/^https:\/\/([^/?#]+)([/?#]|$)/);
-    return origin && (origin[2] || unknown < 0) ? `direct ${origin[1]}` : `direct ${at}`;
+    const hosts = [...new Set(hostsOf(file, url))].sort();
+    return hosts.length ? hosts.map((host) => `direct ${host}`) : [`direct ${at}`];
   };
   /** The export of `api/client.ts` a use names, or undefined. */
   const clientName = (file, use) =>
@@ -887,11 +963,9 @@ export const codeModel = (root, networkOf = NETWORK_OF) => {
         const call = verb && parent.parent;
         if (!verb || !ts.isCallExpression(call) || call.expression !== parent)
           return notLiteral(at);
-        return key(
-          kind === 'axios'
-            ? addressKey(file, at, call.arguments[0], verb)
-            : routeKey(at, verb, call, call.arguments[0])
-        );
+        return kind === 'axios'
+          ? addressKeys(file, at, call.arguments[0], verb).forEach(key)
+          : key(routeKey(at, verb, call, call.arguments[0]));
       };
       const visit = (node) => {
         if (ts.isTypeNode(node)) return;
@@ -938,14 +1012,12 @@ export const codeModel = (root, networkOf = NETWORK_OF) => {
               init && ts.isObjectLiteralExpression(init)
                 ? init.properties.find((p) => p.name?.getText() === 'method')?.initializer
                 : undefined;
-            key(
-              addressKey(
-                file,
-                at,
-                url,
-                method && ts.isStringLiteralLike(method) ? method.text.toUpperCase() : 'GET'
-              )
-            );
+            addressKeys(
+              file,
+              at,
+              url,
+              method && ts.isStringLiteralLike(method) ? method.text.toUpperCase() : 'GET'
+            ).forEach(key);
           }
         }
         ts.forEachChild(node, visit);
@@ -1295,14 +1367,15 @@ const powerupFindings = (ctx, manifests, all, loaded) => {
 
     // Step 7: reach, both ways. A hand-off starts the walk once the walk reaches its caller.
     const screens = screensOf(model, dir);
-    const starts = [
+    const code = [
       ...[...model.files.keys()]
         .filter((f) => f.startsWith(`${dir}/`))
         .concat(screens)
         .flatMap((f) => symbolsOf(model, f)),
       ...mountedFor(model, id),
-      ...(node.at ? [node.at] : []),
     ];
+    for (const each of code) ctx.powerupCode.add(each);
+    const starts = [...code, ...(node.at ? [node.at] : [])];
     ctx.views.push({ file, contract, manifest: m, starts, screens });
     const { reached, idle } = walkWithHandoffs(model, starts, handoffs);
     for (const { from, at } of idle)
@@ -1311,7 +1384,8 @@ const powerupFindings = (ctx, manifests, all, loaded) => {
         `the Powerup no longer reaches ${from}, so nothing hands it ${at}.`,
         'Remove the hand-off and what the contract declares only through it, or restore the call.'
       );
-    reachFindings(model, contract, reached, say, m.endpoints);
+    for (const key of reachFindings(model, contract, reached, say, m.endpoints))
+      if (declares(contract, key)) ctx.powerupUnits.add(key);
 
     // Programs: the manifest's list is what the signature request checks against.
     const folderNodes = [...reached].filter((n) => n.startsWith(`${dir}/`));
@@ -1352,6 +1426,9 @@ const PAGES = 'apps/extension/src/pages/home/pages.ts';
 const NETWORK_IDS = 'packages/shared/src/types/blockchain.ts';
 const MOBILE_APP = 'apps/mobile/app/';
 const CHAINS = [...new Set(Object.values(NETWORK_TYPES))];
+/** The chain of a call that belongs to no network: it starts in a provider every app mounts. */
+const APP_CHAIN = 'app';
+const isAppWide = (contract) => (contract.chains ?? []).some(({ name }) => name === APP_CHAIN);
 
 /** The string members of the union types `names` declares in `file`: `type A = 'x' | 'y'`. */
 const unionMembers = (root, file, names) =>
@@ -1395,11 +1472,28 @@ const flowFindings = (ctx, flows) => {
     const say = (field, what, fix) => out.push(finding(id, field, what, fix));
     referenceFindings(ctx, contract, say);
 
-    // Networks: wallet ids, at least one per chain, each on a chain of the flow.
+    // Networks: wallet ids, at least one per chain, each on a chain of the flow; an app-wide flow has none.
     const names = contract.chains.map(({ name }) => name);
-    for (const name of names.filter((n) => !CHAINS.includes(n)))
-      say('chains', `${name} is not a chain the wallet knows.`, `Chains: ${CHAINS.join(', ')}.`);
-    if (!contract.networks.length)
+    const appWide = names.includes(APP_CHAIN);
+    for (const name of names.filter((n) => !CHAINS.includes(n) && n !== APP_CHAIN))
+      say(
+        'chains',
+        `${name} is not a chain the wallet knows.`,
+        `Chains: ${CHAINS.join(', ')}, or ${APP_CHAIN} for a call that belongs to no network.`
+      );
+    if (appWide && names.some((n) => n !== APP_CHAIN))
+      say(
+        'chains',
+        `${APP_CHAIN} shares the contract with a network chain.`,
+        `Give the app-wide calls their own contract: a screen never reaches a provider that wraps it.`
+      );
+    if (appWide && contract.networks.length)
+      say(
+        'networks',
+        'an app-wide flow belongs to no network.',
+        'Write networks: [] (the page shows every network).'
+      );
+    else if (!appWide && !contract.networks.length)
       say('networks', 'is empty.', 'List every network the flow serves.');
     for (const network of contract.networks)
       if (!networkIds.includes(network))
@@ -1459,7 +1553,19 @@ const flowFindings = (ctx, flows) => {
     const firsts = [...new Set(contract.chains.map(({ steps: each }) => each[0].at))];
     const fromScreen = (screen) => model.walk(symbolsOf(model, screen));
     const { mobile, extension } = contract.entries;
-    if (!mobile && !extension)
+    if (appWide && (mobile || extension))
+      say(
+        'entries',
+        'an app-wide flow names no screen: it starts where its provider is mounted.',
+        'Write entries: {} and name the files that mount the provider in alsoFrom.'
+      );
+    else if (appWide && !contract.alsoFrom?.length)
+      say(
+        'alsoFrom',
+        'names no file that mounts the provider.',
+        "Name each app's file that mounts the first step (AppProviders.tsx)."
+      );
+    else if (!appWide && !mobile && !extension)
       say('entries', 'names no screen.', 'Write entries.mobile, entries.extension, or both.');
     if (mobile && !mobile.file.startsWith(MOBILE_APP))
       say(
@@ -1520,17 +1626,90 @@ const flowFindings = (ctx, flows) => {
         `the flow no longer reaches ${from}, so nothing hands it ${at}.`,
         'Remove the hand-off and what the contract declares only through it, or restore the call.'
       );
-    const parties = new Set(contract.leavesDevice.map(({ to }) => to));
     for (const key of reachFindings(model, contract, reached, say))
-      if (
-        contract.backendRoutes.includes(key) ||
-        node.reads.includes(key.replace(/^solana-node /, '')) ||
-        parties.has(key.replace(/^direct /, 'host:')) ||
-        (key.startsWith('ethereum-node ') && parties.has('ethereum-node'))
-      )
-        covered.add(key);
+      if (declares(contract, key)) covered.add(key);
   }
   return { findings: out, covered };
+};
+
+/** Whether a contract declares the unit `key`: its route, its node read, its host or the Ethereum node. */
+const declares = (contract, key) => {
+  const node = contract.networkNode === 'none' ? { reads: [] } : contract.networkNode;
+  const parties = new Set(contract.leavesDevice.map(({ to }) => to));
+  return (
+    contract.backendRoutes.includes(key) ||
+    node.reads.includes(key.replace(/^solana-node /, '')) ||
+    parties.has(key.replace(/^direct /, 'host:')) ||
+    (key.startsWith('ethereum-node ') && parties.has('ethereum-node'))
+  );
+};
+
+/**
+ * The units the apps reach without entering a Powerup's code: the walk from every symbol under
+ * `apps/` that is no Powerup's, never entering a Powerup's folder, screens or mounted components.
+ * A unit a Powerup declares stays uncovered while this walk reaches it, so a Powerup never hides
+ * a core screen's use of the same route.
+ */
+// ponytail: every app symbol is a root, so a component only a Powerup uses counts as core
+// (keeps a unit listed, never hides one); narrow the roots to the apps' entry files if that bites.
+const coreUnits = ({ model, powerupCode }) => {
+  const roots = [...model.files.keys()]
+    .filter((file) => file.startsWith('apps/'))
+    .flatMap((file) => symbolsOf(model, file))
+    .filter((node) => !powerupCode.has(node));
+  const reached = model.walk(roots, powerupCode);
+  return new Set(model.calls.filter((call) => reached.has(call.at)).map((call) => call.key));
+};
+
+/** The files of a network the backend does not offer (Ethereum; Linear DEV-228 decides whether the code is deleted). */
+const NOT_OFFERED_CODE = [
+  'packages/shared/src/blockchain/ethereum/',
+  'packages/shared/src/api/services/ethereum.ts',
+];
+/** A unit of that network: its route names `ethereum-{env}`, or every call of it is in those files. */
+const isNotOffered = (key, files) =>
+  /^[A-Z]+ \/v1\/ethereum-\{env\}\//.test(key) ||
+  (files.length > 0 &&
+    files.every((file) => NOT_OFFERED_CODE.some((code) => file.startsWith(code))));
+
+/**
+ * Step 8: every unit the code calls that no contract covers is on exactly one list: Ethereum's on
+ * NOT_OFFERED_NETWORK, the rest on UNCOVERED_FLOWS; both are compared both ways.
+ */
+const listFindings = (ctx, flows, uncoveredList, notOfferedList) => {
+  const { model, powerupUnits } = ctx;
+  const core = coreUnits(ctx);
+  const filesOf = Map.groupBy(model.calls, ({ key }) => key);
+  const open = [...filesOf.keys()]
+    .filter((key) => !flows.covered.has(key) && !(powerupUnits.has(key) && !core.has(key)))
+    .sort();
+  const offCode = (key) =>
+    isNotOffered(
+      key,
+      (filesOf.get(key) ?? []).map(({ at }) => fileOf(at))
+    );
+  const misplaced = notOfferedList.filter((key) => filesOf.has(key) && !offCode(key));
+  const script = 'scripts/check-contracts.mjs';
+  return [
+    ...againstList(
+      open.filter((key) => !offCode(key)),
+      uncoveredList,
+      'uncovered flow',
+      "Add a flow contract that declares it. Adding it to UNCOVERED_FLOWS needs the owner's agreement.",
+      script
+    ),
+    ...misplaced.map(
+      (key) =>
+        `not-offered network: "${key}" is not code of a network the backend does not offer.\n  Only a route of ethereum-{env}, or a unit every call of which is in ${NOT_OFFERED_CODE.join(' or ')}, belongs on NOT_OFFERED_NETWORK; list it in UNCOVERED_FLOWS.`
+    ),
+    ...againstList(
+      open.filter(offCode),
+      notOfferedList.filter((key) => !misplaced.includes(key)),
+      'not-offered network',
+      'Ethereum code no contract declares: list it in NOT_OFFERED_NETWORK, or delete the code (Linear DEV-228).',
+      script
+    ),
+  ];
 };
 
 /** Steps 1–8, then step 9 once nothing else fails: the findings and the rendered files. */
@@ -1545,6 +1724,8 @@ const run = (root, lists = {}) => {
     root,
     model,
     views: [],
+    powerupCode: new Set(),
+    powerupUnits: new Set(),
     storageKeys: (
       unwrap(model.symbolOf(`${STORAGE_TYPES}#STORAGE_KEYS`)?.init)?.properties ?? []
     ).map((p) => p.name.getText()),
@@ -1554,32 +1735,24 @@ const run = (root, lists = {}) => {
     ),
   };
   const ofKind = (kind) => loaded.filter(({ contract }) => contract.kind === kind);
+  const powerups = powerupFindings(ctx, manifests, all, ofKind('powerup'));
   const flows = flowFindings(ctx, ofKind('flow'));
   const uncoveredList = lists.uncovered ?? UNCOVERED_FLOWS;
-  // Step 8: while a contract cannot be read, the list is not compared, so the finding to fix is the one shown.
-  const uncovered =
-    shapes.length || findings.length
-      ? []
-      : againstList(
-          [...new Set(model.calls.map(({ key }) => key))]
-            .filter((key) => !flows.covered.has(key))
-            .sort(),
-          uncoveredList,
-          'uncovered flow',
-          "Add a flow contract that declares it. Adding it to UNCOVERED_FLOWS needs the owner's agreement.",
-          'scripts/check-contracts.mjs'
-        );
+  const notOfferedList = lists.notOffered ?? NOT_OFFERED_NETWORK;
+  // Step 8: while a contract cannot be read, the lists are not compared, so the finding to fix is the one shown.
+  const listed =
+    shapes.length || findings.length ? [] : listFindings(ctx, flows, uncoveredList, notOfferedList);
   const errors = [
     ...shapes,
     ...findings,
-    ...powerupFindings(ctx, manifests, all, ofKind('powerup')),
+    ...powerups,
     ...flows.findings,
-    ...uncovered,
+    ...listed,
     ...model.findings,
   ];
   // Step 9: pages are rendered only from contracts the check accepts, so a page never shows a fact that fails.
   if (errors.length) return { errors, rendered: new Map() };
-  const rendered = renderAll(ctx, uncoveredList);
+  const rendered = renderAll(ctx, uncoveredList, notOfferedList);
   return { errors: generatedFindings(root, rendered), rendered };
 };
 
@@ -1628,6 +1801,8 @@ const row = (cells) => `| ${cells.map(cell).join(' | ')} |`;
 const table = (head, rows) => [row(head), row(head.map(() => '---')), ...rows.map(row)];
 const code = (text) => `\`${text}\``;
 const codes = (list) => list.map(code).join(', ') || 'none';
+/** An app-wide flow lists no network: it runs on every one. */
+const networksOf = (list) => (list.length ? codes(list) : 'every network');
 const byText = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
 
 /** The screens that start a feature, each with its app: a Powerup's are found in the code, a flow's are its entries. */
@@ -1645,7 +1820,11 @@ const startsOf = ({ contract, screens }) => {
           },
         ]
       : []),
-    ...(contract.alsoFrom ?? []).map((file) => ({ file, app: appOf(file), how: 'also starts it' })),
+    ...(contract.alsoFrom ?? []).map((file) => ({
+      file,
+      app: appOf(file),
+      how: isAppWide(contract) ? 'mounts it' : 'also starts it',
+    })),
   ];
 };
 
@@ -1788,7 +1967,7 @@ const facts = (view) => {
           ['Requires', fromManifest(m.requires), 'check'],
         ]
       : [
-          ['Networks', codes(contract.networks), 'check'],
+          ['Networks', networksOf(contract.networks), 'check'],
           ...contract.chains.map(({ name, steps }) => [
             `Steps, ${name}`,
             steps.map(({ at }) => code(at)).join(' → '),
@@ -1834,7 +2013,9 @@ const page = (ctx, view) => {
     '',
     view.manifest
       ? "The screens are the files outside the Powerup's folder that use one of its hooks or components; the check finds them in the code and walks them as the Powerup's code."
-      : 'The check proves each screen reaches the first step of a chain.',
+      : isAppWide(contract)
+        ? 'The check proves each file that mounts the provider reaches the first step.'
+        : 'The check proves each screen reaches the first step of a chain.',
     '',
     ...table(
       ['App', 'Screen', 'Checked by'],
@@ -1910,7 +2091,7 @@ const page = (ctx, view) => {
 };
 
 /** Every generated file by repository path: one page per contract, the index and the JSON index (FR-012). */
-const renderAll = (ctx, uncovered) => {
+const renderAll = (ctx, uncovered, notOffered) => {
   const views = [...ctx.views].sort((a, b) => byText(a.contract.id, b.contract.id));
   const out = new Map();
   const features = [];
@@ -1931,7 +2112,7 @@ const renderAll = (ctx, uncovered) => {
         .filter((app) => screens(app).length)
         .map((app) => APPS[app])
         .join(', '),
-      codes(networks),
+      networksOf(networks),
       parties.map(partyName).join(', '),
       contract.owner,
     ]);
@@ -1960,7 +2141,11 @@ const renderAll = (ctx, uncovered) => {
       '',
       `Flows without a contract yet: ${uncovered.length}`,
       '',
-      'Each is a backend route, a Solana node method or an outside address the app calls that no flow contract declares; the list is `UNCOVERED_FLOWS` in `scripts/check-contracts.mjs`, and it only shrinks.',
+      'Each is a backend route, a Solana node method or an outside address the app calls that no contract covers; the list is `UNCOVERED_FLOWS` in `scripts/check-contracts.mjs`, and it only shrinks. A Powerup contract covers what it declares only while no app code outside every Powerup reaches it too.',
+      '',
+      `Code of a network the backend does not offer: ${notOffered.length}`,
+      '',
+      'Each is a backend route of an Ethereum network, or a node or an outside address that only Ethereum code calls. The backend offers no Ethereum network, so no contract describes them; the list is `NOT_OFFERED_NETWORK` in `scripts/check-contracts.mjs`, and Linear DEV-228 decides whether that code is deleted.',
       '',
     ].join('\n')
   );
@@ -1972,6 +2157,7 @@ const renderAll = (ctx, uncovered) => {
         repository: 'salmon-wallet-frontend',
         features,
         uncovered: [...uncovered].sort(),
+        notOffered: [...notOffered].sort(),
       },
       null,
       2

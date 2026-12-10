@@ -2,7 +2,7 @@
 
 Generated from `packages/shared/src/hooks/balance.contract.yaml` by `pnpm generate:contracts`. Never edit this page by hand: change the contract and run the command.
 
-Shows on Home what the active account holds on the network on screen, each token with its amount and the US-dollar value the backend attaches to it, the total and its change over 24 hours; on a test network only the native coin is priced. Converting those values into the user's chosen currency and adding what the wallet has staked to the total are not described here yet.
+Shows on Home what the active account holds on the network on screen, each token with its amount and the US-dollar value the backend attaches to it, the total and its change over 24 hours; on a test network only the native coin is priced. The conversion of those values into the user's chosen currency is the currency contract's; adding what the wallet has staked to the total is not described here yet.
 
 ## Where it starts
 

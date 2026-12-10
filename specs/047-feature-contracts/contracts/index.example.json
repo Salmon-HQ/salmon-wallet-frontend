@@ -71,10 +71,6 @@
     "GET /v1/coin/{coinId}",
     "GET /v1/coin/{platform}/contract/{address}",
     "GET /v1/dapp/metadata",
-    "GET /v1/ethereum-{env}/account/{address}/balance",
-    "GET /v1/ethereum-{env}/account/{address}/tokens",
-    "GET /v1/ethereum-{env}/account/{address}/transactions",
-    "GET /v1/ethereum-{env}/tokens/metadata",
     "GET /v1/exchange-rates",
     "GET /v1/networks",
     "GET /v1/solana-{env}/account/{address}/balance",
@@ -89,11 +85,9 @@
     "POST /v1/events",
     "POST /v1/solana-{env}/nft/{mintAddress}",
     "POST /v1/solana-{env}/nft/{mintAddress}/transfer",
-    "direct api.ethplorer.io",
     "direct packages/shared/src/api/services/bitcoin.ts#fetchTransactionHex",
     "direct packages/shared/src/api/services/bitcoin.ts#postToRelay",
     "direct www.salmonwallet.io",
-    "ethereum-node packages/shared/src/blockchain/ethereum/EthereumAccount.ts#EthereumAccount",
     "solana-node decompileTransactionMessageFetchingLookupTables",
     "solana-node fetchEncodedAccount",
     "solana-node fetchMaybeAddressLookupTable",
@@ -115,5 +109,13 @@
     "solana-node isBlockhashValid",
     "solana-node sendTransaction",
     "solana-node simulateTransaction"
+  ],
+  "notOffered": [
+    "GET /v1/ethereum-{env}/account/{address}/balance",
+    "GET /v1/ethereum-{env}/account/{address}/tokens",
+    "GET /v1/ethereum-{env}/account/{address}/transactions",
+    "GET /v1/ethereum-{env}/tokens/metadata",
+    "direct api.ethplorer.io",
+    "ethereum-node packages/shared/src/blockchain/ethereum/EthereumAccount.ts#EthereumAccount.getConnection"
   ]
 }

@@ -36,6 +36,30 @@
       ]
     },
     {
+      "id": "currency",
+      "kind": "flow",
+      "version": 1,
+      "owner": "Luca",
+      "contract": "packages/shared/src/contexts/currency.contract.yaml",
+      "page": "docs/features/currency.md",
+      "networks": [],
+      "screens": {
+        "mobile": [
+          "apps/mobile/src/providers/AppProviders.tsx"
+        ],
+        "extension": [
+          "apps/extension/src/AppProviders.tsx"
+        ]
+      },
+      "backendRoutes": [
+        "GET /v1/exchange-rates"
+      ],
+      "nodeReads": [],
+      "parties": [
+        "salmon-backend"
+      ]
+    },
+    {
       "id": "memo",
       "kind": "powerup",
       "version": 1,
@@ -105,6 +129,8 @@
       "contract": "packages/shared/src/hooks/send.contract.yaml",
       "page": "docs/features/send.md",
       "networks": [
+        "bitcoin-mainnet",
+        "bitcoin-testnet",
         "solana-devnet",
         "solana-mainnet"
       ],
@@ -117,6 +143,7 @@
         ]
       },
       "backendRoutes": [
+        "GET /v1/bitcoin-{env}/account/{address}/utxo",
         "POST /v1/events"
       ],
       "nodeReads": [
@@ -134,6 +161,8 @@
         "simulateTransaction"
       ],
       "parties": [
+        "host:blockstream.info",
+        "host:mempool.space",
         "salmon-backend",
         "solana-node"
       ]
@@ -238,41 +267,34 @@
     }
   ],
   "uncovered": [
-    "GET /v1/bitcoin-{env}/account/{address}/utxo",
     "GET /v1/chart/{coinId}",
     "GET /v1/chart/{platform}/contract/{address}",
     "GET /v1/coin/{coinId}",
     "GET /v1/coin/{platform}/contract/{address}",
     "GET /v1/dapp/metadata",
-    "GET /v1/ethereum-{env}/account/{address}/balance",
-    "GET /v1/ethereum-{env}/account/{address}/tokens",
-    "GET /v1/ethereum-{env}/account/{address}/transactions",
-    "GET /v1/ethereum-{env}/tokens/metadata",
-    "GET /v1/exchange-rates",
     "GET /v1/networks",
     "GET /v1/solana-{env}/account/{address}/stakes",
-    "GET /v1/solana-{env}/ft/search",
-    "GET /v1/solana-{env}/ft/swap/build",
     "GET /v1/solana-{env}/ft/verified",
     "GET /v1/solana-{env}/nft",
     "GET /v1/solana-{env}/powerups/availability",
-    "GET /v1/solana-{env}/powerups/{id}/build",
     "GET /v1/solana-{env}/skr/stake",
     "POST /v1/solana-{env}/nft/{mintAddress}",
     "POST /v1/solana-{env}/nft/{mintAddress}/transfer",
-    "direct api.ethplorer.io",
-    "direct packages/shared/src/api/services/bitcoin.ts#fetchTransactionHex",
-    "direct packages/shared/src/api/services/bitcoin.ts#postToRelay",
     "direct www.salmonwallet.io",
-    "ethereum-node packages/shared/src/blockchain/ethereum/EthereumAccount.ts#EthereumAccount.getConnection",
     "solana-node decompileTransactionMessageFetchingLookupTables",
     "solana-node fetchMaybeAddressLookupTable",
     "solana-node getBalance",
     "solana-node getBlockHeight",
     "solana-node getMultipleAccounts",
-    "solana-node getSignaturesForAddress",
     "solana-node getSlot",
-    "solana-node getTransaction",
     "solana-node isBlockhashValid"
+  ],
+  "notOffered": [
+    "GET /v1/ethereum-{env}/account/{address}/balance",
+    "GET /v1/ethereum-{env}/account/{address}/tokens",
+    "GET /v1/ethereum-{env}/account/{address}/transactions",
+    "GET /v1/ethereum-{env}/tokens/metadata",
+    "direct api.ethplorer.io",
+    "ethereum-node packages/shared/src/blockchain/ethereum/EthereumAccount.ts#EthereumAccount.getConnection"
   ]
 }

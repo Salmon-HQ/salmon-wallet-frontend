@@ -50,7 +50,7 @@ afterEach(() => {
   for (const dir of roots.splice(0)) rmSync(dir, { recursive: true, force: true });
 });
 
-const NONE = { networkOf: {}, uncovered: [] };
+const NONE = { networkOf: {}, uncovered: [], notOffered: [] };
 
 /**
  * One minimal valid repository. `files` adds to it or replaces a file; `contractFiles` maps a
@@ -462,6 +462,7 @@ test('an untyped network part is a finding naming NETWORK_OF; a listed entry tha
 
   const stale = judged(repo(files), {
     uncovered: [],
+    notOffered: [],
     networkOf: {
       [`${SERVICE}#build`]: 'solana',
       [`${SERVICE}#typed`]: 'solana',
@@ -1253,16 +1254,199 @@ test('an entry a flow contract declares, or whose unit is gone, is a finding', (
   ]);
 });
 
-test('a route declared only by a Powerup contract is still uncovered', () => {
-  const errors = check(
-    repo(ROUTE_CODE, {
-      [CONTRACT_PATH]: contract({ backendRoutes: [ROUTE], leavesDevice: BACKEND }),
-    }),
+test('a route a Powerup contract declares and no other code reaches is covered', () => {
+  const declared = { [CONTRACT_PATH]: contract({ backendRoutes: [ROUTE], leavesDevice: BACKEND }) };
+  assert.deepEqual(check(repo(ROUTE_CODE, declared), NONE), []);
+  const screen = {
+    ...ROUTE_CODE,
+    'apps/mobile/app/(app)/demo.tsx':
+      "import { useDemo } from '@salmon/shared/powerups/demo/useDemo';\nexport default function Demo() {\n  return useDemo();\n}\n",
+  };
+  assert.deepEqual(check(repo(screen, declared), NONE), []);
+  assert.deepEqual(
+    check(repo(ROUTE_CODE, declared), { ...NONE, uncovered: [ROUTE] }).map((e) => e.split('\n')[0]),
+    [`uncovered flow: "${ROUTE}" is fixed. Delete it from the list in scripts/check-contracts.mjs.`]
+  );
+});
+
+test('a route a Powerup declares stays uncovered while app code outside every Powerup reaches it', () => {
+  const files = {
+    [`${S}/api/services/demo.ts`]:
+      "import { apiClient } from '../client';\nexport const fetchDemo = () => apiClient.get('/v1/solana-mainnet/demo');\n",
+    [USE_DEMO]:
+      "import { fetchDemo } from '../../api/services/demo';\nexport const useDemo = () => fetchDemo();\n",
+    [`${S}/hooks/useCore.ts`]:
+      "import { fetchDemo } from '../api/services/demo';\nexport const useCore = () => fetchDemo();\n",
+    'apps/extension/src/pages/home/CorePage.tsx':
+      "import { useCore } from '@salmon/shared/hooks/useCore';\nexport const CorePage = () => useCore();\n",
+  };
+  const declared = { [CONTRACT_PATH]: contract({ backendRoutes: [ROUTE], leavesDevice: BACKEND }) };
+  assert.deepEqual(
+    check(repo(files, declared), NONE).map((error) => error.split('\n')[0]),
+    [`uncovered flow: ${ROUTE}`]
+  );
+  const { 'apps/extension/src/pages/home/CorePage.tsx': _, ...noCore } = files;
+  assert.deepEqual(check(repo(noCore, declared), NONE), []);
+});
+
+const ETH_FILES = {
+  [`${S}/api/services/ethereum.ts`]: [
+    "import { apiClient } from '../client';",
+    "import type { EthereumNetworkId } from '../../types/blockchain';",
+    'export const ethBalance = (networkId: EthereumNetworkId) => apiClient.get(`/v1/${networkId}/zz`);',
+  ].join('\n'),
+  [`${S}/blockchain/ethereum/Eth.ts`]:
+    "export const ethTokens = () => fetch('https://api.eth.test/x');\n",
+};
+const ETH_UNITS = ['GET /v1/ethereum-{env}/zz', 'direct api.eth.test'];
+
+test('a unit of Ethereum code no contract declares belongs on the not-offered list, not the uncovered one', () => {
+  const first = (lists) =>
+    check(repo(ETH_FILES, undefined, lists), lists)
+      .map((error) => error.split('\n')[0])
+      .sort();
+  assert.deepEqual(first(NONE), ETH_UNITS.map((unit) => `not-offered network: ${unit}`).sort());
+  assert.deepEqual(first({ ...NONE, notOffered: ETH_UNITS }), []);
+  assert.deepEqual(
+    first({ ...NONE, uncovered: ETH_UNITS }),
+    [
+      ...ETH_UNITS.map((unit) => `not-offered network: ${unit}`),
+      ...ETH_UNITS.map(
+        (unit) =>
+          `uncovered flow: "${unit}" is fixed. Delete it from the list in scripts/check-contracts.mjs.`
+      ),
+    ].sort()
+  );
+  assert.deepEqual(first({ ...NONE, notOffered: [...ETH_UNITS, 'direct gone.test'] }), [
+    'not-offered network: "direct gone.test" is fixed. Delete it from the list in scripts/check-contracts.mjs.',
+  ]);
+});
+
+test('a unit that is not only Ethereum code cannot be put on the not-offered list', () => {
+  const files = {
+    ...ETH_FILES,
+    ...service("export const sol = () => apiClient.get('/v1/solana-mainnet/zz');"),
+    [`${S}/utils/both.ts`]: "export const both = () => fetch('https://api.eth.test/y');\n",
+  };
+  const errors = check(repo(files), {
+    ...NONE,
+    uncovered: ['GET /v1/solana-{env}/zz', 'direct api.eth.test'],
+    notOffered: ['GET /v1/ethereum-{env}/zz', 'GET /v1/solana-{env}/zz', 'direct api.eth.test'],
+  });
+  assert.deepEqual(errors.map((error) => error.split('\n')[0]).sort(), [
+    'not-offered network: "GET /v1/solana-{env}/zz" is not code of a network the backend does not offer.',
+    'not-offered network: "direct api.eth.test" is not code of a network the backend does not offer.',
+  ]);
+});
+
+test('an address a config function builds from literals is read: each host is its own unit', () => {
+  const file = `${S}/api/services/btc.ts`;
+  const model = modelOf({
+    [`${S}/config/relays.ts`]: [
+      "export const RELAYS = { main: ['https://a.test/api', 'https://b.test/api'] } as const;",
+      'export function getRelays(networkId: string): readonly string[] {',
+      "  return networkId === 'x' ? RELAYS.main : RELAYS.main;",
+      '}',
+      'export const getHexUrls = (networkId: string, id: string) =>',
+      '  getRelays(networkId).map((relay) => `${relay}/${id}/hex`);',
+    ].join('\n'),
+    [file]: [
+      "import { getRelays, getHexUrls } from '../../config/relays';",
+      'export const fetchHex = async (networkId: string, id: string) => {',
+      '  for (const url of getHexUrls(networkId, id)) await fetch(url);',
+      '};',
+      "async function post(url: string) {\n  return fetch(url, { method: 'POST' });\n}",
+      'export const broadcast = async (networkId: string) => {',
+      '  const [primary, fallback] = getRelays(networkId);',
+      '  return (await post(primary)) ?? post(fallback);',
+      '};',
+      'async function postAnywhere(url: string) {\n  return fetch(url);\n}',
+      'export const anywhere = (url: string) => postAnywhere(url);',
+    ].join('\n'),
+  });
+  assert.deepEqual(keysAt(model, `${file}#fetchHex`), ['direct a.test', 'direct b.test']);
+  assert.deepEqual(keysAt(model, `${file}#post`), ['direct a.test', 'direct b.test']);
+  assert.deepEqual(keysAt(model, `${file}#postAnywhere`), [`direct ${file}#postAnywhere`]);
+});
+
+const PROVIDER = `${S}/contexts/ZzProvider.tsx#ZzProvider`;
+const APP_PATH = `${S}/contexts/zz-rates.contract.yaml`;
+const MOUNT = 'apps/mobile/src/providers/AppProviders.tsx';
+const APP_FILES = {
+  [`${S}/contexts/ZzProvider.tsx`]:
+    "import { fetchRates } from '../api/services/rates';\nexport function ZzProvider() {\n  return fetchRates();\n}\n",
+  [`${S}/api/services/rates.ts`]:
+    "import { apiClient } from '../client';\nexport const fetchRates = () => apiClient.get('/v1/zz-rates');\n",
+  [MOUNT]:
+    "import { ZzProvider } from '@salmon/shared/contexts/ZzProvider';\nexport const AppProviders = () => ZzProvider();\n",
+  'apps/extension/src/AppProviders.tsx':
+    "import { ZzProvider } from '@salmon/shared/contexts/ZzProvider';\nexport const AppProviders = () => ZzProvider();\n",
+};
+const appFlow = (overrides = {}) =>
+  contract({
+    id: 'zz-rates',
+    kind: 'flow',
+    summary: 'Reads rates.',
+    entries: {},
+    alsoFrom: [MOUNT, 'apps/extension/src/AppProviders.tsx'],
+    chains: [{ name: 'app', steps: [{ at: PROVIDER }] }],
+    backendRoutes: ['GET /v1/zz-rates'],
+    leavesDevice: BACKEND,
+    networks: [],
+    ...overrides,
+  });
+const appFindings = (value) =>
+  check(repo(APP_FILES, { [CONTRACT_PATH]: contract(), [APP_PATH]: value }, NONE), NONE);
+
+test('an app-wide chain starts at a provider, entered where each app mounts it, and its reach is compared both ways', () => {
+  assert.deepEqual(appFindings(appFlow()), []);
+  const text = contracts.render(
+    repo(APP_FILES, { [CONTRACT_PATH]: contract(), [APP_PATH]: appFlow() }, NONE),
     NONE
   );
-  assert.deepEqual(
-    errors.map((error) => error.split('\n')[0]),
-    [`uncovered flow: ${ROUTE}`]
+  assert.match(
+    text.get('docs/features/zz-rates.md'),
+    /\| Mobile app \| `[^`]+AppProviders\.tsx`, mounts it \| check \|/
+  );
+  assertFinding(
+    appFindings(appFlow({ backendRoutes: [] })),
+    'zz-rates',
+    'backendRoutes',
+    'the code calls GET /v1/zz-rates'
+  );
+});
+
+test('an app-wide flow names no screen, serves every network, mounts somewhere and is alone in its contract', () => {
+  assertFinding(
+    appFindings(appFlow({ entries: { mobile: { route: '/hist', file: MOBILE_ENTRY } } })),
+    'zz-rates',
+    'entries',
+    'an app-wide flow names no screen'
+  );
+  assertFinding(
+    appFindings(appFlow({ networks: ['solana-mainnet'] })),
+    'zz-rates',
+    'networks',
+    'an app-wide flow belongs to no network'
+  );
+  assertFinding(
+    appFindings(appFlow({ alsoFrom: [] })),
+    'zz-rates',
+    'alsoFrom',
+    'names no file that mounts'
+  );
+  assertFinding(
+    appFindings(
+      appFlow({
+        chains: [
+          { name: 'app', steps: [{ at: PROVIDER }] },
+          { name: 'solana', steps: [{ at: PROVIDER }] },
+        ],
+      })
+    ),
+    'zz-rates',
+    'chains',
+    'app shares the contract with a network chain'
   );
 });
 
@@ -1279,10 +1463,11 @@ const FEATURES = 'docs/features';
 const DEMO_PAGE = `${FEATURES}/demo.md`;
 const FLOW_PAGE = `${FEATURES}/zz-history.md`;
 const ADDRESS = 'MemoSq4gqABAXKb96qnH8TysNcWxMyWCqXgDLGmfcHr';
-const RENDER_LISTS = { networkOf: {}, uncovered: ['GET /v1/thing'] };
+const RENDER_LISTS = { networkOf: {}, uncovered: ['GET /v1/zz-rates'], notOffered: [] };
 /** A Powerup with a hand-off, a program, storage and failures, beside the history-like flow. */
 const RENDER_FILES = {
   ...FLOW_FILES,
+  ...UNIT_FILES,
   ...HANDOFF_FILES,
   [`${POWERUP}/manifest.ts`]: MANIFEST.replace('programs: []', 'programs: [DEMO_PROGRAM]').replace(
     "';\n\nexport",
@@ -1461,10 +1646,17 @@ test('index.json has the example shape: key order, format 1, sorted lists, one f
   const text = contracts.render(renderRepo(), RENDER_LISTS).get(`${FEATURES}/index.json`);
   assert.ok(text.endsWith('}\n') && !text.endsWith('\n\n'));
   const index = JSON.parse(text);
-  assert.deepEqual(Object.keys(index), ['format', 'repository', 'features', 'uncovered']);
+  assert.deepEqual(Object.keys(index), [
+    'format',
+    'repository',
+    'features',
+    'uncovered',
+    'notOffered',
+  ]);
+  assert.deepEqual(index.notOffered, []);
   assert.equal(index.format, 1);
   assert.equal(index.repository, 'salmon-wallet-frontend');
-  assert.deepEqual(index.uncovered, ['GET /v1/thing']);
+  assert.deepEqual(index.uncovered, ['GET /v1/zz-rates']);
   assert.deepEqual(
     index.features.map((feature) => feature.id),
     ['demo', 'zz-history']
