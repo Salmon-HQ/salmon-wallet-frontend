@@ -1,0 +1,76 @@
+import assert from 'node:assert/strict';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { afterEach, test } from 'node:test';
+
+import { check } from './check-architecture.mjs';
+
+const NO_DEBT = { apiClient: [], network: [] };
+
+let root;
+afterEach(() => root && rmSync(root, { recursive: true, force: true }));
+
+const repo = (files) => {
+  root = mkdtempSync(path.join(tmpdir(), 'arch-'));
+  for (const [file, content] of Object.entries(files)) {
+    mkdirSync(path.join(root, path.dirname(file)), { recursive: true });
+    writeFileSync(path.join(root, file), content);
+  }
+  return root;
+};
+
+test('apiClient and fetch inside the api folder are where they belong', () => {
+  const files = {
+    'packages/shared/src/api/services/price.ts':
+      "import { apiClient } from '../client';\nawait fetch(url);\n",
+    'packages/shared/src/blockchain/bitcoin/relay.ts': 'await fetch(url);\n',
+    'packages/shared/src/hooks/usePrice.ts': "import { getPrice } from '../api/services/price';\n",
+  };
+  assert.deepEqual(check(repo(files), NO_DEBT), []);
+});
+
+test('apiClient outside the api folder is a finding', () => {
+  const files = {
+    'packages/shared/src/hooks/usePrice.ts': "import { apiClient } from '../api/client';\n",
+  };
+  const errors = check(repo(files), NO_DEBT);
+  assert.equal(errors.length, 1);
+  assert.match(errors[0], /^backend call outside api: packages\/shared\/src\/hooks\/usePrice\.ts/);
+});
+
+test('fetch or axios in an app or outside api and blockchain is a finding', () => {
+  const files = {
+    'apps/mobile/src/updates/gate.ts': 'const res = await fetch(url);\n',
+    'apps/mobile/app/(app)/index.tsx': "import axios from 'axios';\n",
+    'packages/ui/src/components/List.tsx': 'const refetch = () => query.refetch();\nprefetch(x);\n',
+  };
+  const errors = check(repo(files), NO_DEBT);
+  assert.deepEqual(
+    errors.map((e) => e.split('\n')[0]),
+    [
+      'network call: apps/mobile/app/(app)/index.tsx',
+      'network call: apps/mobile/src/updates/gate.ts',
+    ]
+  );
+});
+
+test('tests and fixtures are not production code', () => {
+  const files = {
+    'packages/shared/src/hooks/usePrice.test.ts': 'await fetch(url);\n',
+    'packages/shared/src/hooks/__tests__/helper.ts':
+      "import { apiClient } from '../../api/client';\n",
+  };
+  assert.deepEqual(check(repo(files), NO_DEBT), []);
+});
+
+test('a listed file passes, and fails once it no longer breaks the rule', () => {
+  const file = 'packages/shared/src/analytics/transport.ts';
+  assert.deepEqual(
+    check(repo({ [file]: 'await fetch(url);\n' }), { ...NO_DEBT, network: [file] }),
+    []
+  );
+
+  const [error] = check(repo({ [file]: 'export {};\n' }), { ...NO_DEBT, network: [file] });
+  assert.match(error, /is fixed\. Delete it from the list/);
+});

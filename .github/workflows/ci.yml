@@ -100,6 +100,15 @@ jobs:
       - name: One Solana kit
         run: pnpm check:single-kit
 
+      # apiClient only under packages/shared/src/api, and fetch or axios only
+      # under api and blockchain, each with a list of today's exceptions that
+      # only shrinks. The check's own fixtures run first so it cannot silently
+      # stop catching.
+      - name: Architecture rules
+        run: |
+          node --test scripts/check-architecture.test.mjs
+          node scripts/check-architecture.mjs
+
       # Every selector the e2e suites use still exists (spec 035): a flow on a
       # removed element fails here, naming it, not minutes into a device run.
       - name: e2e selector audit

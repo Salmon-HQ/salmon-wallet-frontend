@@ -40,6 +40,8 @@
     "check:i18n": "node scripts/check-i18n.mjs",
     "check:dead-code": "knip",
     "check:single-kit": "node scripts/check-single-solana-kit.mjs",
+    "check:architecture": "node scripts/check-architecture.mjs",
+    "check:architecture:test": "node --test scripts/check-architecture.test.mjs",
     "check:audit": "pnpm audit --audit-level high",
     "check:cycles": "madge --circular packages/shared/src packages/ui/src apps/extension/src apps/mobile/app apps/mobile/src apps/mobile/hooks apps/mobile/utils",
     "check:parity": "node scripts/check-dom-parity.mjs",

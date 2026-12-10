@@ -165,6 +165,14 @@ Package names: `@salmon/shared`, `@salmon/ui`, `@salmon/mobile`,
   forty packages to every bundle. A dependency that asks for an older one
   gets an entry under `pnpm.overrides`, after checking that every function
   it calls exists in the current version.
+- Architecture: `pnpm check:architecture` (strict in CI) after adding a
+  request to the backend or any other network call. `apiClient` is used
+  only under `packages/shared/src/api`, and `fetch` and axios only under
+  `packages/shared/src/api` and `packages/shared/src/blockchain`, so what
+  leaves the device can be read in two folders. The files that break a rule
+  today are listed in `scripts/check-architecture.mjs`; a list only shrinks,
+  so fix the finding instead of adding to it, and delete an entry in the
+  change that fixes it.
 - Package boundaries are lint errors: `packages/shared` imports no
   platform package outside a `*.native.*` file and nothing from
   `packages/ui` or an app; `packages/ui` imports no React Native.
