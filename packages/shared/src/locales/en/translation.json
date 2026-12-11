@@ -1006,7 +1006,8 @@
     "confirm": "Confirm",
     "confirmCountdown": "Confirm ({{seconds}})",
     "refreshQuote": "Refresh Quote",
-    "expiredDismiss": "Expired — Dismiss"
+    "expiredDismiss": "Expired — Dismiss",
+    "mismatch": "We stopped this: what you were about to sign didn't match what you saw. Nothing moved."
   },
   "updates": {
     "required_title": "Update Salmon to continue",

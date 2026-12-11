@@ -5,6 +5,11 @@ import { act, renderHook } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import React from 'react';
 
+vi.mock('i18next', () => ({
+  default: {
+    t: (key: string, options?: { defaultValue?: string }) => options?.defaultValue ?? key,
+  },
+}));
 vi.mock('../../contexts/PendingTransactionsContext', () => ({
   usePendingTransactionsOptional: () => ({
     trackPendingTransaction: () => {
@@ -13,6 +18,7 @@ vi.mock('../../contexts/PendingTransactionsContext', () => ({
   }),
 }));
 
+import { SolanaTransactionMismatchError } from '../verify';
 import { SignatureRequestProvider, useSignatureRequestContext } from './SignatureRequestContext';
 
 const ACCOUNT = { address: 'acct' } as never;
@@ -84,5 +90,47 @@ describe('onOutcome when something after signing throws', () => {
     });
 
     expect(onOutcome.mock.calls).toEqual([[true]]);
+  });
+});
+
+describe('a transaction the device check refuses before signing', () => {
+  it('shows a plain message and is not reported as a failed attempt', async () => {
+    const onOutcome = vi.fn();
+    const wrapper = ({ children }: { children: React.ReactNode }) => (
+      <SignatureRequestProvider
+        account={ACCOUNT}
+        signProposal={
+          vi.fn(async () => {
+            throw new SolanaTransactionMismatchError(
+              'The swap pays the wallet less than the minimum on screen'
+            );
+          }) as never
+        }
+      >
+        {children}
+      </SignatureRequestProvider>
+    );
+    const view = renderHook(() => useSignatureRequestContext(), { wrapper });
+
+    act(() => {
+      void view.result.current
+        .requestSignature({
+          id: 'p-3',
+          networkId: 'solana-mainnet',
+          transaction: 'AQ==',
+          expect: { allowedPrograms: [] },
+          display: { title: 'Swap Review', rows: [], pendingTitle: 'Swapping' },
+          onOutcome,
+        } as never)
+        .catch(() => undefined);
+    });
+    await act(async () => {
+      await view.result.current.confirm();
+    });
+
+    expect(onOutcome).not.toHaveBeenCalled();
+    expect(view.result.current.pending?.error).toBe(
+      "We stopped this: what you were about to sign didn't match what you saw. Nothing moved."
+    );
   });
 });
