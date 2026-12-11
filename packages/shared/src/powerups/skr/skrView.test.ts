@@ -72,8 +72,8 @@ describe('skrView', () => {
   it('estimates the SKR earned per day from the rate, and counts the days staked', () => {
     const v = view(response);
 
-    // 46,045.707 × 0.151 / 365 = 19.049…
-    expect(v.perDay).toEqual({ value: '≈ +19.05', caption: '≈ $0.31' });
+    // The rate compounds over the year: 46,045.707 × (1.151^(1/365) − 1) = 17.744…
+    expect(v.perDay).toEqual({ value: '≈ +17.74', caption: '≈ $0.29' });
     expect(v.days).toBe(260);
   });
 
