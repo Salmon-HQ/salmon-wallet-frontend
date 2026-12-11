@@ -51,7 +51,7 @@ export interface SkrView {
   available: SkrFigure;
   unstaking: { value: string; withdrawable: string } | null;
   guardians: SkrGuardian[];
-  /** Staked × rate / 365: an estimate, shown as one; null without a rate. */
+  /** Staked × the day's share of the yearly compound rate: an estimate, shown as one; null without a rate. */
   perDay: SkrFigure | null;
   days: number | null;
   earnedTotal: string;
@@ -101,7 +101,9 @@ export function skrView(response: SkrStakeResponse, deps: SkrViewDeps): SkrView 
     .map((p) => p.stakedSince)
     .filter((at): at is number => at !== null);
 
-  const daily = response.apy === null ? 0 : (staked * response.apy) / DAYS_PER_YEAR;
+  // The backend's rate is a year of compounded growth, so a day is its 365th root.
+  const daily =
+    response.apy === null ? 0 : staked * ((1 + response.apy) ** (1 / DAYS_PER_YEAR) - 1);
 
   const guardians = new Map<string, SkrGuardian>();
   for (const { guardian } of response.positions) {
