@@ -130,4 +130,17 @@ describe('useSkrScreenLogic', () => {
       circulatingSupply: 7.1e9,
     });
   });
+
+  it('prices the header with the same price as the staked amounts', async () => {
+    vi.mocked(getSkrStake).mockResolvedValue({ ...base, liquid: '1000000', usdPrice: 0.0201 });
+    market.current = {
+      chartData: [],
+      coinInfo: { id: 'seeker', marketData: { currentPrice: 0.019 } },
+    };
+
+    const { result } = renderHook(() => useSkrScreenLogic({ publicKey: 'Owner' }), { wrapper });
+
+    await waitFor(() => expect(result.current.state).toBe('ready'));
+    expect(result.current.market.price).toBe('$0.0201');
+  });
 });
