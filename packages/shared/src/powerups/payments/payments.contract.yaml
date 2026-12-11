@@ -20,7 +20,7 @@ networkNode:
   reads:
     - getSignaturesForAddress
     - getTransaction
-  why: Each request has its own reference key. While an unpaid request is open on screen, every 5 seconds the wallet asks the Solana node which transactions mention its key, then reads a matching transaction to confirm the amount and the payer. When the payments screen opens, it checks every unpaid request once the same way.
+  why: Each request has its own reference key. While an unpaid request is open on screen, every 5 seconds the wallet asks the Solana node which transactions mention its key, then reads a matching transaction to confirm the amount and the payer; a round is skipped while the previous answer is still on its way. When the payments screen opens, it checks every unpaid request once the same way, one after another.
 leavesDevice:
   - what: The wallet address and the network, with the platform the app runs on, to read the price of the USDC the wallet holds, which turns the amount typed into the line that shows it in the user's currency.
     to: salmon-backend

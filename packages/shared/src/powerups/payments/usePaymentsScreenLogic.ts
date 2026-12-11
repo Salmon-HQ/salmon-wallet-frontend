@@ -372,14 +372,19 @@ export function usePaymentsScreenLogic({
 
   const open = useMemo(() => list.find((request) => request.id === openId) ?? null, [list, openId]);
 
-  // The poll and the list refresh can check the same request at once; both
-  // see it unpaid, so this set keeps the payment to one report.
+  // The list refresh can check a request from a copy made before the poll
+  // marked it paid; it still reads as unpaid there, so this set keeps the
+  // payment to one report.
   const reportedPaid = useRef(new Set<string>());
+  // One check can take many node reads. A request with a check still out is
+  // not asked about again, whoever asks: the poll or the list refresh.
+  const checking = useRef(new Set<string>());
 
   // One check of a pending request; a failure keeps the last known state.
   const check = useCallback(
     async (request: PaymentRequest) => {
-      if (!solanaNetworkId) return;
+      if (!solanaNetworkId || checking.current.has(request.id)) return;
+      checking.current.add(request.id);
       try {
         const settlement = await seams.current.findSettlement(
           solanaRpcFor(solanaNetworkId),
@@ -398,6 +403,8 @@ export function usePaymentsScreenLogic({
         }
       } catch {
         update(request.id, { lastCheckError: true });
+      } finally {
+        checking.current.delete(request.id);
       }
     },
     [solanaNetworkId, update]
@@ -440,12 +447,16 @@ export function usePaymentsScreenLogic({
   // including one that landed after the request's own deadline.
   // The saved list is read from storage after the first mount of an app run,
   // so the refresh waits for rows instead of running once on an empty list.
+  // The rows are checked one after another: all at once, a long list of old
+  // requests would spend the node's rate limit in one burst.
   useEffect(() => {
     if (!key || list.length === 0 || refreshedKey.current === key) return;
     refreshedKey.current = key;
-    for (const request of list) {
-      if (request.status !== 'paid') void checkRef.current(request);
-    }
+    void (async () => {
+      for (const request of list) {
+        if (request.status !== 'paid') await checkRef.current(request);
+      }
+    })();
   }, [key, list]);
 
   // With no sheet open nothing ticks, so one timer waits for the next deadline
