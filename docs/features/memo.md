@@ -69,7 +69,7 @@ flowchart TD
 | What | To | Checked by |
 | --- | --- | --- |
 | The wallet address, the note and the network, with the platform the app runs on, to build the transaction. The signed transaction is sent by the wallet's own signing step, outside this Powerup. | Salmon backend | reviewer (what), check (to) |
-| Only when the user accepted analytics, an event saying a memo was written and whether it succeeded, with the anonymous install id, a session id, the platform, the app version and the day it happened. No address and no note. | Salmon backend | reviewer (what), check (to) |
+| Only when the user accepted analytics, an event saying a memo was written and whether it succeeded, with the install's random id, a session id, the platform, the app version and the day it happened. No address and no note. | Salmon backend | reviewer (what), check (to) |
 
 ## On the device
 

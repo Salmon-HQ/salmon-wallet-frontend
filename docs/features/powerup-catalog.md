@@ -72,7 +72,7 @@ flowchart TD
 
 | What | To | Checked by |
 | --- | --- | --- |
-| The Solana network on screen, asking which Powerups are offered, and the platform the app runs on; the backend decides from the platform and from the country the request comes from. No address, no account and nothing about what the user installed. Home asks each time it opens on a Solana network and each time the app or the browser window comes back to the front; on Bitcoin it asks nothing. A watch-only wallet asks too, and is offered no Powerup whatever the answer. A build without Powerups still asks, and its Home shows no + button. Only with the user's analytics consent, the anonymous events powerup_installed and powerup_uninstalled (which Powerup), with the install's random id, the session id, the platform, the app version and the time. | Salmon backend | reviewer (what), check (to) |
+| The Solana network on screen, asking which Powerups are offered, and the platform the app runs on; the backend decides from the platform and from the country the request comes from. No address, no account and nothing about what the user installed. Home asks each time it opens on a Solana network and each time the app or the browser window comes back to the front; on Bitcoin it asks nothing. A watch-only wallet asks too, and is offered no Powerup whatever the answer. A build without Powerups still asks, and its Home shows no + button. Only with the user's analytics consent, the events powerup_installed and powerup_uninstalled (which Powerup), with the install's random id, the session id, the platform, the app version and the time. | Salmon backend | reviewer (what), check (to) |
 
 ## On the device
 
