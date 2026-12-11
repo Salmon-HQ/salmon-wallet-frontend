@@ -51,7 +51,7 @@ import {
   requestIdFor,
   settlementQueryFor,
   stateOf,
-  statusKeyOf,
+  statusLabelOf,
   uriFor,
   validateAmount,
 } from './requests';
@@ -186,7 +186,7 @@ export function statusViewFor(request: PaymentRequest, now: number): PaymentRequ
   rows.push({
     key: 'status',
     label: t('payments.sheet.status'),
-    value: t(statusKeyOf(request, now)),
+    value: t(`payments.status.${statusLabelOf(request, now)}`),
     valueTone: state === 'paid' ? 'success' : state === 'expired' ? 'secondary' : 'primary',
   });
   const settlement = request.settlement;
@@ -507,7 +507,7 @@ export function usePaymentsScreenLogic({
         },
         trailing: {
           label: '',
-          value: t(statusKeyOf(request, at)),
+          value: t(`payments.status.${statusLabelOf(request, at)}`),
           valueTone: state === 'paid' ? 'success' : state === 'expired' ? 'secondary' : 'primary',
         },
         bubble: { size: 40, shape: 'rounded', tone: 'accent-tint', iconWeight: 'bold' },

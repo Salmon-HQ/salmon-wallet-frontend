@@ -55,11 +55,12 @@ export function paidLate(request: PaymentRequest): boolean {
   return request.status === 'paid' && at != null && at * 1000 > request.expiresAt;
 }
 
-/** The translation key of the state the row and the sheet name. */
-export function statusKeyOf(request: PaymentRequest, now: number): string {
-  return paidLate(request)
-    ? 'payments.status.paidLate'
-    : `payments.status.${stateOf(request, now)}`;
+/** The state the row and the sheet name: `stateOf`, with a late payment told apart. */
+export function statusLabelOf(
+  request: PaymentRequest,
+  now: number
+): PaymentRequestState | 'paidLate' {
+  return paidLate(request) ? 'paidLate' : stateOf(request, now);
 }
 
 /** The request as the standard writes it; `label` is the account's name now, never stored. */
