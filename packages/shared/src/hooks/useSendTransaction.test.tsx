@@ -753,6 +753,43 @@ describe('useSendTransaction', () => {
       expect(memoAccount.transfer).toHaveBeenCalled();
     });
 
+    it('a second Confirm while the first is still being prepared sends once', async () => {
+      // The note check is a node read. While it is pending the status has not
+      // moved yet, so a second tap reaches the hook; it must join the send in
+      // flight, never start its own.
+      let answer: (required: boolean) => void = () => {};
+      memoAccount.requiresMemo.mockReturnValue(
+        new Promise<boolean>((resolve) => {
+          answer = resolve;
+        })
+      );
+      const { result } = mount();
+
+      await act(async () => {
+        const first = send(result);
+        const second = send(result);
+        answer(false);
+        await expect(first).resolves.toEqual(TX_RESULT);
+        await expect(second).resolves.toEqual(TX_RESULT);
+      });
+
+      expect(memoAccount.transfer).toHaveBeenCalledTimes(1);
+    });
+
+    it('accepts a new send once the previous one has finished', async () => {
+      memoAccount.requiresMemo.mockResolvedValue(false);
+      const { result } = mount();
+
+      await act(async () => {
+        await send(result);
+      });
+      await act(async () => {
+        await send(result);
+      });
+
+      expect(memoAccount.transfer).toHaveBeenCalledTimes(2);
+    });
+
     it('does not block the send when the check itself fails', async () => {
       // The check is a courtesy. A node that will not answer it must not cost
       // the user a transfer that would have gone through.
