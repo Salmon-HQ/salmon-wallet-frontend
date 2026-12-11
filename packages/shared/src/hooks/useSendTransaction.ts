@@ -130,6 +130,11 @@ export function useSendTransaction({
   // nothing may leave this hook again: not a second send, and not an estimate,
   // whose state writes would clear the failure and re-enable Confirm.
   const unresolvedRef = useRef(false);
+  // The send being prepared or broadcast, if any. Set before the first await:
+  // the status only moves after the backup and note checks, and until it
+  // does Confirm is still enabled, so a second tap would sign its own
+  // transaction and pay twice.
+  const inFlightRef = useRef<Promise<{ txId: string }> | null>(null);
 
   const reset = useCallback(() => {
     unresolvedRef.current = false;
@@ -191,7 +196,7 @@ export function useSendTransaction({
 
   // ---- Transaction Execution ----
 
-  const sendTransaction = useCallback(
+  const runSend = useCallback(
     async (params: SendTransactionParams): Promise<{ txId: string }> => {
       if (!account) {
         throw new Error('No account available');
@@ -326,6 +331,20 @@ export function useSendTransaction({
       }
     },
     [account, settleUntilChanged, pendingTransactions, beginAttempt]
+  );
+
+  const sendTransaction = useCallback(
+    (params: SendTransactionParams): Promise<{ txId: string }> => {
+      if (inFlightRef.current) return inFlightRef.current;
+      const run = runSend(params);
+      inFlightRef.current = run;
+      const release = () => {
+        if (inFlightRef.current === run) inFlightRef.current = null;
+      };
+      run.then(release, release);
+      return run;
+    },
+    [runSend]
   );
 
   // Stable return identity: consumers hang effects off this object (and off
