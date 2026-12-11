@@ -95,7 +95,7 @@ export function DAppSignInApprovalView({
         <OnboardingDescription>
           {t(
             'dapp.sign_in_subtitle',
-            'This app is requesting you to sign in with your Solana account. This will not submit a transaction.'
+            'This app is requesting you to sign in with your Solana account. This will not submit a transaction. Approving also connects this site to your wallet.'
           )}
         </OnboardingDescription>
       }
