@@ -58,6 +58,7 @@ export function swapScreenView(logic: UseSwapScreenLogicResult, t: Translate) {
       value: logic.amount,
       onChangeValue: shortcuts.onAmountChange,
       placeholder: '0',
+      maxDecimals: pay.token?.decimals,
       subtext: logic.fiatLine,
       loading: pay.loading,
     },
