@@ -140,6 +140,21 @@ describe('bitcoin service', () => {
       expect(mockFetch).toHaveBeenCalledTimes(1);
     });
 
+    it.each([408, 429])(
+      'reads a %i as a relay that could not take the request, and tries the fallback',
+      async (status) => {
+        // Rate limited or timed out: the relay never judged the transaction.
+        mockFetch
+          .mockResolvedValueOnce(relayResponse(status, 'slow down'))
+          .mockResolvedValueOnce(relayResponse(200, TXID));
+
+        const result = await broadcastTransaction('bitcoin-mainnet', 'bc1-address', HEX);
+
+        expect(result).toEqual({ txId: TXID, success: true });
+        expect(mockFetch.mock.calls[1][0]).toBe(MAINNET_FALLBACK);
+      }
+    );
+
     it('falls back to the second relay when the primary cannot be reached', async () => {
       mockFetch
         .mockRejectedValueOnce(new Error('Network request failed'))
