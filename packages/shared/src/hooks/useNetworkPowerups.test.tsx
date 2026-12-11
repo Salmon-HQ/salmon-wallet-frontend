@@ -120,7 +120,22 @@ describe("useNetworkPowerups — the caller's availability, fail closed", () => 
     unmount();
   });
 
-  it('closes when the route fails, and offers nothing without a network', async () => {
+  it('keeps the last answer when Home opens again and the route fails', async () => {
+    availability
+      .mockResolvedValueOnce([{ id: 'swap', enabled: true, provider: 'jupiter' }])
+      .mockRejectedValueOnce(new Error('down'));
+    const first = renderHook(() => useNetworkPowerups('solana-mainnet'));
+    await waitFor(() => expect(first.result.current.enabled).toEqual(['swap']));
+    first.unmount();
+
+    const second = renderHook(() => useNetworkPowerups('solana-mainnet'));
+    await waitFor(() => expect(availability).toHaveBeenCalledTimes(2));
+    await act(async () => {});
+
+    expect(second.result.current.enabled).toEqual(['swap']);
+  });
+
+  it('closes when the route fails with no answer yet, and offers nothing without a network', async () => {
     availability.mockRejectedValue(new Error('down'));
     const { result } = renderHook(() => useNetworkPowerups('solana-mainnet'));
     await waitFor(() => expect(availability).toHaveBeenCalled());

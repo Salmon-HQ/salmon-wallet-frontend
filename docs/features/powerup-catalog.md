@@ -47,8 +47,8 @@ flowchart TD
   n2 --> u0
   n4 --> u1
   n1 -.->|"read-write"| d0
-  n1 -.->|"The backend cannot be reached, answers with an error, or answers something the wallet cannot read, when Home opens."| f0
-  n1 -.->|"The request made when the app or the window comes back to the front fails."| f1
+  n1 -.->|"The backend cannot be reached, answers with an error, or answers something the wallet cannot read, and the app has no earlier answer for that network since it started."| f0
+  n1 -.->|"A request fails after the app already has an answer for that network, when Home opens again or when the app or the window comes back to the front."| f1
   n1 -.->|"The backend switches off a Powerup the user installed, for their region, because their region could not be checked, for maintenance or because it is retired."| f2
   n1 -.->|"An install or a removal cannot be written to the device's storage."| f3
   n1 -.->|"The stored list of installed Powerups cannot be read."| f4
@@ -88,8 +88,8 @@ In memory only (reviewer): The last answer for each network is kept in memory fo
 
 Each copy key is checked against the English locale files; a reviewer confirms each sentence.
 
-- The backend cannot be reached, answers with an error, or answers something the wallet cannot read, when Home opens. → No Powerup is offered on that network, the catalogue lists none and no Powerup tab shows; no message is shown.
-- The request made when the app or the window comes back to the front fails. → Home keeps the last answer.
+- The backend cannot be reached, answers with an error, or answers something the wallet cannot read, and the app has no earlier answer for that network since it started. → No Powerup is offered on that network, the catalogue lists none and no Powerup tab shows; no message is shown.
+- A request fails after the app already has an answer for that network, when Home opens again or when the app or the window comes back to the front. → Home keeps the last answer.
 - The backend switches off a Powerup the user installed, for their region, because their region could not be checked, for maintenance or because it is retired. → Its tab stays and says why, and the catalogue lists it with the same reason; a Powerup switched off without a reason is not offered and its tab hides. Copy: `powerups.disabled.region` "{{name}} isn't available in this region.", `powerups.disabled.region_unknown` "We couldn't check your region, so {{name}} isn't available right now.", `powerups.disabled.maintenance` "This Powerup is paused for maintenance. Check back soon.", `powerups.disabled.deprecated` "This Powerup has been retired. You can remove it from Home."
 - An install or a removal cannot be written to the device's storage. → The change shows for this session and is gone after a restart; the catalogue says it could not be saved, and no install or removal event is sent. Copy: `powerups.save_failed` "Couldn't save. Try again."
 - The stored list of installed Powerups cannot be read. → Home shows no Powerup as installed.

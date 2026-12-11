@@ -3,10 +3,11 @@
  * network, read from the availability route (spec 018: decided per request
  * from the caller's country and platform, never cached at the edge).
  *
- * Fail closed: until the route has answered, and whenever it cannot, the
- * allowlist is empty and Home offers no Powerup. The last answer per network
- * is kept for the session, so a Home that mounts again reads it
- * synchronously and its tabs never flash; every mount still asks again, and
+ * Fail closed: until the route has answered once, the allowlist is empty and
+ * Home offers no Powerup. The last answer per network is kept for the
+ * session, so a Home that mounts again reads it synchronously and its tabs
+ * never flash, and a question that fails leaves it in place: the backend
+ * refuses a blocked build anyway. Every mount still asks again, and
  * so does every return to the foreground, because the answer is the caller's
  * and changes with where they are: a wallet that travelled in the background
  * must show a blocked Powerup's reason the moment its tab opens.
@@ -60,28 +61,25 @@ export function useNetworkPowerups(networkId: string | null): PowerupAllowlist {
     // Only the newest question may write: an older one that answers late
     // describes where the wallet was.
     let latest = 0;
-    const ask = (keepOnFailure: boolean, fresh: boolean) => {
+    const ask = (fresh: boolean) => {
       const asked = ++latest;
-      return askOnce(networkId, fresh)
-        .then((entries) => {
-          if (asked !== latest) return;
-          const next = toPowerupAllowlist(parsePowerupSwitches(entries));
-          lastByNetwork.set(networkId, next);
-          if (!cancelled) setAllowlist(next);
-        })
-        .catch(() => {
-          // A re-ask on return to the foreground often fails before the
-          // network is back; it keeps the last answer, since the backend
-          // refuses a blocked build anyway. Otherwise closed stays closed.
-          if (asked !== latest || keepOnFailure) return;
-          lastByNetwork.delete(networkId);
-          if (!cancelled) setAllowlist(EMPTY_POWERUP_ALLOWLIST);
-        });
+      return (
+        askOnce(networkId, fresh)
+          .then((entries) => {
+            if (asked !== latest) return;
+            const next = toPowerupAllowlist(parsePowerupSwitches(entries));
+            lastByNetwork.set(networkId, next);
+            if (!cancelled) setAllowlist(next);
+          })
+          // A failed question changes nothing: the last answer stays, and with
+          // none yet the allowlist is still the empty one it started as.
+          .catch(() => undefined)
+      );
     };
     setAllowlist(lastByNetwork.get(networkId) ?? EMPTY_POWERUP_ALLOWLIST);
-    void ask(false, false);
+    void ask(false);
     const unsubscribe = focusManager.subscribe((focused) => {
-      if (focused) void ask(true, true);
+      if (focused) void ask(true);
     });
     return () => {
       cancelled = true;
