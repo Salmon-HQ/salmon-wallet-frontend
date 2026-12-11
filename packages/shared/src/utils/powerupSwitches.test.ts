@@ -35,6 +35,18 @@ describe('parsePowerupSwitches — fail closed', () => {
 });
 
 describe('toPowerupAllowlist', () => {
+  it('reads a region switch-off with an unknown country as its own reason', () => {
+    expect(
+      parsePowerupSwitches([
+        { id: 'swap', enabled: false, reason: 'region', countryUnknown: true },
+        { id: 'memo', enabled: false, reason: 'maintenance', countryUnknown: true },
+      ])
+    ).toEqual([
+      { id: 'swap', enabled: false, reason: 'region_unknown' },
+      { id: 'memo', enabled: false, reason: 'maintenance' },
+    ]);
+  });
+
   it('splits the switches into offered ids and reasons', () => {
     expect(
       toPowerupAllowlist([

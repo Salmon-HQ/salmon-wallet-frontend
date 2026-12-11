@@ -1,3 +1,4 @@
+import type { PowerupDisabledReason } from '../blockchain';
 import type { PowerupIconName } from './powerup-icon';
 import type { Testable } from './testable';
 
@@ -26,7 +27,7 @@ export interface PowerupsCatalogEntry {
    * an installed one is listed in that state: it stays so the user can read
    * why and remove it; a new install is not offered.
    */
-  disabledReason?: 'region' | 'maintenance' | 'deprecated';
+  disabledReason?: PowerupDisabledReason;
   /** What the detail says about it beyond the one-line description. */
   details: PowerupsCatalogEntryDetails;
 }

@@ -983,6 +983,7 @@
     },
     "disabled": {
       "region": "{{name}} isn't available in this region.",
+      "region_unknown": "We couldn't check your region, so {{name}} isn't available right now.",
       "maintenance": "This Powerup is paused for maintenance. Check back soon.",
       "deprecated": "This Powerup has been retired. You can remove it from Home."
     },
