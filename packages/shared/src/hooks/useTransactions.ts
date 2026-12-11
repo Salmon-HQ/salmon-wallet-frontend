@@ -95,6 +95,10 @@ export interface UseTransactionsResult {
 /** Default page size */
 const DEFAULT_PAGE_SIZE = 20;
 
+// ponytail: after this many pages without a row the hook stops and the screen
+// shows its empty state; a "load older" control is the upgrade if wallets hit it.
+const MAX_EMPTY_PAGES = 10;
+
 /** Stale time (60s) — RQ default refetchOnWindowFocus only fires when stale */
 const STALE_TIME_MS = 60 * 1000;
 
@@ -226,10 +230,17 @@ export function useTransactions({
   // cursor and no rows. A list with no rows cannot ask for the next page, so
   // the hook walks on until it has one to show.
   const { hasNextPage, isFetching, isError, fetchNextPage } = query;
-  const skippingEmptyPages = !!query.data && transactions.length === 0 && hasNextPage && !isError;
+  const skippingEmptyPages =
+    !!query.data &&
+    query.data.pages.length < MAX_EMPTY_PAGES &&
+    transactions.length === 0 &&
+    hasNextPage &&
+    !isError;
   useEffect(() => {
     if (skippingEmptyPages && !isFetching) void fetchNextPage();
-  }, [skippingEmptyPages, isFetching, fetchNextPage]);
+    // The page count is a dependency because a fast answer can start and end
+    // a fetch inside one render, leaving `isFetching` unchanged.
+  }, [skippingEmptyPages, isFetching, fetchNextPage, query.data?.pages.length]);
 
   const loadMore = useCallback(async () => {
     if (!query.hasNextPage || query.isFetchingNextPage || query.isPending) return;

@@ -209,6 +209,29 @@ describe('useTransactions (react-query infinite)', () => {
     });
   });
 
+  it('stops walking after ten pages without a row', async () => {
+    const account = {
+      getRecentTransactions: vi
+        .fn()
+        .mockResolvedValue({ data: [], pageToken: 'again', hidden: 20 }),
+    };
+
+    const { wrapper } = makeWrapper();
+    const { result } = renderHook(
+      () =>
+        useTransactions({
+          address: 'wallet-1',
+          networkId: 'solana-mainnet',
+          account: account as any,
+        }),
+      { wrapper }
+    );
+
+    await waitFor(() => expect(result.current.loading).toBe(false));
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(account.getRecentTransactions).toHaveBeenCalledTimes(10);
+  });
+
   it('refresh invalidates and refetches from page 0', async () => {
     const account = {
       getRecentTransactions: vi
