@@ -616,6 +616,7 @@ export function HomePage({ onAddAccount: _onAddAccount }: HomePageProps) {
     selectedToken,
     selectedTokenChartPeriod,
     tokenDetailOpen: currentPage === 'tokenDetail',
+    networkId: networkId ?? undefined,
   });
 
   const accountName = activeAccount?.name || t('home.unnamed_account', 'Account');

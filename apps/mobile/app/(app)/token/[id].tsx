@@ -120,6 +120,8 @@ export default function TokenDetailScreen() {
     coinId: token?.coingeckoId ?? undefined,
     contractAddress: token?.address,
     days: PERIOD_TO_DAYS[chartPeriod],
+    // A test network's token is not the mainnet token that shares its symbol.
+    networkId: networkId ?? undefined,
   });
   const chartData = useMemo(() => chartDataRaw ?? [], [chartDataRaw]);
   const marketData = useMemo(

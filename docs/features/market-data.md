@@ -37,7 +37,7 @@ flowchart TD
   end
   f0[/"The chart area says #quot;Couldn't load chart data#quot;; whatever could not be loaded, the market figures and the description among it, is left out."/]
   f1[/"No message. On a token's detail screen the chart is left out; on Bitcoin's view the chart area says #quot;No data available#quot;. The market figures and the description are left out, and on Bitcoin's view so is the Bitcoin row."/]
-  f2[/"Nothing is asked for; the chart area says #quot;No data available#quot; and the market figures and the Bitcoin row are left out."/]
+  f2[/"Nothing is asked for, so no price, chart or market figure of the main network's coin is shown; on mobile's Bitcoin view the chart area says #quot;No data available#quot; and the market figures and the Bitcoin row are left out."/]
   a0 --> n1
   a1 --> n1
   n1 --> n2
@@ -60,7 +60,7 @@ flowchart TD
   n2 --> u3
   n1 -.->|"For a token looked up by its mint, the chart or the market figures cannot be loaded after the automatic retries and no chart is held."| f0
   n1 -.->|"For a token looked up by its CoinGecko name, the request fails after the automatic retries; or CoinGecko has no chart or figures for the token."| f1
-  n1 -.->|"On mobile, Home's Bitcoin view on a test network."| f2
+  n1 -.->|"On a test network, on Home's Bitcoin view or a token's detail."| f2
 ```
 
 ## Facts
@@ -98,7 +98,7 @@ Each copy key is checked against the English locale files; a reviewer confirms e
 
 - For a token looked up by its mint, the chart or the market figures cannot be loaded after the automatic retries and no chart is held. → The chart area says "Couldn't load chart data"; whatever could not be loaded, the market figures and the description among it, is left out. Copy: `token.chart.loadError` "Couldn't load chart data"
 - For a token looked up by its CoinGecko name, the request fails after the automatic retries; or CoinGecko has no chart or figures for the token. → No message. On a token's detail screen the chart is left out; on Bitcoin's view the chart area says "No data available". The market figures and the description are left out, and on Bitcoin's view so is the Bitcoin row. Copy: `token.chart.noData` "No data available"
-- On mobile, Home's Bitcoin view on a test network. → Nothing is asked for; the chart area says "No data available" and the market figures and the Bitcoin row are left out. Copy: `token.chart.noData` "No data available"
+- On a test network, on Home's Bitcoin view or a token's detail. → Nothing is asked for, so no price, chart or market figure of the main network's coin is shown; on mobile's Bitcoin view the chart area says "No data available" and the market figures and the Bitcoin row are left out. Copy: `token.chart.noData` "No data available"
 
 ## What the check cannot judge
 
