@@ -94,7 +94,7 @@
     "siws_domain_mismatch_title": "Domain mismatch",
     "siws_domain": "Domain",
     "sign_in_title": "Sign In",
-    "sign_in_subtitle": "This app is requesting you to sign in with your Solana account. This will not submit a transaction.",
+    "sign_in_subtitle": "This app is requesting you to sign in with your Solana account. This will not submit a transaction. Approving also connects this site to your wallet.",
     "sign_in_hint": "Salmon built this sign-in message from the site you are actually visiting, so it cannot impersonate another site.",
     "sign_in_message_label": "Sign-in message",
     "sign_in_domain_mismatch": "This app asked to sign in for \"{{requested}}\" but the request came from this site. Salmon has refused to sign it.",
