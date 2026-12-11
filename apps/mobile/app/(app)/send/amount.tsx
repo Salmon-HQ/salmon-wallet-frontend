@@ -120,6 +120,8 @@ export default function SendAmountScreen() {
     decimals: token?.decimals,
     setAmount,
     maxLabel: t('general.max'),
+    // A Bitcoin send pays its fee out of the coins being sent.
+    reserve: blockchain === 'bitcoin' && estimatedFee ? parseFloat(estimatedFee) : undefined,
   });
 
   const fiatDisplay = useFiatLine(amount, token?.price);
