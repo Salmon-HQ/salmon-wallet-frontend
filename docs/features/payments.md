@@ -83,7 +83,7 @@ flowchart TD
 | What | To | Checked by |
 | --- | --- | --- |
 | The wallet address and the network, with the platform the app runs on, to read the price of the USDC the wallet holds, which turns the amount typed into the line that shows it in the user's currency. | Salmon backend | reviewer (what), check (to) |
-| Only when the user accepted analytics, an event saying a request was created or paid, with the anonymous install id, a session id, the platform and the app version, and the time it happened (only the day for a paid request). No address and no amount. | Salmon backend | reviewer (what), check (to) |
+| Only when the user accepted analytics, an event saying a request was created or paid, with the install's random id, a session id, the platform and the app version, and the time it happened (only the day for a paid request). No address and no amount. | Salmon backend | reviewer (what), check (to) |
 | The reference key of each open request, and the signatures of the transactions that mention it. | Solana node chosen by the backend | reviewer (what), check (to) |
 
 ## On the device

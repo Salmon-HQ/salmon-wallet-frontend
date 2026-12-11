@@ -72,7 +72,7 @@ networkNode:
   at: 'packages/shared/src/hooks/useAddressValidation.ts#useAddressValidation'
   why: The recipient step asks the node whether the address holds anything; the transfer reads the token's rules and the recipient's token account, prices the fee, broadcasts the signed transaction and asks the node whether it landed. simulateTransaction runs only on a dry run, which Send never asks for.
 leavesDevice:
-  - what: Only with the user's analytics consent, the anonymous events send_completed (the chain family and whether the send succeeded) and, once per install, first_send_completed, with the install's random id, the session id, the platform, the app version and the day. Never the address, the amount or the token. On Solana, a send whose outcome is unknown reports nothing; on Bitcoin, it is reported as not succeeded.
+  - what: Only with the user's analytics consent, the events send_completed (the chain family and whether the send succeeded) and, once per install, first_send_completed, with the install's random id, the session id, the platform, the app version and the day. Never the address, the amount or the token. On Solana, a send whose outcome is unknown reports nothing; on Bitcoin, it is reported as not succeeded.
     to: salmon-backend
   - what: On Bitcoin, the sender's address and its network, to list the coins it can spend, once to estimate the fee and again to send; with the platform the app runs on.
     to: salmon-backend

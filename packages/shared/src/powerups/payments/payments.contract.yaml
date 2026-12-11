@@ -24,7 +24,7 @@ networkNode:
 leavesDevice:
   - what: The wallet address and the network, with the platform the app runs on, to read the price of the USDC the wallet holds, which turns the amount typed into the line that shows it in the user's currency.
     to: salmon-backend
-  - what: Only when the user accepted analytics, an event saying a request was created or paid, with the anonymous install id, a session id, the platform and the app version, and the time it happened (only the day for a paid request). No address and no amount.
+  - what: Only when the user accepted analytics, an event saying a request was created or paid, with the install's random id, a session id, the platform and the app version, and the time it happened (only the day for a paid request). No address and no amount.
     to: salmon-backend
   - what: The reference key of each open request, and the signatures of the transactions that mention it.
     to: solana-node

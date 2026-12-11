@@ -99,7 +99,7 @@ flowchart TD
 | What | To | Checked by |
 | --- | --- | --- |
 | The wallet address, the token paid with, the token received and the amount, to build the swap; the text typed in the token search (three characters or more); the wallet address and the network, to read the balances the pay side lists. Every request carries the platform the app runs on. | Salmon backend | reviewer (what), check (to) |
-| Only when the user accepted analytics, an event saying a swap was completed and whether it succeeded, and once per install an event for the first successful swap, with the anonymous install id, a session id, the platform, the app version and the day it happened. No address, token or amount. | Salmon backend | reviewer (what), check (to) |
+| Only when the user accepted analytics, an event saying a swap was completed and whether it succeeded, and once per install an event for the first successful swap, with the install's random id, a session id, the platform, the app version and the day it happened. No address, token or amount. | Salmon backend | reviewer (what), check (to) |
 | The addresses of the two token mints, to read their decimals. | Solana node chosen by the backend | reviewer (what), check (to) |
 
 ## On the device
