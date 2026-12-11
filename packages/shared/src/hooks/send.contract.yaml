@@ -139,7 +139,7 @@ onFailure:
       - transaction.errors.generic
       - actions.retry
       - transaction.continue
-  - when: On Bitcoin, neither relay can be reached or says it took the signed transaction.
+  - when: On Bitcoin, neither relay can be reached or says it took the signed transaction, or the first relay gives no answer and the second refuses the transaction as one it already has.
     outcome: '"Send unconfirmed", with no Retry because the money may already be moving; nothing follows the transaction afterwards.'
     copy:
       - transaction.sendUnconfirmed

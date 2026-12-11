@@ -566,6 +566,30 @@ describe('useSendTransaction', () => {
     expect(trackEvent).not.toHaveBeenCalledWith('send_completed', expect.anything());
   });
 
+  it('locks after a Bitcoin unknown outcome too: a second send does not reach the account', async () => {
+    // Bitcoin reports it as a plain error carrying the same key.
+    mockAccount.transfer.mockRejectedValueOnce(new Error('transaction.errors.broadcastUnknown'));
+    const params = {
+      token: { address: TOKEN_ADDRESS, decimals: 6, symbol: 'USDC' },
+      recipientAddress: RAW_RECIPIENT,
+      amount: AMOUNT,
+    };
+    const { result } = renderHook(
+      () => useSendTransaction({ account: mockAccount as any, blockchain: 'solana' }),
+      { wrapper: makeWrapper() }
+    );
+
+    await act(async () => {
+      await result.current.sendTransaction(params).catch(() => undefined);
+    });
+    await act(async () => {
+      await expect(result.current.sendTransaction(params)).rejects.toThrow(
+        'transaction.errors.broadcastUnknown'
+      );
+    });
+    expect(mockAccount.transfer).toHaveBeenCalledTimes(1);
+  });
+
   // The review screen re-estimates when its fee is missing; that estimate used
   // to clear the failure and re-enable Confirm, so a press sent the funds twice.
   it('after an unknown outcome, neither an estimate nor a second send gets through until reset', async () => {
