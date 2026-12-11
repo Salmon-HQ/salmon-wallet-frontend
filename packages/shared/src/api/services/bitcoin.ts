@@ -105,8 +105,9 @@ export const fetchTransactionHex: FetchTransactionHexFn = async (networkId, txid
  * POSTs the raw hex to one relay.
  *
  * Resolves with the txid on success, `null` when the relay could not be
- * reached or answered 5xx (retryable elsewhere, outcome unknown here), and
- * throws when the relay definitively rejected the transaction (4xx).
+ * reached or answered 5xx, 408 or 429 (retryable elsewhere, outcome unknown
+ * here), and throws when the relay definitively rejected the transaction
+ * (any other 4xx).
  */
 async function postToRelay(url: string, serializedTx: string): Promise<string | null> {
   const controller = new AbortController();
@@ -128,9 +129,13 @@ async function postToRelay(url: string, serializedTx: string): Promise<string | 
 
   const body = (await response.text().catch(() => '')).trim();
 
-  // A 4xx is the relay having read the transaction and refused it — invalid
-  // input, fee too low, already spent. That is a real, final rejection and its
-  // own wording is the most useful thing we can show.
+  // Rate limited or timed out: the relay never judged the transaction, so
+  // this is a relay that could not be used, like a 5xx.
+  if (response.status === 408 || response.status === 429) return null;
+
+  // Any other 4xx is the relay having read the transaction and refused it —
+  // invalid input, fee too low, already spent. That is a real, final rejection
+  // and its own wording is the most useful thing we can show.
   if (response.status >= 400 && response.status < 500) {
     throw new ApiError(body || `Broadcast rejected (${response.status})`, response.status);
   }
