@@ -293,6 +293,9 @@ export function usePaymentsScreenLogic({
     [key, setState]
   );
 
+  // The key whose saved list already had its opening check (see the effect below).
+  const refreshedKey = useRef<string | null>(null);
+
   const create = useCallback(async () => {
     if (!key || !token || !mint || !solanaNetworkId || !accountId || !validation?.ok) return;
     setIsCreating(true);
@@ -317,6 +320,9 @@ export function usePaymentsScreenLogic({
         expiresAt: createdAt + option.ms,
         status: 'pending',
       };
+      // A request made here is polled by its own sheet; it is not a saved row
+      // waiting for the opening check.
+      if (list.length === 0) refreshedKey.current = key;
       setState((previous) => ({
         requests: {
           ...previous.requests,
@@ -336,7 +342,19 @@ export function usePaymentsScreenLogic({
     } finally {
       setIsCreating(false);
     }
-  }, [key, token, mint, solanaNetworkId, accountId, validation, expiry, publicKey, note, setState]);
+  }, [
+    key,
+    token,
+    mint,
+    solanaNetworkId,
+    accountId,
+    validation,
+    expiry,
+    publicKey,
+    note,
+    setState,
+    list.length,
+  ]);
 
   const remove = useCallback(
     (id: string) => {
@@ -420,14 +438,15 @@ export function usePaymentsScreenLogic({
   // The list refreshes its unpaid rows once when it mounts, so a payment that
   // landed while the app was away is reflected without opening each one —
   // including one that landed after the request's own deadline.
-  const listRef = useRef(list);
-  listRef.current = list;
+  // The saved list is read from storage after the first mount of an app run,
+  // so the refresh waits for rows instead of running once on an empty list.
   useEffect(() => {
-    if (!key) return;
-    for (const request of listRef.current) {
+    if (!key || list.length === 0 || refreshedKey.current === key) return;
+    refreshedKey.current = key;
+    for (const request of list) {
       if (request.status !== 'paid') void checkRef.current(request);
     }
-  }, [key]);
+  }, [key, list]);
 
   const requests = useMemo<readonly PaymentRequestRow[]>(() => {
     const at = seams.current.now();

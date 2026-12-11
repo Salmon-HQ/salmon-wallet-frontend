@@ -11,6 +11,12 @@ import { act, renderHook } from '@testing-library/react';
 import { useCallback, useState } from 'react';
 
 const accounts = vi.hoisted(() => ({ activeBlockchainAccount: null as unknown }));
+// The last state the mocked seam held and its setter, so a test can deliver a
+// stored list late, the way the real seam does after its storage read.
+const seam = vi.hoisted(() => ({
+  state: null as unknown,
+  set: null as null | ((value: unknown) => void),
+}));
 vi.mock('../../contexts/AccountsContext', () => ({
   useAccountsContext: () => [
     {
@@ -42,6 +48,8 @@ vi.mock('../../hooks/usePowerupState', () => ({
         ),
       []
     );
+    seam.state = state;
+    seam.set = set as (value: unknown) => void;
     return [state, set];
   },
 }));
@@ -113,6 +121,22 @@ describe('usePaymentsScreenLogic', () => {
     expect(hook.result.current.sheet.visible).toBe(true);
     expect(hook.result.current.sheet.nested).toBe(true);
     expect(hook.result.current.ask.form.amountCard.value).toBe('');
+  });
+
+  it('checks the unpaid requests when the saved list arrives after the screen mounted', async () => {
+    const first = setup();
+    act(() => first.hook.result.current.ask.form.amountCard.onChangeValue('5'));
+    await act(() => first.hook.result.current.create());
+    const saved = seam.state;
+    first.hook.unmount();
+
+    // After an app start the list is still being read from storage at mount.
+    const { hook, findSettlement } = setup();
+    expect(findSettlement).not.toHaveBeenCalled();
+    await act(async () => seam.set?.(saved));
+
+    expect(hook.result.current.requests).toHaveLength(1);
+    expect(findSettlement).toHaveBeenCalledTimes(1);
   });
 
   it('offers Pay only to an account that can sign, and only when the platform wired it', () => {
