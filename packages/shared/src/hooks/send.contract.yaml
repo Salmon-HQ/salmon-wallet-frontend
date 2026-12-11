@@ -70,7 +70,7 @@ networkNode:
     - sendTransaction
     - simulateTransaction
   at: 'packages/shared/src/hooks/useAddressValidation.ts#useAddressValidation'
-  why: The recipient step asks the node whether the address holds anything; the transfer reads the token's rules and the recipient's token account, prices the fee, broadcasts the signed transaction and asks the node whether it landed. simulateTransaction runs only on a dry run, which Send never asks for.
+  why: The recipient step asks the node whether the address holds anything; the transfer reads the token's rules and the recipient's token account, prices the fee, broadcasts the signed transaction and asks the node whether it landed. simulateTransaction runs only on a dry run, which Send never asks for. The node is the one the backend's network list names. The app accepts it when its host is a public Solana cluster or any host under Triton's rpcpool.com domain, so any Triton customer's node passes, not Salmon's alone; pinning Salmon's exact host would leave installed versions without a node if that host changes.
 leavesDevice:
   - what: Only with the user's analytics consent, the events send_completed (the chain family and whether the send succeeded) and, once per install, first_send_completed, with the install's random id, the session id, the platform, the app version and the day. Never the address, the amount or the token. On Solana, a send whose outcome is unknown reports nothing; on Bitcoin, it is reported as not succeeded.
     to: salmon-backend
