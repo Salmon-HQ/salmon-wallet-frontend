@@ -139,6 +139,27 @@ describe('usePaymentsScreenLogic', () => {
     expect(findSettlement).toHaveBeenCalledTimes(1);
   });
 
+  it('checks the saved unpaid requests one at a time, not all at once', async () => {
+    const first = setup();
+    for (const amount of ['5', '6']) {
+      act(() => first.hook.result.current.ask.form.amountCard.onChangeValue(amount));
+      await act(() => first.hook.result.current.create());
+      act(() => first.hook.result.current.closeRequest());
+    }
+    const saved = seam.state;
+    first.hook.unmount();
+
+    const answers: Array<(found: null) => void> = [];
+    const findSettlement = vi.fn(() => new Promise<null>((resolve) => answers.push(resolve)));
+    const { hook } = setup(findSettlement);
+    await act(async () => seam.set?.(saved));
+    expect(hook.result.current.requests).toHaveLength(2);
+    expect(answers).toHaveLength(1);
+
+    await act(async () => answers[0](null));
+    expect(answers).toHaveLength(2);
+  });
+
   it('offers Pay only to an account that can sign, and only when the platform wired it', () => {
     expect(setup().hook.result.current.actions.pay).toBeNull();
     const onPay = vi.fn();
@@ -319,7 +340,7 @@ describe('what Payments reports (FR-010)', () => {
     expect(await analytics.sent()).toEqual([{ event: 'payment_request_created', props: {} }]);
   });
 
-  it('reports a payment once, when two checks in flight both find it, and never again', async () => {
+  it('reports a payment once, asks again only after the check in flight answered, and never again', async () => {
     const analytics = await startTestAnalytics();
     const answers: Array<(found: typeof settlement) => void> = [];
     const findSettlement = vi.fn(
@@ -328,11 +349,12 @@ describe('what Payments reports (FR-010)', () => {
     const { hook } = setup(findSettlement);
     act(() => hook.result.current.ask.form.amountCard.onChangeValue('1'));
     await act(() => hook.result.current.create());
-    // The open request's first check is still out when the poll asks again.
+    // The open request's first check is still out when the poll comes round:
+    // a slow node is not asked the same question again on top of it.
     await act(async () => {
-      await vi.advanceTimersByTimeAsync(PAYMENTS_STATUS_POLL_MS + 1);
+      await vi.advanceTimersByTimeAsync(2 * PAYMENTS_STATUS_POLL_MS + 1);
     });
-    expect(answers).toHaveLength(2);
+    expect(answers).toHaveLength(1);
 
     await act(async () => {
       for (const answer of answers) answer(settlement);
