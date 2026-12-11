@@ -90,11 +90,29 @@ describe('useInstalledPowerups', () => {
     act(() => result.current.uninstall('memo'));
     act(() => result.current.uninstall('memo'));
 
-    expect(await analytics.sent()).toEqual([
-      { event: 'powerup_installed', props: { powerup: 'memo' } },
-      { event: 'powerup_installed', props: { powerup: 'swap' } },
-      { event: 'powerup_uninstalled', props: { powerup: 'memo' } },
-    ]);
+    // Each is reported once its save has answered.
+    await waitFor(async () =>
+      expect(await analytics.sent()).toEqual([
+        { event: 'powerup_installed', props: { powerup: 'memo' } },
+        { event: 'powerup_installed', props: { powerup: 'swap' } },
+        { event: 'powerup_uninstalled', props: { powerup: 'memo' } },
+      ])
+    );
+  });
+
+  it('says when an install could not be saved, and does not report it as installed', async () => {
+    const analytics = await startTestAnalytics();
+    mockStorage.setItem.mockRejectedValueOnce(new Error('disk full'));
+    const { result } = renderHook(() => useInstalledPowerups());
+    await waitFor(() => expect(result.current.hydrated).toBe(true));
+
+    act(() => result.current.install('memo'));
+    await waitFor(() => expect(result.current.saveFailed).toBe(true));
+    expect(await analytics.sent()).toEqual([]);
+
+    // The next change that saves clears it.
+    act(() => result.current.install('swap'));
+    await waitFor(() => expect(result.current.saveFailed).toBe(false));
   });
 
   it('leaves the stored list alone when it could not be read', async () => {

@@ -180,7 +180,13 @@ export function HomePage({ onAddAccount: _onAddAccount }: HomePageProps) {
   // What this device has installed. Nothing is installed out of the box, so
   // Home starts with Portfolio and NFTs and gains a tab only when the user
   // adds one from the catalogue.
-  const { installed, install, uninstall, hydrated: powerupsHydrated } = useInstalledPowerups();
+  const {
+    installed,
+    install,
+    uninstall,
+    hydrated: powerupsHydrated,
+    saveFailed: powerupsSaveFailed,
+  } = useInstalledPowerups();
 
   // Which panels Settings opens onto (Wallets opens it already deep), and the
   // screen leaving Settings returns to — the page that pushed it.
@@ -768,6 +774,7 @@ export function HomePage({ onAddAccount: _onAddAccount }: HomePageProps) {
             entries={catalogEntries}
             onInstall={handleInstall}
             onUninstall={uninstall}
+            saveFailed={powerupsSaveFailed}
             focusId={catalogFocusId}
             onBack={() => {
               handleCatalogClose();

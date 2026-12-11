@@ -244,7 +244,13 @@ export default function HomeScreen() {
   // What this device has installed. Nothing is installed out of the box, so
   // Home starts with Portfolio and NFTs and gains a tab only when the user
   // adds one from the catalogue.
-  const { installed, install, uninstall, hydrated: powerupsHydrated } = useInstalledPowerups();
+  const {
+    installed,
+    install,
+    uninstall,
+    hydrated: powerupsHydrated,
+    saveFailed: powerupsSaveFailed,
+  } = useInstalledPowerups();
 
   // Get account state and actions from shared context
   const [accountState, accountActions] = useAccountsContext();
@@ -1055,6 +1061,7 @@ export default function HomeScreen() {
           entries={catalogEntries}
           onInstall={handleInstall}
           onUninstall={uninstall}
+          saveFailed={powerupsSaveFailed}
           focusId={catalogFocusId}
           height={catalogHeight}
         />

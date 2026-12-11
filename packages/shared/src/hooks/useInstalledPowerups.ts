@@ -41,6 +41,8 @@ export interface UseInstalledPowerupsResult {
   /** The list has been read from storage: what `installed` says is what this device has. */
   hydrated: boolean;
   isInstalled: (id: string) => boolean;
+  /** The last install or removal could not be saved: it is gone after a restart. */
+  saveFailed: boolean;
   install: (id: string) => void;
   uninstall: (id: string) => void;
 }
@@ -48,20 +50,24 @@ export interface UseInstalledPowerupsResult {
 export function useInstalledPowerups(): UseInstalledPowerupsResult {
   const ids = useSyncExternalStore(store.subscribe, store.getValue, () => EMPTY);
   const isHydrated = useSyncExternalStore(store.subscribe, store.isSettled, () => false);
+  const saveFailed = useSyncExternalStore(store.subscribe, store.isSaveFailed, () => false);
 
   const isInstalled = useCallback((id: string) => ids.includes(id), [ids]);
   // Both read the store, not the render, so they never go stale and never
   // need to change identity.
   const install = useCallback((id: string) => {
     if (store.getValue().includes(id)) return;
-    store.update((list) => (list.includes(id) ? list : [...list, id]));
-    trackEvent('powerup_installed', { powerup: id });
+    // Reported once it is saved: an install lost at the next start is not one.
+    void store
+      .update((list) => (list.includes(id) ? list : [...list, id]))
+      .then((saved) => saved && trackEvent('powerup_installed', { powerup: id }));
   }, []);
   const uninstall = useCallback((id: string) => {
     if (!store.getValue().includes(id)) return;
-    store.update((list) => list.filter((entry) => entry !== id));
-    trackEvent('powerup_uninstalled', { powerup: id });
+    void store
+      .update((list) => list.filter((entry) => entry !== id))
+      .then((saved) => saved && trackEvent('powerup_uninstalled', { powerup: id }));
   }, []);
 
-  return { installed: ids, hydrated: isHydrated, isInstalled, install, uninstall };
+  return { installed: ids, hydrated: isHydrated, saveFailed, isInstalled, install, uninstall };
 }

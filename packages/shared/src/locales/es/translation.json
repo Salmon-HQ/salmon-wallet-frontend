@@ -981,6 +981,7 @@
       "networks": "Redes",
       "uses": "Usa"
     },
+    "save_failed": "No se pudo guardar. Probá de nuevo.",
     "disabled": {
       "region": "{{name}} no está disponible en la región en donde te encontrás.",
       "region_unknown": "No pudimos verificar tu región, así que {{name}} no está disponible por ahora.",
