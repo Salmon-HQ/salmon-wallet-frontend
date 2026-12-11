@@ -126,7 +126,7 @@ export interface MerchantDetails {
   /** The merchant's own name for itself: a claim, shown beside the domain. */
   label: string;
   icon: string;
-  /** `icon` when it is `https:`; `null` draws the placeholder. */
+  /** `icon` when it is `https:` at a public name, like the link itself; `null` draws the placeholder. */
   iconToRender: string | null;
   /** The link's host: what the user can actually check. */
   domain: string;
@@ -329,7 +329,7 @@ export async function fetchMerchantDetails(
   return {
     label,
     icon: body.icon as string,
-    iconToRender: icon.protocol === 'https:' ? (body.icon as string) : null,
+    iconToRender: isPublicHttps(icon) ? (body.icon as string) : null,
     domain: link.host,
   };
 }
