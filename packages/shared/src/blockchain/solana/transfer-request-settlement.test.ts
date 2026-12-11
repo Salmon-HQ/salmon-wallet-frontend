@@ -45,11 +45,22 @@ describe('findTransferRequestSettlement', () => {
       signature: 'sig1',
       payer: PAYER,
       blockTime: 1_700_000_000,
+      receivedAtomic: '500000',
+    });
+  });
+
+  it('settles on a transfer of more than the amount, and says how much arrived', async () => {
+    const { rpc } = rpcWith([{ signature: 'sig1', err: null }], {
+      sig1: tx(balances('0', '750000')),
+    });
+    await expect(findTransferRequestSettlement(rpc, query)).resolves.toMatchObject({
+      signature: 'sig1',
+      receivedAtomic: '750000',
     });
   });
 
   it.each([
-    ['a different amount', balances('0', '400000')],
+    ['a smaller amount', balances('0', '400000')],
     ['a different mint', balances('0', '500000', 'So11111111111111111111111111111111111111112')],
     ['an account the receiver does not own', balances('0', '500000', MINT, PAYER)],
     ['no token balances at all', {}],

@@ -41,6 +41,7 @@ import {
   PAYMENTS_COUNTDOWN_TICK_MS,
   PAYMENTS_ID,
   PAYMENTS_NOTE_MAX_LENGTH,
+  PAYMENTS_REFRESH_CUTOFF_MS,
   PAYMENTS_STATUS_POLL_MS,
 } from './constants';
 import {
@@ -50,6 +51,7 @@ import {
   requestIdFor,
   settlementQueryFor,
   stateOf,
+  statusKeyOf,
   uriFor,
   validateAmount,
 } from './requests';
@@ -184,11 +186,19 @@ export function statusViewFor(request: PaymentRequest, now: number): PaymentRequ
   rows.push({
     key: 'status',
     label: t('payments.sheet.status'),
-    value: t(`payments.status.${state}`),
+    value: t(statusKeyOf(request, now)),
     valueTone: state === 'paid' ? 'success' : state === 'expired' ? 'secondary' : 'primary',
   });
   const settlement = request.settlement;
   if (state === 'paid' && settlement) {
+    const received = settlement.receivedAtomic;
+    if (received && BigInt(received) > BigInt(request.amountAtomic)) {
+      rows.push({
+        key: 'received',
+        label: t('payments.sheet.received'),
+        value: `${formatAtomic(received, request.decimals)} ${request.symbol}`,
+      });
+    }
     rows.push({
       key: 'paidBy',
       label: t('payments.sheet.paidBy'),
@@ -448,13 +458,17 @@ export function usePaymentsScreenLogic({
   // The saved list is read from storage after the first mount of an app run,
   // so the refresh waits for rows instead of running once on an empty list.
   // The rows are checked one after another: all at once, a long list of old
-  // requests would spend the node's rate limit in one burst.
+  // requests would spend the node's rate limit in one burst. A request long
+  // expired is left alone: checked at every opening, it would cost forever.
   useEffect(() => {
     if (!key || list.length === 0 || refreshedKey.current === key) return;
     refreshedKey.current = key;
     void (async () => {
+      const cutoff = seams.current.now() - PAYMENTS_REFRESH_CUTOFF_MS;
       for (const request of list) {
-        if (request.status !== 'paid') await checkRef.current(request);
+        if (request.status !== 'paid' && request.expiresAt >= cutoff) {
+          await checkRef.current(request);
+        }
       }
     })();
   }, [key, list]);
@@ -493,7 +507,7 @@ export function usePaymentsScreenLogic({
         },
         trailing: {
           label: '',
-          value: t(`payments.status.${state}`),
+          value: t(statusKeyOf(request, at)),
           valueTone: state === 'paid' ? 'success' : state === 'expired' ? 'secondary' : 'primary',
         },
         bubble: { size: 40, shape: 'rounded', tone: 'accent-tint', iconWeight: 'bold' },

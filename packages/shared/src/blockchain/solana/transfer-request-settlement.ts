@@ -4,7 +4,7 @@
  *
  * The rule is Salmon Pay's: a signature that names the reference is not a
  * payment. The transfer is final, it carries the requested mint, it lands in
- * an account the receiver owns, and it moves exactly the requested amount —
+ * an account the receiver owns, and it moves at least the requested amount —
  * all four, or the request stays pending. `finalized`, not the wallet's usual
  * `confirmed`, because this credits someone else's transfer.
  */
@@ -33,6 +33,8 @@ export interface TransferRequestSettlement {
   payer: string;
   /** Seconds, as the RPC reports it; null when the node has none. */
   blockTime: number | null;
+  /** What the receiver gained, atomic units; absent on a settlement stored before it was recorded. */
+  receivedAtomic?: string;
 }
 
 /** One page of the signature list, at the RPC's own maximum. */
@@ -159,7 +161,9 @@ export async function findTransferRequestSettlement(
     const delta =
       ownedDelta(transaction.meta.postTokenBalances, query.mint, query.recipientOwner) -
       ownedDelta(transaction.meta.preTokenBalances, query.mint, query.recipientOwner);
-    if (delta !== wanted) continue;
+    // At least the amount, as the Solana Pay standard validates a transfer: a
+    // payer who rounds up has paid.
+    if (delta < wanted) continue;
 
     const feePayer = transaction.transaction.message.accountKeys[0]?.pubkey;
     const payer =
@@ -173,6 +177,7 @@ export async function findTransferRequestSettlement(
       signature: entry.signature,
       payer,
       blockTime: transaction.blockTime === null ? null : Number(transaction.blockTime),
+      receivedAtomic: delta.toString(),
     };
   }
 

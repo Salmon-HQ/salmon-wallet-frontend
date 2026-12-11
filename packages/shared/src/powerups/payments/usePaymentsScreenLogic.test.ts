@@ -139,6 +139,22 @@ describe('usePaymentsScreenLogic', () => {
     expect(findSettlement).toHaveBeenCalledTimes(1);
   });
 
+  it('leaves alone, when it opens, a request that expired more than a week ago', async () => {
+    const first = setup();
+    act(() => first.hook.result.current.ask.form.amountCard.onChangeValue('5'));
+    await act(() => first.hook.result.current.create());
+    const saved = seam.state;
+    first.hook.unmount();
+
+    const DAY = 24 * 60 * 60 * 1000;
+    // The request lasts a day by default: nine days on, it expired eight days ago.
+    const { hook, findSettlement } = setup(undefined, 1_000_000 + 9 * DAY);
+    await act(async () => seam.set?.(saved));
+
+    expect(hook.result.current.requests).toHaveLength(1);
+    expect(findSettlement).not.toHaveBeenCalled();
+  });
+
   it('checks the saved unpaid requests one at a time, not all at once', async () => {
     const first = setup();
     for (const amount of ['5', '6']) {
@@ -403,5 +419,25 @@ describe('a request paid after it expired', () => {
 
     expect(hook.result.current.open?.status).toBe('paid');
     expect(hook.result.current.openStatus?.state).toBe('paid');
+  });
+});
+
+describe('a request paid with more than was asked', () => {
+  it('shows what arrived', async () => {
+    const findSettlement = vi.fn().mockResolvedValue({
+      signature: 'sig',
+      payer: RECIPIENT,
+      blockTime: null,
+      receivedAtomic: '1500000',
+    });
+    const { hook } = setup(findSettlement);
+    act(() => hook.result.current.ask.form.amountCard.onChangeValue('1'));
+    await act(() => hook.result.current.create());
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(PAYMENTS_STATUS_POLL_MS + 1);
+    });
+
+    const received = hook.result.current.openStatus?.rows.find((row) => row.key === 'received');
+    expect(received?.value).toBe('1.50 USDC');
   });
 });
