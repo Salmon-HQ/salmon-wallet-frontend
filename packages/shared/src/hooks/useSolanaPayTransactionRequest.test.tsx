@@ -435,6 +435,33 @@ describe('useSolanaPayTransactionRequest — refusals and retry', () => {
     expect(result.current.sheet.onRetry).toBeDefined();
   });
 
+  it('a node that never answers while the payment is prepared blames the network, with a retry', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    try {
+      mocks.preview.mockReturnValue(new Promise(() => undefined));
+      const { result } = renderHook(() => useSolanaPayTransactionRequest({ account: account() }));
+
+      act(() => result.current.start(LINK));
+      // The checks before the preview verify signatures off the timer queue:
+      // let them finish so the preview is the step left waiting.
+      while (mocks.preview.mock.calls.length === 0) {
+        await act(() => new Promise<void>((resolve) => setImmediate(resolve)));
+      }
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(19_000);
+      });
+      expect(result.current.state.phase).toBe('preparing');
+
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(2_000);
+      });
+      expect(result.current.state).toMatchObject({ phase: 'failed', reason: 'networkUnavailable' });
+      expect(result.current.sheet.onRetry).toBeDefined();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('retry after a failed POST repeats only the POST', async () => {
     mocks.fetchMerchantTransaction.mockRejectedValueOnce(
       new TransactionRequestError('unreachable')

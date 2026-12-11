@@ -122,7 +122,7 @@ flowchart TD
   n1 -.->|"The transaction cannot be decoded or is too large for the network."| f7
   n1 -.->|"The transaction does not ask for this account's signature, already carries one for it, still lacks another party's signature, or carries a signature that does not match."| f8
   n1 -.->|"The merchant's blockhash is no longer valid on the active network, a lookup table it names does not exist there, or the transaction never expires (a durable nonce)."| f9
-  n1 -.->|"The Solana node does not answer while the payment is prepared, or the wallet itself fails."| f10
+  n1 -.->|"The Solana node fails, or takes more than 20 seconds over a step, while the payment is prepared; or the wallet itself fails."| f10
   n1 -.->|"Another confirmation is already open."| f11
   n1 -.->|"The simulation says the network would reject the transaction."| f12
   n1 -.->|"The user pays the fee and the account's SOL does not cover the fee and what the preview shows leaving."| f13
@@ -169,7 +169,7 @@ flowchart TD
 | `UNCONFIRMED_PHRASES` | - | read-write | The wallets whose recovery phrase check was skipped; their first payment waits for the check, and passing it removes the wallet from the list. | check (key), reviewer (the rest) |
 | `PENDING_TRANSACTIONS` | - | read-write | A payment whose outcome is unknown, so the banner keeps following its signature after the app closes. | check (key), reviewer (the rest) |
 
-In memory only (reviewer): The merchant's name, icon address and message, the transaction, its preview and the review are kept in memory only, and dropped when the user closes the sheet or the review, or the payment ends. The token catalogue is reused for up to 5 minutes; the list of networks is asked once per app run. Each request to the merchant gives up after 10 seconds.
+In memory only (reviewer): The merchant's name, icon address and message, the transaction, its preview and the review are kept in memory only, and dropped when the user closes the sheet or the review, or the payment ends. The token catalogue is reused for up to 5 minutes; the list of networks is asked once per app run. Each request to the merchant gives up after 10 seconds, and each step the wallet's own node does while preparing (the checks, the fee and preview, the balance) after 20.
 
 ## On failure
 
@@ -185,7 +185,7 @@ Each copy key is checked against the English locale files; a reviewer confirms e
 - The transaction cannot be decoded or is too large for the network. → The sheet says the merchant sent a transaction the wallet cannot read; nothing is signed. Copy: `solanaPay.errors.malformedTransaction` "The merchant sent a transaction the wallet cannot read."
 - The transaction does not ask for this account's signature, already carries one for it, still lacks another party's signature, or carries a signature that does not match. → The sheet names the problem and nothing is signed. Copy: `solanaPay.errors.notForThisAccount` "This transaction does not ask for this account's signature.", `solanaPay.errors.alreadySigned` "This transaction already carries a signature for this account. Nothing was signed.", `solanaPay.errors.missingSignature` "This transaction still needs another party's signature, so it is not safe to sign.", `solanaPay.errors.invalidSignature` "A signature on this transaction does not match. Nothing was signed."
 - The merchant's blockhash is no longer valid on the active network, a lookup table it names does not exist there, or the transaction never expires (a durable nonce). → The sheet says the payment expired or is meant for another network; nothing is signed. Copy: `solanaPay.errors.staleOrWrongNetwork` "This payment expired or is meant for another network."
-- The Solana node does not answer while the payment is prepared, or the wallet itself fails. → The sheet says the network could not be reached, or that something went wrong, with Try again. Copy: `solanaPay.errors.networkUnavailable` "The Solana network could not be reached. Check your connection and try again.", `solanaPay.errors.unexpected` "Something went wrong while preparing this payment. Try again.", `solanaPay.retry` "Try again"
+- The Solana node fails, or takes more than 20 seconds over a step, while the payment is prepared; or the wallet itself fails. → The sheet says the network could not be reached, or that something went wrong, with Try again. Copy: `solanaPay.errors.networkUnavailable` "The Solana network could not be reached. Check your connection and try again.", `solanaPay.errors.unexpected` "Something went wrong while preparing this payment. Try again.", `solanaPay.retry` "Try again"
 - Another confirmation is already open. → The sheet says so and the payment does not open. Copy: `transaction.errors.confirmationBusy` "Another confirmation is already open."
 - The simulation says the network would reject the transaction. → The review says the transaction would fail and its confirm button stays off. Copy: `dapp.effects_would_fail_title` "This transaction would fail"
 - The user pays the fee and the account's SOL does not cover the fee and what the preview shows leaving. → The review warns that there is not enough SOL for the fee and its confirm button stays off. Copy: `solanaPay.notEnoughSolForFee` "Not enough SOL for the network fee"

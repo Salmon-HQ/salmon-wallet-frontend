@@ -129,6 +129,22 @@ async function lacksSolForFee(
   }
 }
 
+/**
+ * How long the wallet's own node may take over one preparation (the checks,
+ * the fee, the preview, the balance). They are reads, so giving up is safe,
+ * and the node client has no limit of its own.
+ */
+const NODE_TIMEOUT_MS = 20_000;
+
+/** `work`, or a plain failure once the limit passes: read as the network failing. */
+function withinNodeTimeout<T>(work: Promise<T>): Promise<T> {
+  let timer: ReturnType<typeof setTimeout>;
+  const limit = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => reject(new Error('Solana node timed out')), NODE_TIMEOUT_MS);
+  });
+  return Promise.race([work, limit]).finally(() => clearTimeout(timer));
+}
+
 /** Tells two builds of one payment apart, even within the same millisecond. */
 let buildCount = 0;
 
@@ -228,7 +244,9 @@ export function useSolanaPayTransactionRequest({
         if (signal.aborted) return null;
         onAnswer();
 
-        const prepared = await prepareMerchantTransaction(rpc, signer, response.transaction);
+        const prepared = await withinNodeTimeout(
+          prepareMerchantTransaction(rpc, signer, response.transaction)
+        );
         if (signal.aborted) return null;
         const request: DAppSignAndSendTransactionRequest = {
           id: `solana-pay-${Date.now()}-${(buildCount += 1)}`,
@@ -240,16 +258,20 @@ export function useSolanaPayTransactionRequest({
         };
         // The review opens only once the preview answered: the merchant
         // controls the bytes, so "still simulating" is never signable.
-        const [approval, rawEffects] = await Promise.all([
-          loadSolanaTransactionApprovalDetails(wallet, request),
-          previewSolanaApprovalEffects(wallet, request),
-        ]);
+        const [approval, rawEffects] = await withinNodeTimeout(
+          Promise.all([
+            loadSolanaTransactionApprovalDetails(wallet, request),
+            previewSolanaApprovalEffects(wallet, request),
+          ])
+        );
         if (signal.aborted) return null;
         const effects = applySymbols(rawEffects, (mint) => catalogRef.current.get(mint));
         const gate = dappTransactionGate({ effects, effectsLoading: false, parsingError: null });
         const short =
           !prepared.sponsored &&
-          (await lacksSolForFee(wallet, signer, BigInt(approval.feeLamports ?? 0), effects));
+          (await withinNodeTimeout(
+            lacksSolForFee(wallet, signer, BigInt(approval.feeLamports ?? 0), effects)
+          ));
         if (signal.aborted) return null;
         const { label } = details;
         const display = {
