@@ -46,7 +46,7 @@ import type {
 } from '../types/ui/solana-pay-request-sheet';
 import { useAccountsContext } from '../contexts/AccountsContext';
 import { applySymbols } from './useSolanaTransactionApproval';
-import { useTokenCatalog } from './useTokenCatalog';
+import { useTokenCatalog, verifiedSymbolsByMint } from './useTokenCatalog';
 
 export interface MerchantIdentity {
   domain: string;
@@ -210,7 +210,7 @@ export function useSolanaPayTransactionRequest({
   const { tokens } = useTokenCatalog({ networkId, enabled: !!solanaAccount });
   const catalogRef = useRef(new Map<string, string>());
   useEffect(() => {
-    catalogRef.current = new Map(tokens.map((token) => [token.address, token.symbol]));
+    catalogRef.current = verifiedSymbolsByMint(tokens);
   }, [tokens]);
 
   useEffect(() => () => attemptRef.current?.abort(), []);

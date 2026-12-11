@@ -4,7 +4,10 @@ import { describe, expect, it, vi } from 'vitest';
 import { renderHook } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
-vi.mock('./useTokenCatalog', () => ({ useTokenCatalog: () => ({ tokens: [] }) }));
+vi.mock('./useTokenCatalog', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('./useTokenCatalog')>()),
+  useTokenCatalog: () => ({ tokens: [] }),
+}));
 
 import { applySymbols, useSolanaTransactionApproval } from './useSolanaTransactionApproval';
 import type { Address } from '@solana/kit';
