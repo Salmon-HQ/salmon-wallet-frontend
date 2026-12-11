@@ -21,6 +21,7 @@ export {
   DEFAULT_EXPLORERS,
   // Helper functions
   getTransactionUrl,
+  getDefaultTransactionUrl,
   getAvailableExplorers,
   getDefaultExplorer,
 } from './explorers';
