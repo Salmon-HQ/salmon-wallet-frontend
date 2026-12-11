@@ -185,6 +185,12 @@ Package names: `@salmon/shared`, `@salmon/ui`, `@salmon/mobile`,
   it (`--no-types`) and CI runs it. The files that break a rule today are listed in
   `scripts/check-architecture.mjs`; a list only shrinks, so fix the finding
   instead of adding to it, and delete an entry in the change that fixes it.
+- Backend routes: `pnpm check:backend-routes` (strict in CI) fails when a
+  contract here calls a backend route that no backend contract serves under
+  the same name. It reads the backend's generated index from its `staging`
+  branch, so a new route lands in the backend first; to check against a
+  backend branch or a local clone, set `BACKEND_INDEX` to its
+  `docs/features/index.json` (URL or path).
 - Feature contracts: `pnpm check:contracts` (strict in CI) after changing
   what a Powerup reaches. Each Powerup's `<id>.contract.yaml`, beside its
   manifest, lists the backend routes, Solana node reads and outside parties
