@@ -62,7 +62,7 @@ leavesDevice:
 storage:
   - key: TRUSTED_APPS
     use: read-write
-    what: "The connected sites and apps, per network and per site address (scheme, host and port): the name and icon they are shown under and the account address the user approved; for a Mobile Wallet Adapter app also the random token it was handed. Connecting writes it; the settings list of connected sites, or an app's disconnect, removes the site from every network. The extension's background reads it before a connect or a signing request opens a window."
+    what: "The connected sites and apps, per network and per site address (scheme, host and port): the name and icon they are shown under and the account address the user approved; for a Mobile Wallet Adapter app also the random token it was handed. Connecting writes it, and so does approving a sign-in in the extension; the settings list of connected sites, or an app's disconnect, removes the site from every network. The extension's background reads it before a connect or a signing request opens a window."
   - key: CONNECTION
     use: read
     what: "The active account's chain, network and address, which the extension's background compares with a site's grant: a site approved for another account is not connected."

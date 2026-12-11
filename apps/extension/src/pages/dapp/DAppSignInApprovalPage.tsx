@@ -6,6 +6,7 @@ import {
   useDAppMetadata,
   type BlockchainAccount,
   type DAppSignInRequest,
+  type TrustedApp,
 } from '@salmon/shared';
 import { isSignableSolanaAccount } from '@salmon/shared/utils/account';
 import { useDAppApproval } from './useDAppApproval';
@@ -15,6 +16,8 @@ interface Props {
   request: DAppSignInRequest;
   account: BlockchainAccount | undefined;
   onDismiss: (approved: boolean) => void;
+  /** Records the site as connected, the same grant a connect approval gives. */
+  onConnect: (origin: string, app?: TrustedApp) => Promise<void>;
 }
 
 /**
@@ -27,6 +30,7 @@ export function DAppSignInApprovalPage({
   request,
   account,
   onDismiss,
+  onConnect,
 }: Props): React.ReactElement {
   const { metadata } = useDAppMetadata(origin);
   const {
@@ -54,12 +58,21 @@ export function DAppSignInApprovalPage({
   const handleApprove = useCallback(
     () =>
       approve(
-        () =>
-          approveSolanaSignIn(
+        async () => {
+          const signed = await approveSolanaSignIn(
             account as Parameters<typeof approveSolanaSignIn>[0],
             request.params?.input ?? {},
             origin
-          ),
+          );
+          // Signing in hands the site the address, as a connect does. Without
+          // the grant the site's next request to sign is refused with no
+          // window. A grant that cannot be saved must not undo the sign-in.
+          await onConnect(
+            origin,
+            metadata ? { name: metadata.name, icon: metadata.icon } : undefined
+          ).catch((error) => console.error('[dapp-approval] could not save the site:', error));
+          return signed;
+        },
         {
           guardError:
             !account || !isSignableSolanaAccount(account) ? 'Solana account not available' : null,
@@ -67,7 +80,7 @@ export function DAppSignInApprovalPage({
           event: 'dapp_message_signed',
         }
       ),
-    [account, approve, origin, request]
+    [account, approve, metadata, onConnect, origin, request]
   );
 
   return (
