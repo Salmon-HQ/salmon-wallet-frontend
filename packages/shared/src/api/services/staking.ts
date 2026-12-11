@@ -69,6 +69,8 @@ export interface SkrStakeResponse {
   payouts?: { intervalSeconds: number; lastAt: number; nextAt: number } | null;
   /** The first share-price record the history counts from, epoch ms. */
   historySince?: number | null;
+  /** False when the backend could not read the history; absent from an older backend. */
+  historyAvailable?: boolean;
   positions: SkrPosition[];
 }
 

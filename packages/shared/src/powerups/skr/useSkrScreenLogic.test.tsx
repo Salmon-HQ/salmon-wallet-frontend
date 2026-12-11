@@ -105,6 +105,21 @@ describe('useSkrScreenLogic', () => {
     await waitFor(() => expect(result.current.state).toBe('error'));
   });
 
+  it('keeps the position and marks it stale when a later refresh fails', async () => {
+    vi.mocked(getSkrStake).mockResolvedValueOnce({ ...base, liquid: '1000000' });
+    const { result } = renderHook(() => useSkrScreenLogic({ publicKey: 'Owner' }), { wrapper });
+    await waitFor(() => expect(result.current.state).toBe('ready'));
+    expect(result.current.stale).toBe(false);
+
+    vi.mocked(getSkrStake).mockRejectedValue(new Error('offline'));
+    await act(async () => {
+      await result.current.refresh();
+    });
+
+    await waitFor(() => expect(result.current.stale).toBe(true));
+    expect(result.current.state).toBe('ready');
+  });
+
   it("reads SKR's price, its change over the chart's period, and its supply", async () => {
     vi.mocked(getSkrStake).mockResolvedValue({ ...base, liquid: '1000000' });
     market.current = {

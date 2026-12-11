@@ -21,6 +21,19 @@ onFailure:
     copy:
       - skr.error.title
       - actions.retry
+  - when: The position was read before and a later refresh fails.
+    outcome: The last position stays on screen and the line under the tab's title says it may be out of date.
+    copy:
+      - skr.header.stale
+  - when: The backend answers that it could not read the reward history.
+    outcome: The rewards section says the rewards could not be loaded, with a button to try again, instead of saying none were earned yet.
+    copy:
+      - skr.history.unavailable
+      - actions.retry
+  - when: The backend has no price for SKR.
+    outcome: The amounts show without a value in the user's currency and the staked amount says the price is unavailable.
+    copy:
+      - skr.price.unavailable
   - when: SKR's market data cannot be read and no price series is on screen yet.
     outcome: The chart says it could not load its data; the staking position still shows.
     copy:

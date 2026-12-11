@@ -73,6 +73,10 @@ export interface SkrView {
   bars: { values: number[]; average: string } | null;
   /** The date the history counts from. */
   historySince: string | null;
+  /** False when the history could not be read: its emptiness is then not a fact. */
+  historyAvailable: boolean;
+  /** False when SKR has no price right now, so no figure carries a value. */
+  priceAvailable: boolean;
 }
 
 export function skrView(response: SkrStakeResponse, deps: SkrViewDeps): SkrView {
@@ -182,5 +186,7 @@ export function skrView(response: SkrStakeResponse, deps: SkrViewDeps): SkrView 
         ? null
         : { values: barValues, average: worth(mean) ?? `${amount(mean)} SKR` },
     historySince: response.historySince ? formatDate(response.historySince) : null,
+    historyAvailable: response.historyAvailable !== false,
+    priceAvailable: response.usdPrice !== null,
   };
 }

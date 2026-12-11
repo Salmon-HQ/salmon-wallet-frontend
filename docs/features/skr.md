@@ -30,7 +30,10 @@ flowchart TD
     u4{{"GET /v1/solana-{env}/skr/stake"}}
   end
   f0[/"The tab shows an error in place of the position, with a button to try again."/]
-  f1[/"The chart says it could not load its data; the staking position still shows."/]
+  f1[/"The last position stays on screen and the line under the tab's title says it may be out of date."/]
+  f2[/"The rewards section says the rewards could not be loaded, with a button to try again, instead of saying none were earned yet."/]
+  f3[/"The amounts show without a value in the user's currency and the staked amount says the price is unavailable."/]
+  f4[/"The chart says it could not load its data; the staking position still shows."/]
   a0 --> n1
   a1 --> n1
   n1 --> u0
@@ -39,7 +42,10 @@ flowchart TD
   n1 --> u3
   n1 --> u4
   n1 -.->|"The staking position cannot be read."| f0
-  n1 -.->|"SKR's market data cannot be read and no price series is on screen yet."| f1
+  n1 -.->|"The position was read before and a later refresh fails."| f1
+  n1 -.->|"The backend answers that it could not read the reward history."| f2
+  n1 -.->|"The backend has no price for SKR."| f3
+  n1 -.->|"SKR's market data cannot be read and no price series is on screen yet."| f4
 ```
 
 ## Facts
@@ -75,6 +81,9 @@ In memory only (reviewer): nothing declared.
 Each copy key is checked against the English locale files; a reviewer confirms each sentence.
 
 - The staking position cannot be read. → The tab shows an error in place of the position, with a button to try again. Copy: `skr.error.title` "Could not load your SKR.", `actions.retry` "Retry"
+- The position was read before and a later refresh fails. → The last position stays on screen and the line under the tab's title says it may be out of date. Copy: `skr.header.stale` "May be out of date"
+- The backend answers that it could not read the reward history. → The rewards section says the rewards could not be loaded, with a button to try again, instead of saying none were earned yet. Copy: `skr.history.unavailable` "We couldn't load your rewards.", `actions.retry` "Retry"
+- The backend has no price for SKR. → The amounts show without a value in the user's currency and the staked amount says the price is unavailable. Copy: `skr.price.unavailable` "Price unavailable"
 - SKR's market data cannot be read and no price series is on screen yet. → The chart says it could not load its data; the staking position still shows. Copy: `token.chart.loadError` "Couldn't load chart data"
 
 ## What the check cannot judge
