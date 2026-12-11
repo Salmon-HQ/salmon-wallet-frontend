@@ -49,6 +49,7 @@
     "status": "Status",
     "paidBy": "Paid by",
     "paidAt": "Paid",
+    "received": "Received",
     "copy": "Copy request",
     "copied": "Copied",
     "remove": "Remove request"
@@ -56,6 +57,7 @@
   "status": {
     "pending": "Waiting for payment",
     "paid": "Paid",
+    "paidLate": "Paid after it expired",
     "expired": "Expired",
     "checkFailed": "Couldn't check the network. Showing the last known state."
   },
