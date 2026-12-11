@@ -588,6 +588,7 @@ function App() {
           request={pendingDAppSignMessageRequest.request}
           account={solanaApprovalAccount}
           onDismiss={dismissApprovalWithRefresh}
+          onConnect={handleDAppApprove}
         />
       );
     }

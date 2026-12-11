@@ -58,6 +58,7 @@ const baseProps = {
   request: baseRequest,
   account: fakeAccount,
   onDismiss: vi.fn(),
+  onConnect: vi.fn().mockResolvedValue(undefined),
 };
 
 function stubChrome() {
@@ -130,6 +131,41 @@ describe('DAppSignInApprovalPage', () => {
       channel: 'salmon_extension_background_channel',
       data: { result: payload, id: 'req-siws-1' },
     });
+  });
+
+  it('leaves the site connected after an approved sign-in', async () => {
+    // A site that logs in with sign-in alone never ran a connect. Without the
+    // grant its next request to sign is refused with no window.
+    stubChrome();
+    const onDismiss = vi.fn();
+    const onConnect = vi.fn().mockResolvedValue(undefined);
+    mockApproveSolanaSignIn.mockResolvedValue({ signature: 'b64sig' });
+
+    const { getByTestId } = render(
+      <DAppSignInApprovalPage {...baseProps} onDismiss={onDismiss} onConnect={onConnect} />
+    );
+    fireEvent.click(getByTestId('approve-button'));
+    await waitFor(() => expect(onDismiss).toHaveBeenCalledWith(true));
+
+    expect(onConnect).toHaveBeenCalledTimes(1);
+    expect(onConnect.mock.calls[0][0]).toBe(baseProps.origin);
+  });
+
+  it('does not connect the site when the sign-in fails', async () => {
+    stubChrome();
+    const onDismiss = vi.fn();
+    const onConnect = vi.fn().mockResolvedValue(undefined);
+    mockApproveSolanaSignIn.mockRejectedValue(new Error('boom'));
+    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
+
+    const { getByTestId } = render(
+      <DAppSignInApprovalPage {...baseProps} onDismiss={onDismiss} onConnect={onConnect} />
+    );
+    fireEvent.click(getByTestId('approve-button'));
+    await waitFor(() => expect(onDismiss).toHaveBeenCalledWith(false));
+
+    expect(onConnect).not.toHaveBeenCalled();
+    consoleError.mockRestore();
   });
 
   it('sends only the fixed protocol string when sign-in fails, never the raw error', async () => {
