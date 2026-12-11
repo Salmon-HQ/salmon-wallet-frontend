@@ -119,9 +119,7 @@ describe('createTransferTransaction golden vectors', () => {
     );
   });
 
-  it('omits the change output when the spend consumes the full balance (no dust threshold exists)', async () => {
-    // The implementation adds a change output only when change > 0; there is
-    // no dust floor — this pins that exact behavior.
+  it('omits the change output when the spend consumes the full balance', async () => {
     const keyPair = await testSigningKeyPair();
     const utxo = fundingUtxo(50_000, 0x03, keyPair.address);
     const fee = (146 + 2 * 34 + 10 - 1) * 2; // estimateBitcoinFee(1, 2) = 446
@@ -138,6 +136,25 @@ describe('createTransferTransaction golden vectors', () => {
     const decoded = bitcoin.Transaction.fromHex(result.serializedTx);
     expect(decoded.outs).toHaveLength(1);
     expect(decoded.outs[0].value).toBe(BigInt(50_000 - fee));
+  });
+
+  it('leaves change below the dust limit to the fee instead of adding an output relays refuse', async () => {
+    const keyPair = await testSigningKeyPair();
+    const utxo = fundingUtxo(50_000, 0x05, keyPair.address);
+    const fee = (146 + 2 * 34 + 10 - 1) * 2;
+    const amountBtc = (50_000 - fee - 300) / 1e8; // change would be 300 sats
+
+    const result = await createTransferTransaction(
+      NETWORK,
+      keyPair,
+      RECEIVER_ADDRESS,
+      amountBtc,
+      vi.fn().mockResolvedValue([utxo])
+    );
+
+    const decoded = bitcoin.Transaction.fromHex(result.serializedTx);
+    expect(decoded.outs).toHaveLength(1);
+    expect(Number(decoded.outs[0].value)).toBe(50_000 - fee - 300);
   });
 
   it('fails closed when the UTXOs cannot cover amount + fee', async () => {
