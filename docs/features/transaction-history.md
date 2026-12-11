@@ -2,7 +2,7 @@
 
 Generated from `packages/shared/src/hooks/transaction-history.contract.yaml` by `pnpm generate:contracts`. Never edit this page by hand: change the contract and run the command.
 
-Shows the wallet's past transactions for the active account and network, a page at a time, and on Solana refreshes them when the network reports new activity for the address.
+Shows the wallet's past transactions for the active account and network, a page at a time, and on Solana refreshes them when the network reports new activity for the address. When a page arrives with no rows because every transaction on it was left out (unverified tokens hidden), the wallet asks for the next page on its own until one has rows or the history ends.
 
 ## Where it starts
 

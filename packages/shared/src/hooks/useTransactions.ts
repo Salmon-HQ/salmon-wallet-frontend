@@ -27,7 +27,7 @@
  * ```
  */
 
-import { useCallback, useMemo } from 'react';
+import { useCallback, useEffect, useMemo } from 'react';
 import { useInfiniteQuery, useQueryClient } from '@tanstack/react-query';
 import type { BlockchainAccount, NetworkId } from '../types/blockchain';
 import type { Transaction, TransactionItem } from '../types/transaction';
@@ -222,6 +222,15 @@ export function useTransactions({
     return query.data.pages.reduce((sum, page) => sum + page.hidden, 0);
   }, [query.data]);
 
+  // The server filters a page after cutting it, so a page can come back with a
+  // cursor and no rows. A list with no rows cannot ask for the next page, so
+  // the hook walks on until it has one to show.
+  const { hasNextPage, isFetching, isError, fetchNextPage } = query;
+  const skippingEmptyPages = !!query.data && transactions.length === 0 && hasNextPage && !isError;
+  useEffect(() => {
+    if (skippingEmptyPages && !isFetching) void fetchNextPage();
+  }, [skippingEmptyPages, isFetching, fetchNextPage]);
+
   const loadMore = useCallback(async () => {
     if (!query.hasNextPage || query.isFetchingNextPage || query.isPending) return;
     await query.fetchNextPage();
@@ -237,7 +246,7 @@ export function useTransactions({
       : 'Failed to fetch transactions'
     : null;
 
-  const loading = query.isPending && enabled;
+  const loading = (query.isPending && enabled) || skippingEmptyPages;
   const refreshing = query.isFetching && !query.isPending && !query.isFetchingNextPage;
 
   return {
