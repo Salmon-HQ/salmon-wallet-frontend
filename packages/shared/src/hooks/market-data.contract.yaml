@@ -53,8 +53,8 @@ onFailure:
     outcome: No message. On a token's detail screen the chart is left out; on Bitcoin's view the chart area says "No data available". The market figures and the description are left out, and on Bitcoin's view so is the Bitcoin row.
     copy:
       - token.chart.noData
-  - when: On mobile, Home's Bitcoin view on a test network.
-    outcome: Nothing is asked for; the chart area says "No data available" and the market figures and the Bitcoin row are left out.
+  - when: On a test network, on Home's Bitcoin view or a token's detail.
+    outcome: Nothing is asked for, so no price, chart or market figure of the main network's coin is shown; on mobile's Bitcoin view the chart area says "No data available" and the market figures and the Bitcoin row are left out.
     copy:
       - token.chart.noData
 networks:
