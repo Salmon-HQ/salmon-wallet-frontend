@@ -45,6 +45,7 @@
     "check:contracts": "node scripts/check-contracts.mjs",
     "check:contracts:test": "node --test scripts/check-contracts.test.mjs",
     "generate:contracts": "node scripts/check-contracts.mjs --write",
+    "check:backend-routes": "node scripts/check-backend-routes.mjs",
     "check:audit": "pnpm audit --audit-level high",
     "check:cycles": "madge --circular packages/shared/src packages/ui/src apps/extension/src apps/mobile/app apps/mobile/src apps/mobile/hooks apps/mobile/utils",
     "check:parity": "node scripts/check-dom-parity.mjs",

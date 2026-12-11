@@ -116,6 +116,14 @@ jobs:
           node --test scripts/check-contracts.test.mjs
           node scripts/check-contracts.mjs
 
+      # Every backend route a contract here says the apps call is served by a
+      # backend contract under the same name, read from the backend's staging
+      # branch (public, no token). Backend first, then frontend.
+      - name: Backend serves every route the contracts call
+        run: |
+          node --test scripts/check-backend-routes.test.mjs
+          node scripts/check-backend-routes.mjs
+
       # Every selector the e2e suites use still exists (spec 035): a flow on a
       # removed element fails here, naming it, not minutes into a device run.
       - name: e2e selector audit
