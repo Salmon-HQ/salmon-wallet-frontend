@@ -9,7 +9,7 @@
  *
  * @module hooks/useAmountShortcuts
  */
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { ChipOption } from '../types/ui/chip';
 import { fromBaseUnits, toBaseUnits } from '../utils/decimals';
 
@@ -36,6 +36,13 @@ export interface UseAmountShortcutsParams {
   setAmount: (amount: string, shortcut?: AmountShortcutKey) => void;
   /** Translated label for the whole-balance fill. */
   maxLabel: string;
+  /**
+   * What a send of this token pays out of this same balance (a Bitcoin fee).
+   * A fill never exceeds the balance minus it, so Max is the most that can
+   * actually be sent. `undefined` while unknown, or when the fee is paid in
+   * another token.
+   */
+  reserve?: number;
 }
 
 export interface UseAmountShortcutsResult {
@@ -53,6 +60,7 @@ export function useAmountShortcuts({
   decimals,
   setAmount,
   maxLabel,
+  reserve,
 }: UseAmountShortcutsParams): UseAmountShortcutsResult {
   const [selected, setSelected] = useState('');
 
@@ -65,19 +73,43 @@ export function useAmountShortcuts({
     [maxLabel]
   );
 
-  const select = useCallback(
-    (key: string) => {
+  const fill = useCallback(
+    (key: string): string | null => {
       const option = AMOUNT_SHORTCUTS.find((shortcut) => shortcut.key === key);
-      if (!option || balance === undefined || !(Number.isFinite(balance) && balance >= 0)) return;
+      if (!option || balance === undefined || !(Number.isFinite(balance) && balance >= 0)) {
+        return null;
+      }
       // On integers, so the fill never loses its last unit to floating point
       // (1.15 * 1e6 is 1149999.9999999998).
       const places = decimals ?? 9;
-      const units = (toBaseUnits(balance, places) * BigInt(option.percent)) / 100n;
-      setAmount(fromBaseUnits(units, places), option.key);
+      const whole = toBaseUnits(balance, places);
+      const share = (whole * BigInt(option.percent)) / 100n;
+      const sendable = whole - toBaseUnits(reserve && reserve > 0 ? reserve : 0, places);
+      const units = share < sendable ? share : sendable;
+      return fromBaseUnits(units > 0n ? units : 0n, places);
+    },
+    [balance, decimals, reserve]
+  );
+
+  const select = useCallback(
+    (key: string) => {
+      const amount = fill(key);
+      if (amount === null) return;
+      setAmount(amount, key as AmountShortcutKey);
       setSelected(key);
     },
-    [balance, decimals, setAmount]
+    [fill, setAmount]
   );
+
+  // The fee is estimated only once the field holds an amount, so it arrives
+  // after the tap: a fill still lit is recomputed against it.
+  useEffect(() => {
+    if (!selected) return;
+    const amount = fill(selected);
+    if (amount !== null) setAmount(amount, selected as AmountShortcutKey);
+    // Only a change of the fee refills; the tap itself already filled.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [reserve]);
 
   const onAmountChange = useCallback(
     (amount: string) => {
