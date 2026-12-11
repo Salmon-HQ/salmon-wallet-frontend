@@ -250,8 +250,11 @@ function buildTransaction(params: {
   });
 
   // Add change output back to sender
+  // Relays refuse an output under the dust limit (546 sats for this address
+  // type), so smaller change is left to the fee: it could never be spent for
+  // less than it holds anyway.
   const change = totalInput - satoshiToSend - fee;
-  if (change > 0) {
+  if (change >= 546) {
     psbt.addOutput({
       address: sourceAddress,
       value: BigInt(change),
