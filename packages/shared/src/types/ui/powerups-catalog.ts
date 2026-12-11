@@ -74,6 +74,8 @@ export interface PowerupsCatalogPropsBase extends Testable {
   entries: readonly PowerupsCatalogEntry[];
   onInstall: (id: string) => void;
   onUninstall: (id: string) => void;
+  /** The last install or removal could not be saved on this device; the catalogue says so. */
+  saveFailed?: boolean;
   /** Open straight onto this Powerup's detail (`openCatalogAt`). */
   focusId?: string | null;
 }

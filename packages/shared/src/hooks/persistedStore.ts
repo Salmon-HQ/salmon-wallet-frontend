@@ -23,8 +23,10 @@ export interface PersistedStore<T> {
   getValue: () => T;
   /** A read has finished, well or badly: `getValue` is what this session has. */
   isSettled: () => boolean;
-  /** Applies a pure change to the value and saves the result. */
-  update: (change: (current: T) => T) => void;
+  /** Applies a pure change to the value and saves the result; resolves whether it was saved. */
+  update: (change: (current: T) => T) => Promise<boolean>;
+  /** The last change could not be saved: it lasts for this session only. */
+  isSaveFailed: () => boolean;
   /** Test seam: drop the cache so the next subscriber re-reads storage. */
   resetForTest: () => void;
 }
@@ -41,6 +43,7 @@ export function createPersistedStore<T>(options: {
   let settled = false;
   let readOk = false;
   let reading: Promise<boolean> | null = null;
+  let saveFailed = false;
   const listeners = new Set<() => void>();
 
   function emit(): void {
@@ -77,30 +80,38 @@ export function createPersistedStore<T>(options: {
     },
     getValue: () => value,
     isSettled: () => settled,
-    update(change) {
+    isSaveFailed: () => saveFailed,
+    async update(change) {
+      const wasRead = readOk;
       value = change(value);
       emit();
-      void (async () => {
-        if (!readOk) {
-          if (!(await read())) {
-            console.error(`[${label}] Not saved: ${key} could not be read.`);
-            return;
-          }
+      let saved = false;
+      if (!wasRead && !(await read())) {
+        console.error(`[${label}] Not saved: ${key} could not be read.`);
+      } else {
+        if (!wasRead) {
           value = change(value);
           emit();
         }
         try {
           await getStorage().setItem(key, value);
+          saved = true;
         } catch (error) {
           console.error(`[${label}] Failed to persist ${key}:`, error);
         }
-      })();
+      }
+      if (saveFailed === saved) {
+        saveFailed = !saved;
+        emit();
+      }
+      return saved;
     },
     resetForTest() {
       value = empty;
       settled = false;
       readOk = false;
       reading = null;
+      saveFailed = false;
       listeners.clear();
     },
   };

@@ -51,7 +51,7 @@ export function usePowerupState<T>(
 
   const setSlice = useCallback(
     (update: PowerupStateUpdater<T>) => {
-      store.update((record) => {
+      void store.update((record) => {
         const previous = (powerupId in record ? record[powerupId] : initial) as T;
         const next = typeof update === 'function' ? (update as (p: T) => T)(previous) : update;
         return { ...record, [powerupId]: next };

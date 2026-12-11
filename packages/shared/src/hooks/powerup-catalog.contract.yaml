@@ -46,6 +46,10 @@ onFailure:
       - powerups.disabled.region_unknown
       - powerups.disabled.maintenance
       - powerups.disabled.deprecated
+  - when: An install or a removal cannot be written to the device's storage.
+    outcome: The change shows for this session and is gone after a restart; the catalogue says it could not be saved, and no install or removal event is sent.
+    copy:
+      - powerups.save_failed
   - when: The stored list of installed Powerups cannot be read.
     outcome: Home shows no Powerup as installed.
 networks:

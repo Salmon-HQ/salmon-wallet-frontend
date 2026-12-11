@@ -981,6 +981,7 @@
       "networks": "Networks",
       "uses": "Uses"
     },
+    "save_failed": "Couldn't save. Try again.",
     "disabled": {
       "region": "{{name}} isn't available in this region.",
       "region_unknown": "We couldn't check your region, so {{name}} isn't available right now.",
