@@ -24,7 +24,8 @@ type PowerupStateRecord = Readonly<Record<string, unknown>>;
 const EMPTY: PowerupStateRecord = Object.freeze({});
 
 let record: PowerupStateRecord = EMPTY;
-let loaded = false;
+let hydrated = false;
+let hydration: Promise<boolean> | null = null;
 const listeners = new Set<() => void>();
 
 function emit(): void {
@@ -35,30 +36,39 @@ function isRecord(value: unknown): value is PowerupStateRecord {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
+/**
+ * Reads the stored record once; resolves false when it could not be read, and
+ * then the next call reads again. Storage is the truth: what a failed read
+ * left in memory only is replaced by what a later read finds.
+ */
+function hydrate(): Promise<boolean> {
+  hydration ??= (async () => {
+    try {
+      const stored = await getStorage().getItem<unknown>(STORAGE_KEYS.POWERUP_STATE);
+      hydrated = true;
+      if (isRecord(stored)) {
+        record = stored;
+        emit();
+      }
+      return true;
+    } catch (error) {
+      console.error('[usePowerupState] Failed to read the Powerup state:', error);
+      hydration = null;
+      return false;
+    }
+  })();
+  return hydration;
+}
+
 function subscribe(listener: () => void): () => void {
   listeners.add(listener);
-  if (!loaded) {
-    loaded = true;
-    void (async () => {
-      try {
-        const stored = await getStorage().getItem<unknown>(STORAGE_KEYS.POWERUP_STATE);
-        if (isRecord(stored)) {
-          record = stored;
-          emit();
-        }
-      } catch (error) {
-        console.error('[usePowerupState] Failed to read the Powerup state:', error);
-      }
-    })();
-  }
+  void hydrate();
   return () => {
     listeners.delete(listener);
   };
 }
 
 function persist(next: PowerupStateRecord): void {
-  record = next;
-  emit();
   void (async () => {
     try {
       await getStorage().setItem(STORAGE_KEYS.POWERUP_STATE, next);
@@ -71,7 +81,8 @@ function persist(next: PowerupStateRecord): void {
 /** Test seam: drop the cache so the next subscriber re-reads storage. */
 export function resetPowerupStateForTest(): void {
   record = EMPTY;
-  loaded = false;
+  hydrated = false;
+  hydration = null;
   listeners.clear();
 }
 
@@ -95,10 +106,19 @@ export function usePowerupState<T>(
 
   const setSlice = useCallback(
     (update: PowerupStateUpdater<T>) => {
-      // Read from the module, not the render: two writes in one tick compose.
-      const previous = (powerupId in record ? record[powerupId] : initial) as T;
-      const next = typeof update === 'function' ? (update as (p: T) => T)(previous) : update;
-      persist({ ...record, [powerupId]: next });
+      const apply = (save: boolean) => {
+        // Read from the module, not the render: two writes in one tick compose.
+        const previous = (powerupId in record ? record[powerupId] : initial) as T;
+        const next = typeof update === 'function' ? (update as (p: T) => T)(previous) : update;
+        record = { ...record, [powerupId]: next };
+        emit();
+        // The record is saved whole, so saving one that was never read would
+        // replace every Powerup's stored state with this slice alone.
+        if (save) persist(record);
+        else console.error('[usePowerupState] Not saved: the stored state could not be read.');
+      };
+      if (hydrated) apply(true);
+      else void hydrate().then(apply);
     },
     [powerupId, initial]
   );
