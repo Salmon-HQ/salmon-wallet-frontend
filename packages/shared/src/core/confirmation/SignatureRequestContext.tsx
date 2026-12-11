@@ -27,11 +27,13 @@ import React, {
   useState,
 } from 'react';
 import type { ReactNode } from 'react';
+import i18n from 'i18next';
 import isEqual from 'lodash-es/isEqual';
 import { SolanaOutcomeUnknownError } from '../../blockchain/solana/confirm';
 import { usePendingTransactionsOptional } from '../../contexts/PendingTransactionsContext';
 import { usePhraseBackup } from '../../contexts/PhraseBackupContext';
 import { signProposal as defaultSignProposal, type SignProposalFn } from '../signing';
+import { SolanaTransactionMismatchError } from '../verify';
 import type { SolanaBroadcaster } from '../broadcast';
 import { ReceivedSignatureContext } from './received';
 import {
@@ -324,11 +326,22 @@ export function SignatureRequestProvider({
           );
           return;
         }
+        // The device check refused what it was handed: nothing was attempted,
+        // so it is not a failed attempt, and its wording is for engineers.
+        const refused = error instanceof SolanaTransactionMismatchError;
+        if (refused) console.error('[SignatureRequest] refused before signing:', error.message);
         // A throw after signing is not a failed attempt: it was already reported.
-        if (!signed) reportOutcome(parked.proposal, false);
+        if (!signed && !refused) reportOutcome(parked.proposal, false);
         // The parked request stays: the host shows the failure and the user
         // retries or backs out. The rejection reaches the Powerup only on cancel.
-        const message = error instanceof Error ? error.message : String(error);
+        const message = refused
+          ? i18n.t('confirmation.mismatch', {
+              defaultValue:
+                "We stopped this: what you were about to sign didn't match what you saw. Nothing moved.",
+            })
+          : error instanceof Error
+            ? error.message
+            : String(error);
         setPending((prev) => (prev ? { ...prev, phase: 'review', error: message } : prev));
       }
     },

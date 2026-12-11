@@ -1007,7 +1007,8 @@
     "confirm": "Confirmar",
     "confirmCountdown": "Confirmar ({{seconds}})",
     "refreshQuote": "Actualizar cotización",
-    "expiredDismiss": "Expiró — Descartar"
+    "expiredDismiss": "Expiró — Descartar",
+    "mismatch": "Lo frenamos: lo que ibas a firmar no coincidía con lo que viste en pantalla. No se movió nada."
   },
   "updates": {
     "required_title": "Actualizá Salmon para continuar",
