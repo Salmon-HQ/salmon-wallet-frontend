@@ -324,6 +324,9 @@ export function useSendTransaction({
           });
         }
         const failure = describeTransactionError(err);
+        // Bitcoin reports an unknown outcome under the same key, with no
+        // signature to follow: the lock is what keeps a second send out.
+        if (failure.key === 'transaction.errors.broadcastUnknown') unresolvedRef.current = true;
         setError(failure.key);
         setErrorDetail(failure.detail);
         setStatus('failed');

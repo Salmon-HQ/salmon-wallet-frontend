@@ -158,6 +158,8 @@ async function postToRelay(url: string, serializedTx: string): Promise<string | 
  * - accepted: the relay returned a txid;
  * - rejected: a relay answered 4xx — thrown as an `ApiError` carrying the
  *   relay's own message;
+ * - unknown too: the primary gave no verdict and the fallback refused the hex
+ *   as a duplicate;
  * - unknown: neither relay could be reached (or answered 5xx / a body we
  *   cannot read as a txid) — thrown as an `ApiError` with code
  *   `BROADCAST_OUTCOME_UNKNOWN`, because the transaction may already be
@@ -175,7 +177,16 @@ export const broadcastTransaction: BroadcastTransactionFn = async (
 
   // Re-posting the identical hex is harmless: if the primary did relay it, the
   // fallback answers with the same txid or a duplicate rejection.
-  const fallbackTxId = await postToRelay(fallback, serializedTx);
+  let fallbackTxId: string | null;
+  try {
+    fallbackTxId = await postToRelay(fallback, serializedTx);
+  } catch (error) {
+    // The primary never gave a verdict, so a fallback that refuses the hex as
+    // one it already has ("already in block chain", "txn-already-known") is
+    // saying the network holds it. That is not a failure to retry.
+    if (error instanceof ApiError && /already/i.test(error.message)) throw outcomeUnknown();
+    throw error;
+  }
   if (fallbackTxId) return { txId: fallbackTxId, success: true };
 
   throw outcomeUnknown();
