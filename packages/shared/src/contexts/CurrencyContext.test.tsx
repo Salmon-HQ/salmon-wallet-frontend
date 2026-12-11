@@ -112,6 +112,24 @@ describe('CurrencyProvider', () => {
     expect(result.current[0].isLoading).toBe(false);
   });
 
+  it('keeps the rates it holds when a later refresh fails', async () => {
+    // A refresh that cannot reach the backend answers the dollar-only
+    // fallback. Rates a few minutes old are better than none: the user who
+    // chose euros must keep seeing euros.
+    mockGetExchangeRates.mockResolvedValue(REAL_RATES);
+    const { result, advance } = setup({ ready: true, locked: false });
+    await waitFor(() => expect(result.current[0].rates).toEqual(REAL_RATES));
+
+    mockGetExchangeRates.mockResolvedValue(FALLBACK_RATES);
+    advance({ ready: true, locked: true });
+    advance({ ready: true, locked: false });
+    await waitFor(() => expect(mockGetExchangeRates).toHaveBeenCalledTimes(2));
+    await act(async () => {});
+
+    expect(result.current[0].rates).toEqual(REAL_RATES);
+    expect(result.current[0].isFallback).toBe(false);
+  });
+
   it('shows US dollars, never a dollar figure under another symbol, when the chosen currency has no rate', async () => {
     // An older backend, or its long-term cache, rates only the original 15.
     mockGetExchangeRates.mockResolvedValue(REAL_RATES);

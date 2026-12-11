@@ -28,12 +28,14 @@ flowchart TD
   end
   d0[("CURRENCY")]
   f0[/"Every amount is shown in US dollars with the dollar sign, never a dollar figure under another currency's symbol; no message is shown, and the next request 15 minutes later tries again."/]
+  f1[/"The rates already held stay in use, so amounts keep their currency; no message is shown, and the next request 15 minutes later tries again."/]
   a0 --> n1
   a1 --> n1
   n1 --> n2
   n2 --> u0
   n1 -.->|"read-write"| d0
-  n1 -.->|"The backend cannot be reached after the automatic retries, answers without rates, or has no rate for the chosen currency."| f0
+  n1 -.->|"On the first load after unlocking, the backend cannot be reached after the automatic retries or answers without rates; or, at any time, it has no rate for the chosen currency."| f0
+  n1 -.->|"A later refresh cannot reach the backend or gets an answer without rates."| f1
 ```
 
 ## Facts
@@ -68,7 +70,8 @@ In memory only (reviewer): The rates are kept in memory only, never written to s
 
 Each copy key is checked against the English locale files; a reviewer confirms each sentence.
 
-- The backend cannot be reached after the automatic retries, answers without rates, or has no rate for the chosen currency. → Every amount is shown in US dollars with the dollar sign, never a dollar figure under another currency's symbol; no message is shown, and the next request 15 minutes later tries again.
+- On the first load after unlocking, the backend cannot be reached after the automatic retries or answers without rates; or, at any time, it has no rate for the chosen currency. → Every amount is shown in US dollars with the dollar sign, never a dollar figure under another currency's symbol; no message is shown, and the next request 15 minutes later tries again.
+- A later refresh cannot reach the backend or gets an answer without rates. → The rates already held stay in use, so amounts keep their currency; no message is shown, and the next request 15 minutes later tries again.
 
 ## What the check cannot judge
 

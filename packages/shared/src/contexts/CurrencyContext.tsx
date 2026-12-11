@@ -158,7 +158,8 @@ export function CurrencyProvider({ children }: CurrencyProviderProps) {
   const fetchRates = useCallback(async () => {
     try {
       const data = await getExchangeRates();
-      setRates(data);
+      // The fallback means this refresh failed; it replaces nothing real.
+      setRates((held) => (data === FALLBACK_RATES && held ? held : data));
     } catch (error) {
       console.error('[CurrencyContext] Failed to fetch exchange rates:', error);
     } finally {
