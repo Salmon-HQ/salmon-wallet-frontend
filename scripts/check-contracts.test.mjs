@@ -1215,6 +1215,161 @@ test('a route the chain calls that the flow omits names the feature, the file an
   );
 });
 
+test('a fetch reached through a fallback, (x ?? fetch)(…) or (x || fetch)(…), is keyed as fetch is', () => {
+  const file = `${S}/blockchain/merchant.ts`;
+  const model = modelOf({
+    [file]: [
+      'let custom: typeof fetch | null = null;',
+      'export const nullish = (link: { url: string }) => (custom ?? fetch)(link.url);',
+      'export const or = (link: { url: string }) => (custom || fetch)(link.url);',
+      "export const literal = () => (custom ?? fetch)('https://pay.example.io/x');",
+      'export const other = (link: { url: string }) => (custom ?? other)(link.url);',
+    ].join('\n'),
+  });
+  for (const [symbol, key] of [
+    ['nullish', `direct ${file}#nullish`],
+    ['or', `direct ${file}#or`],
+    ['literal', 'direct pay.example.io'],
+  ])
+    assert.deepEqual(keysAt(model, `${file}#${symbol}`), [key], symbol);
+  assert.deepEqual(keysAt(model, `${file}#other`), []);
+});
+
+const ASK = `${S}/api/services/hist.ts#ask`;
+const RUNTIME = 'host-chosen-at-runtime';
+/** The history fixture whose service also asks a server whose address arrives at run time. */
+const ASK_FILES = (call = '(custom ?? fetch)(link.url)') => ({
+  [`${S}/api/services/hist.ts`]: [
+    "import { apiClient } from '../client';",
+    "import type { SolanaNetworkId } from '../../types/blockchain';",
+    'let custom: typeof fetch | null = null;',
+    `export const ask = (link: { url: string }) => ${call};`,
+    'export const fetchHist = (networkId: SolanaNetworkId, link: { url: string }) => [ask(link), apiClient.get(`/v1/${networkId}/hist`)];',
+  ].join('\n'),
+});
+const runtimeEntry = (fields = {}) => ({
+  what: 'The address.',
+  to: RUNTIME,
+  at: ASK,
+  chosenBy: 'the link the user scanned',
+  ...fields,
+});
+const withRuntime = (entry = runtimeEntry()) =>
+  flow({ leavesDevice: [...flow().leavesDevice, entry] });
+
+test('a fetch to an address chosen at run time passes only when a contract declares it at its symbol', () => {
+  assertFinding(
+    flowFindings(flow(), ASK_FILES()),
+    'zz-history',
+    'leavesDevice',
+    `${ASK} fetches an address the code does not spell out`
+  );
+  assert.deepEqual(flowFindings(withRuntime(), ASK_FILES()), []);
+  assertFinding(
+    flowFindings(
+      withRuntime(runtimeEntry({ at: `${S}/api/services/hist.ts#fetchHist` })),
+      ASK_FILES()
+    ),
+    'zz-history',
+    'leavesDevice',
+    `${ASK} fetches an address the code does not spell out`
+  );
+});
+
+test('a server chosen at run time needs at and chosenBy, and only that party takes them', () => {
+  const errors = flowFindings(
+    withRuntime(runtimeEntry({ at: undefined, chosenBy: undefined })),
+    ASK_FILES()
+  );
+  assertFinding(errors, 'zz-history', 'leavesDevice', `to: ${RUNTIME} needs at`);
+  assertFinding(errors, 'zz-history', 'leavesDevice', `to: ${RUNTIME} needs chosenBy`);
+  assertFinding(
+    flowFindings(
+      flow({
+        leavesDevice: [
+          { what: 'x', to: 'salmon-backend', at: ASK, chosenBy: 'y' },
+          flow().leavesDevice[1],
+        ],
+      })
+    ),
+    'zz-history',
+    'leavesDevice',
+    `at and chosenBy belong only to to: ${RUNTIME}`
+  );
+});
+
+test('a declared run-time server whose symbol is missing, unreached, or has a readable address is a finding', () => {
+  assertFinding(
+    flowFindings(withRuntime(runtimeEntry({ at: `${S}/api/services/hist.ts#gone` })), ASK_FILES()),
+    'zz-history',
+    'leavesDevice',
+    `${S}/api/services/hist.ts#gone is not declared in that file`
+  );
+  assertFinding(
+    flowFindings(withRuntime(), {
+      [`${S}/api/services/elsewhere.ts`]:
+        'export const ask = (link: { url: string }) => fetch(link.url);\n',
+    }),
+    'zz-history',
+    'leavesDevice',
+    `${ASK} is not declared in that file`
+  );
+  const unreached = {
+    ...ASK_FILES(),
+    [`${S}/api/services/hist.ts`]: ASK_FILES()[`${S}/api/services/hist.ts`].replace(
+      '[ask(link), ',
+      '['
+    ),
+  };
+  assertFinding(
+    flowFindings(withRuntime(), unreached),
+    'zz-history',
+    'leavesDevice',
+    `${ASK} is declared as ${RUNTIME} and the code does not reach it`
+  );
+  const errors = flowFindings(
+    withRuntime(),
+    ASK_FILES("(custom ?? fetch)('https://pay.example.io/x')")
+  );
+  assertFinding(
+    errors,
+    'zz-history',
+    'leavesDevice',
+    `${ASK} fetches an address the check reads (pay.example.io)`
+  );
+});
+
+test('a Powerup names its origins in the manifest, never a server chosen at run time', () => {
+  const code = demoCode('export const useDemo = (u: string) => fetch(u);');
+  const errors = findings(
+    {
+      [CONTRACT_PATH]: contract({
+        leavesDevice: [{ what: 'x', to: RUNTIME, at: `${USE_DEMO}#useDemo`, chosenBy: 'y' }],
+      }),
+    },
+    code
+  );
+  assertFinding(errors, 'demo', 'leavesDevice', `${RUNTIME} is for flows`);
+  assertFinding(errors, 'demo', 'endpoints', `${USE_DEMO}#useDemo fetches an address`);
+});
+
+test('a run-time server a flow declares is covered; undeclared, it is an uncovered unit', () => {
+  const unit = `direct ${ASK}`;
+  assert.deepEqual(
+    flowFindings(withRuntime(), ASK_FILES(), NONE).filter((e) => e.startsWith('uncovered')),
+    []
+  );
+  const root = repo(
+    { ...FLOW_FILES, ...ASK_FILES() },
+    { [CONTRACT_PATH]: contract(), [FLOW_PATH]: flow() },
+    NONE
+  );
+  assert.ok(
+    check(root, NONE).some((e) => e.startsWith(`uncovered flow: ${unit}\n`)),
+    check(root, NONE).join('\n')
+  );
+});
+
 test('a flow that sends an analytics event declares the events route', () => {
   const files = {
     [`${S}/analytics/transport.ts`]:
@@ -1240,6 +1395,19 @@ test('a unit no flow contract declares and the list omits is a finding', () => {
     flowFindings(flow(), UNIT_FILES, { ...NONE, uncovered: ['GET /v1/zz-rates'] }),
     []
   );
+});
+
+test('UNCOVERED_FLOWS is empty, and a new unit no contract declares fails with it', () => {
+  assert.deepEqual(contracts.UNCOVERED_FLOWS, []);
+  const lists = { networkOf: {}, notOffered: [] };
+  const root = repo(
+    { ...FLOW_FILES, ...UNIT_FILES },
+    { [CONTRACT_PATH]: contract(), [FLOW_PATH]: flow() },
+    lists
+  );
+  assert.deepEqual(check(root, lists), [
+    "uncovered flow: GET /v1/zz-rates\n  Add a flow contract that declares it. Adding it to UNCOVERED_FLOWS needs the owner's agreement.",
+  ]);
 });
 
 test('an entry a flow contract declares, or whose unit is gone, is a finding', () => {
@@ -1640,6 +1808,38 @@ test('the index has one row per contract sorted by id, each linking its page, an
     index
   );
   assert.match(index, /\nFlows without a contract yet: 1\n/);
+  assert.match(index, /it only shrinks/);
+  const empty = contracts.render(repo(), NONE).get(`${FEATURES}/README.md`);
+  assert.match(empty, /\nFlows without a contract yet: 0\n/);
+  assert.match(empty, /is empty and stays empty: a unit no contract declares fails the check/);
+  assert.doesNotMatch(empty, /only shrinks/);
+});
+
+test('the page names a run-time server by who chooses it, in the table and the diagram', () => {
+  const root = repo(
+    { ...FLOW_FILES, ...ASK_FILES() },
+    { [CONTRACT_PATH]: contract(), [FLOW_PATH]: withRuntime() },
+    NONE
+  );
+  const rendered = contracts.render(root, NONE);
+  const text = rendered.get(FLOW_PAGE);
+  assert.ok(
+    text.includes(
+      `| The address. | A server chosen by the link the user scanned, called in \`${ASK}\` | reviewer (what, chosen by), check (to, called in) |`
+    ),
+    text
+  );
+  assert.ok(
+    diagramOf(text).includes('{{"A server chosen by the link the user scanned"}}'),
+    diagramOf(text)
+  );
+  assert.match(text, /\n- Who chooses a server chosen at run time/);
+  assert.doesNotMatch(rendered.get(DEMO_PAGE), /Who chooses a server chosen at run time/);
+  const index = rendered.get(`${FEATURES}/README.md`);
+  assert.ok(index.includes('A server chosen at run time'), index);
+  assert.ok(
+    JSON.parse(rendered.get(`${FEATURES}/index.json`)).features[1].parties.includes(RUNTIME)
+  );
 });
 
 test('index.json has the example shape: key order, format 1, sorted lists, one final newline', () => {

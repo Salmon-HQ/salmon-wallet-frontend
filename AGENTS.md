@@ -198,12 +198,15 @@ Package names: `@salmon/shared`, `@salmon/ui`, `@salmon/mobile`,
   the first module of their chain; a call that belongs to no network and
   starts in a provider every app mounts (exchange rates) is a chain named
   `app`, entered from the files that mount the provider (`alsoFrom`).
-  Every backend route, node read and direct call that no contract covers is
-  listed in `UNCOVERED_FLOWS` in the same script; a Powerup's contract
+  Every backend route, node read and direct call is declared by a
+  contract: `UNCOVERED_FLOWS` in the same script is empty and stays empty,
+  so a new one no contract declares fails the check; a Powerup's contract
   covers what it declares only while no app code outside every Powerup
-  reaches it too. That list only shrinks: cover a flow with a contract
-  beside its first step and delete its entries (see "Cover a flow that has
-  no contract" in `specs/047-feature-contracts/quickstart.md`). Ethereum's
+  reaches it too. Cover it with a contract beside the first step of its
+  flow (see "Cover a flow that has no contract" in
+  `specs/047-feature-contracts/quickstart.md`). A request to a server whose
+  address arrives at run time (a Solana Pay merchant) is declared as
+  `to: host-chosen-at-runtime` with `at` and `chosenBy`. Ethereum's
   units are on `NOT_OFFERED_NETWORK` instead, because the backend offers no
   Ethereum network (Linear DEV-228 decides whether that code goes); the
   check accepts only Ethereum code there. An address built by a function in

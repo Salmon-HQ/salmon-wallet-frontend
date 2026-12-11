@@ -1,0 +1,170 @@
+version: 1
+owner: Luca
+id: solana-pay-transaction-request
+kind: flow
+summary: "Pays a shop or service whose payment code or link names its own server instead of a recipient (a Solana Pay transaction request, Solana only): from Send's recipient step the device asks that server for its name and icon, sends it the paying account's address, and gets back a transaction the merchant wrote; the wallet checks it, previews what it would do, and signs it on the device only after the user confirms on the wallet's own review screen. The merchant's server is whichever one the code names, and like any server it sees the device's internet address; the merchant's icon, when its address is https, is loaded from wherever the merchant points. Payment codes that name a recipient and an amount belong to Send, and the Payments Powerup's own page describes its Pay button."
+entries:
+  mobile:
+    route: /send
+    file: 'apps/mobile/app/(app)/send/index.tsx'
+  extension:
+    file: apps/extension/src/pages/home/HomePage.tsx
+    page: send
+chains:
+  - name: solana
+    steps:
+      - at: 'packages/shared/src/hooks/useSolanaPayTransactionRequest.ts#useSolanaPayRequest'
+      - at: 'packages/shared/src/hooks/useSolanaPayTransactionRequest.ts#useSolanaPayTransactionRequest'
+      - at: 'packages/shared/src/blockchain/solana/transaction-request.ts#fetchMerchantTransaction'
+  - name: solana
+    steps:
+      - at: 'packages/shared/src/hooks/useSolanaPayTransactionRequest.ts#useSolanaPayRequest'
+      - at: 'packages/shared/src/hooks/useSolanaPayTransactionRequest.ts#useSolanaPayTransactionRequest'
+      - at: 'packages/shared/src/blockchain/solana/transaction-request-checks.ts#prepareMerchantTransaction'
+  - name: solana
+    steps:
+      - at: 'packages/shared/src/hooks/useSolanaPayTransactionRequest.ts#useSolanaPayRequest'
+      - at: 'packages/shared/src/hooks/useSolanaPayTransactionRequest.ts#useSolanaPayTransactionRequest'
+      - at: 'packages/shared/src/utils/dapp-approval.ts#loadSolanaTransactionApprovalDetails'
+      - at: 'packages/shared/src/api/services/network.ts#getNetworks'
+  - name: solana
+    steps:
+      - at: 'packages/shared/src/hooks/useSolanaPayTransactionRequest.ts#useSolanaPayRequest'
+      - at: 'packages/shared/src/hooks/useSolanaPayTransactionRequest.ts#useSolanaPayTransactionRequest'
+      - at: 'packages/shared/src/utils/dapp-approval.ts#previewSolanaApprovalEffects'
+  - name: solana
+    steps:
+      - at: 'packages/shared/src/hooks/useSolanaPayTransactionRequest.ts#useSolanaPayRequest'
+      - at: 'packages/shared/src/hooks/useSolanaPayTransactionRequest.ts#useSolanaPayTransactionRequest'
+      - at: 'packages/shared/src/hooks/useTokenCatalog.ts#useTokenCatalog'
+      - at: 'packages/shared/src/api/services/tokens.ts#getTokenList'
+  # requestReceived comes from React context: SignatureRequestProvider, which each app mounts, parks the proposal and, once the user confirms, calls signProposal with the door it recorded.
+  - name: solana
+    steps:
+      - at: 'packages/shared/src/hooks/useSolanaPayTransactionRequest.ts#useSolanaPayRequest'
+      - at: 'packages/shared/src/hooks/useSolanaPayTransactionRequest.ts#useSolanaPayTransactionRequest'
+      - at: 'packages/shared/src/core/signing/index.ts#signProposal'
+        handoff:
+          via: packages/shared/src/core/confirmation/SignatureRequestContext.tsx
+      - at: 'packages/shared/src/core/broadcast/solana.ts#sendReceivedSolanaTransaction'
+backendRoutes:
+  - 'GET /v1/networks'
+  - 'GET /v1/solana-{env}/ft/verified'
+networkNode:
+  reads:
+    - decompileTransactionMessageFetchingLookupTables
+    - getBalance
+    - getBlockHeight
+    - getEpochInfo
+    - getFeeForMessage
+    - getLatestBlockhash
+    - getMultipleAccounts
+    - getSignatureStatuses
+    - isBlockhashValid
+    - sendTransaction
+    - simulateTransaction
+  why: "Before the review, the wallet asks the node, on the active network, for what it needs to judge the merchant's transaction. A transaction that arrives with no signature becomes the user's to pay: it gets a fresh blockhash (the stamp that makes a transaction expire after about a minute) and, when it named someone else as the fee payer, the wallet reads the address lookup tables it uses to rebuild it with the user paying. A transaction that arrives signed keeps the merchant's blockhash, and the wallet asks whether it is still valid. Then the fee, a simulation of what the transaction would do to the account's balances with a read of the accounts it touches, and, when the user pays the fee, the account's SOL balance. Right before signing it asks again whether the blockhash is valid and reads the current block height; it then broadcasts the signed transaction and asks whether it landed until the network gives a verdict. signProposal also holds the path a Powerup's transaction takes, which the walk reaches; a merchant's transaction never takes it."
+leavesDevice:
+  - what: "The active network, to read the catalogue of verified tokens that names the tokens in the preview, and a request for the backend's list of networks, asked once per app run; each with the platform the app runs on, and no address. Outside a developer's local build, a node address in that list is used only when it is https and on a host the wallet already knows; anything else keeps the address built into the app."
+    to: salmon-backend
+  - what: "The transaction the user is asked to sign, before it is signed, to price its fee and simulate it; the accounts, lookup tables and blockhash it names; the paying account's address, to read its SOL balance; then the signed transaction, and its signature until the network gives a verdict. The private key never leaves the device."
+    to: solana-node
+  - what: "First a request for the merchant's name and icon, then the address of the paying account, asking for the transaction to sign; both to the https address the link names, with no cookies and no referring page, the wallet adding no header beyond those that say the exchange is JSON, and both refusing a redirect. Like any server, it sees the device's internet address."
+    to: host-chosen-at-runtime
+    at: 'packages/shared/src/blockchain/solana/transaction-request.ts#requestJson'
+    chosenBy: the payment code or link the user scanned or pasted
+storage:
+  - key: UNCONFIRMED_PHRASES
+    use: read-write
+    what: The wallets whose recovery phrase check was skipped; their first payment waits for the check, and passing it removes the wallet from the list.
+  - key: PENDING_TRANSACTIONS
+    use: read-write
+    what: A payment whose outcome is unknown, so the banner keeps following its signature after the app closes.
+inMemory: "The merchant's name, icon address and message, the transaction, its preview and the review are kept in memory only, and dropped when the user closes the sheet or the review, or the payment ends. The token catalogue is reused for up to 5 minutes; the list of networks is asked once per app run. Each request to the merchant gives up after 10 seconds."
+onFailure:
+  - when: The link is not https, or names a local address (a number, localhost, a .local name or a name without a dot).
+    outcome: 'The recipient step says the link is malformed and nothing is sent anywhere. A public name that leads to a private address is not caught.'
+    copy:
+      - send.request.errors.transactionRequestMalformed
+  - when: The link is scanned or pasted where payment links are not taken (the camera of another screen, an NFT send).
+    outcome: The scanner or the field says to open it from Send.
+    copy:
+      - send.request.errors.paymentLinkNotHere
+  - when: The active account only watches balances.
+    outcome: The sheet says it cannot pay, before the merchant is contacted.
+    copy:
+      - solanaPay.errors.watchOnly
+  - when: "The merchant's server does not answer within 10 seconds, refuses the connection, redirects, or answers from another address."
+    outcome: The sheet says the merchant could not be reached, with Try again.
+    copy:
+      - solanaPay.errors.unreachable
+      - solanaPay.retry
+  - when: The merchant's server answers with an error.
+    outcome: "The sheet says the merchant could not prepare the payment, adds the merchant's own words (at most 80 characters, control characters removed) when it sent some, and offers Try again."
+    copy:
+      - solanaPay.errors.merchantError
+      - solanaPay.merchantMessage
+      - solanaPay.retry
+  - when: 'The answer is not readable: larger than 64 KiB, not JSON, no name, or no transaction.'
+    outcome: The sheet says the merchant answered something the wallet cannot read, with Try again.
+    copy:
+      - solanaPay.errors.unreadable
+      - solanaPay.retry
+  - when: "The merchant's icon is missing or is not an https or http address of an svg, png or webp image."
+    outcome: The sheet says the merchant's details are malformed and the payment stops.
+    copy:
+      - solanaPay.errors.malformedIcon
+  - when: The transaction cannot be decoded or is too large for the network.
+    outcome: The sheet says the merchant sent a transaction the wallet cannot read; nothing is signed.
+    copy:
+      - solanaPay.errors.malformedTransaction
+  - when: "The transaction does not ask for this account's signature, already carries one for it, still lacks another party's signature, or carries a signature that does not match."
+    outcome: The sheet names the problem and nothing is signed.
+    copy:
+      - solanaPay.errors.notForThisAccount
+      - solanaPay.errors.alreadySigned
+      - solanaPay.errors.missingSignature
+      - solanaPay.errors.invalidSignature
+  - when: "The merchant's blockhash is no longer valid on the active network, a lookup table it names does not exist there, or the transaction never expires (a durable nonce)."
+    outcome: The sheet says the payment expired or is meant for another network; nothing is signed.
+    copy:
+      - solanaPay.errors.staleOrWrongNetwork
+  - when: The Solana node does not answer while the payment is prepared, or the wallet itself fails.
+    outcome: The sheet says the network could not be reached, or that something went wrong, with Try again.
+    copy:
+      - solanaPay.errors.networkUnavailable
+      - solanaPay.errors.unexpected
+      - solanaPay.retry
+  - when: Another confirmation is already open.
+    outcome: The sheet says so and the payment does not open.
+    copy:
+      - transaction.errors.confirmationBusy
+  - when: The simulation says the network would reject the transaction.
+    outcome: The review says the transaction would fail and its confirm button stays off.
+    copy:
+      - dapp.effects_would_fail_title
+  - when: The user pays the fee and the account's SOL does not cover the fee and what the preview shows leaving.
+    outcome: The review warns that there is not enough SOL for the fee and its confirm button stays off.
+    copy:
+      - solanaPay.notEnoughSolForFee
+  - when: "The preview cannot tell what the transaction does, or it grants someone the right to move the account's tokens."
+    outcome: The review explains it and the user has to hold the button to confirm.
+    copy:
+      - dapp.effects_undetermined_title
+      - dapp.effects_approval_title
+  - when: 'At the press, the blockhash has expired; the wallet asks the merchant for the payment again and the new review differs from the one the user read.'
+    outcome: The review stays open with a note to check it again; nothing is signed until the user confirms the new one.
+    copy:
+      - solanaPay.refreshed
+  - when: 'Right before signing, the active account is no longer the one the merchant was given, or the blockhash has expired.'
+    outcome: The review says so and nothing is signed or sent.
+    copy:
+      - solanaPay.errors.accountChanged
+      - solanaPay.errors.expired
+  - when: The payment was sent and the network could not be asked whether it landed.
+    outcome: 'The review says the payment may already be on its way and offers only a way out, so it is never sent twice; the banner keeps following it.'
+    copy:
+      - transaction.errors.broadcastUnknown
+networks:
+  - solana-mainnet
+  - solana-devnet

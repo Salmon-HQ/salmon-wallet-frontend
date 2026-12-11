@@ -60,6 +60,78 @@
       ]
     },
     {
+      "id": "dapp-approval",
+      "kind": "flow",
+      "version": 1,
+      "owner": "Luca",
+      "contract": "packages/shared/src/hooks/dapp-approval.contract.yaml",
+      "page": "docs/features/dapp-approval.md",
+      "networks": [
+        "solana-devnet",
+        "solana-mainnet"
+      ],
+      "screens": {
+        "mobile": [
+          "apps/mobile/src/mwa/MwaRoot.tsx"
+        ],
+        "extension": [
+          "apps/extension/src/pages/dapp/DAppConnectPage.tsx",
+          "apps/extension/src/pages/dapp/DAppSignInApprovalPage.tsx",
+          "apps/extension/src/pages/dapp/DAppSignMessageApprovalPage.tsx",
+          "apps/extension/src/pages/dapp/DAppTransactionApprovalPage.tsx"
+        ]
+      },
+      "backendRoutes": [
+        "GET /v1/dapp/metadata",
+        "GET /v1/networks",
+        "GET /v1/solana-{env}/ft/verified",
+        "POST /v1/events"
+      ],
+      "nodeReads": [
+        "getFeeForMessage",
+        "getMultipleAccounts",
+        "sendTransaction",
+        "simulateTransaction"
+      ],
+      "parties": [
+        "salmon-backend",
+        "solana-node"
+      ]
+    },
+    {
+      "id": "market-data",
+      "kind": "flow",
+      "version": 1,
+      "owner": "Luca",
+      "contract": "packages/shared/src/hooks/market-data.contract.yaml",
+      "page": "docs/features/market-data.md",
+      "networks": [
+        "bitcoin-mainnet",
+        "bitcoin-testnet",
+        "solana-devnet",
+        "solana-mainnet"
+      ],
+      "screens": {
+        "mobile": [
+          "apps/mobile/app/(app)/(tabs)/index.tsx",
+          "apps/mobile/app/(app)/token/[id].tsx"
+        ],
+        "extension": [
+          "apps/extension/src/pages/home/HomePage.tsx"
+        ]
+      },
+      "backendRoutes": [
+        "GET /v1/chart/{coinId}",
+        "GET /v1/chart/{platform}/contract/{address}",
+        "GET /v1/coin/{coinId}",
+        "GET /v1/coin/{platform}/contract/{address}"
+      ],
+      "nodeReads": [],
+      "parties": [
+        "salmon-backend"
+      ]
+    },
+    {
       "id": "memo",
       "kind": "powerup",
       "version": 1,
@@ -85,6 +157,50 @@
       "nodeReads": [],
       "parties": [
         "salmon-backend"
+      ]
+    },
+    {
+      "id": "nft",
+      "kind": "flow",
+      "version": 1,
+      "owner": "Luca",
+      "contract": "packages/shared/src/hooks/nft.contract.yaml",
+      "page": "docs/features/nft.md",
+      "networks": [
+        "solana-devnet",
+        "solana-mainnet"
+      ],
+      "screens": {
+        "mobile": [
+          "apps/mobile/app/(app)/(tabs)/index.tsx",
+          "apps/mobile/app/(app)/nft/[id]/_layout.tsx"
+        ],
+        "extension": [
+          "apps/extension/src/pages/home/HomePage.tsx"
+        ]
+      },
+      "backendRoutes": [
+        "GET /v1/solana-{env}/nft",
+        "POST /v1/events",
+        "POST /v1/solana-{env}/nft/{mintAddress}",
+        "POST /v1/solana-{env}/nft/{mintAddress}/transfer"
+      ],
+      "nodeReads": [
+        "fetchMaybeAddressLookupTable",
+        "getAccountInfo",
+        "getBalance",
+        "getEpochInfo",
+        "getLatestBlockhash",
+        "getMultipleAccounts",
+        "getSignatureStatuses",
+        "getSlot",
+        "getTokenAccountsByOwner",
+        "sendTransaction",
+        "simulateTransaction"
+      ],
+      "parties": [
+        "salmon-backend",
+        "solana-node"
       ]
     },
     {
@@ -119,6 +235,34 @@
       "parties": [
         "salmon-backend",
         "solana-node"
+      ]
+    },
+    {
+      "id": "powerup-catalog",
+      "kind": "flow",
+      "version": 1,
+      "owner": "Luca",
+      "contract": "packages/shared/src/hooks/powerup-catalog.contract.yaml",
+      "page": "docs/features/powerup-catalog.md",
+      "networks": [
+        "solana-devnet",
+        "solana-mainnet"
+      ],
+      "screens": {
+        "mobile": [
+          "apps/mobile/app/(app)/(tabs)/index.tsx"
+        ],
+        "extension": [
+          "apps/extension/src/pages/home/HomePage.tsx"
+        ]
+      },
+      "backendRoutes": [
+        "GET /v1/solana-{env}/powerups/availability",
+        "POST /v1/events"
+      ],
+      "nodeReads": [],
+      "parties": [
+        "salmon-backend"
       ]
     },
     {
@@ -198,6 +342,98 @@
       ]
     },
     {
+      "id": "solana-pay-transaction-request",
+      "kind": "flow",
+      "version": 1,
+      "owner": "Luca",
+      "contract": "packages/shared/src/hooks/solana-pay-transaction-request.contract.yaml",
+      "page": "docs/features/solana-pay-transaction-request.md",
+      "networks": [
+        "solana-devnet",
+        "solana-mainnet"
+      ],
+      "screens": {
+        "mobile": [
+          "apps/mobile/app/(app)/send/index.tsx"
+        ],
+        "extension": [
+          "apps/extension/src/pages/home/HomePage.tsx"
+        ]
+      },
+      "backendRoutes": [
+        "GET /v1/networks",
+        "GET /v1/solana-{env}/ft/verified"
+      ],
+      "nodeReads": [
+        "decompileTransactionMessageFetchingLookupTables",
+        "getBalance",
+        "getBlockHeight",
+        "getEpochInfo",
+        "getFeeForMessage",
+        "getLatestBlockhash",
+        "getMultipleAccounts",
+        "getSignatureStatuses",
+        "isBlockhashValid",
+        "sendTransaction",
+        "simulateTransaction"
+      ],
+      "parties": [
+        "host-chosen-at-runtime",
+        "salmon-backend",
+        "solana-node"
+      ]
+    },
+    {
+      "id": "staking",
+      "kind": "flow",
+      "version": 1,
+      "owner": "Luca",
+      "contract": "packages/shared/src/hooks/staking.contract.yaml",
+      "page": "docs/features/staking.md",
+      "networks": [
+        "solana-devnet",
+        "solana-mainnet"
+      ],
+      "screens": {
+        "mobile": [
+          "apps/mobile/app/(app)/(tabs)/index.tsx",
+          "apps/mobile/app/(app)/staking.tsx",
+          "apps/mobile/app/(app)/wallets.tsx"
+        ],
+        "extension": [
+          "apps/extension/src/pages/home/HomePage.tsx"
+        ]
+      },
+      "backendRoutes": [
+        "GET /v1/solana-{env}/account/{address}/stakes",
+        "GET /v1/solana-{env}/skr/stake"
+      ],
+      "nodeReads": [],
+      "parties": [
+        "salmon-backend"
+      ]
+    },
+    {
+      "id": "store-update-notice",
+      "kind": "flow",
+      "version": 1,
+      "owner": "Luca",
+      "contract": "apps/mobile/src/updates/store-update-notice.contract.yaml",
+      "page": "docs/features/store-update-notice.md",
+      "networks": [],
+      "screens": {
+        "mobile": [
+          "apps/mobile/app/_layout.tsx"
+        ],
+        "extension": []
+      },
+      "backendRoutes": [],
+      "nodeReads": [],
+      "parties": [
+        "host:www.salmonwallet.io"
+      ]
+    },
+    {
       "id": "swap",
       "kind": "powerup",
       "version": 1,
@@ -266,29 +502,7 @@
       ]
     }
   ],
-  "uncovered": [
-    "GET /v1/chart/{coinId}",
-    "GET /v1/chart/{platform}/contract/{address}",
-    "GET /v1/coin/{coinId}",
-    "GET /v1/coin/{platform}/contract/{address}",
-    "GET /v1/dapp/metadata",
-    "GET /v1/networks",
-    "GET /v1/solana-{env}/account/{address}/stakes",
-    "GET /v1/solana-{env}/ft/verified",
-    "GET /v1/solana-{env}/nft",
-    "GET /v1/solana-{env}/powerups/availability",
-    "GET /v1/solana-{env}/skr/stake",
-    "POST /v1/solana-{env}/nft/{mintAddress}",
-    "POST /v1/solana-{env}/nft/{mintAddress}/transfer",
-    "direct www.salmonwallet.io",
-    "solana-node decompileTransactionMessageFetchingLookupTables",
-    "solana-node fetchMaybeAddressLookupTable",
-    "solana-node getBalance",
-    "solana-node getBlockHeight",
-    "solana-node getMultipleAccounts",
-    "solana-node getSlot",
-    "solana-node isBlockhashValid"
-  ],
+  "uncovered": [],
   "notOffered": [
     "GET /v1/ethereum-{env}/account/{address}/balance",
     "GET /v1/ethereum-{env}/account/{address}/tokens",

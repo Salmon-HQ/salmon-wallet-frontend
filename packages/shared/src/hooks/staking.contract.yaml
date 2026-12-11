@@ -1,0 +1,65 @@
+version: 1
+owner: Luca
+id: staking
+kind: flow
+summary: Shows what the active Solana account has staked (handed to a validator, or to Solana Mobile's SKR staking, to earn rewards) as a Staking section under Home's tokens, adds its US-dollar value to Home's total and to each wallet's total on the wallets screen, and lists each stake account with its validator, state and recent rewards; it only reads from the Salmon backend and offers no way to stake or unstake. Pressing Staked SKR opens the SKR Powerup, or its entry in the catalogue to install it, and that Powerup's own contract describes it.
+entries:
+  extension:
+    file: apps/extension/src/pages/home/HomePage.tsx
+    page: home
+alsoFrom:
+  - 'apps/mobile/app/(app)/(tabs)/index.tsx'
+  - 'apps/mobile/app/(app)/staking.tsx'
+  - 'apps/mobile/app/(app)/wallets.tsx'
+chains:
+  - name: solana
+    steps:
+      - at: 'packages/shared/src/hooks/useStaking.ts#useHomeStaking'
+      - at: 'packages/shared/src/hooks/useStaking.ts#useStaking'
+      - at: 'packages/shared/src/api/services/staking.ts#getStakeAccounts'
+  - name: solana
+    steps:
+      - at: 'packages/shared/src/hooks/useStaking.ts#useHomeStaking'
+      - at: 'packages/shared/src/hooks/useStaking.ts#useStaking'
+      - at: 'packages/shared/src/api/services/staking.ts#getSkrStake'
+  - name: solana
+    steps:
+      - at: 'packages/shared/src/hooks/useStaking.ts#useStakeAccountsScreen'
+      - at: 'packages/shared/src/api/services/staking.ts#getStakeAccounts'
+  - name: solana
+    steps:
+      - at: 'packages/shared/src/hooks/useWalletTotals.ts#useWalletTotals'
+      - at: 'packages/shared/src/api/services/staking.ts#getStakeAccounts'
+  - name: solana
+    steps:
+      - at: 'packages/shared/src/hooks/useWalletTotals.ts#useWalletTotals'
+      - at: 'packages/shared/src/api/services/staking.ts#getSkrStake'
+backendRoutes:
+  - 'GET /v1/solana-{env}/account/{address}/stakes'
+  - 'GET /v1/solana-{env}/skr/stake'
+networkNode: none
+leavesDevice:
+  - what: The address of the account on screen and its network, asking for the stake accounts it manages; on the main Solana network, the same address asking for its SKR staking; and the platform the app runs on. The wallets screen asks the same for every wallet's address at once, so the backend receives the addresses of all the user's wallets together, from one device. Only on Solana; a watch-only wallet is asked for too. Nothing is built or signed, and no key leaves the device.
+    to: salmon-backend
+storage:
+  - key: HIDDEN_BALANCE
+    use: read
+    what: Whether amounts are hidden; the staked rows on Home hide theirs too.
+inMemory: What is staked is kept in memory only, never written to storage, for up to 24 hours after a screen last showed it. Opening a screen, or the app or the browser window coming back to the front, asks again only for an answer older than 5 minutes, because stakes and rewards change once an epoch (about two days); pull-to-refresh on mobile Home does not ask again. Retry on the stake accounts screen asks again at once. Each request gives up after 15 seconds.
+onFailure:
+  - when: A staking read fails on Home or on the wallets screen.
+    outcome: No message; the Staking section leaves out what could not be read and the total adds nothing for it, so the token list and the rest of the total still show.
+  - when: The backend has no US-dollar price for SOL or SKR.
+    outcome: The staked row shows its amount without a dollar value and adds nothing to the total.
+  - when: On the stake accounts screen, no answer is held and the read fails after the automatic retries.
+    outcome: '"Could not load the stake accounts." with Retry.'
+    copy:
+      - staking.detail.error
+      - actions.retry
+  - when: The account manages no stake account.
+    outcome: The stake accounts screen says "This wallet has no stake accounts."; Home shows no Staked SOL row.
+    copy:
+      - staking.detail.empty
+networks:
+  - solana-mainnet
+  - solana-devnet

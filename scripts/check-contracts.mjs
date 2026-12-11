@@ -104,7 +104,7 @@ const KEYS = {
   'chains.steps.handoff': { via: 'text' },
   networkNode: { reads: 'texts', at: 'text?', why: 'text' },
   handoffs: { from: 'text', at: 'text', via: 'text' },
-  leavesDevice: { what: 'text', to: 'text' },
+  leavesDevice: { what: 'text', to: 'text', at: 'text?', chosenBy: 'text?' },
   storage: { key: 'text', field: 'text?', use: 'text', what: 'text' },
   onFailure: { when: 'text', outcome: 'text', copy: 'texts?' },
 };
@@ -320,34 +320,12 @@ export const NETWORK_OF = {
 
 /**
  * Units of the code (backend routes, Solana node methods, direct calls) that no contract covers
- * yet (research R10). A flow contract covers what it declares; a Powerup contract covers what it
- * declares only while no app code outside every Powerup reaches it too. The list only shrinks:
- * covering a flow means a flow contract beside its first step, and an entry it covers fails until
- * deleted. Ethereum's units are on NOT_OFFERED_NETWORK instead.
+ * (research R10). A flow contract covers what it declares; a Powerup contract covers what it
+ * declares only while no app code outside every Powerup reaches it too. The list is empty and stays
+ * empty: a new unit no contract declares fails, and the fix is a contract that declares it; an entry
+ * a contract covers fails until deleted. Ethereum's units are on NOT_OFFERED_NETWORK instead.
  */
-export const UNCOVERED_FLOWS = [
-  'GET /v1/chart/{coinId}',
-  'GET /v1/chart/{platform}/contract/{address}',
-  'GET /v1/coin/{coinId}',
-  'GET /v1/coin/{platform}/contract/{address}',
-  'GET /v1/dapp/metadata',
-  'GET /v1/networks',
-  'GET /v1/solana-{env}/account/{address}/stakes',
-  'GET /v1/solana-{env}/ft/verified',
-  'GET /v1/solana-{env}/nft',
-  'GET /v1/solana-{env}/powerups/availability',
-  'GET /v1/solana-{env}/skr/stake',
-  'POST /v1/solana-{env}/nft/{mintAddress}',
-  'POST /v1/solana-{env}/nft/{mintAddress}/transfer',
-  'direct www.salmonwallet.io',
-  'solana-node decompileTransactionMessageFetchingLookupTables',
-  'solana-node fetchMaybeAddressLookupTable',
-  'solana-node getBalance',
-  'solana-node getBlockHeight',
-  'solana-node getMultipleAccounts',
-  'solana-node getSlot',
-  'solana-node isBlockhashValid',
-];
+export const UNCOVERED_FLOWS = [];
 
 /**
  * Units of Ethereum code that no contract covers. The backend offers no Ethereum network, so no
@@ -424,6 +402,18 @@ const unwrap = (node) =>
     ? unwrap(node.expression)
     : node;
 const fileOf = (node) => node.split('#')[0];
+/** `fetch`, or a fallback that ends in it: `(x ?? fetch)`, `(x || fetch)`. */
+const isFetch = (callee) => {
+  const node = unwrap(callee);
+  if (ts.isIdentifier(node)) return node.text === 'fetch';
+  return (
+    ts.isBinaryExpression(node) &&
+    [ts.SyntaxKind.QuestionQuestionToken, ts.SyntaxKind.BarBarToken].includes(
+      node.operatorToken.kind
+    ) &&
+    (isFetch(node.left) || isFetch(node.right))
+  );
+};
 /** Whether an identifier names a value here: not a declared name, a property name or a label. */
 const isReference = (node) => {
   const { parent } = node;
@@ -1007,7 +997,7 @@ export const codeModel = (root, networkOf = NETWORK_OF) => {
             node.arguments.some((argument) => /rpc/i.test(paramName(argument)) || isRpc(argument))
           )
             key(`solana-node ${binding.name}`);
-          else if (ts.isIdentifier(callee) && callee.text === 'fetch') {
+          else if (isFetch(callee)) {
             const method =
               init && ts.isObjectLiteralExpression(init)
                 ? init.properties.find((p) => p.name?.getText() === 'method')?.initializer
@@ -1051,6 +1041,8 @@ const MOUNTS = [
   'apps/extension/src/pages/home/powerupBodies.tsx',
 ];
 const ROUTE = /^[A-Z]+ \//;
+/** The party of a request whose address the code receives at run time (a merchant's server named by a QR code). */
+const RUNTIME = 'host-chosen-at-runtime';
 /** A hook (`useX`) or a component (`PascalCase`): what makes an importer a screen; a constant does not. */
 const SCREEN_SYMBOL = /^(use[A-Z]|[A-Z][a-z])/;
 
@@ -1267,12 +1259,77 @@ const reachFindings = (model, contract, reached, say, endpoints) => {
     ],
     noLonger
   );
-  for (const target of direct.filter((t) => t.includes('#')))
+  const unreadable = direct.filter((t) => t.includes('#'));
+  const chosenAt = endpoints ? [] : runtimeEntries(contract).map(({ at }) => at);
+  for (const target of unreadable.filter((t) => !chosenAt.includes(t)))
     say(
       endpoints ? 'endpoints' : 'leavesDevice',
       `${target} fetches an address the code does not spell out.`,
-      'Write the origin as a constant https:// string, or build it with the API address helpers, so the check can read it.'
+      `Write the origin as a constant https:// string, or build it with the API address helpers, so the check can read it.${
+        endpoints
+          ? ''
+          : ` When the address is chosen at run time, add an entry with to: ${RUNTIME}, at: ${target} and chosenBy.`
+      }`
     );
+  for (const { to, at, chosenBy } of contract.leavesDevice) {
+    if (to !== RUNTIME) {
+      if (at !== undefined || chosenBy !== undefined)
+        say(
+          'leavesDevice',
+          `at and chosenBy belong only to to: ${RUNTIME}.`,
+          `Remove them from the ${to} entry.`
+        );
+      continue;
+    }
+    if (endpoints) {
+      say(
+        'leavesDevice',
+        `${RUNTIME} is for flows: a Powerup's origins are its manifest's endpoints.`,
+        "Write the origin in the manifest's endpoints and declare to: host:<hostname>."
+      );
+      continue;
+    }
+    if (chosenBy === undefined)
+      say(
+        'leavesDevice',
+        `to: ${RUNTIME} needs chosenBy: who chooses the address.`,
+        'Write who chooses it, in plain words (the QR code or link the user scanned).'
+      );
+    if (at === undefined) {
+      say(
+        'leavesDevice',
+        `to: ${RUNTIME} needs at: the function that makes the request.`,
+        'Write at: <file>#<symbol> of the function that calls fetch.'
+      );
+      continue;
+    }
+    if (!model.symbolOf(at))
+      say(
+        'leavesDevice',
+        `${at} is not declared in that file.`,
+        'Name a top-level symbol or Class.member the file declares.'
+      );
+    else if (!reached.has(at))
+      say(
+        'leavesDevice',
+        `${at} is declared as ${RUNTIME} and the code does not reach it.`,
+        'Remove the entry, or name the function the code reaches.'
+      );
+    else if (!unreadable.includes(at)) {
+      const read = keys(/^direct [^#]+$/)
+        .filter((key) => calls.some((call) => call.at === at && call.key === key))
+        .map((key) => key.slice('direct '.length));
+      say(
+        'leavesDevice',
+        read.length
+          ? `${at} fetches an address the check reads (${read.join(', ')}).`
+          : `${at} makes no request to an address the check cannot read.`,
+        read.length
+          ? `Declare to: host:${read[0]} instead.`
+          : 'Name the function that calls fetch with the address chosen at run time, or remove the entry.'
+      );
+    }
+  }
   if (endpoints)
     bothWays(
       'endpoints',
@@ -1295,7 +1352,7 @@ const reachFindings = (model, contract, reached, say, endpoints) => {
       ...(keys(/^ethereum-node /).length ? ['ethereum-node'] : []),
       ...hosts.map((host) => `host:${host}`),
     ],
-    [...new Set(contract.leavesDevice.map(({ to }) => to))],
+    [...new Set(contract.leavesDevice.map(({ to }) => to))].filter((to) => to !== RUNTIME),
     (party) => [
       `the code reaches ${party} and no entry says what goes to it.`,
       `Add an entry: what leaves the device, and to: ${party}.`,
@@ -1632,7 +1689,10 @@ const flowFindings = (ctx, flows) => {
   return { findings: out, covered };
 };
 
-/** Whether a contract declares the unit `key`: its route, its node read, its host or the Ethereum node. */
+/** The leavesDevice entries of a server chosen at run time. */
+const runtimeEntries = (contract) => contract.leavesDevice.filter(({ to }) => to === RUNTIME);
+
+/** Whether a contract declares the unit `key`: its route, its node read, its host, a flow's server chosen at run time, or the Ethereum node. */
 const declares = (contract, key) => {
   const node = contract.networkNode === 'none' ? { reads: [] } : contract.networkNode;
   const parties = new Set(contract.leavesDevice.map(({ to }) => to));
@@ -1640,6 +1700,8 @@ const declares = (contract, key) => {
     contract.backendRoutes.includes(key) ||
     node.reads.includes(key.replace(/^solana-node /, '')) ||
     parties.has(key.replace(/^direct /, 'host:')) ||
+    (contract.kind === 'flow' &&
+      runtimeEntries(contract).some(({ at }) => key === `direct ${at}`)) ||
     (key.startsWith('ethereum-node ') && parties.has('ethereum-node'))
   );
 };
@@ -1782,7 +1844,10 @@ const PARTIES = {
   'solana-node': 'Solana node chosen by the backend',
   'ethereum-node': 'Ethereum node at a fixed public address',
 };
-const partyName = (to) => PARTIES[to] ?? to.replace(/^host:/, '');
+const partyName = (to) =>
+  to === RUNTIME ? 'A server chosen at run time' : (PARTIES[to] ?? to.replace(/^host:/, ''));
+/** A server chosen at run time, named by who chooses it. */
+const chosenName = (chosenBy) => `A server chosen by ${chosenBy}`;
 const APPS = { mobile: 'Mobile app', extension: 'Browser extension' };
 // ponytail: a screen outside apps/mobile counts as the extension's (packages/ui is its UI); give
 // shared code its own column if a shared file ever imports a Powerup's hook.
@@ -1796,6 +1861,9 @@ const CANNOT_JUDGE = [
   'That the walk sees exactly what runs. It over-approximates: inside one symbol every name counts whether or not its branch runs, and a member reached as `this.x` counts for every caller. It under-approximates: a call through an object handed over at run time has no import behind it, which is why a contract declares its hand-offs.',
   "In which countries and on which platforms the feature is offered: the backend's availability table decides it, and no contract declares it.",
 ];
+
+const CANNOT_JUDGE_RUNTIME =
+  'Who chooses a server chosen at run time (`chosenBy`): the check proves the named function sends a request to an address it cannot read, not where that address comes from.';
 
 const row = (cells) => `| ${cells.map(cell).join(' | ')} |`;
 const table = (head, rows) => [row(head), row(head.map(() => '---')), ...rows.map(row)];
@@ -1894,6 +1962,11 @@ const diagram = (model, view) => {
     ...parties
       .filter((p) => p.startsWith('host:'))
       .map((p) => ({ party: p, key: `direct ${p.slice(5)}`, text: p.slice(5) })),
+    ...runtimeEntries(contract).map(({ at, chosenBy }) => ({
+      party: RUNTIME,
+      key: `direct ${at}`,
+      text: chosenName(chosenBy),
+    })),
     ...(parties.includes('ethereum-node')
       ? [{ party: 'ethereum-node', key: 'ethereum-node ', text: PARTIES['ethereum-node'] }]
       : []),
@@ -2042,11 +2115,15 @@ const page = (ctx, view) => {
     '',
     ...table(
       ['What', 'To', 'Checked by'],
-      contract.leavesDevice.map(({ what, to }) => [
-        what,
-        partyName(to),
-        'reviewer (what), check (to)',
-      ])
+      contract.leavesDevice.map(({ what, to, at, chosenBy }) =>
+        to === RUNTIME
+          ? [
+              what,
+              `${chosenName(chosenBy)}, called in ${code(at)}`,
+              'reviewer (what, chosen by), check (to, called in)',
+            ]
+          : [what, partyName(to), 'reviewer (what), check (to)']
+      )
     ),
     '',
     '## On the device',
@@ -2086,6 +2163,7 @@ const page = (ctx, view) => {
     '## What the check cannot judge',
     '',
     ...CANNOT_JUDGE.map((item) => `- ${item}`),
+    ...(runtimeEntries(contract).length ? [`- ${CANNOT_JUDGE_RUNTIME}`] : []),
     '',
   ].join('\n');
 };
@@ -2141,7 +2219,9 @@ const renderAll = (ctx, uncovered, notOffered) => {
       '',
       `Flows without a contract yet: ${uncovered.length}`,
       '',
-      'Each is a backend route, a Solana node method or an outside address the app calls that no contract covers; the list is `UNCOVERED_FLOWS` in `scripts/check-contracts.mjs`, and it only shrinks. A Powerup contract covers what it declares only while no app code outside every Powerup reaches it too.',
+      uncovered.length
+        ? 'Each is a backend route, a Solana node method or an outside address the app calls that no contract covers; the list is `UNCOVERED_FLOWS` in `scripts/check-contracts.mjs`, and it only shrinks. A Powerup contract covers what it declares only while no app code outside every Powerup reaches it too.'
+        : 'Every backend route, Solana node method and outside address the app calls is declared by a contract. The list `UNCOVERED_FLOWS` in `scripts/check-contracts.mjs` is empty and stays empty: a unit no contract declares fails the check. A Powerup contract covers what it declares only while no app code outside every Powerup reaches it too.',
       '',
       `Code of a network the backend does not offer: ${notOffered.length}`,
       '',
