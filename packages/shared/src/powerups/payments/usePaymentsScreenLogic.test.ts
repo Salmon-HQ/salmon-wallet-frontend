@@ -232,6 +232,27 @@ describe('usePaymentsScreenLogic', () => {
     expect(hook.result.current.requests[0].state).toBe('expired');
   });
 
+  it('a request that expires while only the list is on screen reads as expired', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval'] });
+    const { hook, advance } = setup();
+    act(() => {
+      hook.result.current.ask.form.amountCard.onChangeValue('1');
+      hook.result.current.ask.form.expiryChips.onChange('h1');
+    });
+    await act(() => hook.result.current.create());
+    act(() => hook.result.current.closeRequest());
+    expect(hook.result.current.requests[0].state).toBe('pending');
+
+    // No sheet is opened or closed from here on: only time passes.
+    const hour = 60 * 60 * 1000;
+    advance(hour + 1000);
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(hour + 1000);
+    });
+
+    expect(hook.result.current.requests[0].state).toBe('expired');
+  });
+
   it('removes a request from the list and closes it if open', async () => {
     const { hook } = setup();
     act(() => hook.result.current.ask.form.amountCard.onChangeValue('1'));

@@ -448,6 +448,20 @@ export function usePaymentsScreenLogic({
     }
   }, [key, list]);
 
+  // With no sheet open nothing ticks, so one timer waits for the next deadline
+  // among the unpaid rows and re-judges the list when it passes.
+  useEffect(() => {
+    const at = seams.current.now();
+    const next = Math.min(
+      ...list
+        .filter((request) => request.status !== 'paid' && request.expiresAt >= at)
+        .map((request) => request.expiresAt)
+    );
+    if (!Number.isFinite(next)) return undefined;
+    const timer = setTimeout(() => setClock(seams.current.now()), next - at + 1);
+    return () => clearTimeout(timer);
+  }, [list, clock]);
+
   const requests = useMemo<readonly PaymentRequestRow[]>(() => {
     const at = seams.current.now();
     return list.flatMap((request) => {
@@ -474,8 +488,8 @@ export function usePaymentsScreenLogic({
         bubble: { size: 40, shape: 'rounded', tone: 'accent-tint', iconWeight: 'bold' },
       } as PaymentRequestRow;
     });
-    // `clock` re-judges expiry while a sheet is open; opening or closing one
-    // re-judges the list, so a request that expired meanwhile reads as such.
+    // `clock` re-judges expiry: it ticks while a sheet is open and at each
+    // row's deadline; opening or closing a sheet re-judges the list too.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [list, clock, openId, scope]);
 
