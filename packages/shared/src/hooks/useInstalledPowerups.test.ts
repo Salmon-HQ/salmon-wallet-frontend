@@ -96,4 +96,33 @@ describe('useInstalledPowerups', () => {
       { event: 'powerup_uninstalled', props: { powerup: 'memo' } },
     ]);
   });
+
+  it('leaves the stored list alone when it could not be read', async () => {
+    mockStorage.getItem.mockRejectedValue(new Error('storage unavailable'));
+    const { result } = renderHook(() => useInstalledPowerups());
+    await waitFor(() => expect(result.current.hydrated).toBe(true));
+
+    act(() => result.current.install('memo'));
+
+    expect(result.current.installed).toEqual(['memo']);
+    await waitFor(() => expect(mockStorage.getItem).toHaveBeenCalledTimes(2));
+    expect(mockStorage.setItem).not.toHaveBeenCalled();
+  });
+
+  it('adds to the stored list once a read after a failed one succeeds', async () => {
+    mockStorage.getItem.mockRejectedValueOnce(new Error('storage unavailable'));
+    mockStorage.getItem.mockResolvedValue(['swap']);
+    const { result } = renderHook(() => useInstalledPowerups());
+    await waitFor(() => expect(result.current.hydrated).toBe(true));
+
+    act(() => result.current.install('memo'));
+
+    await waitFor(() =>
+      expect(mockStorage.setItem).toHaveBeenCalledWith('salmon_installed_powerups', [
+        'swap',
+        'memo',
+      ])
+    );
+    expect(result.current.installed).toEqual(['swap', 'memo']);
+  });
 });

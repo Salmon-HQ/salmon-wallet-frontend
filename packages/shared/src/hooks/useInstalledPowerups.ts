@@ -19,63 +19,21 @@
 import { useCallback, useSyncExternalStore } from 'react';
 
 import { trackEvent } from '../analytics';
-import { getStorage, STORAGE_KEYS } from '../storage';
+import { STORAGE_KEYS } from '../storage';
+
+import { createPersistedStore } from './persistedStore';
 
 const EMPTY: readonly string[] = [];
 
-let installed: readonly string[] = EMPTY;
-let loaded = false;
-// True once the stored list has been read — or the read failed and the empty
-// list is what this device has. Until then `installed` is a placeholder, and
-// a surface drawn from it is not yet the one the user will see.
-let hydrated = false;
-const listeners = new Set<() => void>();
+const store = createPersistedStore<readonly string[]>({
+  key: STORAGE_KEYS.INSTALLED_POWERUPS,
+  label: 'useInstalledPowerups',
+  empty: EMPTY,
+  isValid: (stored): stored is readonly string[] =>
+    Array.isArray(stored) && stored.every((id) => typeof id === 'string'),
+});
 
-function emit(): void {
-  for (const listener of listeners) listener();
-}
-
-function subscribe(listener: () => void): () => void {
-  listeners.add(listener);
-  if (!loaded) {
-    loaded = true;
-    void (async () => {
-      try {
-        const stored = await getStorage().getItem<string[]>(STORAGE_KEYS.INSTALLED_POWERUPS);
-        if (Array.isArray(stored) && stored.every((id) => typeof id === 'string')) {
-          installed = stored;
-        }
-      } catch (error) {
-        console.error('[useInstalledPowerups] Failed to read the installed list:', error);
-      }
-      hydrated = true;
-      emit();
-    })();
-  }
-  return () => {
-    listeners.delete(listener);
-  };
-}
-
-function persist(next: readonly string[]): void {
-  installed = next;
-  emit();
-  void (async () => {
-    try {
-      await getStorage().setItem(STORAGE_KEYS.INSTALLED_POWERUPS, [...next]);
-    } catch (error) {
-      console.error('[useInstalledPowerups] Failed to persist the installed list:', error);
-    }
-  })();
-}
-
-/** Test seam: drop the cache so the next subscriber re-reads storage. */
-export function resetInstalledPowerupsForTest(): void {
-  installed = EMPTY;
-  loaded = false;
-  hydrated = false;
-  listeners.clear();
-}
+export const resetInstalledPowerupsForTest = store.resetForTest;
 
 export interface UseInstalledPowerupsResult {
   /** The installed ids, in the order they were installed. */
@@ -88,31 +46,20 @@ export interface UseInstalledPowerupsResult {
 }
 
 export function useInstalledPowerups(): UseInstalledPowerupsResult {
-  const ids = useSyncExternalStore(
-    subscribe,
-    () => installed,
-    () => EMPTY
-  );
-  const isHydrated = useSyncExternalStore(
-    subscribe,
-    () => hydrated,
-    () => false
-  );
+  const ids = useSyncExternalStore(store.subscribe, store.getValue, () => EMPTY);
+  const isHydrated = useSyncExternalStore(store.subscribe, store.isSettled, () => false);
 
   const isInstalled = useCallback((id: string) => ids.includes(id), [ids]);
-  const install = useCallback(
-    (id: string) => {
-      if (installed.includes(id)) return;
-      persist([...installed, id]);
-      trackEvent('powerup_installed', { powerup: id });
-    },
-    // `installed` is read from the module, not from the render — the callback
-    // never goes stale and never needs to change identity.
-    []
-  );
+  // Both read the store, not the render, so they never go stale and never
+  // need to change identity.
+  const install = useCallback((id: string) => {
+    if (store.getValue().includes(id)) return;
+    store.update((list) => (list.includes(id) ? list : [...list, id]));
+    trackEvent('powerup_installed', { powerup: id });
+  }, []);
   const uninstall = useCallback((id: string) => {
-    if (!installed.includes(id)) return;
-    persist(installed.filter((entry) => entry !== id));
+    if (!store.getValue().includes(id)) return;
+    store.update((list) => list.filter((entry) => entry !== id));
     trackEvent('powerup_uninstalled', { powerup: id });
   }, []);
 
