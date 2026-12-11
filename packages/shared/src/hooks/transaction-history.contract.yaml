@@ -2,7 +2,7 @@ version: 1
 owner: Luca
 id: transaction-history
 kind: flow
-summary: Shows the wallet's past transactions for the active account and network, a page at a time, and on Solana refreshes them when the network reports new activity for the address.
+summary: Shows the wallet's past transactions for the active account and network, a page at a time, and on Solana refreshes them when the network reports new activity for the address. When a page arrives with no rows because every transaction on it was left out (unverified tokens hidden), the wallet asks for the next page on its own until one has rows or the history ends, for at most ten pages in a row.
 entries:
   mobile:
     route: /activity
