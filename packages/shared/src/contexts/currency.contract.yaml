@@ -24,6 +24,8 @@ storage:
     what: The currency the user chose; read when the app starts and written when the user picks another one.
 inMemory: The rates are kept in memory only, never written to storage; a request within 15 minutes of the last answer with rates reuses that answer instead of asking the backend.
 onFailure:
-  - when: The backend cannot be reached after the automatic retries, answers without rates, or has no rate for the chosen currency.
+  - when: On the first load after unlocking, the backend cannot be reached after the automatic retries or answers without rates; or, at any time, it has no rate for the chosen currency.
     outcome: Every amount is shown in US dollars with the dollar sign, never a dollar figure under another currency's symbol; no message is shown, and the next request 15 minutes later tries again.
+  - when: A later refresh cannot reach the backend or gets an answer without rates.
+    outcome: The rates already held stay in use, so amounts keep their currency; no message is shown, and the next request 15 minutes later tries again.
 networks: []
