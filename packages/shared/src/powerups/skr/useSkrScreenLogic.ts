@@ -96,6 +96,7 @@ export function useSkrScreenLogic({ publicKey }: UseSkrScreenLogicParams): UseSk
     view,
     market,
     refresh,
+    stale: view !== null && query.isError,
     rewardsExpanded,
     expandRewards,
     chart: {

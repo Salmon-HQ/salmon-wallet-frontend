@@ -28,6 +28,8 @@ export interface SkrScreenInput {
   chart: Omit<PriceChartPropsBase<never>, 'style'>;
   refresh: () => Promise<void> | void;
   /** Every reward row, not only the newest. */
+  /** The position on screen is the last one read: a later refresh failed. */
+  stale?: boolean;
   rewardsExpanded?: boolean;
   expandRewards?: () => void;
 }
@@ -49,7 +51,8 @@ function stakeCard(view: SkrView, t: Translate): KitBlock {
             label: t('skr.stake.title'),
             value: view.staked.value,
             unit: SKR,
-            caption: view.staked.caption,
+            caption:
+              view.staked.caption ?? (view.priceAvailable ? undefined : t('skr.price.unavailable')),
             size: 'hero',
           },
         ],
@@ -205,7 +208,8 @@ function rewardBlocks(
   view: SkrView,
   t: Translate,
   expanded: boolean,
-  expand: (() => void) | undefined
+  expand: (() => void) | undefined,
+  refresh: SkrScreenInput['refresh']
 ): KitBlock[] {
   const rows = expanded ? view.history : view.history.slice(0, REWARD_ROWS);
   const chart: KitBlock[] = view.bars
@@ -273,19 +277,33 @@ function rewardBlocks(
             value: { value: row.value, caption: row.caption },
           },
         }))
-      : [
-          {
-            kind: 'state',
-            key: 'history-empty',
-            props: {
-              testID: 'skr-history-empty',
-              tone: 'empty',
-              title: view.historySince
-                ? t('skr.history.empty', { date: view.historySince })
-                : t('skr.history.emptyToday'),
-            },
-          } satisfies KitBlock,
-        ]),
+      : !view.historyAvailable
+        ? [
+            {
+              kind: 'state',
+              key: 'history-unavailable',
+              props: {
+                testID: 'skr-history-unavailable',
+                tone: 'error',
+                title: t('skr.history.unavailable'),
+                onRetry: () => void refresh(),
+                retryLabel: t('actions.retry'),
+              },
+            } satisfies KitBlock,
+          ]
+        : [
+            {
+              kind: 'state',
+              key: 'history-empty',
+              props: {
+                testID: 'skr-history-empty',
+                tone: 'empty',
+                title: view.historySince
+                  ? t('skr.history.empty', { date: view.historySince })
+                  : t('skr.history.emptyToday'),
+              },
+            } satisfies KitBlock,
+          ]),
     ...more,
   ];
 }
@@ -390,7 +408,16 @@ function aboutBlocks(
 }
 
 export function skrBlocks(
-  { state, view, market, chart, refresh, rewardsExpanded = false, expandRewards }: SkrScreenInput,
+  {
+    state,
+    view,
+    market,
+    chart,
+    refresh,
+    stale = false,
+    rewardsExpanded = false,
+    expandRewards,
+  }: SkrScreenInput,
   t: Translate
 ): KitBlock[] {
   if (state === 'loading') {
@@ -435,7 +462,7 @@ export function skrBlocks(
         testID: 'skr-header',
         leading: { token: { uri: market.logo, symbol: SKR } },
         title: SKR,
-        subtitle: t('skr.header.subtitle'),
+        subtitle: stale ? t('skr.header.stale') : t('skr.header.subtitle'),
         // The tab's own heading, laid out as a row but not boxed as one.
         tone: 'clear',
         padding: 'none',
@@ -447,7 +474,7 @@ export function skrBlocks(
     },
     stakeCard(view, t),
     ...dailyBlocks(view, t),
-    ...rewardBlocks(view, t, rewardsExpanded, expandRewards),
+    ...rewardBlocks(view, t, rewardsExpanded, expandRewards, refresh),
     ...aboutBlocks(view, market, chart, t),
   ];
 }

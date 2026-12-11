@@ -24,6 +24,8 @@ const view: SkrView = {
   payout: { every: 2, countdown: 'in 1d 4h', progress: 0.4, last: '+41.00 SKR' },
   bars: { values: [41.09, 41], average: '$0.67' },
   historySince: '2026-10-06',
+  historyAvailable: true,
+  priceAvailable: true,
 };
 const chart = {
   data: [{ timestamp: 1, price: 0.016 }],
@@ -197,6 +199,39 @@ describe('skrBlocks', () => {
       props: { title: 'skr.history.empty:{"date":"2026-10-06"}' },
     });
     expect(find(blocks, 'rewards-chart')).toBeUndefined();
+  });
+
+  it('says the rewards could not be loaded, with a retry, instead of calling them empty', () => {
+    const refresh = vi.fn();
+    const blocks = skrBlocks(
+      input({ refresh, view: { ...view, history: [], bars: null, historyAvailable: false } }),
+      t
+    );
+    expect(find(blocks, 'history-empty')).toBeUndefined();
+    const failed = find(blocks, 'history-unavailable');
+    expect(failed).toMatchObject({
+      kind: 'state',
+      props: { tone: 'error', title: 'skr.history.unavailable', retryLabel: 'actions.retry' },
+    });
+    (failed as { props: { onRetry: () => void } }).props.onRetry();
+    expect(refresh).toHaveBeenCalled();
+  });
+
+  it('says the price is unavailable under the stake when there is none', () => {
+    const staked = { value: '46,045.71' };
+    const blocks = skrBlocks(input({ view: { ...view, staked, priceAvailable: false } }), t);
+    expect(find(blocks, 'staked')).toMatchObject({
+      props: { items: [{ caption: 'skr.price.unavailable' }] },
+    });
+  });
+
+  it('says the position may be out of date when the last refresh failed', () => {
+    expect(find(skrBlocks(input(), t), 'header')).toMatchObject({
+      props: { subtitle: 'skr.header.subtitle' },
+    });
+    expect(find(skrBlocks(input({ stale: true }), t), 'header')).toMatchObject({
+      props: { subtitle: 'skr.header.stale' },
+    });
   });
 
   it('adds the payout cadence to the daily figures, then the countdown to the next payout', () => {
