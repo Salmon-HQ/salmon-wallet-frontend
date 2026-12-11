@@ -39,10 +39,11 @@ onFailure:
     outcome: No Powerup is offered on that network, the catalogue lists none and no Powerup tab shows; no message is shown.
   - when: The request made when the app or the window comes back to the front fails.
     outcome: Home keeps the last answer.
-  - when: The backend switches off a Powerup the user installed, for their region, for maintenance or because it is retired.
+  - when: The backend switches off a Powerup the user installed, for their region, because their region could not be checked, for maintenance or because it is retired.
     outcome: Its tab stays and says why, and the catalogue lists it with the same reason; a Powerup switched off without a reason is not offered and its tab hides.
     copy:
       - powerups.disabled.region
+      - powerups.disabled.region_unknown
       - powerups.disabled.maintenance
       - powerups.disabled.deprecated
   - when: The stored list of installed Powerups cannot be read.

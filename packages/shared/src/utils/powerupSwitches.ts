@@ -1,7 +1,7 @@
 /**
  * The Powerups kill switch, as the availability route carries it (spec 018,
  * the same shape `/v1/networks.powerups` had): `[{ id, enabled, reason?,
- * provider? }]`. Read here into an allowlist the rest of the app can ask
+ * countryUnknown?, provider? }]`. Read here into an allowlist the rest of the app can ask
  * three things of — is this id offered, if it is switched off, why, and
  * which provider routes it.
  *
@@ -27,6 +27,7 @@ export const EMPTY_POWERUP_ALLOWLIST: PowerupAllowlist = Object.freeze({
   providers: Object.freeze({}) as Readonly<Record<string, string>>,
 });
 
+// The reasons the backend sends; `region_unknown` is derived below.
 const REASONS: readonly PowerupDisabledReason[] = ['region', 'maintenance', 'deprecated'];
 
 function isReason(value: unknown): value is PowerupDisabledReason {
@@ -39,10 +40,13 @@ export function parsePowerupSwitches(value: unknown): NetworkPowerupSwitch[] {
   const switches: NetworkPowerupSwitch[] = [];
   for (const entry of value) {
     if (!entry || typeof entry !== 'object') continue;
-    const { id, enabled, reason, provider } = entry as Record<string, unknown>;
+    const { id, enabled, reason, countryUnknown, provider } = entry as Record<string, unknown>;
     if (typeof id !== 'string' || id.length === 0 || typeof enabled !== 'boolean') continue;
     if (!enabled) {
-      switches.push(isReason(reason) ? { id, enabled, reason } : { id, enabled });
+      if (!isReason(reason)) switches.push({ id, enabled });
+      else if (reason === 'region' && countryUnknown === true) {
+        switches.push({ id, enabled, reason: 'region_unknown' });
+      } else switches.push({ id, enabled, reason });
     } else if (typeof provider === 'string' && provider.length > 0) {
       switches.push({ id, enabled, provider });
     } else {
