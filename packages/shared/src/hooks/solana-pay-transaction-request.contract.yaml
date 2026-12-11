@@ -80,7 +80,7 @@ storage:
   - key: PENDING_TRANSACTIONS
     use: read-write
     what: A payment whose outcome is unknown, so the banner keeps following its signature after the app closes.
-inMemory: "The merchant's name, icon address and message, the transaction, its preview and the review are kept in memory only, and dropped when the user closes the sheet or the review, or the payment ends. The token catalogue is reused for up to 5 minutes; the list of networks is asked once per app run. Each request to the merchant gives up after 10 seconds."
+inMemory: "The merchant's name, icon address and message, the transaction, its preview and the review are kept in memory only, and dropped when the user closes the sheet or the review, or the payment ends. The token catalogue is reused for up to 5 minutes; the list of networks is asked once per app run. Each request to the merchant gives up after 10 seconds, and each step the wallet's own node does while preparing (the checks, the fee and preview, the balance) after 20."
 onFailure:
   - when: The link is not https, or names a local address (a number, localhost, a .local name or a name without a dot).
     outcome: 'The recipient step says the link is malformed and nothing is sent anywhere. A public name that leads to a private address is not caught.'
@@ -129,7 +129,7 @@ onFailure:
     outcome: The sheet says the payment expired or is meant for another network; nothing is signed.
     copy:
       - solanaPay.errors.staleOrWrongNetwork
-  - when: The Solana node does not answer while the payment is prepared, or the wallet itself fails.
+  - when: The Solana node fails, or takes more than 20 seconds over a step, while the payment is prepared; or the wallet itself fails.
     outcome: The sheet says the network could not be reached, or that something went wrong, with Try again.
     copy:
       - solanaPay.errors.networkUnavailable
