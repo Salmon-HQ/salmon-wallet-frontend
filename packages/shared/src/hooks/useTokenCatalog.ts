@@ -26,7 +26,18 @@ function toCatalogToken(token: TokenMetadata): CatalogToken {
     usdPrice: undefined,
     chain: 'solana',
     networkId: 'solana-mainnet',
+    verified: token.tags?.includes('verified') ?? false,
   };
+}
+
+/**
+ * Ticker by mint for a transaction preview, verified entries only: a
+ * community token can copy a known ticker, so it keeps its mint address.
+ */
+export function verifiedSymbolsByMint(tokens: CatalogToken[]): Map<string, string> {
+  return new Map(
+    tokens.filter((token) => token.verified).map((token) => [token.address, token.symbol])
+  );
 }
 
 export interface UseTokenCatalogParams {

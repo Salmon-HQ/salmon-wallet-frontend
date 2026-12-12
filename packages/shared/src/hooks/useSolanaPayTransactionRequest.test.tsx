@@ -47,7 +47,8 @@ vi.mock('../core/confirmation/received', () => ({
 vi.mock('../contexts/AccountsContext', () => ({
   useAccountsContext: () => [{ activeAccount: { name: 'Main' } }, {}],
 }));
-vi.mock('./useTokenCatalog', () => ({
+vi.mock('./useTokenCatalog', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('./useTokenCatalog')>()),
   useTokenCatalog: () => ({ tokens: [] }),
 }));
 vi.mock('react-i18next', () => ({

@@ -12,7 +12,7 @@ vi.mock('../api/services', () => ({
 }));
 
 import { getTokenList } from '../api/services';
-import { useTokenCatalog } from './useTokenCatalog';
+import { useTokenCatalog, verifiedSymbolsByMint } from './useTokenCatalog';
 
 const mockGetTokenList = vi.mocked(getTokenList);
 
@@ -43,5 +43,21 @@ describe('useTokenCatalog', () => {
     expect(mockGetTokenList).not.toHaveBeenCalled();
     expect(result.current.tokens).toEqual([]);
     expect(result.current.loading).toBe(false);
+  });
+
+  it('names only verified entries: a community token can copy a known ticker', async () => {
+    mockGetTokenList.mockResolvedValue([
+      { address: 'real', symbol: 'USDC', name: 'USD Coin', tags: ['verified'] } as any,
+      { address: 'copy', symbol: 'USDC', name: 'USD Coin', tags: ['community'] } as any,
+      { address: 'bare', symbol: 'X', name: 'X' } as any,
+    ]);
+
+    const client = createTestQueryClient();
+    const { result } = renderHook(() => useTokenCatalog({ networkId: 'solana-mainnet' }), {
+      wrapper: ({ children }) => <QueryWrapper client={client}>{children}</QueryWrapper>,
+    });
+
+    await waitFor(() => expect(result.current.tokens).toHaveLength(3));
+    expect([...verifiedSymbolsByMint(result.current.tokens)]).toEqual([['real', 'USDC']]);
   });
 });

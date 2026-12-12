@@ -19,7 +19,7 @@ import {
   previewSolanaApprovalEffects,
 } from '../utils/dapp-approval';
 import type { SolanaTransactionApprovalDetails } from '../utils/dapp-approval';
-import { useTokenCatalog } from './useTokenCatalog';
+import { useTokenCatalog, verifiedSymbolsByMint } from './useTokenCatalog';
 import type { EffectDetails, ResolveSymbolFn, TransactionEffects } from '../blockchain/solana';
 import type { SolanaAccount } from '../blockchain/solana';
 import type { DAppTransactionRequest } from '../types/dapp-approval';
@@ -152,7 +152,7 @@ export function useSolanaTransactionApproval({
 
   const namedEffects = useMemo(() => {
     if (resolveSymbol) return applySymbols(effects.data ?? null, resolveSymbol);
-    const catalog = new Map(tokens.map((token) => [token.address, token.symbol]));
+    const catalog = verifiedSymbolsByMint(tokens);
     return applySymbols(effects.data ?? null, (mint) => catalog.get(mint));
   }, [effects.data, resolveSymbol, tokens]);
 

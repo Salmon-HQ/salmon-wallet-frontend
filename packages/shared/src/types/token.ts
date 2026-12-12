@@ -105,6 +105,8 @@ export interface CatalogToken {
   chain?: BlockchainType;
   /** Network ID (e.g., 'solana-mainnet') */
   networkId?: string;
+  /** The backend tags it verified; the catalogue also lists community tokens. */
+  verified?: boolean;
 }
 
 export interface UnifiedToken {
