@@ -208,6 +208,27 @@ test('storage use is read, write or read-write; no written text is empty; a copy
   assertFinding(copy, 'demo', 'onFailure', 'demo.errors is not a text');
 });
 
+test('seenBy names a device flow that exists and cites the contract', () => {
+  const FLOW = 'apps/mobile/.maestro/flows/faults/demo/failed.yaml';
+  const row = (seenBy) => ({
+    [CONTRACT_PATH]: contract({ onFailure: [{ when: 'x', outcome: 'y', seenBy }] }),
+  });
+  assert.deepEqual(findings(row([FLOW]), { [FLOW]: '# Contract demo, onFailure x\n' }), []);
+  assertFinding(findings(row([FLOW])), 'demo', 'onFailure', `${FLOW} does not exist`);
+  assertFinding(
+    findings(row([FLOW]), { [FLOW]: '# another feature\n' }),
+    'demo',
+    'onFailure',
+    `${FLOW} does not name the contract demo`
+  );
+  assertFinding(
+    findings(row(['scripts/x.mjs'])),
+    'demo',
+    'onFailure',
+    'scripts/x.mjs is not a flow of the device suites'
+  );
+});
+
 test('a secret-shaped string anywhere in a contract is a finding', () => {
   for (const text of [
     'See https://x',

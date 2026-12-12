@@ -106,7 +106,7 @@ const KEYS = {
   handoffs: { from: 'text', at: 'text', via: 'text' },
   leavesDevice: { what: 'text', to: 'text', at: 'text?', chosenBy: 'text?' },
   storage: { key: 'text', field: 'text?', use: 'text', what: 'text' },
-  onFailure: { when: 'text', outcome: 'text', copy: 'texts?' },
+  onFailure: { when: 'text', outcome: 'text', copy: 'texts?', seenBy: 'texts?' },
 };
 /** The values a key may take, by path. */
 const ENUMS = { 'storage.use': ['read', 'write', 'read-write'] };
@@ -1180,8 +1180,29 @@ const walkWithHandoffs = (model, starts, handoffs) => {
   return { reached, idle: handoffs.filter((h) => !active.includes(h)) };
 };
 
-/** Step 5 for both kinds: storage keys, copy keys and `networkNode.at` exist. */
-const referenceFindings = ({ model, storageKeys, mainLocale, powerupLocales }, contract, say) => {
+/** Where a flow that shows a failure on a device lives: Maestro for the mobile app, Playwright for the extension. */
+const DEVICE_SUITES = ['apps/mobile/.maestro/flows/', 'apps/extension/.playwright/tests/'];
+
+/** Failure rows a device flow shows, of all: the number the ratchet in the CLI holds. */
+export const deviceCoverage = (root) => {
+  const rows = loadContracts(root).flatMap(({ contract }) => contract?.onFailure ?? []);
+  return { seen: rows.filter((row) => row.seenBy?.length).length, total: rows.length };
+};
+
+/** Step 5 for both kinds: storage keys, copy keys, `networkNode.at` and the flows of `seenBy` exist. */
+const referenceFindings = (
+  { root, model, storageKeys, mainLocale, powerupLocales },
+  contract,
+  say
+) => {
+  for (const file of contract.onFailure.flatMap((failure) => failure.seenBy ?? [])) {
+    const fix = `Name a flow under ${DEVICE_SUITES.join(' or ')} whose text names the contract's id.`;
+    if (!DEVICE_SUITES.some((suite) => file.startsWith(suite)))
+      say('onFailure', `${file} is not a flow of the device suites.`, fix);
+    else if (!existsSync(path.join(root, file))) say('onFailure', `${file} does not exist.`, fix);
+    else if (!readFileSync(path.join(root, file), 'utf8').includes(contract.id))
+      say('onFailure', `${file} does not name the contract ${contract.id}.`, fix);
+  }
   for (const { key } of contract.storage)
     if (!storageKeys.includes(key))
       say(
@@ -2150,12 +2171,12 @@ const page = (ctx, view) => {
           'Each copy key is checked against the English locale files; a reviewer confirms each sentence.',
           '',
           ...contract.onFailure.map(
-            ({ when, outcome, copy }) =>
+            ({ when, outcome, copy, seenBy }) =>
               `- ${cell(when)} → ${cell(outcome)}${
                 copy?.length
                   ? ` Copy: ${copy.map((key) => `${code(key)} "${cell(english(key))}"`).join(', ')}`
                   : ''
-              }`
+              }${seenBy?.length ? ` Shown on a device by ${seenBy.map(code).join(', ')}.` : ''}`
           ),
         ]
       : ['None declared.']),
@@ -2276,6 +2297,8 @@ const generatedFindings = (root, rendered) => {
   return errors;
 };
 
+const FAILURE_ROWS_NOT_SEEN_ON_A_DEVICE = 97;
+
 const self = fileURLToPath(import.meta.url);
 // A symlink to this file runs it too.
 if (process.argv[1] && realpathSync(process.argv[1]) === self) {
@@ -2287,7 +2310,20 @@ if (process.argv[1] && realpathSync(process.argv[1]) === self) {
     console.error(`\ncontracts: ${errors.length} finding(s)${write ? ', nothing written' : ''}.`);
     process.exit(1);
   }
+  // A ratchet: the number of failure rows no device flow shows only goes down.
+  const { seen, total } = deviceCoverage(root);
+  if (total - seen !== FAILURE_ROWS_NOT_SEEN_ON_A_DEVICE) {
+    console.error(
+      `contracts: ${total - seen} failure row(s) have no \`seenBy\`, the script holds ${FAILURE_ROWS_NOT_SEEN_ON_A_DEVICE}.\n  ` +
+        (total - seen > FAILURE_ROWS_NOT_SEEN_ON_A_DEVICE
+          ? 'Add to the new row a `seenBy` flow that shows it on a device (apps/mobile/.maestro/AGENTS.md, "Fault flows").'
+          : 'Lower FAILURE_ROWS_NOT_SEEN_ON_A_DEVICE in scripts/check-contracts.mjs to match.')
+    );
+    process.exit(1);
+  }
   console.log(
-    write ? `contracts: wrote ${written} file(s) under ${FEATURES}/.` : 'contracts: no finding'
+    write
+      ? `contracts: wrote ${written} file(s) under ${FEATURES}/.`
+      : `contracts: no finding (${seen} of ${total} failure rows shown on a device)`
   );
 }

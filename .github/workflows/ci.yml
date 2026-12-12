@@ -129,6 +129,7 @@ jobs:
       - name: e2e selector audit
         run: |
           node --test scripts/check-e2e-selectors.test.mjs
+          node --test scripts/e2e-fault-proxy.test.mjs
           node scripts/check-e2e-selectors.mjs
 
       # Every step above reads the tree and takes seconds; they run first so a

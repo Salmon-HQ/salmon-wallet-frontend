@@ -60,6 +60,7 @@ export const ErrorState: React.FC<{ onRetry?: () => void }> = ({ onRetry }) => {
   return (
     <StateBlock
       tone="error"
+      testID="activity-error"
       title={t('transactions.loadError')}
       onRetry={onRetry}
       retryLabel={t('transactions.tapToRetry')}

@@ -18,6 +18,8 @@ home for mobile integration tests.
   navigation helpers). No `clearState`.
 - `screenshots/` — gitignored runtime output. Path mirrors the flows
   tree (`screenshots/smoke/auth/...`, `screenshots/actions/send/...`).
+  Maestro 2 captures under `~/.maestro/tests/<run>/`; `run.sh` copies each
+  run's captures here when it ends.
 
 ## Conventions
 
@@ -50,6 +52,34 @@ home for mobile integration tests.
   prompt). The step a flow exists to prove is never inside one: set the app
   up so the element must appear and assert it, or the flow passes on a
   wallet that never shows it.
+
+## Fault flows
+
+A failure notice ("could not load", "may be out of date") never shows on a
+healthy backend, so an ordinary flow cannot prove it. `flows/faults/` holds the
+flows that do, one per `onFailure` row of a feature contract:
+
+1. **Declare.** The row names its flow under `seenBy` in the feature's
+   `*.contract.yaml`; the flow's first comment names the contract's id and the
+   row. `pnpm check:contracts` refuses a `seenBy` whose flow is missing, and
+   holds the number of rows without one so it only goes down.
+2. **Provoke.** `scripts/e2e-fault-proxy.mjs` (repo root) stands between the
+   app and the backend. The flow sets its rules with
+   `runScript: scripts/set-faults.js` and `RULES` (status, dropped connection,
+   or fields laid over the real answer), before the screen first asks; a rule
+   set after the first answer meets the app's cache instead of the failure.
+3. **Assert both ways.** Wait for the notice by id, capture it, clear the rules
+   (the same script without `RULES`), retry the way the user would, and wait
+   for the notice to go. A flow that only sees the failure also passes on a
+   backend that is simply down.
+
+Running one: start the proxy (`FAULT_PROXY_UPSTREAM=<backend> node
+scripts/e2e-fault-proxy.mjs`), start Metro with
+`EXPO_PUBLIC_API_URL=http://127.0.0.1:3101`, and run the flow with
+`SALMON_API_URL=http://127.0.0.1:3101 ./run.sh flows/faults/...`. The runner
+refuses a fault flow without the proxy and clears the rules before and after.
+What the proxy cannot provoke (a write to the device's storage that fails) has
+no fault flow yet.
 
 ## Pre-flight
 
