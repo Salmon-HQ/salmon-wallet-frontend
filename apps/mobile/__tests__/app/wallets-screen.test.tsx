@@ -121,7 +121,7 @@ jest.mock('../../../../packages/shared/src/hooks/useUserConfig', () => ({
   useUserConfig: () => ({ excludedFromTotal: mockExcluded, setIncludedInTotal: jest.fn() }),
 }));
 jest.mock('../../../../packages/shared/src/hooks/useWalletTotals', () => ({
-  useWalletTotals: () => ({ totals: { w1: 10, w2: 5, w3: 3 } }),
+  useWalletTotals: () => ({ totals: { w1: 10, w2: 5, w3: 3 }, unpriced: [] }),
   sumIncludedTotals: () => 18,
 }));
 
@@ -154,6 +154,7 @@ jest.mock('@salmon/shared', () => {
       mockAccountState,
       { changeAccount: mockChangeAccount, changePathIndex: mockChangePathIndex },
     ],
+    useTotalNote: () => undefined,
     useCurrencyContext: () => [
       {},
       { formatValue: (value: number | undefined) => `$${value ?? 0}` },

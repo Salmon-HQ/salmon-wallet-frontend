@@ -228,6 +228,7 @@
     "currency_subtitle": "Elegí en qué moneda se muestran tus saldos.",
     "currency_search": "Buscar moneda",
     "currency_no_match": "Ninguna moneda coincide",
+    "currency_rates_unavailable": "Tasas no disponibles, montos en USD",
     "appearance": "Apariencia",
     "appearance_subtitle": "Elegí modo claro, oscuro o automático.",
     "appearance_options": {
@@ -1022,6 +1023,7 @@
     "title": "Staking",
     "staked_sol": "SOL en staking",
     "staked_skr": "SKR en staking",
+    "unpriced_total": "Precio no disponible: el staking no está sumado",
     "detail": {
       "title": "Cuentas de staking",
       "subtitle": "SOL delegado a validadores, y lo que pagó cada época.",

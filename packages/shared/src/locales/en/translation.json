@@ -228,6 +228,7 @@
     "currency_subtitle": "Choose the currency balances show in.",
     "currency_search": "Search currency",
     "currency_no_match": "No currencies match",
+    "currency_rates_unavailable": "Rates unavailable, amounts in USD",
     "appearance": "Appearance",
     "appearance_subtitle": "Choose light, dark, or system.",
     "appearance_options": {
@@ -1022,6 +1023,7 @@
     "title": "Staking",
     "staked_sol": "Staked SOL",
     "staked_skr": "Staked SKR",
+    "unpriced_total": "Price unavailable: staking isn't included",
     "detail": {
       "title": "Stake accounts",
       "subtitle": "SOL delegated to validators, and what each epoch paid.",

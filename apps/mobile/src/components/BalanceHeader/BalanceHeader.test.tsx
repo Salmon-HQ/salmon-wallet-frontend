@@ -195,6 +195,19 @@ const BLOCKCHAINS = [
 ] as any;
 
 describe('BalanceHeader', () => {
+  it('shows the note under the change row, and no line without one', () => {
+    expect(
+      render(<BalanceHeader blockchains={BLOCKCHAINS} activeIndex={0} />).queryByTestId(
+        'balance-note'
+      )
+    ).toBeNull();
+
+    const view = render(
+      <BalanceHeader blockchains={BLOCKCHAINS} activeIndex={0} note="Price unavailable" />
+    );
+    expect(view.getByTestId('balance-note').props.children).toBe('Price unavailable');
+  });
+
   it('shows the total and its change for the active chain', () => {
     const view = render(<BalanceHeader blockchains={BLOCKCHAINS} activeIndex={0} />);
 

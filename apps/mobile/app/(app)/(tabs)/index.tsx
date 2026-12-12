@@ -54,6 +54,7 @@ import {
   STAKED_SOL_KEY,
   stakingSectionBlocks,
   useHomeStaking,
+  useTotalNote,
   useTokenListFold,
   usePhraseBackup,
   type HomeSubTabKey,
@@ -352,6 +353,7 @@ export default function HomeScreen() {
     tokens,
     usdTotal,
   });
+  const totalNote = useTotalNote(staking.unpriced);
 
   // Warm the chains the user is not looking at, so the first swipe of the
   // session lands on a number instead of a skeleton. One request per inactive
@@ -736,6 +738,7 @@ export default function HomeScreen() {
         onReceivePress={handleReceivePress}
         onActivityPress={handleActivityPress}
         sendDisabled={watchOnly}
+        note={totalNote}
       />
     </View>
   );

@@ -229,6 +229,7 @@ jest.mock('@salmon/shared', () =>
     // cover the logic, and Home is rendered here with what they hand back.
     ...jest.requireActual('@salmon/shared/src/contexts/TaskChromeContext'),
     useHomeShell: jest.requireActual('@salmon/shared/src/hooks/useHomeShell').useHomeShell,
+    useTotalNote: () => undefined,
     useHomeStaking: ({ usdTotal }: { usdTotal: number | undefined }) => ({
       tokens: mockWallet.staked,
       totalWithStakes: usdTotal,
