@@ -2,7 +2,7 @@ version: 1
 owner: Luca
 id: staking
 kind: flow
-summary: Shows what the active Solana account has staked (handed to a validator, or to Solana Mobile's SKR staking, to earn rewards) as a Staking section under Home's tokens, adds its US-dollar value to Home's total and to each wallet's total on the wallets screen, and lists each stake account with its validator, state and recent rewards; it only reads from the Salmon backend and offers no way to stake or unstake. Pressing Staked SKR opens the SKR Powerup, or its entry in the catalogue to install it, and that Powerup's own contract describes it.
+summary: Shows what the active Solana account has staked (handed to a validator, or to Solana Mobile's SKR staking, to earn rewards) as a Staking section under Home's tokens, adds its US-dollar value to Home's total and to each wallet's total on the wallets screen, and lists each stake account with its validator, state and recent rewards; it only reads from the Salmon backend and offers no way to stake or unstake. Pressing Staked SKR opens the SKR Powerup, or its entry in the catalogue to install it, and that Powerup's own contract describes it. Home's total, and each wallet's total on the wallets screen, wait for the staking answers, so a total never shows without what is staked and then jumps.
 entries:
   extension:
     file: apps/extension/src/pages/home/HomePage.tsx

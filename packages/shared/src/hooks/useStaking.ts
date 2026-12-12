@@ -35,6 +35,8 @@ export interface UseStakingResult {
   stakedUsd: number;
   stakeAccounts: StakeAccountsResponse | undefined;
   skr: SkrStakeResponse | undefined;
+  /** True until both reads have answered or failed. */
+  pending: boolean;
 }
 
 export function useStaking({ publicKey, networkId, logos }: UseStakingParams): UseStakingResult {
@@ -56,15 +58,25 @@ export function useStaking({ publicKey, networkId, logos }: UseStakingParams): U
     [stakes.data, skr.data, t, logosKey]
   );
 
-  return { ...summary, stakeAccounts: stakes.data, skr: skr.data };
+  return {
+    ...summary,
+    stakeAccounts: stakes.data,
+    skr: skr.data,
+    pending: stakes.isLoading || skr.isLoading,
+  };
 }
 
 /**
  * A wallet's total with what it has staked: the one sum Home's balance and
  * each card of the wallets screen (`useWalletTotals`) show, so they agree.
+ * There is no total while a staking read is still out: a total shown without
+ * it jumps when the read lands.
  */
-export const withStakes = (usdTotal: number | undefined, stakedUsd: number) =>
-  usdTotal === undefined ? undefined : usdTotal + stakedUsd;
+export const withStakes = (
+  usdTotal: number | undefined,
+  stakedUsd: number,
+  stakesPending = false
+) => (usdTotal === undefined || stakesPending ? undefined : usdTotal + stakedUsd);
 
 /**
  * Home's staking, once for both Homes: the Staking section's rows, and the
@@ -78,7 +90,7 @@ export function useHomeStaking({
 }: Pick<UseStakingParams, 'publicKey' | 'networkId'> & {
   tokens: readonly { symbol: string; logo?: string }[];
   usdTotal: number | undefined;
-}): { tokens: Token[]; totalWithStakes: number | undefined } {
+}): { tokens: Token[]; totalWithStakes: number | undefined; pending: boolean } {
   const logos = useMemo(
     () => Object.fromEntries(tokens.map((token) => [token.symbol, token.logo])),
     [tokens]
@@ -86,7 +98,8 @@ export function useHomeStaking({
   const staking = useStaking({ publicKey, networkId, logos });
   return {
     tokens: staking.tokens,
-    totalWithStakes: withStakes(usdTotal, staking.stakedUsd),
+    totalWithStakes: withStakes(usdTotal, staking.stakedUsd, staking.pending),
+    pending: staking.pending,
   };
 }
 

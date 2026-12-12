@@ -16,6 +16,7 @@ vi.mock('../api/services/staking', () => ({ getStakeAccounts: vi.fn(), getSkrSta
 import { getSkrStake, getStakeAccounts } from '../api/services/staking';
 import { createTestQueryClient, QueryWrapper } from '../test-utils/query-wrapper';
 import type { Account } from '../types/account';
+import { fetchBalanceForAccount } from './useBalance';
 import { useWalletTotals } from './useWalletTotals';
 
 const wrapper = ({ children }: { children: React.ReactNode }) => (
@@ -53,6 +54,25 @@ describe('useWalletTotals', () => {
     expect(getSkrStake).toHaveBeenCalledWith('Addr');
   });
 
+  it('gives a wallet no total until its staking reads answer', async () => {
+    let answer!: (value: never) => void;
+    vi.mocked(getStakeAccounts).mockReturnValue(new Promise((resolve) => (answer = resolve)));
+
+    const { result } = renderHook(
+      () => useWalletTotals({ accounts: [wallet('a', 'Addr')], networkId: 'solana-mainnet' }),
+      { wrapper }
+    );
+
+    await waitFor(() => expect(fetchBalanceForAccount).toHaveResolved());
+    await waitFor(() => expect(getSkrStake).toHaveResolved());
+    expect(result.current.totals.a).toBeUndefined();
+    expect(result.current.loading).toBe(true);
+
+    answer({ data: [{ lamports: '2000000000' }], usdPrice: 150 } as never);
+    await waitFor(() => expect(result.current.totals.a).toBe(420));
+    expect(result.current.loading).toBe(false);
+  });
+
   it('keeps the liquid total when a stake read fails', async () => {
     vi.mocked(getStakeAccounts).mockRejectedValue(new Error('500'));
     vi.mocked(getSkrStake).mockRejectedValue(new Error('500'));
@@ -63,5 +83,6 @@ describe('useWalletTotals', () => {
     );
 
     await waitFor(() => expect(result.current.totals.a).toBe(100));
+    expect(result.current.loading).toBe(false);
   });
 });
