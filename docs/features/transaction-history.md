@@ -104,7 +104,7 @@ In memory only (reviewer): Pages of history are kept in memory only, never writt
 Each copy key is checked against the English locale files; a reviewer confirms each sentence.
 
 - On Solana, the backend answers "not found" for the address. → An empty list, with no error.
-- Any other failure of the request, on either chain; on Bitcoin, "not found" too. → "Failed to load transactions" in place of the list, with "Tap to retry". On Solana, a failure other than a dropped connection is also written to the app log. Copy: `transactions.loadError` "Failed to load transactions", `transactions.tapToRetry` "Tap to retry"
+- Any other failure of the request, on either chain; on Bitcoin, "not found" too. → "Failed to load transactions" in place of the list, with "Tap to retry". On Solana, a failure other than a dropped connection is also written to the app log. Copy: `transactions.loadError` "Failed to load transactions", `transactions.tapToRetry` "Tap to retry" Shown on a device by `apps/mobile/.maestro/flows/faults/activity/load-error.yaml`.
 
 ## What the check cannot judge
 

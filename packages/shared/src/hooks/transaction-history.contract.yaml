@@ -66,6 +66,8 @@ onFailure:
     copy:
       - transactions.loadError
       - transactions.tapToRetry
+    seenBy:
+      - apps/mobile/.maestro/flows/faults/activity/load-error.yaml
 networks:
   - solana-mainnet
   - solana-devnet
