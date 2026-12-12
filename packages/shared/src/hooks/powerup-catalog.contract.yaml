@@ -36,7 +36,12 @@ storage:
 inMemory: 'The last answer for each network is kept in memory for as long as the app runs, so Home shows it at once when it opens again while it asks anew; it is never written to storage. Each request gives up after 10 seconds, and is tried again at most twice when the connection fails or the backend answers that it is busy or failed.'
 onFailure:
   - when: The backend cannot be reached, answers with an error, or answers something the wallet cannot read, and the app has no earlier answer for that network since it started.
-    outcome: No Powerup is offered on that network, the catalogue lists none and no Powerup tab shows; no message is shown.
+    outcome: 'No Powerup is offered on that network, the catalogue lists none and no Powerup tab shows. When the account has a Powerup installed on that network, Home says "We couldn''t check your Powerups." above the token list with Try again, which asks again.'
+    copy:
+      - powerups.unverified
+      - powerups.unverified_retry
+    seenBy:
+      - apps/mobile/.maestro/flows/faults/powerups/availability-unverified.yaml
   - when: A request fails after the app already has an answer for that network, when Home opens again or when the app or the window comes back to the front.
     outcome: Home keeps the last answer.
   - when: The backend switches off a Powerup the user installed, for their region, because their region could not be checked, for maintenance or because it is retired.

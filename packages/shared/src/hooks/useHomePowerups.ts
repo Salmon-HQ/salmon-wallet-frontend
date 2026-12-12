@@ -42,6 +42,23 @@ export interface UseHomePowerupTabsParams {
   allowlist: PowerupAllowlist;
 }
 
+/**
+ * Whether an installed Powerup has a Home tab on `networkId`: what a failed
+ * availability check hides, and so when Home owes the user a notice.
+ */
+export const hasInstalledPowerupTab = (
+  powerups: readonly PowerupEntry[],
+  installed: readonly string[],
+  networkId: string | null
+): boolean =>
+  networkId !== null &&
+  powerups.some(
+    (entry) =>
+      entry.entries.tab !== undefined &&
+      installed.includes(entry.id) &&
+      (entry.networks as readonly string[]).includes(networkId)
+  );
+
 /** The installed Powerups, as Home surfaces — `useHomeShell`'s `powerupTabs` input. */
 export function useHomePowerupTabs({
   installed,

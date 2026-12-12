@@ -103,7 +103,11 @@ jest.mock('@salmon/shared', () =>
     ...jest.requireActual('@salmon/shared/src/contexts/DeveloperModeContext'),
     useHomeShell: jest.requireActual('@salmon/shared/src/hooks/useHomeShell').useHomeShell,
     // Nothing installed: the Powerup tabs are their own suite.
-    useNetworkPowerups: () => ({ enabled: ['memo'], disabled: {}, providers: {} }),
+    useNetworkPowerups: () => ({
+      allowlist: { enabled: ['memo'], disabled: {}, providers: {} },
+      unverified: false,
+      retry: () => undefined,
+    }),
     allowlistForDevice: (allowlist: unknown) => allowlist,
     useInstalledPowerups: () => ({
       installed: [],

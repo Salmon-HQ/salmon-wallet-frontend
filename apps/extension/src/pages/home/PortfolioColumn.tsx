@@ -43,6 +43,8 @@ interface PortfolioColumnProps {
   /** False for a staking row that opens nothing here (spec 040). */
   canStakingPress?: (token: Token) => boolean;
   onRetry: () => void;
+  /** Given when the Powerup availability check failed with no answer held. */
+  onRetryPowerups?: () => void;
   bitcoin: HomeBitcoinMarketData;
   bitcoinChartPeriod: PriceChartPeriod;
   onBitcoinChartPeriodChange: (period: PriceChartPeriod) => void;
@@ -67,6 +69,7 @@ export function PortfolioColumn({
   onStakingPress,
   canStakingPress,
   onRetry,
+  onRetryPowerups,
   bitcoin,
   bitcoinChartPeriod,
   onBitcoinChartPeriodChange,
@@ -97,6 +100,21 @@ export function PortfolioColumn({
           >
             {t('phrase_check.reminder_body')}
           </WarningNotice>
+        </div>
+      )}
+
+      {onRetryPowerups && (
+        <div style={{ marginBottom: spacing.xl }} data-testid="powerups-unverified">
+          <WarningNotice
+            tone="warning"
+            title={t('powerups.unverified')}
+            actionPlacement="trailing"
+            action={
+              <TextButton onPress={onRetryPowerups} testID="powerups-unverified-retry">
+                {t('powerups.unverified_retry')}
+              </TextButton>
+            }
+          />
         </div>
       )}
 

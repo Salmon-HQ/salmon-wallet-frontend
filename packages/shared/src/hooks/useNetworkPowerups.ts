@@ -16,7 +16,7 @@
  * may import it by value in a build with Powerups off — it simply has
  * nothing to allow there.
  */
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { focusManager } from '@tanstack/react-query';
 import { getPowerupAvailability } from '../api/services/powerups';
 import { getBlockchainFromNetworkId } from '../config/blockchains';
@@ -45,14 +45,32 @@ function askOnce(networkId: string, fresh: boolean): Promise<unknown> {
   return pending;
 }
 
-export function useNetworkPowerups(networkId: string | null): PowerupAllowlist {
+export interface NetworkPowerups {
+  allowlist: PowerupAllowlist;
+  /**
+   * The question failed and no answer is held for this network, so the empty
+   * allowlist means "could not check", not "none offered".
+   */
+  unverified: boolean;
+  /** Asks again, the way a remount would. */
+  retry: () => void;
+}
+
+export function useNetworkPowerups(networkId: string | null): NetworkPowerups {
   const [allowlist, setAllowlist] = useState<PowerupAllowlist>(
     () => (networkId && lastByNetwork.get(networkId)) || EMPTY_POWERUP_ALLOWLIST
   );
+  const [unverified, setUnverified] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+  const retry = useCallback(() => {
+    setUnverified(false);
+    setAttempt((n) => n + 1);
+  }, []);
 
   useEffect(() => {
     // Powerups exist only on Solana, and so does the route: asking for any
     // other network is a guaranteed 404.
+    setUnverified(false);
     if (!networkId || getBlockchainFromNetworkId(networkId) !== 'solana') {
       setAllowlist(EMPTY_POWERUP_ALLOWLIST);
       return;
@@ -69,11 +87,17 @@ export function useNetworkPowerups(networkId: string | null): PowerupAllowlist {
             if (asked !== latest) return;
             const next = toPowerupAllowlist(parsePowerupSwitches(entries));
             lastByNetwork.set(networkId, next);
-            if (!cancelled) setAllowlist(next);
+            if (cancelled) return;
+            setAllowlist(next);
+            setUnverified(false);
           })
           // A failed question changes nothing: the last answer stays, and with
           // none yet the allowlist is still the empty one it started as.
-          .catch(() => undefined)
+          .catch(() => {
+            if (asked === latest && !cancelled && !lastByNetwork.has(networkId)) {
+              setUnverified(true);
+            }
+          })
       );
     };
     setAllowlist(lastByNetwork.get(networkId) ?? EMPTY_POWERUP_ALLOWLIST);
@@ -85,9 +109,9 @@ export function useNetworkPowerups(networkId: string | null): PowerupAllowlist {
       cancelled = true;
       unsubscribe();
     };
-  }, [networkId]);
+  }, [networkId, attempt]);
 
-  return allowlist;
+  return { allowlist, unverified, retry };
 }
 
 /** Test seam: forget every network's last answer. */

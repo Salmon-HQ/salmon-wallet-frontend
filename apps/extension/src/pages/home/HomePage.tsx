@@ -37,6 +37,7 @@ import {
   motionMs,
   useFocusModePhase,
   type FocusModePhase,
+  hasInstalledPowerupTab,
   useNetworkPowerups,
   allowlistForDevice,
   EMPTY_POWERUP_ALLOWLIST,
@@ -446,7 +447,11 @@ export function HomePage({ onAddAccount: _onAddAccount }: HomePageProps) {
   // Mobile phone) is never offered here (spec 040). A watch-only account
   // holds no key, so it sees its assets and NFTs and no Powerup: no tab, no
   // catalogue entry.
-  const networkAllowlist = useNetworkPowerups(state.networkId ?? null);
+  const {
+    allowlist: networkAllowlist,
+    unverified: availabilityUnverified,
+    retry: retryAvailability,
+  } = useNetworkPowerups(state.networkId ?? null);
   const powerupAllowlist = useMemo(
     () =>
       isWatchOnly
@@ -454,6 +459,12 @@ export function HomePage({ onAddAccount: _onAddAccount }: HomePageProps) {
         : allowlistForDevice(networkAllowlist, POWERUPS, NO_DEVICE_CAPABILITIES),
     [isWatchOnly, networkAllowlist]
   );
+  // The check failed with no answer held: an installed Powerup's tab is
+  // missing and nothing else says why.
+  const powerupsUnverified =
+    availabilityUnverified &&
+    !isWatchOnly &&
+    hasInstalledPowerupTab(POWERUPS, installed, state.networkId ?? null);
   const powerupTabs = useHomePowerupTabs({
     installed,
     powerups: POWERUPS,
@@ -989,6 +1000,7 @@ export function HomePage({ onAddAccount: _onAddAccount }: HomePageProps) {
                       onStakingPress={handleStakingPress}
                       canStakingPress={canStakingPress}
                       onRetry={refresh}
+                      onRetryPowerups={powerupsUnverified ? retryAvailability : undefined}
                       bitcoin={bitcoin}
                       bitcoinChartPeriod={bitcoinChartPeriod}
                       onBitcoinChartPeriodChange={setBitcoinChartPeriod}

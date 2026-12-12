@@ -962,6 +962,8 @@
     }
   },
   "powerups": {
+    "unverified": "We couldn't check your Powerups.",
+    "unverified_retry": "Try again",
     "browse_title": "Powerups",
     "browse_subtitle": "Add-ons that give your wallet new abilities.",
     "empty_section": "Nothing here yet",

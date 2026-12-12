@@ -962,6 +962,8 @@
     }
   },
   "powerups": {
+    "unverified": "No pudimos verificar tus Powerups.",
+    "unverified_retry": "Reintentar",
     "browse_title": "Powerups",
     "browse_subtitle": "Complementos que le dan nuevas habilidades a tu billetera.",
     "empty_section": "Todavía no hay nada acá",
