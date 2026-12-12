@@ -21,4 +21,6 @@ export interface BalanceHeaderPropsBase<TStyle> extends BalanceCardCarouselProps
   onActivityPress?: () => void;
   /** Watch-only accounts cannot send. */
   sendDisabled?: boolean;
+  /** One line under the change row saying what the total leaves out; no line without it. */
+  note?: string;
 }

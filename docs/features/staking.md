@@ -35,7 +35,7 @@ flowchart TD
   end
   d0[("HIDDEN_BALANCE")]
   f0[/"No message; the Staking section leaves out what could not be read and the total adds nothing for it, so the token list and the rest of the total still show."/]
-  f1[/"The staked row shows its amount without a dollar value and adds nothing to the total."/]
+  f1[/"The staked row shows its amount without a dollar value and adds nothing to the total; under Home's total, and under the wallets screen's total when it happens to a wallet counted there, a line says #quot;Price unavailable: staking isn't included#quot;."/]
   f2[/"#quot;Could not load the stake accounts.#quot; with Retry."/]
   f3[/"The stake accounts screen says #quot;This wallet has no stake accounts.#quot;; Home shows no Staked SOL row."/]
   a0 --> n1
@@ -100,7 +100,7 @@ In memory only (reviewer): What is staked is kept in memory only, never written 
 Each copy key is checked against the English locale files; a reviewer confirms each sentence.
 
 - A staking read fails on Home or on the wallets screen. → No message; the Staking section leaves out what could not be read and the total adds nothing for it, so the token list and the rest of the total still show.
-- The backend has no US-dollar price for SOL or SKR. → The staked row shows its amount without a dollar value and adds nothing to the total.
+- The backend has no US-dollar price for SOL or SKR. → The staked row shows its amount without a dollar value and adds nothing to the total; under Home's total, and under the wallets screen's total when it happens to a wallet counted there, a line says "Price unavailable: staking isn't included". Copy: `staking.unpriced_total` "Price unavailable: staking isn't included" Shown on a device by `apps/mobile/.maestro/flows/faults/staking/unpriced-total.yaml`.
 - On the stake accounts screen, no answer is held and the read fails after the automatic retries. → "Could not load the stake accounts." with Retry. Copy: `staking.detail.error` "Could not load the stake accounts.", `actions.retry` "Retry"
 - The account manages no stake account. → The stake accounts screen says "This wallet has no stake accounts."; Home shows no Staked SOL row. Copy: `staking.detail.empty` "This wallet has no stake accounts."
 

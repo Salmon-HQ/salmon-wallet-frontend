@@ -84,6 +84,7 @@ export function BalanceHeader({
   onReceivePress,
   onActivityPress,
   sendDisabled = false,
+  note,
   style,
   className,
   testID,
@@ -451,6 +452,19 @@ export function BalanceHeader({
             </>
           }
         />
+        {note ? (
+          <span
+            data-testid="balance-note"
+            style={{
+              fontFamily: fontFamily.sans,
+              fontWeight: fontWeight.medium,
+              fontSize: fontSize.caption,
+              color: text.secondary,
+            }}
+          >
+            {note}
+          </span>
+        ) : null}
       </div>
     </div>
   );
