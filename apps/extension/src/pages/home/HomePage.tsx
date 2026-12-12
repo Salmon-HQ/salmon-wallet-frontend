@@ -486,7 +486,8 @@ export function HomePage({ onAddAccount: _onAddAccount }: HomePageProps) {
       nativeAmount,
       changePercent,
       changeAmount,
-      hasData,
+      // The skeleton stays until staking answers, so the total does not jump.
+      hasData: hasData && !staking.pending,
     },
     isTaskEngaged,
     surfaceKey,

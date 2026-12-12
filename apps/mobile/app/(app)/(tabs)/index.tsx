@@ -430,7 +430,8 @@ export default function HomeScreen() {
       nativeAmount,
       changePercent,
       changeAmount,
-      hasData,
+      // The skeleton stays until staking answers, so the total does not jump.
+      hasData: hasData && !staking.pending,
     },
     isTaskEngaged,
     surfaceKey,

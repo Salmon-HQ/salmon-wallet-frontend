@@ -11,7 +11,8 @@
  * number the home balance shows for the active wallet — one chain, one source
  * (DESIGN.md §Chain identity: every surface reads the chain from `networkId`).
  * Like Home's, it counts what the wallet has staked (`useStaking`'s reads);
- * a stake read that fails adds nothing.
+ * a stake read that fails adds nothing, and a wallet has no total until its
+ * stake reads have answered.
  */
 import { useMemo } from 'react';
 import { useQueries } from '@tanstack/react-query';
@@ -39,7 +40,7 @@ export interface UseWalletTotalsParams {
 export interface UseWalletTotalsResult {
   /** Wallet id → fiat total, or `undefined` while it has no answer yet. */
   totals: Record<string, number | undefined>;
-  /** True while at least one wallet is still without a number. */
+  /** True while a balance or staking read of any wallet is still out. */
   loading: boolean;
 }
 
@@ -107,7 +108,9 @@ export function useWalletTotals({
   });
 
   // The query arrays are fresh every render; their identity is not a signal.
-  const updated = [...results, ...stakes, ...skr].map((r) => r.dataUpdatedAt).join(',');
+  const updated = [...results, ...stakes, ...skr]
+    .map((r) => `${r.dataUpdatedAt}${r.isLoading}`)
+    .join(',');
 
   return useMemo(() => {
     const totals: Record<string, number | undefined> = {};
@@ -120,8 +123,11 @@ export function useWalletTotals({
         skr: skr[index]?.data,
         labels: NO_LABELS,
       });
-      totals[walletId] = withStakes(liquid, stakedUsd);
-      if (result?.isPending) loading = true;
+      const stakesPending = !!(stakes[index]?.isLoading || skr[index]?.isLoading);
+      totals[walletId] = withStakes(liquid, stakedUsd, stakesPending);
+      // `isLoading`, not `isPending`: a wallet with no address on this network
+      // has a disabled query, which stays pending for good.
+      if (result?.isLoading || stakesPending) loading = true;
     });
     return { totals, loading };
     // eslint-disable-next-line react-hooks/exhaustive-deps
