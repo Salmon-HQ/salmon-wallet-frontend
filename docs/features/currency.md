@@ -2,7 +2,7 @@
 
 Generated from `packages/shared/src/contexts/currency.contract.yaml` by `pnpm generate:contracts`. Never edit this page by hand: change the contract and run the command.
 
-Converts every amount the wallet shows from US dollars into the currency the user chose, with exchange rates the Salmon backend serves; it runs for the whole app, on every network.
+Converts every amount the wallet shows from US dollars into the currency the user chose, with exchange rates the Salmon backend serves; it runs for the whole app, on every network. While the first rates are on their way, a user who chose a currency other than US dollars sees a dash in place of each amount.
 
 ## Where it starts
 
@@ -27,7 +27,7 @@ flowchart TD
     u0{{"GET /v1/exchange-rates"}}
   end
   d0[("CURRENCY")]
-  f0[/"Every amount is shown in US dollars with the dollar sign, never a dollar figure under another currency's symbol; no message is shown, and the next request 15 minutes later tries again."/]
+  f0[/"Every amount is shown in US dollars with the dollar sign, never a dollar figure under another currency's symbol; for a user who chose another currency, a line under Home's total and under the wallets screen's total says #quot;Rates unavailable, amounts in USD#quot;. The next request 15 minutes later tries again."/]
   f1[/"The rates already held stay in use, so amounts keep their currency; no message is shown, and the next request 15 minutes later tries again."/]
   a0 --> n1
   a1 --> n1
@@ -70,7 +70,7 @@ In memory only (reviewer): The rates are kept in memory only, never written to s
 
 Each copy key is checked against the English locale files; a reviewer confirms each sentence.
 
-- On the first load after unlocking, the backend cannot be reached after the automatic retries or answers without rates; or, at any time, it has no rate for the chosen currency. → Every amount is shown in US dollars with the dollar sign, never a dollar figure under another currency's symbol; no message is shown, and the next request 15 minutes later tries again.
+- On the first load after unlocking, the backend cannot be reached after the automatic retries or answers without rates; or, at any time, it has no rate for the chosen currency. → Every amount is shown in US dollars with the dollar sign, never a dollar figure under another currency's symbol; for a user who chose another currency, a line under Home's total and under the wallets screen's total says "Rates unavailable, amounts in USD". The next request 15 minutes later tries again. Copy: `settings.currency_rates_unavailable` "Rates unavailable, amounts in USD" Shown on a device by `apps/mobile/.maestro/flows/faults/currency/rates-unavailable.yaml`.
 - A later refresh cannot reach the backend or gets an answer without rates. → The rates already held stay in use, so amounts keep their currency; no message is shown, and the next request 15 minutes later tries again.
 
 ## What the check cannot judge

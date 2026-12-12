@@ -34,6 +34,7 @@ import {
   type NetworkId,
   type Semantic,
   isSeedVaultAccount,
+  useTotalNote,
 } from '@salmon/shared';
 import {
   Card,
@@ -111,6 +112,7 @@ export default function WalletsScreen() {
     activeBlockchainAccount,
     includeSpam: showUnverifiedTokens,
   });
+  const totalNote = useTotalNote(stakingUnpriced);
 
   const hiddenValue = '••••';
 
@@ -199,9 +201,9 @@ export default function WalletsScreen() {
               total: accounts.length,
             })}
           </Text>
-          {stakingUnpriced ? (
+          {totalNote ? (
             <Text testID="wallets-total-note" style={styles.totalCaption}>
-              {t('staking.unpriced_total')}
+              {totalNote}
             </Text>
           ) : null}
         </Card>

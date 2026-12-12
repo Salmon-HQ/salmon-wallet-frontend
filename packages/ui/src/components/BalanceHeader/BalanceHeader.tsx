@@ -460,6 +460,7 @@ export function BalanceHeader({
               fontWeight: fontWeight.medium,
               fontSize: fontSize.caption,
               color: text.secondary,
+              whiteSpace: 'pre-line',
             }}
           >
             {note}
