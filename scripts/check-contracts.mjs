@@ -2297,7 +2297,7 @@ const generatedFindings = (root, rendered) => {
   return errors;
 };
 
-const FAILURE_ROWS_NOT_SEEN_ON_A_DEVICE = 95;
+const FAILURE_ROWS_NOT_SEEN_ON_A_DEVICE = 94;
 
 const self = fileURLToPath(import.meta.url);
 // A symlink to this file runs it too.

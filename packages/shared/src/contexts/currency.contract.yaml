@@ -2,7 +2,7 @@ version: 1
 owner: Luca
 id: currency
 kind: flow
-summary: Converts every amount the wallet shows from US dollars into the currency the user chose, with exchange rates the Salmon backend serves; it runs for the whole app, on every network.
+summary: Converts every amount the wallet shows from US dollars into the currency the user chose, with exchange rates the Salmon backend serves; it runs for the whole app, on every network. While the first rates are on their way, a user who chose a currency other than US dollars sees a dash in place of each amount.
 entries: {}
 alsoFrom:
   - apps/mobile/src/providers/AppProviders.tsx
@@ -25,7 +25,11 @@ storage:
 inMemory: The rates are kept in memory only, never written to storage; a request within 15 minutes of the last answer with rates reuses that answer instead of asking the backend.
 onFailure:
   - when: On the first load after unlocking, the backend cannot be reached after the automatic retries or answers without rates; or, at any time, it has no rate for the chosen currency.
-    outcome: Every amount is shown in US dollars with the dollar sign, never a dollar figure under another currency's symbol; no message is shown, and the next request 15 minutes later tries again.
+    outcome: 'Every amount is shown in US dollars with the dollar sign, never a dollar figure under another currency''s symbol; for a user who chose another currency, a line under Home''s total and under the wallets screen''s total says "Rates unavailable, amounts in USD". The next request 15 minutes later tries again.'
+    copy:
+      - settings.currency_rates_unavailable
+    seenBy:
+      - apps/mobile/.maestro/flows/faults/currency/rates-unavailable.yaml
   - when: A later refresh cannot reach the backend or gets an answer without rates.
     outcome: The rates already held stay in use, so amounts keep their currency; no message is shown, and the next request 15 minutes later tries again.
 networks: []

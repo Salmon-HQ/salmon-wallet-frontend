@@ -88,6 +88,7 @@ vi.mock('@salmon/shared', async (importOriginal) => ({
     },
     { changeAccount, changePathIndex: vi.fn() },
   ],
+  useTotalNote: () => undefined,
   useCurrencyContext: () => [{ currency: 'usd' }, { formatValue: (v?: number) => `$${v ?? 0}` }],
 }));
 

@@ -154,6 +154,7 @@ jest.mock('@salmon/shared', () => {
       mockAccountState,
       { changeAccount: mockChangeAccount, changePathIndex: mockChangePathIndex },
     ],
+    useTotalNote: () => undefined,
     useCurrencyContext: () => [
       {},
       { formatValue: (value: number | undefined) => `$${value ?? 0}` },
