@@ -192,6 +192,18 @@ describe('BalanceHeader', () => {
     expect(animate).not.toHaveBeenCalled();
   });
 
+  it('shows the note under the change row, and no line without one', () => {
+    stubDom();
+    stubMatchMedia(false);
+
+    const view = render('dark', <BalanceHeader blockchains={CHAINS} activeIndex={0} />);
+    expect(screen.queryByTestId('balance-note')).toBeNull();
+    view.unmount();
+
+    render('dark', <BalanceHeader blockchains={CHAINS} activeIndex={0} note="Price unavailable" />);
+    expect(screen.getByTestId('balance-note').textContent).toBe('Price unavailable');
+  });
+
   it('prints the native quantity, with an em-dash for the unpriced 24h change', () => {
     stubDom();
     stubMatchMedia(false);

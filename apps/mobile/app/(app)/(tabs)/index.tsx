@@ -736,6 +736,7 @@ export default function HomeScreen() {
         onReceivePress={handleReceivePress}
         onActivityPress={handleActivityPress}
         sendDisabled={watchOnly}
+        note={staking.unpriced ? t('staking.unpriced_total') : undefined}
       />
     </View>
   );

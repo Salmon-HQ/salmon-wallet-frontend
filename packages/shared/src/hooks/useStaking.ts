@@ -33,6 +33,8 @@ export interface UseStakingResult {
   tokens: Token[];
   /** USD of what is staked and priced. */
   stakedUsd: number;
+  /** True when a staked amount came without a price. */
+  unpriced: boolean;
   stakeAccounts: StakeAccountsResponse | undefined;
   skr: SkrStakeResponse | undefined;
   /** True until both reads have answered or failed. */
@@ -90,7 +92,7 @@ export function useHomeStaking({
 }: Pick<UseStakingParams, 'publicKey' | 'networkId'> & {
   tokens: readonly { symbol: string; logo?: string }[];
   usdTotal: number | undefined;
-}): { tokens: Token[]; totalWithStakes: number | undefined; pending: boolean } {
+}): { tokens: Token[]; totalWithStakes: number | undefined; pending: boolean; unpriced: boolean } {
   const logos = useMemo(
     () => Object.fromEntries(tokens.map((token) => [token.symbol, token.logo])),
     [tokens]
@@ -100,6 +102,7 @@ export function useHomeStaking({
     tokens: staking.tokens,
     totalWithStakes: withStakes(usdTotal, staking.stakedUsd, staking.pending),
     pending: staking.pending,
+    unpriced: staking.unpriced,
   };
 }
 

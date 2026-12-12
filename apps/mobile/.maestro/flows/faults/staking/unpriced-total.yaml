@@ -1,0 +1,29 @@
+appId: io.salmonwallet.app
+---
+# Contract staking, onFailure "The backend has no US-dollar price for SOL or
+# SKR": Home says under its total that staking is not included. The SKR answer
+# is given a staked amount and no price, so the wallet needs no real stake.
+- runScript:
+    file: ../../../scripts/set-faults.js
+    env:
+      RULES: '[{"match":"/skr/stake","merge":{"decimals":6,"usdPrice":null,"positions":[{"staked":"1000000000"}]}}]'
+- runFlow: ../../../subflows/onboard-walletA.yaml
+- extendedWaitUntil:
+    visible:
+      id: 'balance-note'
+    timeout: 45000
+- takeScreenshot: screenshots/faults/staking/unpriced-total
+# Nothing on Home asks staking again within five minutes, so the user's way
+# back is a relaunch. The line is absent while staking is still out as well:
+# the wait on Home's first token row is what lets the real answer land first.
+- runScript: ../../../scripts/set-faults.js
+- launchApp:
+    stopApp: true
+- runFlow: ../../../subflows/unlock.yaml
+- extendedWaitUntil:
+    visible:
+      id: 'token-row-SOL'
+    timeout: 45000
+- assertNotVisible:
+    id: 'balance-note'
+- takeScreenshot: screenshots/faults/staking/unpriced-total-recovered
