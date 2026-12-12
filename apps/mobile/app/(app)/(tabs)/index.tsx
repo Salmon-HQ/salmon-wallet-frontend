@@ -67,6 +67,7 @@ import {
   type PriceChartPeriod,
   type Token,
   useFocusModePhase,
+  hasInstalledPowerupTab,
   useNetworkPowerups,
   allowlistForDevice,
   EMPTY_POWERUP_ALLOWLIST,
@@ -387,7 +388,11 @@ export default function HomeScreen() {
   // A Powerup that needs more than a network (SKR: Seed Vault) is left out
   // on a device without it (spec 040). A watch-only account holds no key, so
   // it sees its assets and NFTs and no Powerup: no tab, no catalogue entry.
-  const networkAllowlist = useNetworkPowerups(networkId ?? null);
+  const {
+    allowlist: networkAllowlist,
+    unverified: availabilityUnverified,
+    retry: retryAvailability,
+  } = useNetworkPowerups(networkId ?? null);
   const deviceCapabilities = useDeviceCapabilities();
   const watchOnly = isWatchOnlyAccount(activeAccount);
   const powerupAllowlist = useMemo(
@@ -397,6 +402,12 @@ export default function HomeScreen() {
         : allowlistForDevice(networkAllowlist, POWERUPS, deviceCapabilities),
     [watchOnly, networkAllowlist, deviceCapabilities]
   );
+  // The check failed with no answer held: an installed Powerup's tab is
+  // missing and nothing else says why.
+  const powerupsUnverified =
+    availabilityUnverified &&
+    !watchOnly &&
+    hasInstalledPowerupTab(POWERUPS, installed, networkId ?? null);
   const powerupTabs = useHomePowerupTabs({
     installed,
     powerups: POWERUPS,
@@ -918,6 +929,24 @@ export default function HomeScreen() {
                       >
                         {t('phrase_check.reminder_body')}
                       </WarningNotice>
+                    </View>
+                  )}
+
+                  {powerupsUnverified && (
+                    <View style={styles.balanceErrorBanner} testID="powerups-unverified">
+                      <WarningNotice
+                        tone="warning"
+                        title={t('powerups.unverified')}
+                        actionPlacement="trailing"
+                        action={
+                          <TextButton
+                            onPress={retryAvailability}
+                            testID="powerups-unverified-retry"
+                          >
+                            {t('powerups.unverified_retry')}
+                          </TextButton>
+                        }
+                      />
                     </View>
                   )}
 

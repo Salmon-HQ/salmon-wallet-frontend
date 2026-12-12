@@ -324,7 +324,11 @@ export type { UseDeveloperModeTogglesResult } from './useDeveloperModeToggles';
 export { useTokenListFold, useTokenListLabels } from './useTokenListPreference';
 
 // Home Powerups (installed-ids -> sub-tabs, and the catalogue drawer's state)
-export { useHomePowerupTabs, useHomePowerupsCatalog } from './useHomePowerups';
+export {
+  hasInstalledPowerupTab,
+  useHomePowerupTabs,
+  useHomePowerupsCatalog,
+} from './useHomePowerups';
 export type {
   UseHomePowerupTabsParams,
   UseHomePowerupsCatalogParams,

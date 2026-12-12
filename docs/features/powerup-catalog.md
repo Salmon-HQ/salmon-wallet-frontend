@@ -31,7 +31,7 @@ flowchart TD
     u1{{"POST /v1/events"}}
   end
   d0[("INSTALLED_POWERUPS")]
-  f0[/"No Powerup is offered on that network, the catalogue lists none and no Powerup tab shows; no message is shown."/]
+  f0[/"No Powerup is offered on that network, the catalogue lists none and no Powerup tab shows. When the account has a Powerup installed on that network, Home says #quot;We couldn't check your Powerups.#quot; above the token list with Try again, which asks again."/]
   f1[/"Home keeps the last answer."/]
   f2[/"Its tab stays and says why, and the catalogue lists it with the same reason; a Powerup switched off without a reason is not offered and its tab hides."/]
   f3[/"The change shows for this session and is gone after a restart; the catalogue says it could not be saved, and no install or removal event is sent."/]
@@ -88,7 +88,7 @@ In memory only (reviewer): The last answer for each network is kept in memory fo
 
 Each copy key is checked against the English locale files; a reviewer confirms each sentence.
 
-- The backend cannot be reached, answers with an error, or answers something the wallet cannot read, and the app has no earlier answer for that network since it started. → No Powerup is offered on that network, the catalogue lists none and no Powerup tab shows; no message is shown.
+- The backend cannot be reached, answers with an error, or answers something the wallet cannot read, and the app has no earlier answer for that network since it started. → No Powerup is offered on that network, the catalogue lists none and no Powerup tab shows. When the account has a Powerup installed on that network, Home says "We couldn't check your Powerups." above the token list with Try again, which asks again. Copy: `powerups.unverified` "We couldn't check your Powerups.", `powerups.unverified_retry` "Try again" Shown on a device by `apps/mobile/.maestro/flows/faults/powerups/availability-unverified.yaml`.
 - A request fails after the app already has an answer for that network, when Home opens again or when the app or the window comes back to the front. → Home keeps the last answer.
 - The backend switches off a Powerup the user installed, for their region, because their region could not be checked, for maintenance or because it is retired. → Its tab stays and says why, and the catalogue lists it with the same reason; a Powerup switched off without a reason is not offered and its tab hides. Copy: `powerups.disabled.region` "{{name}} isn't available in this region.", `powerups.disabled.region_unknown` "We couldn't check your region, so {{name}} isn't available right now.", `powerups.disabled.maintenance` "This Powerup is paused for maintenance. Check back soon.", `powerups.disabled.deprecated` "This Powerup has been retired. You can remove it from Home."
 - An install or a removal cannot be written to the device's storage. → The change shows for this session and is gone after a restart; the catalogue says it could not be saved, and no install or removal event is sent. Copy: `powerups.save_failed` "Couldn't save. Try again."

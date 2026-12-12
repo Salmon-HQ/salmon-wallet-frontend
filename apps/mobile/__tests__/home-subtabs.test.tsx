@@ -277,7 +277,11 @@ jest.mock('@salmon/shared', () =>
     useHomePowerupsCatalog: jest.requireActual('@salmon/shared/src/hooks/useHomePowerups')
       .useHomePowerupsCatalog,
     // Nothing is installed unless a test installs Memo.
-    useNetworkPowerups: () => ({ enabled: ['memo'], disabled: {}, providers: {} }),
+    useNetworkPowerups: () => ({
+      allowlist: { enabled: ['memo'], disabled: {}, providers: {} },
+      unverified: false,
+      retry: () => undefined,
+    }),
     allowlistForDevice: (allowlist: unknown) => allowlist,
     EMPTY_POWERUP_ALLOWLIST: { enabled: [], disabled: {}, providers: {} },
     useInstalledPowerups: () => ({

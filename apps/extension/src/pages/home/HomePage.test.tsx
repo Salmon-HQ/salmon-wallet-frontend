@@ -383,7 +383,11 @@ vi.mock('@salmon/shared', async () => {
     STAKED_SKR_KEY: 'staked-skr',
     useHomePowerupTabs: homePowerups.useHomePowerupTabs,
     useHomePowerupsCatalog: homePowerups.useHomePowerupsCatalog,
-    useNetworkPowerups: () => ({ enabled: ['memo'], disabled: {}, providers: {} }),
+    useNetworkPowerups: () => ({
+      allowlist: { enabled: ['memo'], disabled: {}, providers: {} },
+      unverified: false,
+      retry: () => undefined,
+    }),
     allowlistForDevice: (allowlist: unknown) => allowlist,
     EMPTY_POWERUP_ALLOWLIST: { enabled: [], disabled: {}, providers: {} },
     useInstalledPowerups: () => ({

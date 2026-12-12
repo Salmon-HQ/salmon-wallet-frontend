@@ -1,0 +1,51 @@
+appId: io.salmonwallet.app
+---
+# Contract powerup-catalog, onFailure "The backend cannot be reached ... and
+# the app has no earlier answer": Home says it could not check the Powerups and
+# offers a retry, and the retry brings the installed Powerup's tab back.
+# Swap is installed on a healthy backend first; the answer the app holds lives
+# in memory, so the relaunch is what leaves it with none.
+- runFlow: ../../../subflows/onboard-walletA.yaml
+- tapOn:
+    id: 'powerups-fab'
+- extendedWaitUntil:
+    visible:
+      id: 'powerups-row-swap'
+    timeout: 20000
+- tapOn:
+    id: 'powerups-row-swap'
+- tapOn:
+    id: 'powerups-detail-toggle-swap'
+- waitForAnimationToEnd:
+    timeout: 3000
+- runFlow: ../../../subflows/dismiss-bottom-sheet.yaml
+- extendedWaitUntil:
+    visible:
+      id: 'portfolio-tab-swap'
+    timeout: 20000
+- runScript:
+    file: ../../../scripts/set-faults.js
+    env:
+      RULES: '[{"match":"/powerups/availability","status":503}]'
+- launchApp:
+    stopApp: true
+- runFlow: ../../../subflows/unlock.yaml
+- extendedWaitUntil:
+    visible:
+      id: 'powerups-unverified'
+    timeout: 45000
+- assertVisible:
+    id: 'powerups-unverified-retry'
+- takeScreenshot: screenshots/faults/powerups/availability-unverified
+- runScript: ../../../scripts/set-faults.js
+- tapOn:
+    id: 'powerups-unverified-retry'
+- extendedWaitUntil:
+    notVisible:
+      id: 'powerups-unverified'
+    timeout: 45000
+- extendedWaitUntil:
+    visible:
+      id: 'portfolio-tab-swap'
+    timeout: 20000
+- takeScreenshot: screenshots/faults/powerups/availability-unverified-recovered
