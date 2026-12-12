@@ -304,6 +304,7 @@ export function SendPage({
             liveBalance={flow.liveBalance}
             recipientWarning={flow.recipientWarning}
             recipientCheck={flow.recipientCheck}
+            recipientCheckNote={flow.recipientCheckNote}
             recipientCheckStatus={flow.recipientCheckStatus}
             runRecipientCheck={flow.runRecipientCheck}
             recipientCheckHoldsConfirm={flow.recipientCheckHoldsConfirm}

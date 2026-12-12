@@ -447,6 +447,21 @@ describe("Noventia's recipient check", () => {
     act(() => result.current.runRecipientCheck());
     await waitFor(() => expect(result.current.recipientCheckStatus).toBe('clear'));
     expect(result.current.recipientCheck).toBeNull();
+    expect(result.current.recipientCheckNote).toBeNull();
+    expect(result.current.recipientCheckHoldsConfirm).toBe(false);
+  });
+
+  it('carries the note of an allow for a new address, and holds nothing', async () => {
+    const note = {
+      reason: { text: 'This is a new address and the first payment to it.', proofs: [] },
+    };
+    checkRecipientOutcome.mockResolvedValue({ status: 'note', note });
+    const { result } = await onReview();
+
+    act(() => result.current.runRecipientCheck());
+    await waitFor(() => expect(result.current.recipientCheckStatus).toBe('note'));
+    expect(result.current.recipientCheckNote).toEqual(note);
+    expect(result.current.recipientCheck).toBeNull();
     expect(result.current.recipientCheckHoldsConfirm).toBe(false);
   });
 

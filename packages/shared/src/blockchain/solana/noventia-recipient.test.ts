@@ -128,6 +128,70 @@ describe('checkRecipientOutcome', () => {
     expect(outcome.status === 'advice' && outcome.advice.decision).toBe('review');
   });
 
+  const NEW_ADDRESS_NOTE = 'This is a new address and the first payment to it from the sender.';
+  const allowWith = (reasons: unknown[]) => ({
+    verdict: { decision: 'allow', complete: true, reasons },
+  });
+  const reason = (code: string, decision: NoventiaDecision, text: string) => ({
+    code,
+    decision,
+    messageCode: `verdict.recipient.${code}`,
+    text,
+    params: {},
+    factIds: [],
+    proofs: [],
+  });
+
+  it('gives the note on an allow that says the recipient is a new address', async () => {
+    fetchMock.mockReturnValueOnce(
+      respond(
+        200,
+        allowWith([
+          reason('no_warnings', 'allow', 'No warnings found. Read in full.'),
+          reason('young_recipient', 'allow', NEW_ADDRESS_NOTE),
+        ])
+      )
+    );
+    const outcome = await checkRecipientOutcome({ from: FROM, to: TO, amount: '999000000' });
+    expect(outcome).toEqual({
+      status: 'note',
+      note: {
+        reason: expect.objectContaining({ code: 'young_recipient', text: NEW_ADDRESS_NOTE }),
+      },
+    });
+  });
+
+  it.each([
+    ['no reason at all', []],
+    ['only "no warnings"', [reason('no_warnings', 'allow', 'No warnings found. Read in full.')]],
+    ['another allow note', [reason('recognized_tip_account', 'allow', 'A tip account.')]],
+    ['the new-address note with no sentence', [reason('young_recipient', 'allow', ' ')]],
+  ])('is clear on an allow with %s', async (_, reasons) => {
+    fetchMock.mockReturnValueOnce(respond(200, allowWith(reasons)));
+    await expect(checkRecipientOutcome({ from: FROM, to: TO })).resolves.toEqual({
+      status: 'clear',
+    });
+  });
+
+  it('gives the advice, not a note, when the new address comes with a large amount', async () => {
+    fetchMock.mockReturnValueOnce(
+      respond(200, {
+        verdict: {
+          decision: 'review',
+          complete: true,
+          reasons: [
+            reason('young_recipient', 'review', 'The recipient has no transactions yet.'),
+            reason('large_amount', 'review', 'The amount is about 1000 US dollars.'),
+          ],
+        },
+      })
+    );
+    const outcome = await checkRecipientOutcome({ from: FROM, to: TO, amount: '1000000000' });
+    expect(outcome.status === 'advice' && outcome.advice.reason.text).toBe(
+      'The recipient has no transactions yet.'
+    );
+  });
+
   it.each([
     ['an error status', () => respond(429, { error: { code: 'rate_limited' } })],
     ['a server error', () => respond(500, { error: { code: 'upstream_failed' } })],
@@ -213,8 +277,10 @@ describe('the links the notice opens', () => {
     );
   });
 
-  it("opens Noventia's page about the address", () => {
-    expect(noventiaAddressUrl(TO)).toBe(`https://noventia.app/a/${TO}`);
-    expect(noventiaAddressUrl('a/../b')).toBe('https://noventia.app/a/a%2F..%2Fb');
+  it("opens Noventia's check of the address on its site", () => {
+    expect(noventiaAddressUrl(TO)).toBe(`https://noventia.app/check/recipient#recipient=${TO}`);
+    expect(noventiaAddressUrl('a/../b')).toBe(
+      'https://noventia.app/check/recipient#recipient=a%2F..%2Fb'
+    );
   });
 });

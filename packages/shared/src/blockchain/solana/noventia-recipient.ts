@@ -69,6 +69,22 @@ export interface RecipientAdvice {
   readonly reason: NoventiaReason;
 }
 
+/**
+ * What the review shows on an `allow` that carries a line worth reading: the
+ * core's note that the recipient is a new address and this is the first
+ * payment to it. Nothing to act on; Confirm is untouched.
+ */
+export interface RecipientNote {
+  readonly reason: NoventiaReason;
+}
+
+/**
+ * The `allow` reasons the review shows as a note. The core sends this one for
+ * a recipient with no transactions under its review amount; above it the same
+ * address is a `review`. Every other `allow` shows nothing.
+ */
+const NOTE_CODES: readonly string[] = ['young_recipient'];
+
 const NOVENTIA_API_URL = 'https://core.noventia.app';
 /** The host pattern a browser grants before the check may call Noventia. */
 export const NOVENTIA_API_HOST_PATTERN = `${NOVENTIA_API_URL}/*`;
@@ -78,12 +94,15 @@ export const RECIPIENT_CHECK_TIMEOUT_MS = 2500;
 /**
  * What the review shows for one transfer:
  * - `clear`: an `allow`; nothing is shown;
+ * - `note`: an `allow` with the core's note about a new address; a quiet
+ *   line, Confirm untouched;
  * - `advice`: a `review` or a `block`, with its reason;
  * - `unavailable`: no answer in time, an error, or an answer this module
  *   cannot read; the review says the address was not checked.
  */
 export type RecipientCheckOutcome =
   | { readonly status: 'clear' }
+  | { readonly status: 'note'; readonly note: RecipientNote }
   | { readonly status: 'advice'; readonly advice: RecipientAdvice }
   | { readonly status: 'unavailable' };
 
@@ -136,10 +155,35 @@ export function toRecipientAdvice(response: unknown): RecipientAdvice | null {
   return { decision: verdict.decision, reason: { ...reason, proofs } };
 }
 
-/** The outcome of an answer: `clear` on `allow`, the advice on `review` or `block`, else `unavailable`. */
+/**
+ * The note on an `allow`, or `null`: the first `allow` reason in
+ * {@link NOTE_CODES} with a sentence to show.
+ */
+function toRecipientNote(verdict: NoventiaRecipientResponse['verdict']): RecipientNote | null {
+  const reasons = Array.isArray(verdict.reasons) ? verdict.reasons : [];
+  const reason = reasons.find(
+    (r) =>
+      !!r &&
+      r.decision === 'allow' &&
+      NOTE_CODES.includes(r.code) &&
+      typeof r.text === 'string' &&
+      r.text.trim() !== ''
+  );
+  if (!reason) return null;
+  const proofs = Array.isArray(reason.proofs) ? reason.proofs.filter(isProof) : [];
+  return { reason: { ...reason, proofs } };
+}
+
+/**
+ * The outcome of an answer: on `allow` the note when there is one, else
+ * `clear`; the advice on `review` or `block`; else `unavailable`.
+ */
 function toRecipientOutcome(response: unknown): RecipientCheckOutcome {
-  if ((response as NoventiaRecipientResponse | null)?.verdict?.decision === 'allow')
-    return { status: 'clear' };
+  const verdict = (response as NoventiaRecipientResponse | null)?.verdict;
+  if (verdict?.decision === 'allow') {
+    const note = toRecipientNote(verdict);
+    return note ? { status: 'note', note } : { status: 'clear' };
+  }
   const advice = toRecipientAdvice(response);
   return advice ? { status: 'advice', advice } : { status: 'unavailable' };
 }
@@ -206,7 +250,11 @@ export function noventiaProofUrl(proof: NoventiaProof): string {
     : `https://explorer.solana.com/address/${encodeURIComponent(proof.address)}`;
 }
 
-/** Noventia's public page about an address: its facts, the reasons and how to appeal. */
+/**
+ * Noventia's recipient check for an address, on its site: the page runs the
+ * check of the address with its reasons and proofs. The address travels in
+ * the fragment, so it never reaches Noventia's server logs as part of a URL.
+ */
 export function noventiaAddressUrl(address: string): string {
-  return `https://noventia.app/a/${encodeURIComponent(address)}`;
+  return `https://noventia.app/check/recipient#recipient=${encodeURIComponent(address)}`;
 }

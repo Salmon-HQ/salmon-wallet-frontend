@@ -53,6 +53,39 @@ describe('RecipientCheckNotice', () => {
     expect(screen.queryByTestId('send-review-noventia')).toBeNull();
   });
 
+  it("shows Noventia's note on an allow quietly, with the link to the address and nothing to press", () => {
+    renderInMode(
+      'dark',
+      <RecipientCheckNotice
+        status="note"
+        note={{
+          reason: {
+            ...advice('review').reason,
+            code: 'young_recipient',
+            decision: 'allow',
+            messageCode: 'verdict.recipient.new_address_first_payment',
+            text: 'This is a new address and the first payment to it from the sender.',
+            proofs: [],
+          },
+        }}
+        address={ADDRESS}
+        holdsConfirm={false}
+        onSendAnyway={vi.fn()}
+      />
+    );
+    const notice = screen.getByTestId('send-review-noventia-note');
+    expect(notice.getAttribute('role')).toBe('status');
+    expect(notice.textContent).toContain('send.noventia.noteTitle');
+    expect(screen.getByTestId('send-review-noventia-reason').textContent).toBe(
+      'This is a new address and the first payment to it from the sender.'
+    );
+    expect(screen.getByTestId('send-review-noventia-source').getAttribute('href')).toBe(
+      `https://noventia.app/check/recipient#recipient=${ADDRESS}`
+    );
+    expect(screen.queryByTestId('send-review-noventia-send-anyway')).toBeNull();
+    expect(screen.queryByTestId('send-review-noventia-proof')).toBeNull();
+  });
+
   it('says the address was not checked when the check is unavailable, and offers no link', () => {
     renderInMode(
       'dark',
@@ -89,7 +122,7 @@ describe('RecipientCheckNotice', () => {
       `https://explorer.solana.com/tx/${SIGNATURE}`
     );
     expect(screen.getByTestId('send-review-noventia-source').getAttribute('href')).toBe(
-      `https://noventia.app/a/${ADDRESS}`
+      `https://noventia.app/check/recipient#recipient=${ADDRESS}`
     );
     expect(screen.queryByTestId('send-review-noventia-address')).toBeNull();
     expect(screen.queryByTestId('send-review-noventia-send-anyway')).toBeNull();

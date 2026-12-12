@@ -158,6 +158,7 @@ export type {
   RecipientAdvice,
   RecipientCheckAccess,
   RecipientCheckOutcome,
+  RecipientNote,
 } from './noventia-recipient';
 export type {
   ValidationResult,

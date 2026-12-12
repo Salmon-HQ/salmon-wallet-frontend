@@ -75,6 +75,38 @@ describe('RecipientCheckNotice', () => {
     openURL = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
   });
 
+  it("shows Noventia's note on an allow quietly, with the link to the address and nothing to press", () => {
+    render(
+      <RecipientCheckNotice
+        status="note"
+        note={{
+          reason: {
+            ...advice('review').reason,
+            code: 'young_recipient',
+            decision: 'allow',
+            messageCode: 'verdict.recipient.new_address_first_payment',
+            text: 'This is a new address and the first payment to it from the sender.',
+            proofs: [],
+          },
+        }}
+        address={ADDRESS}
+        holdsConfirm={false}
+        onSendAnyway={jest.fn()}
+      />
+    );
+    expect(screen.getByTestId('send-review-noventia-note')).toBeTruthy();
+    expect(screen.getByText('send.noventia.noteTitle')).toBeTruthy();
+    expect(screen.getByTestId('send-review-noventia-reason')).toHaveTextContent(
+      'This is a new address and the first payment to it from the sender.'
+    );
+    fireEvent.press(screen.getByTestId('send-review-noventia-source'));
+    expect(openURL).toHaveBeenLastCalledWith(
+      `https://noventia.app/check/recipient#recipient=${ADDRESS}`
+    );
+    expect(screen.queryByTestId('send-review-noventia-send-anyway')).toBeNull();
+    expect(screen.queryByTestId('send-review-noventia-proof')).toBeNull();
+  });
+
   afterEach(() => {
     openURL.mockRestore();
   });
@@ -110,7 +142,9 @@ describe('RecipientCheckNotice', () => {
     fireEvent.press(screen.getByTestId('send-review-noventia-proof'));
     expect(openURL).toHaveBeenLastCalledWith(`https://explorer.solana.com/address/${ADDRESS}`);
     fireEvent.press(screen.getByTestId('send-review-noventia-source'));
-    expect(openURL).toHaveBeenLastCalledWith(`https://noventia.app/a/${ADDRESS}`);
+    expect(openURL).toHaveBeenLastCalledWith(
+      `https://noventia.app/check/recipient#recipient=${ADDRESS}`
+    );
   });
 
   it('shows a block with the full address, and Send anyway while it holds Confirm', () => {

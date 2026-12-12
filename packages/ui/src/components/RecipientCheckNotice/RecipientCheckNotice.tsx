@@ -6,11 +6,12 @@
  * `apps/mobile/src/components/RecipientCheckNotice/RecipientCheckNotice.tsx`;
  * both read the `RecipientCheckNoticePropsBase` contract
  * (`packages/shared/src/types/ui/recipient-check-notice.ts`) and are built on
- * the kit's WarningNotice. While the check runs, one quiet line says so; a
- * `review` shows the reason and its proof; a `block` adds the full address
- * and offers "Send anyway" while it holds Confirm; an unavailable check says
- * the address was not checked. "Checked by Noventia" opens Noventia's page
- * about the address.
+ * the kit's WarningNotice. While the check runs, one quiet line says so; an
+ * `allow` with a note (a new address, a first payment to it) shows the note
+ * in the info tone; a `review` shows the reason and its proof; a `block` adds
+ * the full address and offers "Send anyway" while it holds Confirm; an
+ * unavailable check says the address was not checked. "Checked by Noventia"
+ * opens Noventia's check of the address on its site.
  */
 import React from 'react';
 import { useTranslation } from 'react-i18next';
@@ -33,9 +34,36 @@ import type { RecipientCheckNoticeProps } from './types';
 const proofId = (proof: NoventiaProof) =>
   proof.kind === 'solana-tx' ? proof.signature : proof.address;
 
+/** "Checked by Noventia": opens Noventia's check of the address on its site. */
+function CheckedBy({
+  address,
+  testID,
+  style,
+}: {
+  address: string;
+  testID: string;
+  style: React.CSSProperties;
+}): React.ReactElement {
+  const { t } = useTranslation();
+  return (
+    <div style={{ marginTop: spacing.xxs }}>
+      <a
+        href={noventiaAddressUrl(address)}
+        target="_blank"
+        rel="noopener noreferrer"
+        data-testid={`${testID}-source`}
+        style={style}
+      >
+        {t('send.noventia.checkedBy')}
+      </a>
+    </div>
+  );
+}
+
 export function RecipientCheckNotice({
   status,
   advice,
+  note,
   address,
   holdsConfirm,
   onSendAnyway,
@@ -62,6 +90,21 @@ export function RecipientCheckNotice({
       >
         {t('send.noventia.checking')}
       </div>
+    );
+  }
+
+  if (status === 'note' && note) {
+    return (
+      <WarningNotice
+        tone="info"
+        title={t('send.noventia.noteTitle')}
+        testID={`${testID}-note`}
+        style={style}
+        className={className}
+      >
+        <div data-testid={`${testID}-reason`}>{note.reason.text}</div>
+        <CheckedBy address={address} testID={testID} style={link} />
+      </WarningNotice>
     );
   }
 
@@ -119,17 +162,7 @@ export function RecipientCheckNotice({
           {proof.slot !== undefined && ` · ${t('send.noventia.slot', { slot: proof.slot })}`}
         </div>
       ))}
-      <div style={{ marginTop: spacing.xxs }}>
-        <a
-          href={noventiaAddressUrl(address)}
-          target="_blank"
-          rel="noopener noreferrer"
-          data-testid={`${testID}-source`}
-          style={link}
-        >
-          {t('send.noventia.checkedBy')}
-        </a>
-      </div>
+      <CheckedBy address={address} testID={testID} style={link} />
     </WarningNotice>
   );
 }

@@ -167,6 +167,7 @@ export function useSendFlowState({
   const checkKey = token && checkTo ? `${checkTo}:${token.address}:${amount}` : null;
   const outcome = check && check.key === checkKey ? check.outcome : null;
   const recipientCheck = outcome?.status === 'advice' ? outcome.advice : null;
+  const recipientCheckNote = outcome?.status === 'note' ? outcome.note : null;
   const recipientCheckStatus: RecipientCheckStatus = outcome
     ? outcome.status
     : checkingFor !== null && checkingFor === checkKey
@@ -348,9 +349,15 @@ export function useSendFlowState({
      */
     recipientCheck,
     /**
+     * Noventia's note on an `allow`: the recipient is a new address and this
+     * is the first payment to it. Null otherwise. Holds nothing.
+     */
+    recipientCheckNote,
+    /**
      * Where the check of this transfer is: `off` (not asked, or off),
-     * `checking`, `clear` (an `allow`), `advice` (see `recipientCheck`) or
-     * `unavailable` (slow, failed or unreadable: the review says so).
+     * `checking`, `clear` (an `allow`), `note` (an `allow` with a note, see
+     * `recipientCheckNote`), `advice` (see `recipientCheck`) or `unavailable`
+     * (slow, failed or unreadable: the review says so).
      */
     recipientCheckStatus,
     /** The amount screen calls it when it opens: warms the connection to Noventia. */

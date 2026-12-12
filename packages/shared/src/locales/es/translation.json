@@ -950,6 +950,7 @@
       "proof": "Prueba:",
       "slot": "slot {{slot}}",
       "checkedBy": "Verificado por Noventia",
+      "noteTitle": "Sobre esta dirección.",
       "checking": "Verificando esta dirección con Noventia…",
       "unavailableTitle": "Verificación no disponible.",
       "unavailableBody": "Noventia no respondió a tiempo, así que esta dirección no se verificó. Revisala de nuevo antes de confirmar."

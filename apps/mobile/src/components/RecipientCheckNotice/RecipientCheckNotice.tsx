@@ -6,8 +6,9 @@
  * twin lives in `packages/ui/src/components/RecipientCheckNotice`. Built on
  * the kit's WarningNotice, whose body is one Text: the lines below are nested
  * Text, and the links are pressable Text that open in the browser. While the
- * check runs, one quiet line says so; an unavailable check says the address
- * was not checked.
+ * check runs, one quiet line says so; an `allow` with a note (a new address,
+ * a first payment to it) shows the note in the info tone; an unavailable check
+ * says the address was not checked.
  */
 import React from 'react';
 import { Linking, StyleSheet, Text } from 'react-native';
@@ -39,6 +40,7 @@ const open = (url: string) => {
 export function RecipientCheckNotice({
   status,
   advice,
+  note,
   address,
   holdsConfirm,
   onSendAnyway,
@@ -48,11 +50,40 @@ export function RecipientCheckNotice({
   const { t } = useTranslation();
   const styles = useThemedStyles(stylesFor);
 
+  // "Checked by Noventia", on its own line: opens Noventia's check of the address on its site.
+  const checkedBy = (
+    <Text>
+      {'\n'}
+      <Text
+        testID={`${testID}-source`}
+        accessibilityRole="link"
+        onPress={() => open(noventiaAddressUrl(address))}
+        style={styles.link}
+      >
+        {t('send.noventia.checkedBy')}
+      </Text>
+    </Text>
+  );
+
   if (status === 'checking') {
     return (
       <Text testID={`${testID}-checking`} accessibilityRole="text" style={[styles.checking, style]}>
         {t('send.noventia.checking')}
       </Text>
+    );
+  }
+
+  if (status === 'note' && note) {
+    return (
+      <WarningNotice
+        tone="info"
+        title={t('send.noventia.noteTitle')}
+        testID={`${testID}-note`}
+        style={style}
+      >
+        <Text testID={`${testID}-reason`}>{note.reason.text}</Text>
+        {checkedBy}
+      </WarningNotice>
     );
   }
 
@@ -106,17 +137,7 @@ export function RecipientCheckNotice({
           {proof.slot !== undefined && ` · ${t('send.noventia.slot', { slot: proof.slot })}`}
         </Text>
       ))}
-      <Text>
-        {'\n'}
-        <Text
-          testID={`${testID}-source`}
-          accessibilityRole="link"
-          onPress={() => open(noventiaAddressUrl(address))}
-          style={styles.link}
-        >
-          {t('send.noventia.checkedBy')}
-        </Text>
-      </Text>
+      {checkedBy}
     </WarningNotice>
   );
 }
