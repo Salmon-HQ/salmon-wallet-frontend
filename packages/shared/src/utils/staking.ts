@@ -43,6 +43,8 @@ export interface StakingSummary {
   tokens: Token[];
   /** USD of what could be priced; never a guess. */
   stakedUsd: number;
+  /** True when a staked amount came without a price, so `stakedUsd` leaves it out. */
+  unpriced: boolean;
 }
 
 export function stakingSummary({
@@ -88,7 +90,7 @@ export function stakingSummary({
     );
   }
   const stakedUsd = tokens.reduce((sum, t) => sum + (t.usdBalance ?? 0), 0);
-  return { tokens, stakedUsd };
+  return { tokens, stakedUsd, unpriced: tokens.some((t) => t.usdBalance === null) };
 }
 
 /** One stake account as the detail screen's facts card (spec 038). */

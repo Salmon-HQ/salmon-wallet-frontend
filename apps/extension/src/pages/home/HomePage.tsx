@@ -939,6 +939,7 @@ export function HomePage({ onAddAccount: _onAddAccount }: HomePageProps) {
                         onReceivePress={handleReceivePress}
                         onActivityPress={handleActivityPress}
                         sendDisabled={isWatchOnly}
+                        note={staking.unpriced ? t('staking.unpriced_total') : undefined}
                       />
                     </div>
                   )}

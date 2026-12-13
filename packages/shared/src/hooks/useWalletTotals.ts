@@ -42,6 +42,8 @@ export interface UseWalletTotalsResult {
   totals: Record<string, number | undefined>;
   /** True while a balance or staking read of any wallet is still out. */
   loading: boolean;
+  /** The wallets whose staked amount came without a price, so their total leaves it out. */
+  unpriced: string[];
 }
 
 /**
@@ -115,21 +117,23 @@ export function useWalletTotals({
   return useMemo(() => {
     const totals: Record<string, number | undefined> = {};
     let loading = false;
+    const unpriced: string[] = [];
     entries.forEach(({ walletId }, index) => {
       const result = results[index];
       const liquid = result?.data?.usdTotal;
-      const { stakedUsd } = stakingSummary({
+      const summary = stakingSummary({
         stakes: stakes[index]?.data,
         skr: skr[index]?.data,
         labels: NO_LABELS,
       });
+      if (summary.unpriced) unpriced.push(walletId);
       const stakesPending = !!(stakes[index]?.isLoading || skr[index]?.isLoading);
-      totals[walletId] = withStakes(liquid, stakedUsd, stakesPending);
+      totals[walletId] = withStakes(liquid, summary.stakedUsd, stakesPending);
       // `isLoading`, not `isPending`: a wallet with no address on this network
       // has a disabled query, which stays pending for good.
       if (result?.isLoading || stakesPending) loading = true;
     });
-    return { totals, loading };
+    return { totals, loading, unpriced };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [entries, updated, results.length]);
 }

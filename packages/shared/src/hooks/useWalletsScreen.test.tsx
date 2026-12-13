@@ -22,6 +22,7 @@ vi.mock('./useBalance', () => ({
 vi.mock('./useWalletTotals', () => ({
   useWalletTotals: ({ accounts }: { accounts: { id: string }[] }) => ({
     totals: Object.fromEntries(accounts.map((a, i) => [a.id, (i + 1) * 10])),
+    unpriced: [],
   }),
   sumIncludedTotals: (walletIds: string[], excluded: string[], totals: Record<string, number>) =>
     walletIds.reduce((sum, id) => (excluded.includes(id) ? sum : sum + (totals[id] ?? 0)), 0),

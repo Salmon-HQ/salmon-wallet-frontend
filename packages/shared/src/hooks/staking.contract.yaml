@@ -50,7 +50,11 @@ onFailure:
   - when: A staking read fails on Home or on the wallets screen.
     outcome: No message; the Staking section leaves out what could not be read and the total adds nothing for it, so the token list and the rest of the total still show.
   - when: The backend has no US-dollar price for SOL or SKR.
-    outcome: The staked row shows its amount without a dollar value and adds nothing to the total.
+    outcome: 'The staked row shows its amount without a dollar value and adds nothing to the total; under Home''s total, and under the wallets screen''s total when it happens to a wallet counted there, a line says "Price unavailable: staking isn''t included".'
+    copy:
+      - staking.unpriced_total
+    seenBy:
+      - apps/mobile/.maestro/flows/faults/staking/unpriced-total.yaml
   - when: On the stake accounts screen, no answer is held and the read fails after the automatic retries.
     outcome: '"Could not load the stake accounts." with Retry.'
     copy:

@@ -92,6 +92,7 @@ export function WalletsScreen({
     includedCount,
     families,
     aggregated,
+    stakingUnpriced,
     toggleInclude,
   } = useWalletsScreen({
     accounts,
@@ -195,6 +196,19 @@ export function WalletsScreen({
             total: accounts.length,
           })}
         </span>
+        {stakingUnpriced && (
+          <span
+            data-testid="wallets-total-note"
+            style={{
+              color: tokens.text.tertiary,
+              fontFamily: fontFamily.sans,
+              fontWeight: fontWeight.medium,
+              fontSize: fontSize.micro,
+            }}
+          >
+            {t('staking.unpriced_total')}
+          </span>
+        )}
       </Card>
 
       <div

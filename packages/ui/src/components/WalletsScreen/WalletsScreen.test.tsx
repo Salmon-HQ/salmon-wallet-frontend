@@ -64,7 +64,10 @@ vi.mock('../../../../shared/src/hooks/useUserConfig', () => ({
   useUserConfig: () => ({ excludedFromTotal: [OTHER_ID], setIncludedInTotal }),
 }));
 vi.mock('../../../../shared/src/hooks/useWalletTotals', () => ({
-  useWalletTotals: () => ({ totals: { [PARENT_ID]: 10, [CHILD_ID]: 5, [OTHER_ID]: 100 } }),
+  useWalletTotals: () => ({
+    totals: { [PARENT_ID]: 10, [CHILD_ID]: 5, [OTHER_ID]: 100 },
+    unpriced: [],
+  }),
   sumIncludedTotals: (walletIds: string[], excluded: string[], totals: Record<string, number>) =>
     walletIds.reduce((sum, id) => (excluded.includes(id) ? sum : sum + (totals[id] ?? 0)), 0),
 }));
