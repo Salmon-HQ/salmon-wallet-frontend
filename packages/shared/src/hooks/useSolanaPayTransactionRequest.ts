@@ -3,7 +3,7 @@
  * transaction (spec 043, data-model.md §MerchantPaymentState).
  *
  * The link names the merchant; this hook asks it for its label and icon,
- * posts the user's address, checks the transaction it gets back, previews it
+ * waits for the user to agree, posts the user's address, checks the transaction it gets back, previews it
  * as a dApp transaction, and hands core's confirmation screen a received
  * proposal. Every decision lives here, so the twins only draw the sheet this
  * returns. Lint-blocked for Powerups: it reaches core's received door.
@@ -58,6 +58,8 @@ export type MerchantPaymentState =
   | { phase: 'idle' }
   | { phase: 'refused'; reason: TransactionRequestRefusal; merchant: MerchantIdentity }
   | { phase: 'loadingDetails'; merchant: MerchantIdentity }
+  /** The merchant is known; the address goes to it only once the user agrees. */
+  | { phase: 'awaitingConsent'; merchant: MerchantIdentity }
   | { phase: 'loadingTransaction'; merchant: MerchantIdentity }
   | { phase: 'preparing'; merchant: MerchantIdentity }
   | { phase: 'reviewing'; merchant: MerchantIdentity }
@@ -94,6 +96,8 @@ function sheetPhase(state: MerchantPaymentState): SolanaPayRequestSheetPropsBase
     case 'loadingDetails':
     case 'loadingTransaction':
       return 'contacting';
+    case 'awaitingConsent':
+      return 'consent';
     case 'preparing':
       return 'preparing';
     case 'failed':
@@ -186,6 +190,21 @@ function asRefusal(error: unknown): TransactionRequestError {
   return new TransactionRequestError('networkUnavailable');
 }
 
+/**
+ * The sheet's one main button: Continue while it asks, Try again after a
+ * failure a second try can cure. The hook offers one or the other, never both.
+ */
+export function solanaPaySheetAction({
+  onContinue,
+  onRetry,
+}: Pick<SolanaPayRequestSheetPropsBase, 'onContinue' | 'onRetry'>) {
+  if (onContinue) {
+    return { testID: 'solana-pay-continue', labelKey: 'actions.continue', onPress: onContinue };
+  }
+  if (onRetry) return { testID: 'solana-pay-retry', labelKey: 'solanaPay.retry', onPress: onRetry };
+  return null;
+}
+
 function identity(details: MerchantDetails): MerchantIdentity {
   return { domain: details.domain, label: details.label, icon: details.iconToRender };
 }
@@ -200,6 +219,11 @@ export function useSolanaPayTransactionRequest({
   const attemptRef = useRef<AbortController | null>(null);
   /** Where a retry resumes, when a second try can cure the failure. */
   const retryRef = useRef<{ link: TransactionRequestLink; details: MerchantDetails | null } | null>(
+    null
+  );
+
+  /** What Continue goes on with, while the sheet asks. */
+  const consentRef = useRef<{ link: TransactionRequestLink; details: MerchantDetails } | null>(
     null
   );
 
@@ -219,6 +243,7 @@ export function useSolanaPayTransactionRequest({
     attemptRef.current?.abort();
     attemptRef.current = null;
     retryRef.current = null;
+    consentRef.current = null;
     setState({ phase: 'idle' });
   }, []);
 
@@ -346,6 +371,7 @@ export function useSolanaPayTransactionRequest({
     (link: TransactionRequestLink, known: MerchantDetails | null) => {
       attemptRef.current?.abort();
       retryRef.current = null;
+      consentRef.current = null;
       if (!solanaAccount || !networkId) {
         setState({ phase: 'refused', reason: 'watchOnly', merchant: { domain: link.host } });
         return;
@@ -366,7 +392,11 @@ export function useSolanaPayTransactionRequest({
           details = await fetchMerchantDetails(link, { signal });
           // A closed sheet ends the flow: no further request leaves the device.
           if (signal.aborted) return;
-          merchant = identity(details);
+          // The POST carries the address, so it waits for Continue. A retry
+          // of a failed POST comes with the details and is not asked again.
+          consentRef.current = { link, details };
+          update({ phase: 'awaitingConsent', merchant: identity(details) });
+          return;
         }
         update({ phase: 'loadingTransaction', merchant });
         const proposal = await buildProposal(solanaAccount, networkId, link, details, signal, () =>
@@ -415,6 +445,10 @@ export function useSolanaPayTransactionRequest({
   );
 
   const start = useCallback((link: TransactionRequestLink) => attempt(link, null), [attempt]);
+  const agree = useCallback(() => {
+    const asked = consentRef.current;
+    if (asked) attempt(asked.link, asked.details);
+  }, [attempt]);
   const retry = useCallback(() => {
     const resume = retryRef.current;
     if (resume) attempt(resume.link, resume.details);
@@ -440,9 +474,10 @@ export function useSolanaPayTransactionRequest({
         state.phase === 'failed' && 'reason' in state && RETRYABLE.has(state.reason)
           ? retry
           : undefined,
+      onContinue: state.phase === 'awaitingConsent' ? agree : undefined,
       onClose: close,
     };
-  }, [state, close, retry]);
+  }, [state, close, retry, agree]);
 
   return { state, sheet, start, close };
 }
