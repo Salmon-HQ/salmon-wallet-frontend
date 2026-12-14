@@ -861,7 +861,11 @@
   "collectibles": {
     "no_account_for_network": "No account available for this network.",
     "load_error": "Your collectibles couldn't be loaded right now.",
-    "partial_error": "Some of your collectibles could not be loaded. Pull to refresh to try again."
+    "partial_error": "Some of your collectibles could not be loaded. Pull to refresh to try again.",
+    "spam_hidden_one": "{{count}} hidden as spam · Show",
+    "spam_hidden_other": "{{count}} hidden as spam · Show",
+    "spam_shown_one": "Showing {{count}} marked as spam · Hide",
+    "spam_shown_other": "Showing {{count}} marked as spam · Hide"
   },
   "common": {
     "coming_soon": "Coming soon...",

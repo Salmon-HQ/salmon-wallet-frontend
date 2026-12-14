@@ -38,6 +38,7 @@ import { NftSectionHeader } from './NftSectionHeader';
 import { NftsTabHeader } from './NftsTabHeader';
 import type { NftsTabProps } from './types';
 import { Spinner } from '../Spinner';
+import { TextButton } from '../Button';
 
 // ============================================================================
 // Constants
@@ -92,6 +93,7 @@ export function NftsTab({
     partial,
     refreshing,
     handleRefresh,
+    spamNotice,
   } = useNftsGrid({ includeSpam, subAccountIndex });
 
   const subAccounts = useMemo<SubAccount[]>(() => {
@@ -196,6 +198,19 @@ export function NftsTab({
               cardStyle={styles.gridCard}
             />
           </>
+        }
+        ListFooterComponent={
+          !loading && spamNotice ? (
+            <TextButton
+              onPress={spamNotice.toggle}
+              color={text.secondary}
+              testID="collectibles-spam-toggle"
+            >
+              {t(spamNotice.revealed ? 'collectibles.spam_shown' : 'collectibles.spam_hidden', {
+                count: spamNotice.count,
+              })}
+            </TextButton>
+          ) : undefined
         }
         renderItem={({ item: row }) => (
           <View style={styles.gridRow}>

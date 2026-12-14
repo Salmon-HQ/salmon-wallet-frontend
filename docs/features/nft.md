@@ -57,12 +57,13 @@ flowchart TD
   f0[/"#quot;Your collectibles couldn't be loaded right now.#quot; with Retry, never an empty wallet."/]
   f1[/"The NFTs that arrived are listed under a warning that some could not be loaded, with Retry."/]
   f2[/"#quot;No Collectibles#quot;, with a line saying they will appear once some arrive."/]
-  f3[/"A notice says the NFT was not found, with no Send or Burn."/]
-  f4[/"Send and Burn are not offered; a notice says it cannot be sent or burned."/]
-  f5[/"Send and Burn are not offered."/]
-  f6[/"The review shows the reason under it and Send can be pressed again; when the wallet no longer holds the NFT, it leaves the list."/]
-  f7[/"The review says the transaction may already be on its way and does not let it be confirmed again; the banner follows the signature until the network answers."/]
-  f8[/"The burn review shows the reason and Confirm stays disabled; going back and choosing Burn again prepares a new one. When the wallet no longer holds the NFT, it leaves the list."/]
+  f3[/"The grid ends with a line that says how many are hidden as spam and shows them when pressed; the line then says how many on screen are marked as spam and hides them again. The choice lasts until the app closes and does not change the setting."/]
+  f4[/"A notice says the NFT was not found, with no Send or Burn."/]
+  f5[/"Send and Burn are not offered; a notice says it cannot be sent or burned."/]
+  f6[/"Send and Burn are not offered."/]
+  f7[/"The review shows the reason under it and Send can be pressed again; when the wallet no longer holds the NFT, it leaves the list."/]
+  f8[/"The review says the transaction may already be on its way and does not let it be confirmed again; the banner follows the signature until the network answers."/]
+  f9[/"The burn review shows the reason and Confirm stays disabled; going back and choosing Burn again prepares a new one. When the wallet no longer holds the NFT, it leaves the list."/]
   a0 --> n1
   a0 --> n3
   a1 --> n1
@@ -106,12 +107,13 @@ flowchart TD
   n1 -.->|"The first page of the list cannot be loaded, after one automatic retry."| f0
   n1 -.->|"A later page fails after earlier ones arrived."| f1
   n1 -.->|"The backend answers that the account holds no NFT."| f2
-  n1 -.->|"On mobile, the NFT opened is not in the list the account holds."| f3
-  n1 -.->|"The NFT's issuer locked it to the wallet."| f4
-  n1 -.->|"The account is watch-only and cannot sign."| f5
-  n1 -.->|"A send fails before it is broadcast or the network refuses it, the backend answers that the wallet no longer holds the NFT, or the transaction the backend built does more than the device allows."| f6
-  n1 -.->|"A send or a burn was broadcast but the network could not be asked whether it landed."| f7
-  n1 -.->|"The burn cannot be prepared, the account holds too little SOL for the lookup table's rent, or signing or broadcasting the burn fails."| f8
+  n1 -.->|"The backend left NFTs out of the list as spam, and the setting that lists them is off."| f3
+  n1 -.->|"On mobile, the NFT opened is not in the list the account holds."| f4
+  n1 -.->|"The NFT's issuer locked it to the wallet."| f5
+  n1 -.->|"The account is watch-only and cannot sign."| f6
+  n1 -.->|"A send fails before it is broadcast or the network refuses it, the backend answers that the wallet no longer holds the NFT, or the transaction the backend built does more than the device allows."| f7
+  n1 -.->|"A send or a burn was broadcast but the network could not be asked whether it landed."| f8
+  n1 -.->|"The burn cannot be prepared, the account holds too little SOL for the lookup table's rent, or signing or broadcasting the burn fails."| f9
 ```
 
 ## Facts
@@ -152,7 +154,7 @@ flowchart TD
 | `UNCONFIRMED_PHRASES` | - | read-write | The wallets whose recovery phrase check was skipped; their first send or burn waits for the check, and passing it removes the wallet from the list. | check (key), reviewer (the rest) |
 | `PENDING_TRANSACTIONS` | - | read-write | A send or burn whose outcome is unknown, so the banner keeps following its signature after the app closes. | check (key), reviewer (the rest) |
 
-In memory only (reviewer): The NFT list is kept in memory only, never written to storage, for up to 24 hours after a screen last showed it. Opening the grid or an NFT asks the backend again only for a list older than 15 seconds, and so does the app or the browser window coming back to the front; pull-to-refresh on mobile and Retry ask again at once. After a send or a burn the NFT leaves the list at once and stays hidden for 2 minutes while the backend catches up; the list is asked for again at once, and again when the account's balance shows the change, checked every 2.5 seconds for up to 20 seconds. The recipient, the prepared burn and the receipt are kept in memory only and dropped when the user leaves the NFT or finishes.
+In memory only (reviewer): The NFT list is kept in memory only, never written to storage, for up to 24 hours after a screen last showed it. Opening the grid or an NFT asks the backend again only for a list older than 15 seconds, and so does the app or the browser window coming back to the front; pull-to-refresh on mobile and Retry ask again at once. After a send or a burn the NFT leaves the list at once and stays hidden for 2 minutes while the backend catches up; the list is asked for again at once, and again when the account's balance shows the change, checked every 2.5 seconds for up to 20 seconds. The choice to show NFTs hidden as spam is kept in memory only and ends when the app closes. The recipient, the prepared burn and the receipt are kept in memory only and dropped when the user leaves the NFT or finishes.
 
 ## On failure
 
@@ -161,6 +163,7 @@ Each copy key is checked against the English locale files; a reviewer confirms e
 - The first page of the list cannot be loaded, after one automatic retry. → "Your collectibles couldn't be loaded right now." with Retry, never an empty wallet. Copy: `collectibles.load_error` "Your collectibles couldn't be loaded right now.", `actions.retry` "Retry"
 - A later page fails after earlier ones arrived. → The NFTs that arrived are listed under a warning that some could not be loaded, with Retry. Copy: `collectibles.partial_error` "Some of your collectibles could not be loaded. Pull to refresh to try again.", `actions.retry` "Retry"
 - The backend answers that the account holds no NFT. → "No Collectibles", with a line saying they will appear once some arrive. Copy: `nft.emptyTitle` "No Collectibles", `nft.emptySubtitle` "Your NFTs and Ordinals will appear here once you receive some"
+- The backend left NFTs out of the list as spam, and the setting that lists them is off. → The grid ends with a line that says how many are hidden as spam and shows them when pressed; the line then says how many on screen are marked as spam and hides them again. The choice lasts until the app closes and does not change the setting. Copy: `collectibles.spam_hidden_one` "{{count}} hidden as spam · Show", `collectibles.spam_hidden_other` "{{count}} hidden as spam · Show", `collectibles.spam_shown_one` "Showing {{count}} marked as spam · Hide", `collectibles.spam_shown_other` "Showing {{count}} marked as spam · Hide" Shown on a device by `apps/mobile/.maestro/flows/faults/nft/hidden-as-spam.yaml`.
 - On mobile, the NFT opened is not in the list the account holds. → A notice says the NFT was not found, with no Send or Burn. Copy: `nft.notFound` "NFT not found. Please navigate from your collection."
 - The NFT's issuer locked it to the wallet. → Send and Burn are not offered; a notice says it cannot be sent or burned. Copy: `nft.detail.frozen` "Its issuer locked this NFT to your wallet: it cannot be sent or burned."
 - The account is watch-only and cannot sign. → Send and Burn are not offered.

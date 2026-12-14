@@ -94,6 +94,8 @@ interface BackendPagination {
   offset: number;
   hasMore: boolean;
   nextOffset: number | null;
+  /** What the backend dropped from this page. */
+  hidden?: { spam?: number };
 }
 
 type BackendNftResponse = { data: BackendNft[]; pagination?: BackendPagination } | BackendNft[];
@@ -120,6 +122,8 @@ const MAX_PAGES = 25;
 export interface SolanaNftPageWalk {
   nfts: Nft[];
   partial: boolean;
+  /** How many NFTs the backend left out as spam, over the pages that arrived. */
+  hiddenSpam: number;
 }
 
 export async function getSolanaNfts(
@@ -130,6 +134,7 @@ export async function getSolanaNfts(
 ): Promise<SolanaNftPageWalk> {
   const raw: BackendNft[] = [];
   let partial = false;
+  let hiddenSpam = 0;
   let offset = 0;
 
   for (let page = 0; page < MAX_PAGES; page += 1) {
@@ -167,6 +172,7 @@ export async function getSolanaNfts(
     }
 
     raw.push(...(data.data ?? []));
+    hiddenSpam += data.pagination?.hidden?.spam ?? 0;
 
     // The spam filter runs after the page slice on the backend, so `pagination`
     // describes the unfiltered list and its offsets stay consistent across pages.
@@ -184,5 +190,5 @@ export async function getSolanaNfts(
   // neither see, send nor burn — and since only https art is fetched, an
   // `http://` image alone was enough to make an NFT vanish.
   const nfts = raw.map((nft) => normalizeBackendNft(nft, publicKey));
-  return { nfts, partial };
+  return { nfts, partial, hiddenSpam };
 }

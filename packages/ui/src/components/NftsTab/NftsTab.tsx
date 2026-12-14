@@ -24,6 +24,7 @@ import React from 'react';
 import { spacing, useNftsGrid } from '@salmon/shared';
 import { useTranslation } from 'react-i18next';
 
+import { useSemantic } from '../../theme/ThemeProvider';
 import { NftCard, NftCardSkeleton } from '../NftCard';
 import { StateBlock } from '../StateBlock';
 import { WarningNotice } from '../WarningNotice';
@@ -56,9 +57,9 @@ export function NftsTab({
   testID = 'nfts-tab',
 }: NftsTabProps) {
   const { t } = useTranslation();
-  const { cards, loading, loadError, isEmpty, partial, refreshing, handleRefresh } = useNftsGrid({
-    includeSpam,
-  });
+  const { text } = useSemantic();
+  const { cards, loading, loadError, isEmpty, partial, refreshing, handleRefresh, spamNotice } =
+    useNftsGrid({ includeSpam });
 
   const grid: React.CSSProperties = {
     display: 'grid',
@@ -145,6 +146,19 @@ export function NftsTab({
               ))}
             </div>
           )
+        )}
+
+        {!loading && spamNotice && (
+          <TextButton
+            onPress={spamNotice.toggle}
+            color={text.secondary}
+            testID="collectibles-spam-toggle"
+            style={{ marginTop: GRID_GAP }}
+          >
+            {t(spamNotice.revealed ? 'collectibles.spam_shown' : 'collectibles.spam_hidden', {
+              count: spamNotice.count,
+            })}
+          </TextButton>
         )}
       </div>
     </div>
