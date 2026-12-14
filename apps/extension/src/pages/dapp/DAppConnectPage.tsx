@@ -1,6 +1,6 @@
 import React, { useCallback } from 'react';
 import { DAppConnectApprovalView } from '@salmon/ui';
-import { useDAppMetadata, type TrustedApp } from '@salmon/shared';
+import { isInsecureOrigin, useDAppMetadata, type TrustedApp } from '@salmon/shared';
 import type { DAppConnectRequest } from '@salmon/shared';
 import { trackDAppApproval, useDAppApproval } from './useDAppApproval';
 import { USER_REJECTED_ERROR } from '../../utils/types';
@@ -61,6 +61,7 @@ export function DAppConnectPage({
       appIcon={metadata?.icon}
       address={address}
       disabled={!address || !networkId}
+      showOriginWarning={isInsecureOrigin(origin)}
       loading={loading}
       onApprove={handleApprove}
       onReject={handleReject}

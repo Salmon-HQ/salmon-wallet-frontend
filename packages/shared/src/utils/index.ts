@@ -36,6 +36,7 @@ export {
   toSignAllTransactionsRequest,
   toSignAndSendRequest,
   withSignature,
+  isInsecureOrigin,
 } from './mwa';
 export type { MwaFailReason, MwaPrecheck, MwaSendOptions } from './mwa';
 export { mwaSignAndSend, mwaSignIn, mwaSignMessages, mwaSignTransactions } from './mwa-sign';
