@@ -50,6 +50,8 @@ export interface UseSolanaNftsResult {
    * partial list is worth showing, it just must not be presented as complete.
    */
   partial: boolean;
+  /** How many NFTs the backend left out of this list as spam. */
+  hiddenSpam: number;
   /** Error message if the fetch failed */
   error: string | null;
   /** Whether an error occurred */
@@ -97,6 +99,7 @@ export function useSolanaNfts(params: UseSolanaNftsParams): UseSolanaNftsResult 
     refreshing: query.isFetching && !query.isPending,
     hasData: query.data !== undefined,
     partial: query.data?.partial ?? false,
+    hiddenSpam: query.data?.hiddenSpam ?? 0,
     error: query.error?.message ?? null,
     isError: query.isError,
     refresh: () => query.refetch().then(() => undefined),

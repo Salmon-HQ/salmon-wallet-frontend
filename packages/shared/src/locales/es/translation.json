@@ -861,7 +861,11 @@
   "collectibles": {
     "no_account_for_network": "No hay una cuenta disponible para esta red.",
     "load_error": "Tus coleccionables no se pudieron cargar en este momento.",
-    "partial_error": "Algunos de tus coleccionables no se pudieron cargar. Deslizá para reintentar."
+    "partial_error": "Algunos de tus coleccionables no se pudieron cargar. Deslizá para reintentar.",
+    "spam_hidden_one": "{{count}} oculto como spam · Mostrar",
+    "spam_hidden_other": "{{count}} ocultos como spam · Mostrar",
+    "spam_shown_one": "Mostrando {{count}} marcado como spam · Ocultar",
+    "spam_shown_other": "Mostrando {{count}} marcados como spam · Ocultar"
   },
   "common": {
     "coming_soon": "Próximamente...",

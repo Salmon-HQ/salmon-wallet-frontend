@@ -137,6 +137,20 @@ describe('solana-nft service', () => {
     expect(result.map((nft) => nft.mint.address)).toEqual(['Mint111', 'Mint222']);
   });
 
+  it('adds up what each page left out as spam', async () => {
+    mockApiClientGet
+      .mockResolvedValueOnce(
+        page(['Mint111'], { hasMore: true, nextOffset: 100, hidden: { spam: 2, fungible: 1 } })
+      )
+      .mockResolvedValueOnce(
+        page(['Mint222'], { hasMore: false, nextOffset: null, hidden: { spam: 1, fungible: 0 } })
+      );
+
+    const { hiddenSpam } = await getSolanaNfts('solana-mainnet', 'Owner111', false);
+
+    expect(hiddenSpam).toBe(3);
+  });
+
   it('keeps the pages that arrived when a later page fails', async () => {
     // The failure this pins: one 500 on page ten used to reject the whole walk,
     // so a wallet whose first nine pages loaded rendered zero NFTs.
