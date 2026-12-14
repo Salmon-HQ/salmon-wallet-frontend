@@ -64,6 +64,31 @@ another. Specs that change state on chain are opt-in with `SALMON_E2E_ONCHAIN=1`
 | `dist/chrome-mv3` as a real folder is a production build, and the runner loads it                              | For the local backend it is a link to `chrome-mv3-dev` (README, Setup).                                                                           |
 | `npx playwright install chromium` times out while curl downloads fine                                          | Download the zip from the URL it prints and unpack it into `~/Library/Caches/ms-playwright/chromium-<rev>/` with an `INSTALLATION_COMPLETE` file. |
 
+## Fault specs
+
+A failure notice never shows on a healthy backend, so an ordinary spec cannot
+prove it. A fault spec (`tests/fault-<feature>-<row>.spec.ts`) does, one per
+`onFailure` row of a feature contract, the same three steps as the mobile
+suite's fault flows (`apps/mobile/.maestro/AGENTS.md`, "Fault flows"):
+
+1. **Declare.** The row names the spec under `seenBy` in the feature's
+   `*.contract.yaml`, next to its mobile flow; the spec's first comment names
+   the contract's id and the row. `pnpm check:contracts` refuses a `seenBy`
+   whose file is missing or does not name the contract.
+2. **Provoke.** `layOverAnswer` (`helpers.ts`) lays fields over the backend's
+   real answer for the requests a predicate picks; for a status or a dropped
+   connection use `page.route` with `route.fulfill({ status })` or
+   `route.abort()`. Set it before the screen first asks. It reaches the popup's
+   own requests, not the background worker's.
+3. **Assert both ways.** Wait for the notice by id, capture it, undo the fault
+   the way the user would (`page.unroute` and the retry control, or the
+   notice's own toggle), and wait for the notice to go.
+
+No proxy runs: the build talks to its backend and Playwright changes the
+answer in the browser. Against staging: `pnpm build:staging`, point
+`dist/chrome-mv3` at `chrome-mv3-staging`, and run with `SALMON_API_URL` set to
+the staging API.
+
 ## Sensitive workflows
 
 - Send and NFT transfer go to the test wallets' addresses from `.env.test`,
