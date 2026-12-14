@@ -369,6 +369,7 @@ vi.mock('@salmon/shared', async () => {
     }),
     ...settings,
     useHomeShell: homeShell.useHomeShell,
+    useTotalNote: () => undefined,
     useHomeStaking: ({ usdTotal }: { usdTotal: number | undefined }) => ({
       tokens: wallet.staked,
       totalWithStakes: usdTotal,

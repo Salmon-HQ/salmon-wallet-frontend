@@ -18,6 +18,7 @@ import {
   STAKED_SOL_KEY,
   useStakeAccountsScreen,
   useHomeStaking,
+  useTotalNote,
   useTokenListFold,
   type HomeSubTabKey,
   getNetworkLabel,
@@ -269,6 +270,7 @@ export function HomePage({ onAddAccount: _onAddAccount }: HomePageProps) {
     tokens,
     usdTotal,
   });
+  const totalNote = useTotalNote(staking.unpriced);
   const stakeAccountsScreen = useStakeAccountsScreen({
     publicKey: activeBlockchainAccount?.getReceiveAddress(),
     networkId: networkId ?? undefined,
@@ -939,7 +941,7 @@ export function HomePage({ onAddAccount: _onAddAccount }: HomePageProps) {
                         onReceivePress={handleReceivePress}
                         onActivityPress={handleActivityPress}
                         sendDisabled={isWatchOnly}
-                        note={staking.unpriced ? t('staking.unpriced_total') : undefined}
+                        note={totalNote}
                       />
                     </div>
                   )}

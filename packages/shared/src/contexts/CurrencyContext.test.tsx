@@ -107,9 +107,34 @@ describe('CurrencyProvider', () => {
     mockGetExchangeRates.mockResolvedValue(FALLBACK_RATES);
 
     const { result } = setup({ ready: true, locked: false });
+    await waitFor(() => expect(result.current[0].isLoading).toBe(false));
+    // In US dollars the fallback changes nothing the user sees.
+    expect(result.current[0].isFallback).toBe(false);
 
-    await waitFor(() => expect(result.current[0].isFallback).toBe(true));
-    expect(result.current[0].isLoading).toBe(false);
+    await act(() => result.current[1].changeCurrency('eur'));
+
+    expect(result.current[0].isFallback).toBe(true);
+  });
+
+  it('shows no figure while the first rates are on their way for a currency other than US dollars', async () => {
+    let answer: (rates: ExchangeRates) => void = () => {};
+    mockGetExchangeRates.mockReturnValue(new Promise((resolve) => (answer = resolve)));
+    const { result } = setup({ ready: true, locked: false });
+
+    expect(result.current[0].isPending).toBe(false);
+    expect(result.current[1].formatValue(10)).toBe('$10.00');
+
+    await act(() => result.current[1].changeCurrency('eur'));
+
+    expect(result.current[0].isPending).toBe(true);
+    expect(result.current[1].formatValue(10)).toBe('-');
+    expect(result.current[1].formatChange(10)).toBeNull();
+
+    await act(async () => answer(REAL_RATES));
+
+    expect(result.current[0].isPending).toBe(false);
+    expect(result.current[1].formatValue(10)).not.toBe('-');
+    expect(result.current[1].formatValue(10)).not.toBe('$10.00');
   });
 
   it('keeps the rates it holds when a later refresh fails', async () => {
