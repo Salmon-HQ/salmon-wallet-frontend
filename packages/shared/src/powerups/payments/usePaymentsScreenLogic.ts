@@ -391,21 +391,33 @@ export function usePaymentsScreenLogic({
   const checking = useRef(new Set<string>());
 
   // One check of a pending request; a failure keeps the last known state.
+  // The poll resumes where its last check stopped. `fromStart` reads the whole
+  // list again and leaves the resume point alone: a node can answer one check
+  // with a list that lacks an entry, and a resumed check never looks back.
   const check = useCallback(
-    async (request: PaymentRequest) => {
+    async (request: PaymentRequest, fromStart = false) => {
       if (!solanaNetworkId || checking.current.has(request.id)) return;
       checking.current.add(request.id);
       try {
+        let checkedThrough: string | undefined;
         const settlement = await seams.current.findSettlement(
           solanaRpcFor(solanaNetworkId),
-          settlementQueryFor(request)
+          {
+            ...settlementQueryFor(request),
+            ...(!fromStart && request.checkedThrough ? { after: request.checkedThrough } : {}),
+          },
+          fromStart ? undefined : (signature) => (checkedThrough = signature)
         );
         const lastCheckedAt = seams.current.now();
         update(
           request.id,
           settlement
             ? { status: 'paid', settlement, lastCheckedAt, lastCheckError: false }
-            : { lastCheckedAt, lastCheckError: false }
+            : {
+                lastCheckedAt,
+                lastCheckError: false,
+                ...(checkedThrough ? { checkedThrough } : {}),
+              }
         );
         if (settlement && request.status !== 'paid' && !reportedPaid.current.has(request.id)) {
           reportedPaid.current.add(request.id);
@@ -467,7 +479,7 @@ export function usePaymentsScreenLogic({
       const cutoff = seams.current.now() - PAYMENTS_REFRESH_CUTOFF_MS;
       for (const request of list) {
         if (request.status !== 'paid' && request.expiresAt >= cutoff) {
-          await checkRef.current(request);
+          await checkRef.current(request, true);
         }
       }
     })();

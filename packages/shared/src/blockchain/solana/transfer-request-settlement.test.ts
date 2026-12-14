@@ -137,6 +137,99 @@ describe('findTransferRequestSettlement', () => {
     expect(settlement?.signature).toBe('sig-1000');
   });
 
+  /** A node that honours `until`: only what is newer than that signature. */
+  function resumableRpc(newestFirst: string[], paid: string) {
+    const getSignaturesForAddress = vi.fn((_reference: string, options: { until?: string }) => ({
+      send: async () => {
+        const end = options.until ? newestFirst.indexOf(options.until) : newestFirst.length;
+        return newestFirst.slice(0, end).map((signature) => ({ signature, err: null }));
+      },
+    }));
+    const getTransaction = vi.fn((signature: string) => ({
+      send: async () => (signature === paid ? tx(balances('0', '500000')) : tx({})),
+    }));
+    return { getSignaturesForAddress, getTransaction } as unknown as SolanaRpc;
+  }
+
+  it('finds a payment behind more entries than one check reads, on the next check', async () => {
+    // 70 transactions that only name the reference, posted before the payment.
+    const junk = Array.from({ length: 70 }, (_, index) => `junk-${index}`);
+    const rpc = resumableRpc(['paid', ...[...junk].reverse()], 'paid');
+    const examined: string[] = [];
+
+    const first = await findTransferRequestSettlement(rpc, query, (signature) =>
+      examined.push(signature)
+    );
+    expect(first).toBeNull();
+    expect(examined).toEqual(['junk-59']);
+
+    const second = await findTransferRequestSettlement(rpc, { ...query, after: 'junk-59' });
+    expect(second?.signature).toBe('paid');
+  });
+
+  it('counts an errored signature as examined without reading it', async () => {
+    const { rpc, getTransaction } = rpcWith(
+      [
+        { signature: 'failed', err: { InstructionError: [] } },
+        { signature: 'other', err: null },
+      ],
+      { other: tx({}) }
+    );
+    const onExamined = vi.fn();
+
+    await findTransferRequestSettlement(rpc, query, onExamined);
+
+    expect(onExamined).toHaveBeenCalledWith('failed');
+    expect(getTransaction).toHaveBeenCalledTimes(1);
+  });
+
+  it('stops the resume point before a transaction the node could not return', async () => {
+    // Oldest first: read, missing, read. The missing one may be the payment.
+    const { rpc } = rpcWith(
+      [
+        { signature: 'later', err: null },
+        { signature: 'missing', err: null },
+        { signature: 'first', err: null },
+      ],
+      { first: tx({}), later: tx({}) }
+    );
+    const onExamined = vi.fn();
+
+    await findTransferRequestSettlement(rpc, query, onExamined);
+
+    expect(onExamined).toHaveBeenCalledWith('first');
+  });
+
+  it('stops the resume point before a transaction that came back without its details', async () => {
+    const { rpc } = rpcWith(
+      [
+        { signature: 'bare', err: null },
+        { signature: 'first', err: null },
+      ],
+      { first: tx({}), bare: { blockTime: null, meta: null, transaction: { message: {} } } }
+    );
+    const onExamined = vi.fn();
+
+    await findTransferRequestSettlement(rpc, query, onExamined);
+
+    expect(onExamined).toHaveBeenCalledWith('first');
+  });
+
+  it('keeps the resume point when the list was cut short of it', async () => {
+    // Ten full pages never reached the last examined signature: moving the
+    // point would skip whatever lies between.
+    const full = Array.from({ length: 1000 }, (_, index) => ({
+      signature: `sig-${index}`,
+      err: { InstructionError: [] },
+    }));
+    const rpc = { getSignaturesForAddress: thunk(full), getTransaction: vi.fn() };
+    const onExamined = vi.fn();
+
+    await findTransferRequestSettlement(rpc as unknown as SolanaRpc, query, onExamined);
+
+    expect(onExamined).not.toHaveBeenCalled();
+  });
+
   it('lets an RPC failure through so the caller keeps its last state', async () => {
     const rpc = {
       getSignaturesForAddress: vi.fn().mockReturnValue({
