@@ -57,7 +57,7 @@ leavesDevice:
     to: salmon-backend
   - what: "Only with the user's analytics consent under its current text, the events dapp_connected, dapp_message_signed (a message or, in the extension, a sign-in) and dapp_transaction_signed, once the approval succeeded, with the install's random id, the session id, the platform and the app version, and the time it happened (only the day for dapp_transaction_signed). Never the site, the address or the transaction."
     to: salmon-backend
-  - what: 'The transactions the site wrote, before they are signed, to price their fees and simulate them, with the accounts they touch; then, only when the site asked the wallet to send them, the signed transactions. Messages and sign-ins never reach the node. The private key never leaves the device.'
+  - what: 'The transactions the site wrote, before they are signed, to price their fees and simulate them, with the accounts they touch (of a request with several transactions only the first is simulated, and for each of the others the accounts it may change are read, to say what it is able to move); then, only when the site asked the wallet to send them, the signed transactions. Messages and sign-ins never reach the node. The private key never leaves the device.'
     to: solana-node
 storage:
   - key: TRUSTED_APPS

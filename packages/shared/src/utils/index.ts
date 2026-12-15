@@ -42,6 +42,7 @@ export type { MwaFailReason, MwaPrecheck, MwaSendOptions } from './mwa';
 export { mwaSignAndSend, mwaSignIn, mwaSignMessages, mwaSignTransactions } from './mwa-sign';
 export type { MwaSignInResult } from './mwa-sign';
 export {
+  batchItemReadingText,
   dappTransactionDisplay,
   dappTransactionGate,
   formatSigningAccount,

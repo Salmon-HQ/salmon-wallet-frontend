@@ -251,6 +251,20 @@ describe('TransactionConfirmation — every fee is its own line, the provider is
 });
 
 describe('TransactionConfirmation — who asks', () => {
+  it('shows a stacked row whole, where an ordinary one is cut to a line', () => {
+    const { getByText } = renderScreen({
+      display: {
+        ...display,
+        rows: [
+          { label: 'Fee', value: '0.000005 SOL' },
+          { label: 'Transaction 2', value: 'Can move: up to 152.3 USDC', stacked: true },
+        ],
+      },
+    });
+    expect(getByText('0.000005 SOL').props.numberOfLines).toBe(1);
+    expect(getByText('Can move: up to 152.3 USDC').props.numberOfLines).toBeUndefined();
+  });
+
   it('draws no identity row when nobody but the wallet asks', () => {
     expect(renderScreen().queryByTestId('confirmation-requester')).toBeNull();
   });

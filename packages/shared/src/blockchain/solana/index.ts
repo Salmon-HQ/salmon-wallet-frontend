@@ -185,6 +185,7 @@ export {
   decodeAccountState,
   deriveEffects,
   previewTransactionEffects,
+  readTransactionReach,
 } from './simulation';
 export type {
   AccountState,
@@ -199,8 +200,10 @@ export type {
   ResolveSymbolFn,
   SolChange,
   TokenAccountState,
+  BatchItemReading,
   TokenChange,
   TransactionEffects,
+  TransactionReach,
   TransactionWouldFail,
   UndeterminedEffects,
   UndeterminedReason,

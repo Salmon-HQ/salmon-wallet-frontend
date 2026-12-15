@@ -40,6 +40,8 @@ export interface ConfirmationRow {
   value: string;
   /** True while a refresh may change this value; fixed rows never set it. */
   pending?: boolean;
+  /** Sets the value under its label and lets it wrap: for a sentence that must be read whole. */
+  stacked?: boolean;
 }
 
 export interface ConfirmationWarning {

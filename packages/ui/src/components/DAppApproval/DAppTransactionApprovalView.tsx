@@ -1,6 +1,12 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
-import { dappTransactionGate, formatOrigin, getNetworkName, spacing } from '@salmon/shared';
+import {
+  batchItemReadingText,
+  dappTransactionGate,
+  formatOrigin,
+  getNetworkName,
+  spacing,
+} from '@salmon/shared';
 
 import { GlobeIcon, ReceiptIcon } from '../../icons';
 import { useSemantic } from '../../theme/ThemeProvider';
@@ -44,12 +50,15 @@ export function DAppTransactionApprovalView({
   const tokens = useSemantic();
   const displayOrigin = formatOrigin(origin);
 
-  // "3 instructions · 0.000005 SOL": what one transaction of a batch is.
+  // What one transaction of a batch does or is able to move, over its shape:
+  // "3 instructions · 0.000005 SOL".
   const batchItemText = (item: DAppBatchItem): string => {
     const instructions = t('dapp.batch_item_instructions', '{{count}} instructions', {
       count: item.instructionCount,
     });
-    return item.feeSol ? `${instructions} · ${item.feeSol} SOL` : instructions;
+    const shape = item.feeSol ? `${instructions} · ${item.feeSol} SOL` : instructions;
+    const reading = batchItemReadingText(item.reading, t);
+    return reading ? `${reading}\n${shape}` : shape;
   };
 
   // A delegation, a failing transaction, an unreadable one and a preview that
@@ -127,6 +136,7 @@ export function DAppTransactionApprovalView({
             {batch?.map((item, index) => (
               <KeyValueRow
                 key={index}
+                layout="stacked"
                 label={t('dapp.batch_item', 'Transaction {{number}}', { number: index + 1 })}
                 value={batchItemText(item)}
                 testID={`batch-item-${index}`}
