@@ -100,6 +100,7 @@ onFailure:
       - collectibles.spam_shown_other
     seenBy:
       - apps/mobile/.maestro/flows/faults/nft/hidden-as-spam.yaml
+      - apps/extension/.playwright/tests/fault-nft-hidden-as-spam.spec.ts
   - when: On mobile, the NFT opened is not in the list the account holds.
     outcome: A notice says the NFT was not found, with no Send or Burn.
     copy:
