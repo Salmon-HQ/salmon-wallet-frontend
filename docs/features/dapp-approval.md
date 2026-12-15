@@ -2,7 +2,7 @@
 
 Generated from `packages/shared/src/hooks/dapp-approval.contract.yaml` by `pnpm generate:contracts`. Never edit this page by hand: change the contract and run the command.
 
-Lets a website (in the browser extension) or another app on an Android phone, the Seeker included (through Mobile Wallet Adapter), connect to the active Solana account, and asks the user before each message, sign-in or transaction it wants signed; the wallet shows who is asking and previews what a transaction would do, signs on the device only after the user approves, and hands back only the account's address and what it signed, or broadcasts the transaction itself when the site asks it to. The extension also asks the Salmon backend for the name and icon of the site, only when the user accepted analytics, and the window then loads that icon from the address in the answer.
+Lets a website (in the browser extension) or another app on an Android phone, the Seeker included (through Mobile Wallet Adapter), connect to the active Solana account, and asks the user before each message, sign-in or transaction it wants signed; the wallet shows who is asking, warns in the extension's connect window when the site is reached without a secure connection (plain http, a site on the user's own machine excepted), and previews what a transaction would do, signs on the device only after the user approves, and hands back only the account's address and what it signed, or broadcasts the transaction itself when the site asks it to. The extension also asks the Salmon backend for the name and icon of the site, only when the user accepted analytics, and the window then loads that icon from the address in the answer.
 
 ## Where it starts
 

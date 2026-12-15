@@ -12,6 +12,7 @@ const mockUseDAppMetadata = vi.fn();
 vi.mock('@salmon/shared', async () => ({
   // The real analytics client: the test reads what leaves the window.
   ...(await vi.importActual<object>('@salmon/shared/analytics')),
+  ...(await vi.importActual<object>('@salmon/shared/utils/mwa')),
   useDAppMetadata: (origin: string) => mockUseDAppMetadata(origin),
 }));
 
@@ -24,6 +25,7 @@ vi.mock('@salmon/ui', () => ({
       data-origin={String(props.origin ?? '')}
       data-address={String(props.address ?? '')}
       data-disabled={String(props.disabled ?? '')}
+      data-origin-warning={String(props.showOriginWarning ?? '')}
     >
       <button type="button" data-testid="approve-button" onClick={props.onApprove as () => void} />
       <button type="button" data-testid="reject-button" onClick={props.onReject as () => void} />
@@ -68,6 +70,18 @@ describe('DAppConnectPage', () => {
     expect(view.dataset.origin).toBe(baseProps.origin);
     expect(view.dataset.address).toBe(baseProps.address);
     expect(view.dataset.disabled).toBe('false');
+  });
+
+  it.each([
+    ['http://dapp.example', 'true'],
+    ['https://dapp.example', 'false'],
+    ['http://localhost:5173', 'false'],
+  ])('warns about a site without a secure connection: %s → %s', (origin, warned) => {
+    mockUseDAppMetadata.mockReturnValue({ metadata: null });
+
+    const { getByTestId } = render(<DAppConnectPage {...baseProps} origin={origin} />);
+
+    expect(getByTestId('dapp-connect-view').dataset.originWarning).toBe(warned);
   });
 
   it('renders without throwing when metadata is null', () => {
