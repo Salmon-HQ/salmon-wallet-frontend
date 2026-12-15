@@ -19,7 +19,7 @@ leavesDevice:
 storage: []
 inMemory: "Only whether an update is required, for as long as the app runs; the file itself is not kept. The splash screen stays up while the app waits for the answer, at most 8 seconds. The splash also waits for a separate launch step this contract does not cover: in store builds the app asks Expo's update service (u.expo.dev) whether a newer version of the app's own code is published and downloads it, with up to 8 seconds for each of the two, so on a bad connection the splash can last about 16 seconds."
 onFailure:
-  - when: 'The website cannot be reached, answers with an error, takes longer than 8 seconds, or sends a file without a readable minimum version for the platform.'
+  - when: 'The website cannot be reached, answers with an error, takes longer than 8 seconds, sends a file without a readable minimum version for the platform, or names a minimum more than one major version ahead of the installed one, which the app reads as a mistake in the file.'
     outcome: The app opens on the installed version as if no update were required; no message is shown.
   - when: The installed version is older than the published minimum for the platform.
     outcome: "The wallet does not open: a screen says this version is no longer supported and the accounts and funds are safe, with one button that opens the app's page in the App Store or Google Play. The store address is fixed in the app, never read from the file. The screen cannot be dismissed."

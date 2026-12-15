@@ -56,8 +56,17 @@ export function readMinimumVersion(file: unknown, platform: StorePlatform): numb
 }
 
 /**
- * The one question the gate asks. `false` unless both versions parse and the
- * installed one is older — every doubt opens the app.
+ * How many major versions ahead of the installed one a minimum may be and
+ * still be believed. A file that asks for more is a mistake or was tampered
+ * with (`12.0.0` for `1.2.0`), and believing it would shut every user out of
+ * the wallet at once.
+ */
+const MAX_MAJOR_VERSIONS_AHEAD = 1;
+
+/**
+ * The one question the gate asks. `false` unless both versions parse, the
+ * minimum is one the app can believe and the installed one is older — every
+ * doubt opens the app.
  */
 export function isUpdateRequired(
   installedVersion: unknown,
@@ -67,5 +76,6 @@ export function isUpdateRequired(
   const installed = parseVersion(installedVersion);
   const minimum = readMinimumVersion(file, platform);
   if (!installed || !minimum) return false;
+  if (minimum[0] > installed[0] + MAX_MAJOR_VERSIONS_AHEAD) return false;
   return isBelowVersion(installed, minimum);
 }

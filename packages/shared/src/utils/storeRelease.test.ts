@@ -64,6 +64,13 @@ describe('isUpdateRequired', () => {
     expect(isUpdateRequired('1.1.0', file, 'android')).toBe(true);
   });
 
+  it('opens the app on a minimum more than one major version ahead, which is a mistake in the file', () => {
+    const ahead = (minimumVersion: string) => ({ ios: { minimumVersion } });
+    expect(isUpdateRequired('1.2.0', ahead('12.0.0'), 'ios')).toBe(false);
+    expect(isUpdateRequired('1.2.0', ahead('3.0.0'), 'ios')).toBe(false);
+    expect(isUpdateRequired('1.2.0', ahead('2.9.0'), 'ios')).toBe(true);
+  });
+
   it('opens the app on the minimum or newer', () => {
     expect(isUpdateRequired('1.2.0', file, 'ios')).toBe(false);
     expect(isUpdateRequired('1.3.0', file, 'android')).toBe(false);
