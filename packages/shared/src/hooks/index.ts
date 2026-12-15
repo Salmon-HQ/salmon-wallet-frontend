@@ -190,6 +190,7 @@ export { useAddressAddPanel, useAddressEditPanel } from './useAddressBookPanel';
 export { useValidationDirty } from './useValidationDirty';
 export { useSettledPaymentLink, PAYMENT_LINK_SETTLE_MS } from './useSettledPaymentLink';
 export {
+  solanaPaySheetAction,
   useSolanaPayRequest,
   useSolanaPayTransactionRequest,
 } from './useSolanaPayTransactionRequest';

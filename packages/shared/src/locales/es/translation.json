@@ -1048,6 +1048,7 @@
   "solanaPay": {
     "contacting": "Contactando al comercio…",
     "preparing": "Preparando el pago…",
+    "shareAddress": "Tu dirección se va a compartir con {{merchant}}",
     "reviewTitle": "Revisar pago",
     "paying": "Pagando a {{label}}",
     "receiptTitle": "Pago enviado",

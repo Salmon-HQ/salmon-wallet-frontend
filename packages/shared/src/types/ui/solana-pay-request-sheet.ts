@@ -25,9 +25,12 @@ export interface SolanaPayRequestSheetPropsBase {
   visible: boolean;
   /** Known as soon as the link is read; label and icon arrive with the GET. */
   merchant: { domain: string; label?: string; icon?: string | null };
-  phase: 'contacting' | 'preparing' | 'failed';
+  /** `consent`: the merchant is known and the address has not been sent to it yet. */
+  phase: 'contacting' | 'consent' | 'preparing' | 'failed';
   /** Translation key of the failure, and the merchant's own words when it sent some. */
   error?: { key: string; merchantMessage?: string } | null;
+  /** Present only in `consent`: the user agrees to send the address to the merchant. */
+  onContinue?: () => void;
   /** Offered on reachability failures only (FR-009), never on unsafe transactions. */
   onRetry?: () => void;
   onClose: () => void;

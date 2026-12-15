@@ -7,7 +7,7 @@
  */
 import React from 'react';
 import { useTranslation } from 'react-i18next';
-import { fontFamily, fontSize, fontWeight, spacing } from '@salmon/shared';
+import { solanaPaySheetAction, fontFamily, fontSize, fontWeight, spacing } from '@salmon/shared';
 
 import { useSemantic } from '../../theme/ThemeProvider';
 import { BottomSheetContainer } from '../BottomSheetContainer';
@@ -23,9 +23,11 @@ export function SolanaPayRequestSheet({
   phase,
   error,
   onRetry,
+  onContinue,
   onClose,
 }: SolanaPayRequestSheetProps) {
   const { t } = useTranslation();
+  const primary = solanaPaySheetAction({ onContinue, onRetry });
   const semantic = useSemantic();
 
   return (
@@ -53,6 +55,19 @@ export function SolanaPayRequestSheet({
                 : null}
             </WarningNotice>
           </div>
+        ) : phase === 'consent' ? (
+          <div
+            data-testid="solana-pay-consent"
+            style={{
+              textAlign: 'center',
+              fontFamily: fontFamily.sans,
+              fontSize: fontSize.body,
+              fontWeight: fontWeight.medium,
+              color: semantic.text.primary,
+            }}
+          >
+            {t('solanaPay.shareAddress', { merchant: merchant.domain })}
+          </div>
         ) : (
           <div
             data-testid="solana-pay-status"
@@ -75,14 +90,14 @@ export function SolanaPayRequestSheet({
           </div>
         )}
 
-        {onRetry ? (
-          <PrimaryButton testID="solana-pay-retry" onPress={onRetry}>
-            {t('solanaPay.retry')}
+        {primary ? (
+          <PrimaryButton testID={primary.testID} onPress={primary.onPress}>
+            {t(primary.labelKey)}
           </PrimaryButton>
         ) : null}
 
         <SecondaryButton testID="solana-pay-close" onPress={onClose}>
-          {t('actions.close')}
+          {t(phase === 'consent' ? 'actions.cancel' : 'actions.close')}
         </SecondaryButton>
       </div>
     </BottomSheetContainer>
