@@ -29,18 +29,19 @@ import { PendingValue } from '../PendingValue';
 import type { ConfirmationDetailsCardProps, ConfirmationRow } from './types';
 
 /** One row: the kit's label, and the kit's value wrapped in the pending shimmer. */
-const DetailRow: React.FC<ConfirmationRow> = ({ label, value, pending = false }) => {
+const DetailRow: React.FC<ConfirmationRow> = ({ label, value, pending = false, stacked }) => {
   const styles = useThemedStyles(stylesFor);
   const valueInk = valueInkFor(useSemantic());
   return (
     <KeyValueRow
       label={label}
+      layout={stacked ? 'stacked' : 'inline'}
       value={
         <PendingValue pending={pending}>
           <Text
             style={[styles.value, { color: valueInk.primary }]}
             maxFontSizeMultiplier={fontScaleCap.dense}
-            numberOfLines={1}
+            numberOfLines={stacked ? undefined : 1}
           >
             {value}
           </Text>

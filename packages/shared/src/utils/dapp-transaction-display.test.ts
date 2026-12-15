@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Address } from '@solana/kit';
 import {
+  batchItemReadingText,
   dappTransactionDisplay,
   dappTransactionGate,
   simulatedMovementLine,
@@ -224,6 +225,150 @@ describe('dappTransactionDisplay', () => {
       title: 'dapp.transaction_unavailable',
       body: 'dapp.decode_error',
     });
+  });
+
+  it('says, for each transaction of a batch, what it does or is able to move', () => {
+    const display = dappTransactionDisplay(
+      {
+        ...base,
+        transactionCount: 3,
+        batch: [
+          {
+            instructionCount: 2,
+            feeSol: null,
+            reading: {
+              kind: 'simulated',
+              effects: {
+                kind: 'effects',
+                account: ACCOUNT,
+                sol: { lamports: 50_000_000n, feeLamports: 5000n },
+                tokens: [
+                  {
+                    tokenAccount: ACCOUNT,
+                    mint: MINT,
+                    amount: -10_000_000n,
+                    decimals: 6,
+                    symbol: 'USDC',
+                  },
+                ],
+                approvals: [],
+              },
+            },
+          },
+          {
+            instructionCount: 4,
+            feeSol: null,
+            reading: {
+              kind: 'reach',
+              lamports: 1_200_000_000n,
+              tokens: [{ mint: MINT, amount: 152_300_000n, decimals: 6, symbol: 'USDC' }],
+            },
+          },
+          {
+            instructionCount: 1,
+            feeSol: null,
+            reading: { kind: 'reach', lamports: null, tokens: [] },
+          },
+        ],
+      },
+      t
+    );
+
+    const batchRows = display.rows.filter((row) => row.label.startsWith('dapp.batch_item'));
+    expect(batchRows.map((row) => row.value)).toEqual([
+      'dapp.batch_simulated {"line":"10 USDC → 0.05 SOL"}',
+      'dapp.batch_can_move {"assets":"dapp.batch_up_to {\\"amount\\":\\"1.2\\",\\"asset\\":\\"SOL\\"}, dapp.batch_up_to {\\"amount\\":\\"152.3\\",\\"asset\\":\\"USDC\\"}"} dapp.batch_reach_caveat',
+      'dapp.batch_reach_empty dapp.batch_reach_caveat',
+    ]);
+  });
+
+  it('words the permission a simulated transaction of a batch grants, and shows a token with no ticker by its address', () => {
+    const granted = batchItemReadingText(
+      {
+        kind: 'simulated',
+        effects: {
+          kind: 'effects',
+          account: ACCOUNT,
+          sol: { lamports: 0n, feeLamports: 5000n },
+          tokens: [],
+          approvals: [
+            {
+              tokenAccount: ACCOUNT,
+              mint: MINT,
+              spender: ACCOUNT,
+              amount: 5n,
+              decimals: 0,
+              symbol: 'USDC',
+              scope: 'unlimited',
+            },
+          ],
+        },
+      },
+      t
+    );
+    expect(granted).toContain('dapp.effects_approval_body');
+
+    expect(
+      batchItemReadingText(
+        {
+          kind: 'reach',
+          lamports: null,
+          tokens: [{ mint: MINT, amount: 1n, decimals: 0, symbol: null }],
+        },
+        t
+      )
+    ).toContain(MINT);
+    expect(batchItemReadingText(null, t)).toBeNull();
+  });
+
+  it('keeps what the simulation could not account for beside its numbers', () => {
+    const text = batchItemReadingText(
+      {
+        kind: 'simulated',
+        effects: {
+          kind: 'undetermined',
+          account: ACCOUNT,
+          reason: 'unanalysed-account',
+          detail: '',
+          known: {
+            sol: { lamports: 1n, feeLamports: 0n },
+            tokens: [],
+            approvals: [],
+          },
+        },
+      },
+      t
+    );
+
+    const unread = { kind: 'undetermined', account: ACCOUNT, detail: '' } as const;
+    expect(
+      batchItemReadingText(
+        { kind: 'simulated', effects: { ...unread, reason: 'ownership-change' } },
+        t
+      )
+    ).toBe('dapp.effects_reason_ownership_change');
+    expect(
+      batchItemReadingText(
+        {
+          kind: 'simulated',
+          effects: {
+            kind: 'transaction-would-fail',
+            account: ACCOUNT,
+            error: 'AccountNotFound',
+            logs: [],
+          },
+        },
+        t
+      )
+    ).toBe('dapp.effects_would_fail_title');
+    expect(text).toContain('dapp.batch_simulated');
+    expect(text).toContain('dapp.effects_reason_unanalysed_account');
+    expect(
+      batchItemReadingText(
+        { kind: 'simulated', effects: { kind: 'no-effect', account: ACCOUNT } },
+        t
+      )
+    ).toBe('dapp.effects_none_title');
   });
 
   it('says how many transactions a batch signs', () => {

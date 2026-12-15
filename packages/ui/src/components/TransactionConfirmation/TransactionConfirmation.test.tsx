@@ -101,6 +101,31 @@ describe('TransactionConfirmation', () => {
     );
   });
 
+  it('shows a stacked row whole, where an ordinary one is cut to a line', () => {
+    const long = 'Can move: up to 152.3 USDC, up to 1.2 SOL';
+    renderScreen({
+      display: {
+        ...display,
+        rows: [
+          { label: 'Fee', value: '0.000005 SOL' },
+          { label: 'Transaction 2', value: long, stacked: true },
+        ],
+      },
+    });
+    const wraps = (text: string) => {
+      for (
+        let node = screen.getByText(text) as HTMLElement | null;
+        node;
+        node = node.parentElement
+      ) {
+        if (node.style.overflowWrap === 'anywhere') return true;
+      }
+      return false;
+    };
+    expect(wraps(long)).toBe(true);
+    expect(wraps('0.000005 SOL')).toBe(false);
+  });
+
   it('draws no identity row when nobody but the wallet asks', () => {
     renderScreen();
     expect(screen.queryByTestId('confirmation-requester')).toBeNull();
