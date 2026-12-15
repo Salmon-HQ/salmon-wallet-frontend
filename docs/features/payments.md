@@ -71,7 +71,7 @@ flowchart TD
 | Requires | none, from the manifest | check |
 | Backend routes | `GET /v1/solana-{env}/account/{address}/balance`, `POST /v1/events` | check |
 | Node reads | `getSignaturesForAddress`, `getTransaction` | check |
-| Why it reads the node | Each request has its own reference key. While an unpaid request is open on screen, every 5 seconds the wallet asks the Solana node which transactions mention its key, then reads a matching transaction to confirm that at least the requested amount arrived and who paid (a payment in several parts is not recognised); a round is skipped while the previous answer is still on its way. When the payments screen opens, it checks every unpaid request once the same way, one after another, leaving out those that expired more than 7 days ago. A payment that arrives after the request's deadline still counts and is shown as paid after it expired. | reviewer |
+| Why it reads the node | Each request has its own reference key. While an unpaid request is open on screen, every 5 seconds the wallet asks the Solana node which transactions mention its key, then reads the matching transactions, oldest first and at most 60 per round, to confirm that at least the requested amount arrived and who paid (a payment in several parts is not recognised); each round goes on from the last transaction the one before ruled out, so transactions that only mention the key delay a payment by the rounds it takes to read through them and do not hide it; a round is skipped while the previous answer is still on its way. When the payments screen opens, it checks every unpaid request once from the beginning, one after another, leaving out those that expired more than 7 days ago. A payment that arrives after the request's deadline still counts and is shown as paid after it expired. | reviewer |
 | Hand-off | `packages/shared/src/hooks/useBalance.ts#fetchSolanaBalance` → `packages/shared/src/blockchain/solana/SolanaReadAccount.ts#SolanaReadAccount.getBalance`, wired in `packages/shared/src/blockchain/solana/SolanaAccount.ts` | check |
 | Hand-off | `packages/shared/src/blockchain/solana/SolanaReadAccount.ts#SolanaReadAccount.fetchSolanaBalance` → `packages/shared/src/api/services/solana.ts#fetchSolanaAccountBalance`, wired in `packages/shared/src/api/services/solana.ts` | check |
 | Hand-offs as calls made at run time | each hand-off: the first symbol calls the second while the app runs | reviewer |
@@ -90,7 +90,7 @@ flowchart TD
 
 | Key | Field | Use | What | Checked by |
 | --- | --- | --- | --- | --- |
-| `POWERUP_STATE` | `payments` | read-write | The requests this wallet made on this network (amount, note, reference key, expiry, status and who paid), kept on the device only. | check (key), reviewer (the rest) |
+| `POWERUP_STATE` | `payments` | read-write | The requests this wallet made on this network (amount, note, reference key, expiry, status, who paid and the last transaction a check ruled out), kept on the device only. | check (key), reviewer (the rest) |
 | `HIDDEN_BALANCE` | - | read | Whether the user chose to hide balances. The shared balance reader loads it; this Powerup does not change it. | check (key), reviewer (the rest) |
 
 In memory only (reviewer): nothing declared.

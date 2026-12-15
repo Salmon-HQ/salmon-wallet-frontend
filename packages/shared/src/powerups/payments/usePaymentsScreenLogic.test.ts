@@ -7,6 +7,7 @@
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import type { UsePaymentsScreenLogicParams } from './usePaymentsScreenLogic';
+import type { PaymentsState } from './types';
 import { act, renderHook } from '@testing-library/react';
 import { useCallback, useState } from 'react';
 
@@ -121,6 +122,49 @@ describe('usePaymentsScreenLogic', () => {
     expect(hook.result.current.sheet.visible).toBe(true);
     expect(hook.result.current.sheet.nested).toBe(true);
     expect(hook.result.current.ask.form.amountCard.value).toBe('');
+  });
+
+  it('resumes each check where the last one stopped', async () => {
+    const findSettlement = vi.fn(async (_rpc, _query, onExamined?: (signature: string) => void) => {
+      onExamined?.('examined-1');
+      return null;
+    });
+    const { hook } = setup(findSettlement);
+    act(() => hook.result.current.ask.form.amountCard.onChangeValue('5'));
+    await act(() => hook.result.current.create());
+    await act(async () => vi.advanceTimersByTime(PAYMENTS_STATUS_POLL_MS));
+    await act(async () => vi.advanceTimersByTime(PAYMENTS_STATUS_POLL_MS));
+
+    expect(findSettlement.mock.calls[0][1]).not.toHaveProperty('after');
+    expect(findSettlement.mock.calls.at(-1)?.[1]).toMatchObject({ after: 'examined-1' });
+  });
+
+  // A node can answer one check with a list that lacks an entry; the check
+  // made when the screen opens reads from the start, as a floor under the
+  // resumed ones.
+  it('walks from the start when the screen opens, whatever the last check examined', async () => {
+    const resuming = vi.fn(async (_rpc, _query, onExamined?: (signature: string) => void) => {
+      onExamined?.('examined-1');
+      return null;
+    });
+    const first = setup(resuming);
+    act(() => first.hook.result.current.ask.form.amountCard.onChangeValue('5'));
+    await act(() => first.hook.result.current.create());
+    await act(async () => vi.advanceTimersByTime(PAYMENTS_STATUS_POLL_MS));
+    const saved = seam.state;
+    first.hook.unmount();
+
+    const onOpen = vi.fn(async (_rpc, _query, onExamined?: (signature: string) => void) => {
+      onExamined?.('examined-2');
+      return null;
+    });
+    setup(onOpen);
+    await act(async () => seam.set?.(saved));
+
+    expect(onOpen).toHaveBeenCalledTimes(1);
+    expect(onOpen.mock.calls[0][1]).not.toHaveProperty('after');
+    const stored = Object.values((seam.state as PaymentsState).requests).flat()[0];
+    expect(stored.checkedThrough).toBe('examined-1');
   });
 
   it('checks the unpaid requests when the saved list arrives after the screen mounted', async () => {

@@ -27,6 +27,8 @@ export interface PaymentRequest {
   status: 'pending' | 'paid';
   settlement?: TransferRequestSettlement;
   lastCheckedAt?: number;
+  /** The last signature a check ruled out; the next check starts after it. */
+  checkedThrough?: string;
   lastCheckError?: boolean;
 }
 
