@@ -28,7 +28,7 @@ leavesDevice:
     to: salmon-backend
   - what: Only when the user accepted analytics, an event saying a swap was completed and whether it succeeded, and once per install an event for the first successful swap, with the install's random id, a session id, the platform, the app version and the day it happened. No address, token or amount.
     to: salmon-backend
-  - what: The addresses of the two token mints, to read their decimals.
+  - what: The addresses of the two token mints, to read their decimals. At signing, the wallet's own signing step, outside this Powerup, also sends that node the unsigned swap to try it out, reads the accounts the swap names, asks for a recent blockhash, sends the signed transaction and follows its confirmation; these name the wallet address and its token accounts.
     to: solana-node
 storage:
   - key: ANALYTICS_FIRST_SWAP

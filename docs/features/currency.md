@@ -56,7 +56,7 @@ flowchart TD
 
 | What | To | Checked by |
 | --- | --- | --- |
-| A request for the exchange rates, with the platform the app runs on. It names no address, no account and not the currency the user chose, which stays on the device. The app asks only once the wallet is unlocked, and asks again every 15 minutes while it stays unlocked. | Salmon backend | reviewer (what), check (to) |
+| A request for the exchange rates, with the platform the app runs on. It names no address, no account and not the currency the user chose, which stays on the device. The app asks only once the wallet is unlocked, and looks for rates again every 15 minutes while it stays unlocked; because an answer is reused for 15 minutes, the backend is asked about every 30 minutes. | Salmon backend | reviewer (what), check (to) |
 
 ## On the device
 

@@ -55,7 +55,7 @@ flowchart TD
 
 Nothing is stored on the device.
 
-In memory only (reviewer): Only whether an update is required, for as long as the app runs; the file itself is not kept. The splash screen stays up while the app waits for the answer, at most 8 seconds.
+In memory only (reviewer): Only whether an update is required, for as long as the app runs; the file itself is not kept. The splash screen stays up while the app waits for the answer, at most 8 seconds. The splash also waits for a separate launch step this contract does not cover: in store builds the app asks Expo's update service (u.expo.dev) whether a newer version of the app's own code is published and downloads it, with up to 8 seconds for each of the two, so on a bad connection the splash can last about 16 seconds.
 
 ## On failure
 

@@ -76,7 +76,7 @@ flowchart TD
 | Hand-off | `packages/shared/src/hooks/useBalance.ts#useBalance` → `packages/shared/src/blockchain/bitcoin/BitcoinAccount.ts#BitcoinAccount.getBalance`, wired in `packages/shared/src/blockchain/bitcoin/factory.ts` | check |
 | Hand-off | `packages/shared/src/blockchain/bitcoin/BitcoinAccount.ts#BitcoinAccount.getBalance` → `packages/shared/src/api/services/bitcoin.ts#fetchBitcoinAccountBalance`, wired in `packages/shared/src/api/services/bitcoin.ts` | check |
 | Hand-offs as calls made at run time | each hand-off: the first symbol calls the second while the app runs | reviewer |
-| Not offered | An Ethereum balance path exists in the code, but the backend serves balances only for Solana and Bitcoin. | reviewer |
+| Not offered | An Ethereum balance path exists in the code, but the backend serves balances only for Solana and Bitcoin. The backend also serves Solana's testnet, which the wallet does not offer. | reviewer |
 
 `check` means `pnpm check:contracts` proves the value against the code, or reads it from the code (the manifest); `reviewer` means a person confirms it.
 
@@ -84,7 +84,7 @@ flowchart TD
 
 | What | To | Checked by |
 | --- | --- | --- |
-| The address of the account on screen and its network, asking for its balance with each token's logo; on Solana, whether unverified tokens are included (sent only when they are); and the platform the app runs on. When Home opens, the same request for each other network of the wallet whose balance is not held yet. | Salmon backend | reviewer (what), check (to) |
+| The address of the account on screen and its network, asking for its balance with each token's logo; on Solana, whether unverified tokens are included (sent only when they are); and the platform the app runs on. When Home opens, the same request for each other network of the wallet whose balance is not held yet. Each token's logo then loads directly from the image address in the answer, which on Solana is the one the token's creator published, on any host. | Salmon backend | reviewer (what), check (to) |
 | The address, inside the subscription to transactions that mention it (Solana only). | Solana node chosen by the backend | reviewer (what), check (to) |
 
 ## On the device

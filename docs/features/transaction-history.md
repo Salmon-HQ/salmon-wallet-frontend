@@ -2,7 +2,7 @@
 
 Generated from `packages/shared/src/hooks/transaction-history.contract.yaml` by `pnpm generate:contracts`. Never edit this page by hand: change the contract and run the command.
 
-Shows the wallet's past transactions for the active account and network, a page at a time, and on Solana refreshes them when the network reports new activity for the address. When a page arrives with no rows because every transaction on it was left out (unverified tokens hidden), the wallet asks for the next page on its own until one has rows or the history ends, for at most ten pages in a row.
+Shows the wallet's past transactions for the active account and network, a page at a time, and on Solana refreshes them when the network reports new activity for the address. When a page arrives with no rows because every transaction on it was left out (received unverified tokens, and token accounts closed for their deposit, which the backend leaves out), the wallet asks for the next page on its own until one has rows or the history ends, for at most ten pages in a row.
 
 ## Where it starts
 
@@ -86,7 +86,7 @@ flowchart TD
 
 | What | To | Checked by |
 | --- | --- | --- |
-| The address and the network, the page size, the cursor of the next page, on Solana whether unverified tokens are shown (sent only when they are), and the platform the app runs on. | Salmon backend | reviewer (what), check (to) |
+| The address and the network, the page size, the cursor of the next page, on Solana whether unverified tokens are shown (sent only when they are), and the platform the app runs on. Each row's logo then loads directly from the image address in the answer, which is the one the token's or NFT's creator published, on any host; a Bitcoin row's logo loads from GitHub's raw file host. | Salmon backend | reviewer (what), check (to) |
 | The address, inside the subscription to transactions that mention it (Solana only). | Solana node chosen by the backend | reviewer (what), check (to) |
 
 ## On the device
