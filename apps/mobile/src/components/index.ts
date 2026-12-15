@@ -143,6 +143,9 @@ export { ResetConfirm, VaultRefusedDialog } from './ResetConfirm';
 export { WarningNotice } from './WarningNotice';
 export type { WarningNoticeProps, WarningNoticeTone } from './WarningNotice';
 
+export { RecipientCheckNotice } from './RecipientCheckNotice';
+export type { RecipientCheckNoticeProps } from './RecipientCheckNotice';
+
 // ---------------------------------------------------------------------------
 // Layout & Background
 // ---------------------------------------------------------------------------

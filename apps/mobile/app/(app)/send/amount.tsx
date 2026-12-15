@@ -23,7 +23,7 @@
  * field. A memo has to reach the transaction builder, which is a
  * transaction-path change and is not made here. See the spec report.
  */
-import React, { useMemo } from 'react';
+import React, { useEffect, useMemo } from 'react';
 import { ScrollView, StyleSheet } from 'react-native';
 import Animated from 'react-native-reanimated';
 import { useRouter } from 'expo-router';
@@ -85,7 +85,14 @@ export default function SendAmountScreen() {
     setAmount,
     estimatedFee,
     estimateFee,
+    prewarmRecipientCheck,
   } = useSendFlow();
+
+  // Opens the connection to Noventia once per visit, so the review's check
+  // reuses it; nothing waits for it.
+  useEffect(() => {
+    prewarmRecipientCheck();
+  }, [prewarmRecipientCheck]);
 
   const tokenBalance = useMemo(() => {
     if (typeof liveBalance === 'number' && Number.isFinite(liveBalance)) return liveBalance;

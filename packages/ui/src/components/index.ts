@@ -127,6 +127,10 @@ export type { PendingActivityBannerProps } from './PendingActivityBanner';
 export { WarningNotice } from './WarningNotice';
 export type { WarningNoticeProps, WarningNoticeTone } from './WarningNotice';
 
+// RecipientCheckNotice - Noventia's recipient check on the send review
+export { RecipientCheckNotice } from './RecipientCheckNotice';
+export type { RecipientCheckNoticeProps } from './RecipientCheckNotice';
+
 // WalletInitErrorScreen - blocking gate for failed wallet initialization
 export { WalletInitErrorScreen } from './WalletInitErrorScreen';
 export type { WalletInitErrorScreenProps } from './WalletInitErrorScreen';

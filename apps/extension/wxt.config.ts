@@ -66,6 +66,8 @@ export default defineConfig({
           VITE_STATIC_API_URL: env.VITE_STATIC_API_URL ?? '',
           VITE_ANALYTICS_URL: env.VITE_ANALYTICS_URL ?? '',
           VITE_POWERUPS: powerupsOn ? 'on' : 'off',
+          // Noventia recipient check before Confirm; empty turns the check off.
+          VITE_NOVENTIA_API_KEY: env.VITE_NOVENTIA_API_KEY ?? '',
           NODE_ENV: process.env.NODE_ENV ?? 'development',
         }),
       },
@@ -125,6 +127,14 @@ export default defineConfig({
       'https://te4x28v8e0.execute-api.us-east-1.amazonaws.com/*',
       'https://d1fh2pwo7kzely.cloudfront.net/*',
     ],
+    // Noventia's recipient check on the send review: optional, asked for the
+    // first time a review would run it (apps/extension/src/lib/recipientCheckAccess.ts),
+    // so an update disables the extension for no one. Same host as
+    // NOVENTIA_API_HOST_PATTERN; Firefox's MV2 build lists optional hosts in
+    // optional_permissions.
+    ...(browser === 'firefox'
+      ? { optional_permissions: ['https://core.noventia.app/*'] }
+      : { optional_host_permissions: ['https://core.noventia.app/*'] }),
     side_panel: {
       default_path: 'entrypoints/sidepanel/index.html',
     },

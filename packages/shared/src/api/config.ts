@@ -63,6 +63,7 @@ function getEnvVar(name: string): string | undefined {
       API_URL: process.env.EXPO_PUBLIC_API_URL,
       STATIC_API_URL: process.env.EXPO_PUBLIC_STATIC_API_URL,
       ANALYTICS_URL: process.env.EXPO_PUBLIC_ANALYTICS_URL,
+      NOVENTIA_API_KEY: process.env.EXPO_PUBLIC_NOVENTIA_API_KEY,
     } as Record<string, string | undefined>
   )[name];
 
@@ -80,6 +81,7 @@ function getEnvVar(name: string): string | undefined {
       API_URL: process.env.VITE_API_URL,
       STATIC_API_URL: process.env.VITE_STATIC_API_URL,
       ANALYTICS_URL: process.env.VITE_ANALYTICS_URL,
+      NOVENTIA_API_KEY: process.env.VITE_NOVENTIA_API_KEY,
     } as Record<string, string | undefined>
   )[name];
 
@@ -260,6 +262,15 @@ export const apiConfig = {
     return detectEnvironment();
   },
 };
+
+/**
+ * The key for Noventia's recipient check (`EXPO_PUBLIC_NOVENTIA_API_KEY` /
+ * `VITE_NOVENTIA_API_KEY`), or undefined when none is configured: then the
+ * check does not run and the send review is unchanged.
+ */
+export function getNoventiaApiKey(): string | undefined {
+  return getEnvVar('NOVENTIA_API_KEY') || undefined;
+}
 
 // Export constants for direct access
 export const API_URL_MAP = API_URLS;

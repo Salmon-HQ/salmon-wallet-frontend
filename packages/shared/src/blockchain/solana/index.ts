@@ -147,6 +147,19 @@ export type {
 
 // Validation functions
 export { validateDestinationAccount } from './validation';
+// Noventia recipient check (the send review): links its notice opens
+export {
+  NOVENTIA_API_HOST_PATTERN,
+  noventiaAddressUrl,
+  noventiaProofUrl,
+} from './noventia-recipient';
+export type {
+  NoventiaProof,
+  RecipientAdvice,
+  RecipientCheckAccess,
+  RecipientCheckOutcome,
+  RecipientNote,
+} from './noventia-recipient';
 export type {
   ValidationResult,
   ValidationResultType,

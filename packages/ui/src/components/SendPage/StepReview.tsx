@@ -19,6 +19,9 @@ import {
   sendRequestReviewRows,
   spacing,
   type NftData,
+  type RecipientAdvice,
+  type RecipientCheckStatus,
+  type RecipientNote,
   type SendRecipient,
   type SendRequest,
   type SendToken,
@@ -29,6 +32,7 @@ import { PrimaryButton, SecondaryButton } from '../Button';
 import { Card } from '../Card';
 import { KeyValueRow } from '../KeyValueRow';
 import { NftMedia } from '../NftMedia';
+import { RecipientCheckNotice } from '../RecipientCheckNotice';
 import { WarningNotice } from '../WarningNotice';
 import { SendScreen } from './SendScreen';
 import { TokenPickerSheet } from '../TokenPickerSheet';
@@ -60,6 +64,20 @@ export interface StepReviewProps {
   liveBalance?: number;
   /** Translation key of the flow's warning about an off-curve recipient. */
   recipientWarning?: string | null;
+  /** Noventia's advice on this transfer (`useSendFlowState`); null shows nothing. */
+  recipientCheck?: RecipientAdvice | null;
+  /** Noventia's note on an `allow` (a new address, a first payment to it); null shows nothing. */
+  recipientCheckNote?: RecipientNote | null;
+  /**
+   * Where the check is (`useSendFlowState`): `checking` shows a quiet line and
+   * `unavailable` says the address was not checked. The review never waits.
+   */
+  recipientCheckStatus?: RecipientCheckStatus;
+  /** Asks for the check once per transfer, as the fee is asked. */
+  runRecipientCheck?: () => void;
+  /** A block holds Confirm until "Send anyway". */
+  recipientCheckHoldsConfirm?: boolean;
+  onSendAnyway?: () => void;
 }
 
 export function StepReview({
@@ -81,6 +99,12 @@ export function StepReview({
   request = null,
   liveBalance,
   recipientWarning = null,
+  recipientCheck = null,
+  recipientCheckNote = null,
+  recipientCheckStatus = 'off',
+  runRecipientCheck,
+  recipientCheckHoldsConfirm = false,
+  onSendAnyway,
 }: StepReviewProps) {
   const { t } = useTranslation();
   const semantic = useSemantic();
@@ -105,6 +129,11 @@ export function StepReview({
   useEffect(() => {
     if (!nft && !estimatedFee) estimateFee();
   }, [nft, estimatedFee, estimateFee]);
+
+  // Noventia's recipient check, once per transfer of a token; a collectible skips it.
+  useEffect(() => {
+    if (!nft) runRecipientCheck?.();
+  }, [nft, runRecipientCheck]);
 
   const handleSelectToken = useCallback(
     (next: SendToken) => {
@@ -192,7 +221,7 @@ export function StepReview({
           <PrimaryButton
             testID="send-confirm-button"
             onPress={onConfirm}
-            disabled={isSending || insufficient}
+            disabled={isSending || insufficient || recipientCheckHoldsConfirm}
           >
             {t('actions.confirm')}
           </PrimaryButton>
@@ -303,6 +332,29 @@ export function StepReview({
           testID="send-review-recipient-warning"
         />
       )}
+
+      {!nft &&
+        (recipientCheck ||
+          recipientCheckNote ||
+          recipientCheckStatus === 'checking' ||
+          recipientCheckStatus === 'unavailable') && (
+          <RecipientCheckNotice
+            status={
+              recipientCheck
+                ? 'advice'
+                : recipientCheckNote
+                  ? 'note'
+                  : recipientCheckStatus === 'checking'
+                    ? 'checking'
+                    : 'unavailable'
+            }
+            advice={recipientCheck}
+            note={recipientCheckNote}
+            address={destinationAddress}
+            holdsConfirm={recipientCheckHoldsConfirm}
+            onSendAnyway={() => onSendAnyway?.()}
+          />
+        )}
 
       <TokenPickerSheet
         visible={pickerOpen}

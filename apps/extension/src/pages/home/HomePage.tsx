@@ -100,6 +100,7 @@ import {
   screenStyle,
   topSeamFadeStyle,
 } from './homeStyles';
+import { createRecipientCheckAccess } from '../../lib/recipientCheckAccess';
 import { PAGE_DEPTH, type PageView } from './pages';
 import { useHomeMarketData } from './useHomeMarketData';
 import { useHomeNftFlow } from './useHomeNftFlow';
@@ -122,6 +123,8 @@ export function HomePage({ onAddAccount: _onAddAccount }: HomePageProps) {
   const { t } = useTranslation();
   const [state, actions] = useAccountsContext();
   const { ready, activeAccount, activeBlockchainAccount, networkId } = state;
+  // The browser permission Noventia's recipient check asks for on the review.
+  const recipientCheckAccess = useMemo(() => createRecipientCheckAccess(), []);
 
   // The two "show me more" flags come from the provider the side panel root
   // mounts (the same one mobile's `(app)` stack mounts), so every screen
@@ -777,6 +780,7 @@ export function HomePage({ onAddAccount: _onAddAccount }: HomePageProps) {
             onSuccess={handleSendSuccess}
             loading={balanceState === 'loading'}
             onFlowLockChange={setFlowLocked}
+            recipientCheckAccess={recipientCheckAccess}
           />
         );
       }

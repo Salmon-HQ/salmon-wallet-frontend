@@ -40,6 +40,7 @@ import {
   DepthBackground,
   KeyValueRow,
   PrimaryButton,
+  RecipientCheckNotice,
   ScalesBackground,
   ScreenHeader,
   SecondaryButton,
@@ -72,6 +73,12 @@ export default function SendReviewScreen() {
     request,
     liveBalance,
     recipientWarning,
+    recipientCheck,
+    recipientCheckNote,
+    recipientCheckStatus,
+    runRecipientCheck,
+    recipientCheckHoldsConfirm,
+    sendAnyway,
   } = useSendFlow();
 
   // Started from a payment request: the requester fixed the token and the
@@ -101,7 +108,9 @@ export default function SendReviewScreen() {
   };
 
   const isSending = sendHook.status === 'creating' || sendHook.status === 'sending';
-  const confirmDisabled = isSending || insufficient;
+  // A Noventia block holds Confirm until "Send anyway"; nothing else of the
+  // check ever does (a slow or failed check shows nothing).
+  const confirmDisabled = isSending || insufficient || recipientCheckHoldsConfirm;
 
   // What the transfer will actually pay. When a `.sol` domain was typed, the
   // resolved address is the destination — showing the domain here would ask
@@ -116,6 +125,11 @@ export default function SendReviewScreen() {
   useEffect(() => {
     if (!estimatedFee) estimateFee();
   }, [estimatedFee, estimateFee]);
+
+  // Noventia's recipient check, once per transfer, as the fee is asked.
+  useEffect(() => {
+    runRecipientCheck();
+  }, [runRecipientCheck]);
 
   // Cancel leaves the flow entirely: the amount and the recipient are two
   // screens back, and this control is the way out, not the way back.
@@ -235,6 +249,29 @@ export default function SendReviewScreen() {
             title={t(recipientWarning)}
             style={styles.notice}
             testID="send-review-recipient-warning"
+          />
+        )}
+
+        {(recipientCheck ||
+          recipientCheckNote ||
+          recipientCheckStatus === 'checking' ||
+          recipientCheckStatus === 'unavailable') && (
+          <RecipientCheckNotice
+            status={
+              recipientCheck
+                ? 'advice'
+                : recipientCheckNote
+                  ? 'note'
+                  : recipientCheckStatus === 'checking'
+                    ? 'checking'
+                    : 'unavailable'
+            }
+            advice={recipientCheck}
+            note={recipientCheckNote}
+            address={destinationAddress}
+            holdsConfirm={recipientCheckHoldsConfirm}
+            onSendAnyway={sendAnyway}
+            style={styles.notice}
           />
         )}
       </ScrollView>

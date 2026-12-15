@@ -217,7 +217,12 @@ vi.mock('@salmon/shared', async () => {
   const phraseBackup = await vi.importActual<
     typeof import('@salmon/shared/contexts/PhraseBackupContext')
   >('@salmon/shared/contexts/PhraseBackupContext');
+  // The recipient check's permission is created with the page.
+  const noventia = await vi.importActual<
+    typeof import('@salmon/shared/blockchain/solana/noventia-recipient')
+  >('@salmon/shared/blockchain/solana/noventia-recipient');
   return {
+    NOVENTIA_API_HOST_PATTERN: noventia.NOVENTIA_API_HOST_PATTERN,
     useAccountActivity: vi.fn(),
     usePhraseBackup: phraseBackup.usePhraseBackup,
     ...focusMode,

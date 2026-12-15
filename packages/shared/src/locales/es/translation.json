@@ -947,6 +947,18 @@
       "off_curve_has_funds": "Ninguna persona controla esta dirección. Lo que envíes puede perderse para siempre.",
       "no_funds": "Esta dirección no tiene saldo de ETH",
       "unknown": "Error de validación desconocido"
+    },
+    "noventia": {
+      "reviewTitle": "Revisá de nuevo antes de confirmar.",
+      "blockTitle": "Alto: se encontró un motivo para bloquear.",
+      "sendAnyway": "Enviar de todos modos",
+      "proof": "Prueba:",
+      "slot": "slot {{slot}}",
+      "checkedBy": "Verificado por Noventia",
+      "noteTitle": "Sobre esta dirección.",
+      "checking": "Verificando esta dirección con Noventia…",
+      "unavailableTitle": "Verificación no disponible.",
+      "unavailableBody": "Noventia no respondió a tiempo, así que esta dirección no se verificó. Revisala de nuevo antes de confirmar."
     }
   },
   "pending": {
