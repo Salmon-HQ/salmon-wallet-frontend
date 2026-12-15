@@ -11,8 +11,8 @@ import type { SolanaPayRequestSheetProps } from './types';
 
 vi.mock('react-i18next', () => ({
   useTranslation: () => ({
-    t: (key: string, values?: { message?: string; merchant?: string }) => {
-      const value = values?.message ?? values?.merchant;
+    t: (key: string, values?: { message?: string; merchant?: string; name?: string }) => {
+      const value = values?.message ?? values?.merchant ?? values?.name;
       return value ? `${key}: ${value}` : key;
     },
   }),
