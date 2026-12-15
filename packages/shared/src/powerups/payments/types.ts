@@ -29,6 +29,8 @@ export interface PaymentRequest {
   lastCheckedAt?: number;
   /** The last signature a check ruled out; the next check starts after it. */
   checkedThrough?: string;
+  /** How far down the checks got in a list longer than one can walk, newest first; the next goes on from the last. */
+  walkMarks?: string[];
   lastCheckError?: boolean;
 }
 

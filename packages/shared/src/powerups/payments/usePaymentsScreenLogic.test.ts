@@ -125,28 +125,53 @@ describe('usePaymentsScreenLogic', () => {
   });
 
   it('resumes each check where the last one stopped', async () => {
-    const findSettlement = vi.fn(async (_rpc, _query, onExamined?: (signature: string) => void) => {
-      onExamined?.('examined-1');
-      return null;
-    });
+    const findSettlement = vi.fn(
+      async (_rpc, _query, onResume?: (point: { after?: string; marks?: string[] }) => void) => {
+        onResume?.({ after: 'examined-1' });
+        return null;
+      }
+    );
     const { hook } = setup(findSettlement);
     act(() => hook.result.current.ask.form.amountCard.onChangeValue('5'));
     await act(() => hook.result.current.create());
     await act(async () => vi.advanceTimersByTime(PAYMENTS_STATUS_POLL_MS));
     await act(async () => vi.advanceTimersByTime(PAYMENTS_STATUS_POLL_MS));
 
-    expect(findSettlement.mock.calls[0][1]).not.toHaveProperty('after');
+    expect(findSettlement.mock.calls[0][1].after).toBeUndefined();
     expect(findSettlement.mock.calls.at(-1)?.[1]).toMatchObject({ after: 'examined-1' });
+  });
+
+  it('goes on down a list too long for one check, then drops the mark once the stretch is read', async () => {
+    const points = [{ marks: ['deep-1'] }, { after: 'examined-1' }];
+    const findSettlement = vi.fn(
+      async (_rpc, _query, onResume?: (point: { after?: string; marks?: string[] }) => void) => {
+        onResume?.(points.shift() ?? {});
+        return null;
+      }
+    );
+    const { hook } = setup(findSettlement);
+    act(() => hook.result.current.ask.form.amountCard.onChangeValue('5'));
+    await act(() => hook.result.current.create());
+    await act(async () => vi.advanceTimersByTime(PAYMENTS_STATUS_POLL_MS));
+    await act(async () => vi.advanceTimersByTime(PAYMENTS_STATUS_POLL_MS));
+    await act(async () => vi.advanceTimersByTime(PAYMENTS_STATUS_POLL_MS));
+
+    const queries = findSettlement.mock.calls.map((call) => call[1]);
+    expect(queries[1]).toMatchObject({ marks: ['deep-1'] });
+    expect(queries[2]).toMatchObject({ after: 'examined-1' });
+    expect(queries[2].marks).toBeUndefined();
   });
 
   // A node can answer one check with a list that lacks an entry; the check
   // made when the screen opens reads from the start, as a floor under the
   // resumed ones.
   it('walks from the start when the screen opens, whatever the last check examined', async () => {
-    const resuming = vi.fn(async (_rpc, _query, onExamined?: (signature: string) => void) => {
-      onExamined?.('examined-1');
-      return null;
-    });
+    const resuming = vi.fn(
+      async (_rpc, _query, onResume?: (point: { after?: string; marks?: string[] }) => void) => {
+        onResume?.({ after: 'examined-1' });
+        return null;
+      }
+    );
     const first = setup(resuming);
     act(() => first.hook.result.current.ask.form.amountCard.onChangeValue('5'));
     await act(() => first.hook.result.current.create());
@@ -154,15 +179,18 @@ describe('usePaymentsScreenLogic', () => {
     const saved = seam.state;
     first.hook.unmount();
 
-    const onOpen = vi.fn(async (_rpc, _query, onExamined?: (signature: string) => void) => {
-      onExamined?.('examined-2');
-      return null;
-    });
+    const onOpen = vi.fn(
+      async (_rpc, _query, onResume?: (point: { after?: string; marks?: string[] }) => void) => {
+        onResume?.({ after: 'examined-2' });
+        return null;
+      }
+    );
     setup(onOpen);
     await act(async () => seam.set?.(saved));
 
     expect(onOpen).toHaveBeenCalledTimes(1);
     expect(onOpen.mock.calls[0][1]).not.toHaveProperty('after');
+    expect(onOpen.mock.calls[0][1]).not.toHaveProperty('marks');
     const stored = Object.values((seam.state as PaymentsState).requests).flat()[0];
     expect(stored.checkedThrough).toBe('examined-1');
   });

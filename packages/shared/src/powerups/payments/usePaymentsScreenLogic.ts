@@ -18,7 +18,10 @@ import { trackEvent } from '../../analytics';
 import { USDC_DECIMALS, USDC_MINT_BY_NETWORK } from '../../blockchain/solana/known-mints';
 import { solanaRpcFor } from '../../blockchain/solana/networks';
 import { getShortAddress } from '../../utils/address';
-import { findTransferRequestSettlement } from '../../blockchain/solana/transfer-request-settlement';
+import {
+  findTransferRequestSettlement,
+  type TransferRequestResumePoint,
+} from '../../blockchain/solana/transfer-request-settlement';
 import { useAccountsContext } from '../../contexts/AccountsContext';
 import { useCopyFeedback } from '../../hooks/useCopyFeedback';
 import { useFiatLine } from '../../hooks/useFiatLine';
@@ -399,14 +402,14 @@ export function usePaymentsScreenLogic({
       if (!solanaNetworkId || checking.current.has(request.id)) return;
       checking.current.add(request.id);
       try {
-        let checkedThrough: string | undefined;
+        let resume: TransferRequestResumePoint | undefined;
         const settlement = await seams.current.findSettlement(
           solanaRpcFor(solanaNetworkId),
           {
             ...settlementQueryFor(request),
-            ...(!fromStart && request.checkedThrough ? { after: request.checkedThrough } : {}),
+            ...(fromStart ? {} : { after: request.checkedThrough, marks: request.walkMarks }),
           },
-          fromStart ? undefined : (signature) => (checkedThrough = signature)
+          fromStart ? undefined : (point) => (resume = point)
         );
         const lastCheckedAt = seams.current.now();
         update(
@@ -416,7 +419,7 @@ export function usePaymentsScreenLogic({
             : {
                 lastCheckedAt,
                 lastCheckError: false,
-                ...(checkedThrough ? { checkedThrough } : {}),
+                ...(resume ? { checkedThrough: resume.after, walkMarks: resume.marks } : {}),
               }
         );
         if (settlement && request.status !== 'paid' && !reportedPaid.current.has(request.id)) {
