@@ -27,7 +27,7 @@ flowchart TD
   a0 --> n1
   n1 --> n2
   n2 --> u0
-  n1 -.->|"The website cannot be reached, answers with an error, takes longer than 8 seconds, or sends a file without a readable minimum version for the platform."| f0
+  n1 -.->|"The website cannot be reached, answers with an error, takes longer than 8 seconds, sends a file without a readable minimum version for the platform, or names a minimum more than one major version ahead of the installed one, which the app reads as a mistake in the file."| f0
   n1 -.->|"The installed version is older than the published minimum for the platform."| f1
 ```
 
@@ -61,7 +61,7 @@ In memory only (reviewer): Only whether an update is required, for as long as th
 
 Each copy key is checked against the English locale files; a reviewer confirms each sentence.
 
-- The website cannot be reached, answers with an error, takes longer than 8 seconds, or sends a file without a readable minimum version for the platform. → The app opens on the installed version as if no update were required; no message is shown.
+- The website cannot be reached, answers with an error, takes longer than 8 seconds, sends a file without a readable minimum version for the platform, or names a minimum more than one major version ahead of the installed one, which the app reads as a mistake in the file. → The app opens on the installed version as if no update were required; no message is shown.
 - The installed version is older than the published minimum for the platform. → The wallet does not open: a screen says this version is no longer supported and the accounts and funds are safe, with one button that opens the app's page in the App Store or Google Play. The store address is fixed in the app, never read from the file. The screen cannot be dismissed. Copy: `updates.required_title` "Update Salmon to continue", `updates.required_body` "This version is no longer supported. Your accounts and funds are safe; install the latest version from the store to keep using the wallet.", `updates.open_store` "Open the store"
 
 ## What the check cannot judge
