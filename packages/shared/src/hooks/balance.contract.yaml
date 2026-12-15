@@ -38,7 +38,7 @@ networkNode:
   at: 'packages/shared/src/hooks/useAccountActivity.ts#useAccountActivity'
   why: On Solana, Home keeps one subscription open with the node for every transaction that mentions the address; each notification asks the backend for the balance again.
 leavesDevice:
-  - what: The address of the account on screen and its network, asking for its balance with each token's logo; on Solana, whether unverified tokens are included (sent only when they are); and the platform the app runs on. When Home opens, the same request for each other network of the wallet whose balance is not held yet.
+  - what: The address of the account on screen and its network, asking for its balance with each token's logo; on Solana, whether unverified tokens are included (sent only when they are); and the platform the app runs on. When Home opens, the same request for each other network of the wallet whose balance is not held yet. Each token's logo then loads directly from the image address in the answer, which on Solana is the one the token's creator published, on any host.
     to: salmon-backend
   - what: The address, inside the subscription to transactions that mention it (Solana only).
     to: solana-node
@@ -75,4 +75,4 @@ networks:
   - solana-devnet
   - bitcoin-mainnet
   - bitcoin-testnet
-notOffered: An Ethereum balance path exists in the code, but the backend serves balances only for Solana and Bitcoin.
+notOffered: An Ethereum balance path exists in the code, but the backend serves balances only for Solana and Bitcoin. The backend also serves Solana's testnet, which the wallet does not offer.

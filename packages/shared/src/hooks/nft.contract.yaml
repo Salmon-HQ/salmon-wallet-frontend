@@ -61,7 +61,7 @@ leavesDevice:
     to: salmon-backend
   - what: Only with the user's analytics consent, the events nft_viewed (the chain family) when an NFT is opened and nft_sent (the chain family and whether the send succeeded), with the install's random id, the session id, the platform and the app version; nft_viewed carries its time, nft_sent only the day. Never the mint, the name or the recipient. A send whose outcome is unknown reports nothing, and a burn reports nothing.
     to: salmon-backend
-  - what: The recipient's address or domain name, to check the recipient; then each transaction the backend built, only after the device checked that it is paid by this account, uses only the programs an NFT transfer, a burn or a lookup table needs, and moves only that NFT to that recipient (for a burn, destroys only that NFT). The private key never leaves the device; on a Seeker whose key lives in Seed Vault, Seed Vault signs.
+  - what: The recipient's address or domain name, to check the recipient; then each transaction the backend built, only after the device checked that it is paid by this account, uses only the programs an NFT transfer, a burn or a lookup table needs, and moves only that NFT to that recipient (for a burn, destroys only that NFT); beyond that, the transaction may withdraw an approval given over one of this account's token accounts and close one of them, whose deposit returns to this account. The private key never leaves the device; on a Seeker whose key lives in Seed Vault, Seed Vault signs.
     to: solana-node
 storage:
   - key: SETTINGS
@@ -121,7 +121,7 @@ onFailure:
       - transaction.errors.networkBusy
       - transaction.errors.generic
   - when: A send or a burn was broadcast but the network could not be asked whether it landed.
-    outcome: The review says the transaction may already be on its way and does not let it be confirmed again; the banner follows the signature until the network answers.
+    outcome: The review says the transaction may already be on its way and does not let it be confirmed again while it stays open; the banner follows the signature until the network answers.
     copy:
       - transaction.errors.broadcastUnknown
   - when: The burn cannot be prepared, the account holds too little SOL for the lookup table's rent, or signing or broadcasting the burn fails.

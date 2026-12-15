@@ -2,7 +2,7 @@
 
 Generated from `packages/shared/src/powerups/payments/payments.contract.yaml` by `pnpm generate:contracts`. Never edit this page by hand: change the contract and run the command.
 
-Lets the user ask for a USDC payment by showing a payment code, and watches the Solana network to know when it was paid. It builds and signs no transaction itself; its Pay button opens the wallet's Send screen, where a payment is made.
+Lets the user ask for a USDC payment by showing a payment code, and watches the Solana network to know when it was paid. The code and the copied link carry the wallet address, the amount and the name the user gave the account, so whoever scans or receives them reads that name. It builds and signs no transaction itself; its Pay button opens the wallet's Send screen, where a payment is made.
 
 ## Where it starts
 
@@ -82,7 +82,7 @@ flowchart TD
 
 | What | To | Checked by |
 | --- | --- | --- |
-| The wallet address and the network, with the platform the app runs on, to read the price of the USDC the wallet holds, which turns the amount typed into the line that shows it in the user's currency. | Salmon backend | reviewer (what), check (to) |
+| The wallet address and the network, with the platform the app runs on, asking for the account's whole balance, of which only the price of the USDC the wallet holds is used, to turn the amount typed into the line that shows it in the user's currency. Without that price, the balance failing to load included, the line counts one USDC as one US dollar. | Salmon backend | reviewer (what), check (to) |
 | Only when the user accepted analytics, an event saying a request was created or paid, with the install's random id, a session id, the platform and the app version, and the time it happened (only the day for a paid request). No address and no amount. | Salmon backend | reviewer (what), check (to) |
 | The reference key of each open request, and the signatures of the transactions that mention it. | Solana node chosen by the backend | reviewer (what), check (to) |
 

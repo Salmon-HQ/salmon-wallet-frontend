@@ -68,7 +68,7 @@ flowchart TD
 
 | What | To | Checked by |
 | --- | --- | --- |
-| The wallet address, to read its SKR staking position on Solana mainnet; SKR's market id and mint address, with the chosen period and the currency, to read its price, chart and supply. Every request carries the platform the app runs on. | Salmon backend | reviewer (what), check (to) |
+| The wallet address, to read its SKR staking position on Solana mainnet; SKR's market id and mint address, with the chosen period and the currency, to read its price, chart and supply. Every request carries the platform the app runs on. SKR's logo loads directly from the image address CoinGecko gives for it. | Salmon backend | reviewer (what), check (to) |
 
 ## On the device
 

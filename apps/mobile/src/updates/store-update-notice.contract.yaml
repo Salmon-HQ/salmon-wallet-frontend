@@ -17,7 +17,7 @@ leavesDevice:
   - what: "A request for the published file of minimum versions, once each time the app starts, asking for a fresh copy rather than a stored one. It names no address, no account, no app version and no platform: the app compares the versions on the device. Like any request, it shows the website the device's internet address. Builds made for development never ask."
     to: host:www.salmonwallet.io
 storage: []
-inMemory: 'Only whether an update is required, for as long as the app runs; the file itself is not kept. The splash screen stays up while the app waits for the answer, at most 8 seconds.'
+inMemory: "Only whether an update is required, for as long as the app runs; the file itself is not kept. The splash screen stays up while the app waits for the answer, at most 8 seconds. The splash also waits for a separate launch step this contract does not cover: in store builds the app asks Expo's update service (u.expo.dev) whether a newer version of the app's own code is published and downloads it, with up to 8 seconds for each of the two, so on a bad connection the splash can last about 16 seconds."
 onFailure:
   - when: 'The website cannot be reached, answers with an error, takes longer than 8 seconds, or sends a file without a readable minimum version for the platform.'
     outcome: The app opens on the installed version as if no update were required; no message is shown.

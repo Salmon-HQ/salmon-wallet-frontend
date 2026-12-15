@@ -9,7 +9,7 @@ backendRoutes:
   - 'POST /v1/events'
 networkNode: none
 leavesDevice:
-  - what: The wallet address, the note and the network, with the platform the app runs on, to build the transaction. The signed transaction is sent by the wallet's own signing step, outside this Powerup.
+  - what: The wallet address, the note and the network, with the platform the app runs on, to build the transaction. The signed transaction is sent by the wallet's own signing step, outside this Powerup; that step asks the Solana node the wallet uses for a recent blockhash, sends it the signed transaction, which names the wallet address and carries the note, and follows its confirmation.
     to: salmon-backend
   - what: Only when the user accepted analytics, an event saying a memo was written and whether it succeeded, with the install's random id, a session id, the platform, the app version and the day it happened. No address and no note.
     to: salmon-backend

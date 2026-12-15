@@ -94,7 +94,7 @@ storage:
     what: Whether first_send_completed was already reported; read and written only with analytics consent.
 inMemory: The token, the recipient, the amount and the fee estimate of the send in progress are kept in memory only, and dropped when the user leaves the flow or finishes it.
 onFailure:
-  - when: The recipient is not an address, a domain name does not resolve, a .sol name is used while those names are paused, or the node cannot be asked.
+  - when: The recipient is not an address, a domain name does not resolve (a node that cannot be asked while resolving a name reads as a name that does not resolve), a .sol name is used while those names are paused, or the node cannot be asked about an address.
     outcome: The recipient step shows why under the field and Continue stays disabled.
     copy:
       - send.validation.invalid

@@ -12,7 +12,7 @@ backendRoutes:
   - 'GET /v1/solana-{env}/skr/stake'
 networkNode: none
 leavesDevice:
-  - what: The wallet address, to read its SKR staking position on Solana mainnet; SKR's market id and mint address, with the chosen period and the currency, to read its price, chart and supply. Every request carries the platform the app runs on.
+  - what: The wallet address, to read its SKR staking position on Solana mainnet; SKR's market id and mint address, with the chosen period and the currency, to read its price, chart and supply. Every request carries the platform the app runs on. SKR's logo loads directly from the image address CoinGecko gives for it.
     to: salmon-backend
 storage: []
 onFailure:
