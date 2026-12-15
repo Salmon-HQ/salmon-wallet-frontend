@@ -1049,6 +1049,7 @@
     "contacting": "Contacting merchant…",
     "preparing": "Preparing payment…",
     "shareAddress": "Your address will be shared with {{merchant}}",
+    "claimsName": "Says it is: {{name}}",
     "reviewTitle": "Review payment",
     "paying": "Paying {{label}}",
     "receiptTitle": "Payment sent",

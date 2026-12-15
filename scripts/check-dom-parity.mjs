@@ -127,7 +127,12 @@ import { fileURLToPath } from 'node:url';
 // 2026-11-25, later: 2264 → 2265. Spec 045: the Bitcoin switch's
 // `currencyBtc` glyph in both settings icon tables, data with no logic; the
 // switch, its confirmation and its copy live in `useDeveloperModeToggles`.
-export const CROSS_PLATFORM_CLONE_LINES_MAX = 2265;
+// 2026-12-15: 2265 → 2277 (staging measured 2263), owner's call. The requester
+// row leads with the domain: it is made once in shared (`createRequesterRow`)
+// and both `RequesterRow` twins shrank to the imports and the kit they hand
+// it, which now read the same (11 lines); one more line is `titleWraps` in
+// both `ListRow` twins. No logic is left in either twin.
+export const CROSS_PLATFORM_CLONE_LINES_MAX = 2277;
 
 /**
  * The ceiling for every clone that is not cross-platform, in lines (same

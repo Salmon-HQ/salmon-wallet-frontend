@@ -80,4 +80,17 @@ describe('ListRow', () => {
     rerender(row());
     expect(screen.getByTestId('row').props.accessibilityState?.expanded).toBeUndefined();
   });
+
+  it('lets a title wrap whole when asked, and keeps it to one line otherwise', () => {
+    render(
+      <>
+        <ListRow leading={null} title="wallet.salmon.io.attacker.example" titleWraps />
+        <ListRow leading={null} title="Ana" />
+      </>
+    );
+    expect(
+      screen.getByText('wallet.salmon.io.attacker.example').props.numberOfLines
+    ).toBeUndefined();
+    expect(screen.getByText('Ana').props.numberOfLines).toBe(1);
+  });
 });

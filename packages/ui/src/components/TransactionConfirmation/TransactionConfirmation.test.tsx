@@ -10,7 +10,10 @@ import { TransactionConfirmation } from './TransactionConfirmation';
 import type { ProposalDisplay } from './types';
 
 vi.mock('react-i18next', () => ({
-  useTranslation: () => ({ t: (key: string, fallback?: string) => fallback ?? key }),
+  useTranslation: () => ({
+    t: (key: string, extra?: string | { name?: string }) =>
+      typeof extra === 'string' ? extra : extra?.name ? `${key}: ${extra.name}` : key,
+  }),
 }));
 
 afterEach(cleanup);
@@ -104,7 +107,7 @@ describe('TransactionConfirmation', () => {
     expect(screen.queryByTestId('confirmation-hold-button')).toBeNull();
   });
 
-  it('names the merchant that asks: label, domain, and its icon only over https', () => {
+  it('names the merchant that asks: the domain, its label as a claim, and its icon only over https', () => {
     renderScreen({
       requester: {
         name: 'Corner Café',
@@ -113,8 +116,7 @@ describe('TransactionConfirmation', () => {
       },
     });
     const row = screen.getByTestId('confirmation-requester');
-    expect(row.textContent).toContain('Corner Café');
-    expect(row.textContent).toContain('merchant.example');
+    expect(row.textContent).toBe('merchant.examplesolanaPay.claimsName: Corner Café');
     const icon = row.querySelector('img');
     expect(icon?.getAttribute('src')).toBe('https://merchant.example/logo.svg');
     expect(icon?.getAttribute('referrerpolicy')).toBe('no-referrer');
