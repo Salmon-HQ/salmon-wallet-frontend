@@ -155,6 +155,9 @@ Package names: `@salmon/shared`, `@salmon/ui`, `@salmon/mobile`,
   the `package.json` of the workspace that imports it; one thing has one
   exported name. Exceptions live in `knip.json`, each for a use knip cannot
   see.
+- Copied code: `pnpm check:duplicates` (jscpd, strict in CI on pull requests
+  into `staging`). Search for an existing helper before writing one; a change
+  that adds a copied block the base branch does not have fails.
 - Hidden characters: `pnpm check:hidden-unicode` (strict in CI). No
   zero-width, bidirectional or tag character in a tracked file; where code
   needs one, write its escape (`\u200B`).

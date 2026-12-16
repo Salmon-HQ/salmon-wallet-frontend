@@ -90,6 +90,17 @@ jobs:
       - name: Dead code and undeclared dependencies
         run: pnpm check:dead-code
 
+      # No copied block the base branch does not already have
+      # (scripts/check-duplication.mjs). Runs on pull requests into staging;
+      # a release pull request into main carries copies staging accepted.
+      - name: Duplicated code
+        if: github.event_name == 'pull_request' && github.base_ref == 'staging'
+        env:
+          DUP_BASE_REF: origin/staging
+        run: |
+          git fetch --no-tags --depth=1 origin staging
+          pnpm check:duplicates
+
       # No module reaches itself through its own imports at run time; type-only
       # imports are not counted (.madgerc).
       - name: Import cycles

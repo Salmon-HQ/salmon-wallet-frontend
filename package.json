@@ -54,7 +54,7 @@
     "check:e2e-selectors": "node scripts/check-e2e-selectors.mjs",
     "check:e2e-selectors:test": "node --test scripts/check-e2e-selectors.test.mjs",
     "pack:sources": "git archive --format=zip -o salmon-wallet-source.zip HEAD",
-    "check:duplicates": "jscpd packages/ apps/ --min-lines 5 --min-tokens 50 --format typescript,javascript,tsx,jsx --ignore \"**/node_modules/**,**/coverage/**,**/dist/**,**/*.test.ts,**/*.spec.ts,**/.expo/**\" --reporters console",
+    "check:duplicates": "node scripts/check-duplication.mjs",
     "check:duplicates:report": "jscpd packages/ apps/ --min-lines 5 --min-tokens 50 --format typescript,javascript,tsx,jsx --ignore \"**/node_modules/**,**/coverage/**,**/dist/**,**/*.test.ts,**/*.spec.ts,**/.expo/**\" --reporters html,console --output ./duplication-report",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
