@@ -108,3 +108,28 @@ describe('powerups boundary', () => {
     expect(rules).toContain('no-restricted-imports');
   });
 });
+
+// The ownership table (which package may import which) is a second
+// `no-restricted-imports` config. Flat config keeps only the last one that
+// matches a file, so the Powerups block has to carry the table too.
+describe('ownership table inside powerups', () => {
+  it.each([
+    ['packages/shared/src/powerups/__fixtures__/probe.ts', "import { View } from 'react-native';"],
+    ['packages/shared/src/powerups/__fixtures__/probe.ts', "import { Button } from '@salmon/ui';"],
+    ['packages/ui/src/components/SwapPage/SwapPage.tsx', "import { View } from 'react-native';"],
+    ['packages/ui/src/powerups.ts', "import { View } from 'react-native';"],
+    ['apps/mobile/src/screens/SwapTab.tsx', "import { Button } from '@salmon/ui';"],
+    ['apps/mobile/src/powerups/__fixtures__/probe.ts', "import { Button } from '@salmon/ui';"],
+  ])('fails in %s on %s', async (file, code) => {
+    const rules = await lint(`${code}\nexport {};`, path.join(REPO_ROOT, file));
+    expect(rules).toContain('no-restricted-imports');
+  });
+
+  it('still lets a *.native.* file of a shared Powerup import the platform', async () => {
+    const rules = await lint(
+      "import { View } from 'react-native';\nexport const v = View;",
+      path.join(REPO_ROOT, 'packages/shared/src/powerups/__fixtures__/probe.native.ts')
+    );
+    expect(rules).toEqual([]);
+  });
+});
