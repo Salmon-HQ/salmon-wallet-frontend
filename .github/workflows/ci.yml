@@ -90,6 +90,11 @@ jobs:
       - name: Dead code and undeclared dependencies
         run: pnpm check:dead-code
 
+      # Copy-pasted lines only go down: a ceiling in the script, lowered in the
+      # change that removes a copy (scripts/check-duplication.mjs).
+      - name: Duplicated code
+        run: pnpm check:duplicates
+
       # No module reaches itself through its own imports at run time; type-only
       # imports are not counted (.madgerc).
       - name: Import cycles
