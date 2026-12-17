@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { codeFindings, missingRoutes } from './check-backend-routes.mjs';
+import { classesShape, codeFindings, missingRoutes, namedIn } from './check-backend-routes.mjs';
 
 const backend = {
   features: [
@@ -101,4 +101,58 @@ test('a code owed its own message is one that is generic today', () => {
   assert.deepEqual(codeFindings(caller, coded, classes, named, ['invalid_json']), [
     'invalid_json: listed as owed its own message, and its class is not generic.',
   ]);
+});
+
+test('a classification file of another shape is a finding, a missing owed list included', () => {
+  assert.deepEqual(classesShape({ classes: {}, ownMessageOwed: [] }), []);
+  for (const doc of [null, [], {}, { classes: [] }, { classes: null, ownMessageOwed: [] }])
+    assert.match(classesShape(doc)[0], /"classes" object/);
+  for (const doc of [
+    { classes: {} },
+    { classes: {}, ownMessageOwed: null },
+    { classes: {}, ownMessageOwed: 'x' },
+  ])
+    assert.match(classesShape(doc)[0], /"ownMessageOwed" is not a list/);
+});
+
+test('a code is named by a quoted string or an object key, never by a comment', () => {
+  const named = namedIn(
+    [
+      "if (error.code === 'no_route') return x;",
+      'const MAP = {',
+      "  upstream_unavailable: 'busy',",
+      "const ONE = { inline_key: 'x', second_key: 'y' };",
+      '};',
+      "// see `only_in_line_comment` and 'quoted_in_comment'",
+      '/** A 404 (`only_in_block_comment`) is expected. */',
+      'const y = ok ? not_a_key: 1;',
+      "const url = 'https://example.test'; const z = 'after_url';",
+    ].join('\n')
+  );
+  assert.equal(named('no_route'), true);
+  assert.equal(named('upstream_unavailable'), true);
+  assert.equal(named('after_url'), true);
+  assert.equal(named('inline_key'), true);
+  assert.equal(named('second_key'), true);
+  for (const code of [
+    'only_in_line_comment',
+    'quoted_in_comment',
+    'only_in_block_comment',
+    'not_a_key',
+    'route',
+    'a(b',
+  ])
+    assert.equal(named(code), false, code);
+});
+
+test('a class is read from the file itself, never from an inherited name', () => {
+  const answer = {
+    features: [
+      { id: 'f', triggers: ['GET /v1/a'], errors: [{ status: 400, code: 'constructor' }] },
+    ],
+  };
+  assert.deepEqual(
+    codeFindings(caller, answer, {}, () => false),
+    ['constructor: the backend answers it on GET /v1/a and it has no class.']
+  );
 });
