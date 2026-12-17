@@ -11,7 +11,7 @@
  * `BACKEND_INDEX` overrides where the backend's index is read from (a URL or
  * a file path), for a backend change that is not on `staging` yet.
  */
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -35,6 +35,71 @@ export function missingRoutes(frontendIndex, backendIndex) {
       (route) =>
         `${route}: ${callers.get(route).join(', ')} call it and no backend contract serves it.`
     );
+}
+
+const CLASSES_FILE = 'packages/shared/src/api/backend-error-codes.json';
+const CLASSES = ['handled', 'generic', 'not-shown'];
+
+/**
+ * Error codes: every code a called backend route answers has a class here,
+ * so the generic message is a decision and not an oversight.
+ * `handled`: the source names the code (it has its own branch or message);
+ * `generic`: the user gets the fallback for its status; `not-shown`: a
+ * programming error or a call whose failure no screen shows.
+ * `wanted` lists the generic codes whose own message is still owed.
+ */
+export function codeFindings(frontendIndex, backendIndex, classes, named, wanted = []) {
+  const called = new Set(frontendIndex.features.flatMap((feature) => feature.backendRoutes ?? []));
+  const routes = new Map();
+  const findings = [];
+  for (const feature of backendIndex.features) {
+    const served = feature.triggers.filter((route) => called.has(route));
+    if (!served.length) continue;
+    if (!Array.isArray(feature.errors)) {
+      findings.push(
+        `${feature.id}: the backend index lists no errors for it. Read an index that carries them.`
+      );
+      continue;
+    }
+    for (const { code } of feature.errors)
+      routes.set(code, [...(routes.get(code) ?? []), ...served]);
+  }
+  for (const code of [...new Set([...routes.keys(), ...Object.keys(classes)])].sort()) {
+    const kind = classes[code];
+    if (!routes.has(code))
+      findings.push(`${code}: no route the apps call answers it. Delete its class.`);
+    else if (kind === undefined)
+      findings.push(
+        `${code}: the backend answers it on ${[...new Set(routes.get(code))].sort().join(', ')} and it has no class.`
+      );
+    else if (!CLASSES.includes(kind))
+      findings.push(`${code}: "${kind}" is not a class (${CLASSES.join(', ')}).`);
+    else if (named(code) && kind !== 'handled')
+      findings.push(`${code}: the source names it, so its class is handled.`);
+    else if (!named(code) && kind === 'handled')
+      findings.push(`${code}: its class is handled and the source does not name it.`);
+  }
+  for (const code of wanted)
+    if (classes[code] !== 'generic')
+      findings.push(`${code}: listed as owed its own message, and its class is not generic.`);
+  return findings;
+}
+
+const SOURCE_ROOTS = ['packages', 'apps'];
+const SKIPPED = new Set(['node_modules', 'dist', 'build', '__tests__', 'ios', 'android', 'e2e']);
+
+/** The text of every source file of the apps, tests and build output aside. */
+function readSource(dir = '') {
+  let text = '';
+  for (const entry of readdirSync(path.join(ROOT, dir), { withFileTypes: true })) {
+    const rel = path.join(dir, entry.name);
+    if (entry.isDirectory()) {
+      if (!SKIPPED.has(entry.name) && !entry.name.startsWith('.')) text += readSource(rel);
+    } else if (/\.tsx?$/.test(entry.name) && !/\.(test|spec)\.tsx?$/.test(entry.name)) {
+      text += readFileSync(path.join(ROOT, rel), 'utf8');
+    }
+  }
+  return text;
 }
 
 async function readBackendIndex(source) {
@@ -66,7 +131,23 @@ async function main() {
     );
     process.exit(1);
   }
+  const { classes, ownMessageOwed } = JSON.parse(
+    readFileSync(path.join(ROOT, CLASSES_FILE), 'utf8')
+  );
+  const text = SOURCE_ROOTS.map((root) => readSource(root)).join('');
+  const named = (code) => new RegExp(`['"\`]${code}['"\`]|\\b${code}:`).test(text);
+  const codes = codeFindings(frontendIndex, backendIndex, classes, named, ownMessageOwed);
+  for (const finding of codes) console.error(`backend codes: ${finding}`);
+  if (codes.length) {
+    console.error(
+      `Give each code its class in ${CLASSES_FILE} (handled: the code has its own branch or message; generic: the fallback for its status; not-shown: no screen shows it).`
+    );
+    process.exit(1);
+  }
   const called = new Set(frontendIndex.features.flatMap((feature) => feature.backendRoutes ?? []));
+  console.log(
+    `backend codes: no finding (${Object.keys(classes).length} codes, each with a class)`
+  );
   console.log(
     `backend routes: no finding (${called.size} routes called, each served by a backend contract)`
   );

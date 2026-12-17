@@ -194,6 +194,14 @@ Package names: `@salmon/shared`, `@salmon/ui`, `@salmon/mobile`,
   branch, so a new route lands in the backend first; to check against a
   backend branch or a local clone, set `BACKEND_INDEX` to its
   `docs/features/index.json` (URL or path).
+- Backend error codes: the same check fails when a backend route the apps
+  call answers an error code with no class in
+  `packages/shared/src/api/backend-error-codes.json`. `handled`: the source
+  names the code (its own branch or message; the check verifies it);
+  `generic`: the user gets the fallback for its status, by decision;
+  `not-shown`: a programming error or a call whose failure no screen shows.
+  `ownMessageOwed` lists the generic codes a user would understand better
+  with their own message; writing one is a UI change.
 - Feature contracts: `pnpm check:contracts` (strict in CI) after changing
   what a Powerup reaches. Each Powerup's `<id>.contract.yaml`, beside its
   manifest, lists the backend routes, Solana node reads and outside parties
