@@ -18,7 +18,7 @@
 import { useWaitExit, type WaitExit } from '@salmon/shared';
 import { useReducedMotion, type EntryExitAnimationFunction } from 'react-native-reanimated';
 
-import { FLOAT_DELAY_MS, floatEntering, sinkExiting } from './sinkAndFloat';
+import { FLOAT_DELAY_MS, floatEntering, sinkExiting } from './sink-and-float';
 
 export interface WaitPassage extends WaitExit {
   /** For the content that gives way to the wait: the sink. */

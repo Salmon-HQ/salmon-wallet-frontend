@@ -10,10 +10,10 @@
  */
 
 export { TransactionItem } from './TransactionItem';
-export { ACTIVITY_FILTER_KEYS, GROUP_LABEL_KEYS, groupByDay, matchesFilter } from './activityRows';
+export { ACTIVITY_FILTER_KEYS, GROUP_LABEL_KEYS, groupByDay, matchesFilter } from './activity-rows';
 export { EmptyState, ErrorState, TransactionListSkeleton } from './ActivityStates';
 
-export type { ActivityFilter, ActivityGroup, ActivityRow } from './activityRows';
+export type { ActivityFilter, ActivityGroup, ActivityRow } from './activity-rows';
 
 export type {
   TransactionItemProps,

@@ -15,7 +15,7 @@ import React from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import Animated, { useReducedMotion } from 'react-native-reanimated';
 import { useTranslation } from 'react-i18next';
-import { SINK_FLOAT_STAGGER_MS, floatEntering } from '../../utils/sinkAndFloat';
+import { SINK_FLOAT_STAGGER_MS, floatEntering } from '../../utils/sink-and-float';
 import { useThemedStyles } from '../../theme/useThemedStyles';
 import { WarningNotice } from '../WarningNotice';
 import { ConfirmationDetailsCard } from './ConfirmationDetailsCard';

@@ -55,7 +55,7 @@ jest.mock('../../theme/useThemedStyles', () => ({
 jest.mock('../../contexts/TaskChromeContext', () => ({
   useTaskChromeClaim: () => jest.fn(),
 }));
-jest.mock('../../utils/sinkAndFloat', () => ({
+jest.mock('../../utils/sink-and-float', () => ({
   useCoverFloat: () => ({}),
   FLOAT_DELAY_MS: 0,
   floatEntering: () => undefined,

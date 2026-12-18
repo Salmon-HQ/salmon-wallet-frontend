@@ -45,7 +45,7 @@ import {
   SINK_OUT_MS,
   floatEntering,
   sinkExiting,
-} from './sinkAndFloat';
+} from './sink-and-float';
 
 type StubTiming = {
   toValue: number;

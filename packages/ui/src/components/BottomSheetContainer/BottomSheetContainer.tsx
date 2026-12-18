@@ -20,7 +20,7 @@
  *   `motionMs.rise` / `SHEET_EXIT_MS` (`motionMs.ebb`) and
  *   `motionEasing.current` / `motionEasing.sink` — the same numbers mobile's
  *   Reanimated timing uses, collapsed to an instant cut under
- *   `useReducedMotion()`. `sinkAndFloat`'s verb is tuned for content
+ *   `useReducedMotion()`. `sink-and-float`'s verb is tuned for content
  *   depth (scale + a small travel); a full-height sheet slide is the CSS
  *   alternative the brief calls out instead.
  * - `showFadeGradient` / `scrollOffsetValue` / `fadeGradientTop` /

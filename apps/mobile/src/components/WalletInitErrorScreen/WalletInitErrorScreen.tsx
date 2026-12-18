@@ -15,7 +15,7 @@ import { useTranslation } from 'react-i18next';
 import { type Semantic } from '@salmon/shared';
 import { PrimaryButton } from '../Button';
 import { useThemedStyles } from '../../theme/useThemedStyles';
-import { blockingScreenStyles } from '../../theme/blockingScreenStyles';
+import { blockingScreenStyles } from '../../theme/blocking-screen-styles';
 import type { WalletInitErrorScreenProps } from './types';
 
 export type { WalletInitErrorScreenProps };

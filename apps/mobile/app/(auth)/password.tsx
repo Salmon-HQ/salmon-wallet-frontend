@@ -75,7 +75,7 @@ import { listSeedVaultAccounts } from '../../src/seed-vault/bridge';
 import {
   getPendingSeedVaultSelection,
   setPendingSeedVaultSelection,
-} from '../../src/seed-vault/pendingSelection';
+} from '../../src/seed-vault/pending-selection';
 import { router, useLocalSearchParams } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useCallback, useEffect, useRef, useState } from 'react';

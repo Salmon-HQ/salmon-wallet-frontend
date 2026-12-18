@@ -52,7 +52,7 @@
     }
   },
   "ignoreIssues": {
-    "apps/mobile/src/analytics/appAnalytics.ts": ["exports"],
+    "apps/mobile/src/analytics/app-analytics.ts": ["exports"],
     "apps/mobile/src/components/ReceiptScreen/TransferReceipt.tsx": ["exports"]
   }
 }

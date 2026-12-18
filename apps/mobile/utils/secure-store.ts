@@ -1,7 +1,7 @@
 // Web fallback: uses localStorage as a substitute for expo-secure-store.
 // NOTE: localStorage is NOT secure — only non-sensitive keys (e.g. language
 // preference) should reach this code path. Biometric keys are never stored
-// on web because localAuthentication stubs return isAvailable: false.
+// on web because local-authentication stubs return isAvailable: false.
 
 /**
  * Mirrors `expo-secure-store`'s keychain accessibility constant so callers can

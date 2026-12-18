@@ -21,7 +21,7 @@ import {
   type Semantic,
 } from '@salmon/shared';
 import { useBottomSheetChrome } from '../../../hooks/useBottomSheetChrome';
-import { sheetBodyStyles } from '../BottomSheetContainer/sheetBodyStyles';
+import { sheetBodyStyles } from '../BottomSheetContainer/sheet-body-styles';
 import { secretClipboard } from '../../../hooks/useSecretClipboard';
 import { BottomSheetContainer, SheetTitle } from '../BottomSheetContainer';
 import { HoldToCopyButton, PrimaryButton, SecondaryButton } from '../Button';

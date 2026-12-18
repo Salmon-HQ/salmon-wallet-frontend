@@ -177,7 +177,7 @@ jest.mock('../../src/components/PressSpecular', () => ({
 }));
 
 import ActivityScreen from '../../app/(app)/activity';
-import { groupByDay, matchesFilter } from '../../src/components/Activity/activityRows';
+import { groupByDay, matchesFilter } from '../../src/components/Activity/activity-rows';
 
 const NOW_SECONDS = Date.now() / 1000;
 

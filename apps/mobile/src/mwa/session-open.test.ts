@@ -1,6 +1,6 @@
 import { renderHook, act } from '@testing-library/react-native';
 
-import { setMwaSessionOpen, useMwaSessionOpen } from './sessionOpen';
+import { setMwaSessionOpen, useMwaSessionOpen } from './session-open';
 
 // A dApp can reopen the activity while the previous one is still closing: the
 // old session's close must not clear the new session's mark.
