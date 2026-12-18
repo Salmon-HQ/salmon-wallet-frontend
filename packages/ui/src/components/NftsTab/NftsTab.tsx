@@ -28,7 +28,7 @@ import { useSemantic } from '../../theme/ThemeProvider';
 import { NftCard, NftCardSkeleton } from '../NftCard';
 import { StateBlock } from '../StateBlock';
 import { WarningNotice } from '../WarningNotice';
-import { TextButton } from '../Button';
+import { TextButton } from '../TextButton';
 import type { NftsTabProps } from './types';
 
 /**

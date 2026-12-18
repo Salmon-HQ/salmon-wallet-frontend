@@ -23,7 +23,7 @@ import {
   useParentSheetHeight,
   type Semantic,
 } from '@salmon/shared';
-import { SecondaryButton } from '../Button';
+import { SecondaryButton } from '../SecondaryButton';
 import { BottomSheetContainer, SheetTitle } from '../BottomSheetContainer';
 import { IconBubble } from '../IconBubble';
 import { ListRow } from '../ListRow';

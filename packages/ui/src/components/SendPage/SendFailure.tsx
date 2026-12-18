@@ -11,7 +11,8 @@ import React from 'react';
 import { fontFamily, fontSize, fontWeight, spacing } from '@salmon/shared';
 
 import { useSemantic } from '../../theme/ThemeProvider';
-import { PrimaryButton, SecondaryButton } from '../Button';
+import { PrimaryButton } from '../PrimaryButton';
+import { SecondaryButton } from '../SecondaryButton';
 import type { SendFailureProps } from './types';
 
 export function SendFailure({

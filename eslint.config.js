@@ -45,16 +45,28 @@ const POWERUP_DOORS = [
       '**/core/signing/**',
       '**/core/broadcast',
       '**/core/broadcast/**',
+      '**/core/prepared-transactions',
+      '**/core/prepared-transactions.*',
       // Core's received-transaction door and the flow that uses it
       // sign bytes no declaration describes (spec 043).
       '**/core/confirmation/received',
+      '**/core/confirmation/received.*',
       '**/hooks/useSolanaPayTransactionRequest',
+      '**/hooks/useSolanaPayTransactionRequest.*',
+      '**/hooks/useNftBurn',
+      '**/hooks/useNftBurn.*',
+      '**/hooks/useNftTransfer',
+      '**/hooks/useNftTransfer.*',
       '**/SolanaPayRequestSheet',
       '**/SolanaPayRequestSheet/**',
       '**/crypto',
       '**/crypto/**',
       '**/storage',
       '**/storage/**',
+      '**/utils/session-key-cache',
+      '**/utils/session-key-cache.*',
+      '**/utils/storage-compat',
+      '**/utils/storage-compat.*',
       '**/blockchain/*/*-account',
       '**/blockchain/*/*-account.*',
       '@solana/transaction-confirmation',
@@ -66,12 +78,16 @@ const POWERUP_DOORS = [
     // The same doors by name through a barrel (hooks, core, the
     // package root, a relative parent), should one ever re-export
     // them (spec 043).
-    regex: '(^|/)(hooks|core|confirmation)(/index)?$|^@salmon/shared$|^\\.\\.(/\\.\\.)*(/index)?$',
+    regex:
+      '(^|/)(hooks|core|confirmation)(/index(\\.[cm]?[jt]sx?)?)?$|^@salmon/shared$|^\\.\\.(/\\.\\.)*(/index(\\.[cm]?[jt]sx?)?)?$',
     importNames: [
       'useRequestReceivedSignature',
       'ReceivedSignatureContext',
       'useSolanaPayTransactionRequest',
       'useSolanaPayRequest',
+      'signAndSendPreparedSolanaTransactions',
+      'useNftBurn',
+      'useNftTransfer',
     ],
     message:
       'A Powerup never signs bytes it did not declare: propose through requestSignature() from core/confirmation (spec 043).',

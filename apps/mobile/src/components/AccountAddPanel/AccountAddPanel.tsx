@@ -40,7 +40,8 @@ import {
   type DerivedAccountInfo,
 } from '@salmon/shared';
 import { SettingsScreenLayout } from '../SettingsScreenLayout';
-import { PrimaryButton, SecondaryButton } from '../Button';
+import { PrimaryButton } from '../PrimaryButton';
+import { SecondaryButton } from '../SecondaryButton';
 // Direct, not the barrel: the layout's own motion has no place in a panel.
 import { ReservedSlot } from '../OnboardingLayout/ReservedSlot';
 import { Card } from '../Card';

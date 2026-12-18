@@ -1,7 +1,7 @@
 /**
  * SecondaryButton - the outlined control, on the DOM.
  *
- * The mobile twin is `apps/mobile/src/components/Button/SecondaryButton.tsx`.
+ * The mobile twin is `apps/mobile/src/components/SecondaryButton/SecondaryButton.tsx`.
  * Transparent fill, `border.raised` stroke, primary ink. `tone="danger"`
  * changes to danger ink and a danger edge for a destructive action that must
  * not borrow the salmon fill; `tone="danger-fill"` is the filled destructive

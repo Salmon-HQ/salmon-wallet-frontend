@@ -20,7 +20,7 @@ import {
 } from '@salmon/shared';
 import { useThemedStyles } from '../../theme/useThemedStyles';
 import { Card } from '../Card';
-import { SecondaryButton } from '../Button';
+import { SecondaryButton } from '../SecondaryButton';
 
 import type { StateBlockProps } from './types';
 

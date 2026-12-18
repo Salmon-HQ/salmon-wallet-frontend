@@ -75,7 +75,7 @@ import {
   resolveOnboardingGrid,
   spacing,
 } from '@salmon/shared';
-import { OnboardingActionContext } from '../Button/action-handover';
+import { OnboardingActionContext } from '../PrimaryButton/action-handover';
 import type { OnboardingLayoutPropsBase } from '@salmon/shared';
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useRef, useState, type ReactNode } from 'react';

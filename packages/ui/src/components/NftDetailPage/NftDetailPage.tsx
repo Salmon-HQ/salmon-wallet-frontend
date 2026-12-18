@@ -36,7 +36,8 @@ import {
 
 import { useSemantic } from '../../theme/ThemeProvider';
 import { CheckIcon, CopyIcon, FireIcon, iconSize } from '../../icons';
-import { PrimaryButton, SecondaryButton } from '../Button';
+import { PrimaryButton } from '../PrimaryButton';
+import { SecondaryButton } from '../SecondaryButton';
 import { Card } from '../Card';
 import { CopyTick } from '../CopyTick';
 import { DepthBackground } from '../DepthBackground';

@@ -32,7 +32,7 @@ jest.mock('../TokenList', () => leaf('TokenListItem')());
 jest.mock('../StatTile', () => leaf('StatGrid')());
 jest.mock('../ProgressBar', () => leaf('ProgressBar')());
 jest.mock('../BarChart', () => leaf('BarChart')());
-jest.mock('../Button', () => leaf('SecondaryButton')());
+jest.mock('../SecondaryButton', () => leaf('SecondaryButton')());
 jest.mock('../ListRow', () => {
   const { Text } = jest.requireActual('react-native');
   return {

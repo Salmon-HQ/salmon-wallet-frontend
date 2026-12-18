@@ -19,7 +19,9 @@ import { useTranslation } from 'react-i18next';
 
 import { useSemantic } from '../../theme/ThemeProvider';
 import { BrandMark, Wordmark } from '../BrandMark';
-import { PrimaryButton, SecondaryButton, TextButton } from '../Button';
+import { PrimaryButton } from '../PrimaryButton';
+import { SecondaryButton } from '../SecondaryButton';
+import { TextButton } from '../TextButton';
 import { OnboardingLayout } from '../OnboardingLayout';
 import { WaterColumn } from '../WaterColumn';
 import type { SelectOptionsPageProps } from './types';

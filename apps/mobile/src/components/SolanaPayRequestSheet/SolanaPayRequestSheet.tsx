@@ -21,8 +21,8 @@ import {
 import { useBottomSheetChrome } from '../../../hooks/useBottomSheetChrome';
 import { useSemantic, useThemedStyles } from '../../theme/useThemedStyles';
 import { BottomSheetContainer } from '../BottomSheetContainer';
-import { PrimaryButton } from '../Button/PrimaryButton';
-import { SecondaryButton } from '../Button/SecondaryButton';
+import { PrimaryButton } from '../PrimaryButton/PrimaryButton';
+import { SecondaryButton } from '../SecondaryButton/SecondaryButton';
 import { Spinner } from '../Spinner';
 import { RequesterRow } from '../TransactionConfirmation/RequesterRow';
 import { WarningNotice } from '../WarningNotice';

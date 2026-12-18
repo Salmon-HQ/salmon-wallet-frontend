@@ -202,7 +202,7 @@ jest.mock('../SettingsScreenLayout', () => ({
   SettingsScreenLayout: ({ children }: { children?: React.ReactNode }) => <>{children}</>,
 }));
 
-jest.mock('../Button', () => {
+jest.mock('../PrimaryButton', () => {
   const Button = ({
     children,
     onPress,
@@ -222,8 +222,11 @@ jest.mock('../Button', () => {
       React.createElement(Text, null, children)
     );
   };
-  return { PrimaryButton: Button, SecondaryButton: Button };
+  return { PrimaryButton: Button };
 });
+jest.mock('../SecondaryButton', () => ({
+  SecondaryButton: jest.requireMock('../PrimaryButton').PrimaryButton,
+}));
 
 // The failure notice renders through ConfirmSheet; the stub shows its title
 // and message as plain text only while visible, like the real sheet does. A

@@ -442,7 +442,8 @@ Apply in order; a "no" on any line blocks.
 
 1. **Boundary.** `pnpm turbo run lint` green: nothing under `powerups/**`
    imports `core/signing`, `core/broadcast`, `crypto`, `storage`, account
-   classes or `@solana/kit` signing; no `.signer` / `.keyPair` / mnemonic
+   classes, `@solana/kit` signing or any other module listed in
+   `POWERUP_DOORS` of `eslint.config.js`; no `.signer` / `.keyPair` / mnemonic
    access. The manifest's `endpoints` list matches every network call in the
    folder (grep for `fetch(`, `axios`, `http`).
 2. **Manifest honest.** `permissions` matches what leaves the device;

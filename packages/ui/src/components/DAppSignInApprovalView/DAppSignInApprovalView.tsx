@@ -19,7 +19,9 @@ import {
   iconSize,
 } from '../../icons';
 import { useSemantic } from '../../theme/ThemeProvider';
-import { PrimaryButton, SecondaryButton, TextButton } from '../Button';
+import { PrimaryButton } from '../PrimaryButton';
+import { SecondaryButton } from '../SecondaryButton';
+import { TextButton } from '../TextButton';
 import { Card } from '../Card';
 import { CopyTick } from '../CopyTick';
 import { IconBubble } from '../IconBubble';

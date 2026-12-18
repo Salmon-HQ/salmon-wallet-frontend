@@ -20,7 +20,8 @@ import {
 
 import { useSemantic } from '../../theme/ThemeProvider';
 import { KeyIcon, ShieldCheckIcon, SquaresFourIcon, iconSize } from '../../icons';
-import { PrimaryButton, SecondaryButton } from '../Button';
+import { PrimaryButton } from '../PrimaryButton';
+import { SecondaryButton } from '../SecondaryButton';
 import { Card } from '../Card';
 import { IconBubble } from '../IconBubble';
 import { ListRow } from '../ListRow';

@@ -16,7 +16,8 @@ import { fontFamily, fontSize, lineHeight, spacing, usePhraseBackupSheet } from 
 import { useSemantic } from '../../theme/ThemeProvider';
 import { BottomSheetContainer, SheetTitle } from '../BottomSheetContainer';
 import { secretClipboard } from '../../hooks/useSecretClipboard';
-import { PrimaryButton, SecondaryButton } from '../Button';
+import { PrimaryButton } from '../PrimaryButton';
+import { SecondaryButton } from '../SecondaryButton';
 import { HoldToApproveButton } from '../HoldToApproveButton';
 import { Card } from '../Card';
 import { PasswordInput } from '../PasswordInput';

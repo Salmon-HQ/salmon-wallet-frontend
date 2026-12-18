@@ -55,6 +55,35 @@ describe('powerups boundary', () => {
     ],
     ["import { ReceivedSignatureContext } from '../core';", 'no-restricted-imports'],
     [
+      "import { signAndSendPreparedSolanaTransactions } from '../core/prepared-transactions';",
+      'no-restricted-imports',
+    ],
+    ["import { signAndSendPreparedSolanaTransactions } from '../core';", 'no-restricted-imports'],
+    [
+      "import { signAndSendPreparedSolanaTransactions } from '@salmon/shared';",
+      'no-restricted-imports',
+    ],
+    [
+      "import { signAndSendPreparedSolanaTransactions } from '../core/prepared-transactions.js';",
+      'no-restricted-imports',
+    ],
+    [
+      "import { signAndSendPreparedSolanaTransactions } from '../core/index.js';",
+      'no-restricted-imports',
+    ],
+    [
+      "import { useSolanaPayTransactionRequest } from '../hooks/useSolanaPayTransactionRequest.js';",
+      'no-restricted-imports',
+    ],
+    [
+      "import { useRequestReceivedSignature } from '../core/confirmation/received.js';",
+      'no-restricted-imports',
+    ],
+    ["import { useNftBurn } from '../hooks/useNftBurn';", 'no-restricted-imports'],
+    ["import { useNftTransfer } from '../hooks/useNftTransfer.js';", 'no-restricted-imports'],
+    ["import { useNftBurn } from '../hooks';", 'no-restricted-imports'],
+    ["import { useNftTransfer } from '@salmon/shared';", 'no-restricted-imports'],
+    [
       "import * as shared from '@salmon/shared';\nexport const s = shared;",
       'no-restricted-imports',
     ],
@@ -103,6 +132,22 @@ describe('powerups boundary', () => {
     [
       'apps/extension/src/pages/home/powerup-bodies.tsx',
       "import { SolanaPayRequest } from '@salmon/ui';",
+    ],
+    [
+      'apps/extension/src/pages/home/powerup-bodies.tsx',
+      "import { clearSessionKey } from '../../utils/session-key-cache';",
+    ],
+    [
+      'apps/extension/src/pages/home/powerup-bodies.tsx',
+      "import { sessionArea } from '../../utils/storage-compat';",
+    ],
+    [
+      'apps/extension/src/pages/home/powerup-bodies.tsx',
+      "import { sessionArea } from '../../utils/storage-compat.js';",
+    ],
+    [
+      'apps/extension/src/pages/home/powerup-bodies.tsx',
+      "import { clearSessionKey } from '../../utils/session-key-cache.js';",
     ],
   ])('fails in %s on %s', async (file, code) => {
     // A row naming a file that moved would still lint a path nothing lives at.

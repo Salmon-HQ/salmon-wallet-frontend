@@ -38,7 +38,7 @@ import { NftSectionHeader } from './NftSectionHeader';
 import { NftsTabHeader } from './NftsTabHeader';
 import type { NftsTabProps } from './types';
 import { Spinner } from '../Spinner';
-import { TextButton } from '../Button';
+import { TextButton } from '../TextButton';
 
 // ============================================================================
 // Constants
