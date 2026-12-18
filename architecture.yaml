@@ -556,4 +556,3 @@ rules:
       - shared-crypto <-> shared-utils
       - shared-factories <-> shared-utils
       - shared-hooks <-> shared-powerups
-      - shared-types <-> shared-utils

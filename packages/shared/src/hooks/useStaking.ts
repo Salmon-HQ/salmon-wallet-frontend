@@ -16,7 +16,8 @@ import { getBlockchainFromNetworkId } from '../config/blockchains';
 import { queryKeys } from '../query/keys';
 import type { NetworkId } from '../types/blockchain';
 import type { Token } from '../types/ui';
-import { stakeAccountCards, stakingSummary, type StakeAccountCard } from '../utils/staking';
+import type { StakeAccountCard } from '../types/ui/stake-accounts';
+import { stakeAccountCards, stakingSummary } from '../utils/staking';
 
 // Stake amounts and rewards move once an epoch (about two days).
 const STALE_MS = 5 * 60 * 1000;

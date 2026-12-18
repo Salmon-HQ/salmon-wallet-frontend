@@ -125,7 +125,7 @@ export {
 } from './avatar';
 
 // Address utilities
-export { chunkAddress, getShortAddress, truncateHash } from './address';
+export { chunkAddress, getShortAddress, truncateHash, truncatedAddress } from './address';
 export { classifyTransactionError, describeTransactionError } from './transaction-errors';
 export type { TransactionFailure } from './transaction-errors';
 export { sendFailureReport } from './send-failure-report';
@@ -407,13 +407,7 @@ export type { AppearanceRow } from './appearance-options';
 export type { AppearanceOption } from './appearance-options';
 export type { ActivityFilter, ActivityGroup, ActivityRow } from './activity-rows';
 export type {
-  NftBlockchain,
   // NftAttribute is exported from blockchain/solana/nft
-  NftDataBase,
-  NftData,
-  NftDataSimple,
-  SolanaNftData,
-  BitcoinNftData,
   SolanaNftFromHelius,
   NftSectionKey,
   NftSection,
@@ -452,7 +446,7 @@ export { sendReceiptRows } from './send-receipt-rows';
 export type { ScanClassification, SettledPaymentLink } from './scan-payload';
 
 export { stakeAccountCards, stakingSummary, STAKED_SOL_KEY, STAKED_SKR_KEY } from './staking';
-export type { StakeAccountCard, StakingSummary } from './staking';
+export type { StakingSummary } from './staking';
 export {
   DEFAULT_TOKEN_LIST_PREFERENCE,
   foldTokenList,

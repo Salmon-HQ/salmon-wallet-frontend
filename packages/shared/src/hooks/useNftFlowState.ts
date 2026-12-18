@@ -24,7 +24,7 @@ import { useInvalidateAfterTx, useSettleAfterTx } from '../query/invalidation';
 import type { SolanaAccount } from '../blockchain/solana/solana-account';
 import type { BlockchainAccount, SolanaNetworkId } from '../types/blockchain';
 import type { PreparedNftTransactionResponse } from '../types/nft';
-import type { NftData } from '../utils/nft';
+import type { NftData } from '../types/nft';
 import { classifyTransactionError } from '../utils/transaction-errors';
 import { usePhraseBackup } from '../contexts/PhraseBackupContext';
 import { useNftBurn } from './useNftBurn';

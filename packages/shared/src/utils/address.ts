@@ -1,3 +1,5 @@
+import type { AddressTruncate } from '../types/ui/transaction-history';
+
 /**
  * Address utilities for formatting and displaying blockchain addresses
  */
@@ -66,4 +68,17 @@ export function chunkAddress(address: string | null | undefined): string {
 export function truncateHash(hash: string, chars: number = 6): string {
   if (!hash || hash.length < chars * 2 + 3) return hash;
   return `${hash.slice(0, chars)}...${hash.slice(-chars)}`;
+}
+
+/** Character counts kept on each side of the ellipsis, per truncation mode. */
+const ADDRESS_TRUNCATE_CHARS: Record<Exclude<AddressTruncate, false>, number> = {
+  short: 4,
+  medium: 6,
+  long: 8,
+};
+
+/** The address as the copy row prints it: whole, or shortened to the mode. */
+export function truncatedAddress(address: string, truncate: AddressTruncate): string {
+  if (truncate === false) return address;
+  return getShortAddress(address, ADDRESS_TRUNCATE_CHARS[truncate]) ?? address;
 }

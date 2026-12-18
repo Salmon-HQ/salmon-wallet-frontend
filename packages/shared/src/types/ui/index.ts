@@ -26,7 +26,7 @@ export type {
   TokenListItemPropsBase,
   TokenListPropsBase,
 } from './token-list';
-export type { StakeAccountsBodyPropsBase } from './stake-accounts';
+export type { StakeAccountCard, StakeAccountsBodyPropsBase } from './stake-accounts';
 export type { SkrScreenPropsBase } from './skr-screen';
 export type { BlockListPropsBase, KitBlock, KitCardPropsBase, KitRowPropsBase } from './block-list';
 export type { PillPropsBase, PillTone } from './pill';
@@ -82,7 +82,6 @@ export type {
   TransactionMarkPropsBase,
   AddressTruncate,
 } from './transaction-history';
-export { truncatedAddress } from './transaction-history';
 
 // Wallet Init Error Screen
 export type { WalletInitErrorScreenPropsBase } from './wallet-init-error-screen';
