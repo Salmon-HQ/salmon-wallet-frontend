@@ -2909,3 +2909,44 @@ test('file-names: a .tsx context or provider named in any case gets the fix, nev
   );
   assert.equal(error.split('\n')[1], `  ${realRule('file-names').fix}`);
 });
+
+// Story 8: no two shared folders import each other.
+
+test('shared-pairs: two shared folders importing each other are one pair with sorted names; a one-way import passes', () => {
+  const files = {
+    'packages/shared/src/utils/a.ts': "import { t } from '../types/t';\nexport const a = t;\n",
+    'packages/shared/src/types/t.ts': "import { a } from '../utils/a';\nexport const t = a;\n",
+    'packages/shared/src/api/x.ts': "import { a } from '../utils/a';\nexport const x = a;\n",
+  };
+  assert.deepEqual(findingsOf('shared-pairs', files), [
+    'two-way folder pair: shared-types <-> shared-utils',
+  ]);
+});
+
+test('shared-pairs: a pair made only by type-only statements is a finding', () => {
+  const files = {
+    'packages/shared/src/core/c.ts': "import type { T } from '../types/t';\nexport type C = T;\n",
+    'packages/shared/src/types/t.ts': "import type { C } from '../core/c';\nexport type T = C;\n",
+  };
+  assert.deepEqual(findingsOf('shared-pairs', files), [
+    'two-way folder pair: shared-core <-> shared-types',
+  ]);
+});
+
+const SHARED_FOLDERS = SHARED_STEPS.flat();
+
+test('shared-pairs: every shared folder is judged, each with its neighbour in a ring', () => {
+  const files = {};
+  const expected = [];
+  SHARED_FOLDERS.forEach((name, n) => {
+    const before = SHARED_FOLDERS.at(n - 1);
+    const after = SHARED_FOLDERS[(n + 1) % SHARED_FOLDERS.length];
+    files[`packages/shared/src/${name}/p.ts`] =
+      `import '../${before}/p';\nimport '../${after}/p';\n`;
+    expected.push(
+      `two-way folder pair: ${[`shared-${name}`, `shared-${after}`].sort().join(' <-> ')}`
+    );
+  });
+  assert.equal(SHARED_FOLDERS.length, 19);
+  assert.deepEqual(findingsOf('shared-pairs', files), expected.sort());
+});
