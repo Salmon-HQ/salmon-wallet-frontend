@@ -54,8 +54,9 @@ focusManager.setEventListener((handleFocus) => {
 });
 
 // Required, not imported: Metro reads @salmon/assets with its `exports` map off
-// and finds `src/fonts/index.ts`; TypeScript follows the map, which has no such path.
-const { Fonts } = require('@salmon/assets/src/fonts');
+// and finds `src/fonts/index.ts`; TypeScript follows the map, which has no such path,
+// so the type is read through the mapped `@salmon/assets/fonts`, the same file.
+const { Fonts } = require('@salmon/assets/src/fonts') as typeof import('@salmon/assets/fonts');
 
 /** The fonts every screen assumes; both React roots (app and dApp approval) load them. */
 export function useAppFonts() {

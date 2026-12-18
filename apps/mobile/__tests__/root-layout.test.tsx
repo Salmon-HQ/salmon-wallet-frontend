@@ -192,6 +192,21 @@ describe('RootLayout mobile lock lifecycle', () => {
     ]);
   });
 
+  it('loads the five faces under the names the theme reads, each with its file', () => {
+    render(<RootLayout />);
+
+    const { useFonts } = jest.requireMock('expo-font');
+    expect(useFonts).toHaveBeenCalledWith(
+      expect.objectContaining({
+        DMSansRegular: 'DMSansRegular',
+        DMSansMedium: 'DMSansMedium',
+        DMSansSemiBold: 'DMSansSemiBold',
+        DMSansBold: 'DMSansBold',
+        GeistMonoRegular: 'GeistMonoRegular',
+      })
+    );
+  });
+
   it('only subscribes to app state changes, not Android blur events from in-app modals', async () => {
     const addEventListenerSpy = jest
       .spyOn(AppState, 'addEventListener')
