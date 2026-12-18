@@ -2739,3 +2739,93 @@ test('coverage: a filesOnly area covers no subfolder, so an unplaced one is name
     'architecture.yaml areas.ui-components.filesOnly: packages/ui/src/components/AboutPanel is in no area'
   );
 });
+
+// Review fixes: a change to how an existing rule judges takes code out of its reach as surely as a
+// new list entry, so it is named the same way and needs the same label.
+
+const realCopy = () => copy(REAL);
+const grownAfter = (change) => {
+  const head = realCopy();
+  change(head);
+  return grownLists(realCopy(), head);
+};
+
+test('grownLists: a removed rule, extension, area or match pattern, a moved area, a ban or a step is named', () => {
+  assert.deepEqual(
+    grownAfter((b) => (b.rules = b.rules.filter((rule) => rule.id !== 'network-calls'))),
+    ['rules removed: network-calls']
+  );
+  assert.deepEqual(
+    grownAfter((b) => (b.files.extensions = ['.ts'])),
+    ['extensions removed: .tsx']
+  );
+  assert.deepEqual(
+    grownAfter((b) => ruleOf(b, 'screen-network').within.pop()),
+    ['screen-network changed: within']
+  );
+  assert.deepEqual(
+    grownAfter((b) => ruleOf(b, 'component-folders').areas.pop()),
+    ['component-folders changed: areas']
+  );
+  assert.deepEqual(
+    grownAfter((b) => (b.areas['ui-components'].path = 'packages/ui/src/elsewhere')),
+    ['areas changed: ui-components path']
+  );
+  assert.deepEqual(
+    grownAfter((b) => (ruleOf(b, 'backend-calls').match[0].pattern = '\\bapiClientX\\b')),
+    ['backend-calls changed: match']
+  );
+  assert.deepEqual(
+    grownAfter((b) => ruleOf(b, 'workspaces').bans.pop()),
+    ['workspaces changed: bans']
+  );
+  assert.deepEqual(
+    grownAfter((b) => ruleOf(b, 'shared-layers').flow.pop()),
+    ['shared-layers changed: flow']
+  );
+  assert.deepEqual(
+    grownAfter((b) => ruleOf(b, 'public-entries').entries.shared.push('src/extra.ts')),
+    ['public-entries changed: entries']
+  );
+});
+
+test('grownLists: an added rule, area, root or extension, a prose edit, an example edit and a shorter list pass', () => {
+  assert.deepEqual(grownLists(realCopy(), realCopy()), []);
+  assert.deepEqual(
+    grownAfter((b) =>
+      b.rules.push({
+        ...ruleOf(b, 'network-calls'),
+        id: 'network-calls-2',
+        except: [],
+        exceptions: [],
+      })
+    ),
+    []
+  );
+  assert.deepEqual(
+    grownAfter((b) => (b.areas['ui-extra'] = { path: 'packages/ui/src/extra', purpose: 'x' })),
+    []
+  );
+  assert.deepEqual(
+    grownAfter((b) => b.files.roots.push('packages/extra/src')),
+    []
+  );
+  assert.deepEqual(
+    grownAfter((b) => b.files.extensions.push('.mts')),
+    []
+  );
+  assert.deepEqual(
+    grownAfter((b) => {
+      const rule = ruleOf(b, 'backend-calls');
+      Object.assign(rule, { label: 'x', statement: 'x', fix: 'x', exceptionsNote: 'x' });
+      rule.match[0].matches = 'apiClient.post(url);';
+      rule.match[0].doesNotMatch = 'apiClients.post(url);';
+      b.areas['ui-components'].purpose = 'x';
+    }),
+    []
+  );
+  assert.deepEqual(
+    grownAfter((b) => ruleOf(b, 'backend-calls').exceptions.pop()),
+    []
+  );
+});

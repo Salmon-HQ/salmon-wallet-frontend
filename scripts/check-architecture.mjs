@@ -25,9 +25,11 @@
  *
  * Usage: node scripts/check-architecture.mjs [--no-types | --write | --grown-since <file>]
  *
- * `--grown-since <file>` compares the lists of exemptions with an earlier copy
- * of the blueprint and fails when one has an entry the copy lacks, a root is
- * removed, or an area the copy has gains filesOnly.
+ * `--grown-since <file>` compares the blueprint with an earlier copy and
+ * fails when a list of exemptions has an entry the copy lacks, a rule, root or
+ * extension is removed, an area the copy has moves or gains filesOnly, or a
+ * rule the copy has judges differently (any field but its prose, examples and
+ * the lists above). Adding a rule, area, root or extension passes.
  */
 import {
   existsSync,
@@ -1818,8 +1820,55 @@ export const grownLists = (base, head) => {
     ...(base.files?.roots ?? [])
       .filter((rel) => !roots.includes(rel))
       .map((rel) => `roots removed: ${rel}`),
+    ...(base.files?.extensions ?? [])
+      .filter((ext) => !(head.files?.extensions ?? []).includes(ext))
+      .map((ext) => `extensions removed: ${ext}`),
+    ...Object.entries(base.areas ?? {})
+      .filter(([name, area]) => head.areas?.[name] && head.areas[name].path !== area?.path)
+      .map(([name]) => `areas changed: ${name} path`),
+    // How an existing rule judges is the owner's decision, tightening included.
+    ...(base.rules ?? []).flatMap((rule) => {
+      const after = (head.rules ?? []).find((other) => other.id === rule.id);
+      if (!after) return [`rules removed: ${rule.id}`];
+      return [...new Set([...Object.keys(rule), ...Object.keys(after)])]
+        .filter((field) => !NOT_JUDGING.has(field))
+        .filter((field) => judging(rule[field]) !== judging(after[field]))
+        .map((field) => `${rule.id} changed: ${field}`);
+    }),
   ];
 };
+
+// A rule's id, its prose and examples, and the lists exemptionLists already watches.
+const NOT_JUDGING = new Set([
+  'id',
+  'label',
+  'statement',
+  'fix',
+  'why',
+  'exceptionsNote',
+  'matches',
+  'doesNotMatch',
+  'exceptions',
+  'allowed',
+  'free',
+  'unless',
+  'valuesFree',
+  'skip',
+  'except',
+]);
+
+/** A field's value as text, with keys sorted and prose and examples left out. */
+const judging = (value) =>
+  JSON.stringify(value ?? null, (key, inner) =>
+    isMapping(inner)
+      ? Object.fromEntries(
+          Object.keys(inner)
+            .filter((name) => !NOT_JUDGING.has(name))
+            .sort()
+            .map((name) => [name, inner[name]])
+        )
+      : inner
+  );
 
 /** `--grown-since <file>`: the lines to print and the exit code. */
 export const grownSince = (root, baseFile) => {
