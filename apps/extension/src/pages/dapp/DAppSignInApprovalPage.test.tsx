@@ -184,6 +184,21 @@ describe('DAppSignInApprovalPage', () => {
     expect(consoleError).toHaveBeenCalledWith('[dapp-approval]', expect.any(Error));
     consoleError.mockRestore();
   });
+
+  it('shows the sign-in message built from the request, the site and the account', async () => {
+    const { prepareSignInMessage } = await vi.importActual<
+      typeof import('../../../../../packages/shared/src/blockchain/solana/sign-in')
+    >('../../../../../packages/shared/src/blockchain/solana/sign-in');
+    mockPrepareSignInMessage.mockImplementation(prepareSignInMessage);
+
+    const { getByTestId } = render(<DAppSignInApprovalPage {...baseProps} />);
+
+    expect(getByTestId('sign-in-view').getAttribute('data-message')).toBe(
+      'dapp.example wants you to sign in with your Solana account:\n' +
+        'Address1111111111111111111111111111111111111\n\n' +
+        'Sign in to Example'
+    );
+  });
 });
 
 // FR-011–FR-013, FR-015: a standalone Sign-In With Solana is a signed message,
