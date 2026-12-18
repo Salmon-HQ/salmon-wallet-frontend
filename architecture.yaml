@@ -419,9 +419,6 @@ rules:
       - packages/shared/src/types/ui/derived-accounts-sheet.ts -> packages/shared/src/hooks/useDerivedAccountsScan.ts
       - packages/shared/src/types/ui/pending-activity-banner.ts -> packages/shared/src/hooks/usePendingActivity.ts
       - packages/shared/src/types/ui/settings-panels.ts -> packages/shared/src/hooks/useAddressBookForm.ts
-      - packages/shared/src/utils/account.ts -> packages/shared/src/hooks/useAvailableNetworks.ts
-      - packages/shared/src/utils/dapp-approval.ts -> packages/shared/src/hooks/useAvailableNetworks.ts
-      - packages/shared/src/utils/derived-accounts.ts -> packages/shared/src/hooks/useAvailableNetworks.ts
 
   - id: hook-names
     kind: names

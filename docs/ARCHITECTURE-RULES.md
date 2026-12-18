@@ -255,16 +255,13 @@ Flow: `shared-kit` â†’ `shared-hooks` / `shared-contexts` / `shared-powerups` â†
 
 Any other area may be imported. An import whose file is itself inside a banned area is not judged by that ban.
 
-Exceptions (8): Imports that go up a layer today.
+Exceptions (5): Imports that go up a layer today.
 
 - `packages/shared/src/core/confirmation/SignatureRequestContext.tsx -> packages/shared/src/contexts/PendingTransactionsContext.tsx`
 - `packages/shared/src/core/confirmation/SignatureRequestContext.tsx -> packages/shared/src/contexts/PhraseBackupContext.tsx`
 - `packages/shared/src/types/ui/derived-accounts-sheet.ts -> packages/shared/src/hooks/useDerivedAccountsScan.ts`
 - `packages/shared/src/types/ui/pending-activity-banner.ts -> packages/shared/src/hooks/usePendingActivity.ts`
 - `packages/shared/src/types/ui/settings-panels.ts -> packages/shared/src/hooks/useAddressBookForm.ts`
-- `packages/shared/src/utils/account.ts -> packages/shared/src/hooks/useAvailableNetworks.ts`
-- `packages/shared/src/utils/dapp-approval.ts -> packages/shared/src/hooks/useAvailableNetworks.ts`
-- `packages/shared/src/utils/derived-accounts.ts -> packages/shared/src/hooks/useAvailableNetworks.ts`
 
 ### hook name
 

@@ -44,7 +44,7 @@ import {
   UnsupportedTransactionVersionError,
 } from './dapp-approval';
 
-vi.mock('../hooks/useAvailableNetworks', () => ({
+vi.mock('../blockchain/network-configs', () => ({
   fetchAndMergeNetworkConfigs: vi.fn().mockResolvedValue(true),
 }));
 

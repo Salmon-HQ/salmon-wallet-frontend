@@ -25,7 +25,7 @@ import { getBlockchainFromNetworkId } from '../config/blockchains';
 import { isSeedVaultAccount } from './account-secret';
 import { isMainnetNetworkId, isNetworkChosen } from './network';
 import { isBackendNetworkEnabled } from '../api/services/network';
-import { fetchAndMergeNetworkConfigs } from '../hooks/useAvailableNetworks';
+import { fetchAndMergeNetworkConfigs } from '../blockchain/network-configs';
 
 // Re-export for backward compatibility — canonical definition is in config/blockchains
 export { getBlockchainFromNetworkId } from '../config/blockchains';

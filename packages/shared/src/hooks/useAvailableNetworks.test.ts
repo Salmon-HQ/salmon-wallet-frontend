@@ -6,7 +6,8 @@
 
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { act, renderHook, waitFor } from '@testing-library/react';
-import { fetchAndMergeNetworkConfigs, useAvailableNetworks } from './useAvailableNetworks';
+import { useAvailableNetworks } from './useAvailableNetworks';
+import { fetchAndMergeNetworkConfigs } from '../blockchain/network-configs';
 import { SOLANA_NETWORKS } from '../blockchain/solana/networks';
 import * as useUserConfigModule from './useUserConfig';
 import * as networkService from '../api/services/network';

@@ -7,7 +7,7 @@ import { registerSeedVault, type SeedVaultBridge } from '../blockchain/solana/se
 import type { Account, AccountSecret } from '../types/account';
 import { createBlockchainAccountForSeedVault, getAccountKeysForNetwork } from './account';
 
-vi.mock('../hooks/useAvailableNetworks', () => ({
+vi.mock('../blockchain/network-configs', () => ({
   fetchAndMergeNetworkConfigs: vi.fn().mockResolvedValue(true),
 }));
 

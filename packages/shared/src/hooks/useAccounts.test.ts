@@ -145,7 +145,7 @@ vi.mock('../api/services/network', () => ({
     ]),
 }));
 
-vi.mock('./useAvailableNetworks', () => ({
+vi.mock('../blockchain/network-configs', () => ({
   fetchAndMergeNetworkConfigs: vi.fn().mockResolvedValue(true),
 }));
 

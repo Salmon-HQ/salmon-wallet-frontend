@@ -26,7 +26,7 @@ import type {
   V1TransactionConfig,
 } from '@solana/kit';
 import { address } from '@solana/addresses';
-import { fetchAndMergeNetworkConfigs } from '../hooks/useAvailableNetworks';
+import { fetchAndMergeNetworkConfigs } from '../blockchain/network-configs';
 import {
   buildOffchainMessageV1,
   parseOffchainMessageV1,

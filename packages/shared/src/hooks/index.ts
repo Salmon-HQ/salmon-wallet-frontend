@@ -42,7 +42,7 @@ export { useUnlockThrottle } from './useUnlockThrottle';
 export type { UseUnlockThrottleResult } from './useUnlockThrottle';
 
 // Available networks hook
-export { useAvailableNetworks, fetchAndMergeNetworkConfigs } from './useAvailableNetworks';
+export { useAvailableNetworks } from './useAvailableNetworks';
 export type { UseAvailableNetworksResult } from './useAvailableNetworks';
 
 // Balance hook

@@ -10,7 +10,7 @@ import {
 import { TransactionLookalikeMessageError } from './dapp-approval';
 import { mwaSignAndSend, mwaSignIn, mwaSignMessages, mwaSignTransactions } from './mwa-sign';
 
-vi.mock('../hooks/useAvailableNetworks', () => ({
+vi.mock('../blockchain/network-configs', () => ({
   fetchAndMergeNetworkConfigs: vi.fn().mockResolvedValue(true),
 }));
 
