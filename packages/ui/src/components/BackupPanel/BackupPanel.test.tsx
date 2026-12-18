@@ -7,7 +7,7 @@ import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
 import { createSemantic } from '@salmon/shared';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { asRenderedColor, renderInMode } from '../../test/render-in-mode';
+import { asRenderedColor, renderInMode } from '../../../test/render-in-mode';
 import { BackupPanel } from './BackupPanel';
 
 /** Obviously fake — no real credential belongs in a test. */

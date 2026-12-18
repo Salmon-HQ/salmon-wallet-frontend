@@ -8,7 +8,7 @@
 import { cleanup, screen } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 
-import { renderInMode } from '../../test/render-in-mode';
+import { renderInMode } from '../../../test/render-in-mode';
 import { SendFailure } from './SendFailure';
 
 afterEach(cleanup);

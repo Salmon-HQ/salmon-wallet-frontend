@@ -9,7 +9,7 @@ import { cleanup, fireEvent, screen } from '@testing-library/react';
 import { borderRadius, createSemantic } from '@salmon/shared';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { asRenderedColor, renderInMode } from '../../test/render-in-mode';
+import { asRenderedColor, renderInMode } from '../../../test/render-in-mode';
 import { IconBubble } from './IconBubble';
 
 afterEach(cleanup);

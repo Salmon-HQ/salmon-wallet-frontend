@@ -3,7 +3,7 @@ import { afterEach } from 'vitest';
 // The storage module itself, not the `@salmon/shared` barrel: importing the
 // barrel here would evaluate it before a test file's `vi.mock` of it, and
 // the partial mocks the page tests rely on would never apply.
-import { createLocalStorageAdapter, initStorage } from '../../../shared/src/storage/storage';
+import { createLocalStorageAdapter, initStorage } from '../../shared/src/storage/storage';
 
 // `waitFor` gives up after 1s by default. Under coverage on a cold 2-core CI
 // runner a first render of a page can take longer than that, which makes an

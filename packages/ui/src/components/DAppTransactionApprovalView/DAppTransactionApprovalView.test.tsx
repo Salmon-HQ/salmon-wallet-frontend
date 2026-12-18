@@ -31,7 +31,7 @@ vi.mock('@salmon/shared', async (importOriginal) => ({
 
 import { createSemantic, shadows, ThemeContext } from '@salmon/shared';
 import type { ThemeContextValue } from '@salmon/shared';
-import { armApproval } from '../../test/arm-approval';
+import { armApproval } from '../../../test/arm-approval';
 import { DAppTransactionApprovalView } from './DAppTransactionApprovalView';
 import { APPROVE_ARM_MS } from '../../hooks/useApprovalArming';
 

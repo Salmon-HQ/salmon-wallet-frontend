@@ -237,12 +237,12 @@ outside:
     reason: DOM-only hooks of the kit
   - path: packages/ui/src/motion
     reason: DOM animation helpers
-  - path: packages/ui/src/test
-    reason: the kit's test setup and helpers, which the app never loads
   - path: packages/ui/src/theme
     reason: CSS variables built from the shared tokens
   - path: packages/ui/src/utils
     reason: DOM helpers of the kit
+  - path: packages/ui/test
+    reason: the kit's test setup and helpers, which the app never loads; no rule reads them
 
 rules:
   - id: backend-calls
@@ -472,8 +472,7 @@ rules:
         - src/fonts/index.ts
         - src/images/index.ts
     exceptionsNote: Imports that reach inside another package today.
-    exceptions:
-      - packages/ui/src/test/setup.ts -> packages/shared/src/storage/storage.ts
+    exceptions: []
 
   - id: file-names
     kind: names

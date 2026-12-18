@@ -8,7 +8,7 @@ import React from 'react';
 import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { renderInMode } from '../../test/render-in-mode';
+import { renderInMode } from '../../../test/render-in-mode';
 import { CreateWalletPage } from './CreateWalletPage';
 
 // The public BIP-39 test vector: no real phrase belongs in a test.

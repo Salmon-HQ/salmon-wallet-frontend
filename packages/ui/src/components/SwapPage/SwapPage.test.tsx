@@ -58,7 +58,7 @@ vi.mock('@salmon/shared/powerups', async () => ({
   useSwapScreenLogic: () => logic,
 }));
 
-import { renderInMode } from '../../test/render-in-mode';
+import { renderInMode } from '../../../test/render-in-mode';
 import { SwapPage } from './SwapPage';
 
 const renderPage = () =>

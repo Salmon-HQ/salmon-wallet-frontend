@@ -14,7 +14,7 @@ import { act, cleanup, fireEvent, screen } from '@testing-library/react';
 import { CurrencyProvider, type BlockchainBalance } from '@salmon/shared';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { renderInMode } from '../../test/render-in-mode';
+import { renderInMode } from '../../../test/render-in-mode';
 import { BalanceHeader } from './BalanceHeader';
 
 vi.mock('react-i18next', () => ({
