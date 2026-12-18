@@ -2683,12 +2683,17 @@ test('public-entries: a deep import into another package is a finding however it
       "import { g } from '@salmon/assets/src/images';",
       '',
     ].join('\n'),
+    'packages/assets/src/fonts/X.ttf': '',
+    'apps/extension/src/pages/spellings.ts':
+      "const font = require('@salmon/assets/src/fonts/X.ttf');\nexport { a } from '@salmon/shared/utils/account';\n",
     'apps/extension/src/pages/deep.ts':
       "import { u } from '@salmon/ui/utils/dom';\nimport { l } from '@salmon/assets/src/images/logo';\n",
   };
   assert.deepEqual(findingsOf('public-entries', files), [
     'deep import: apps/extension/src/pages/deep.ts -> packages/assets/src/images/logo.ts',
     'deep import: apps/extension/src/pages/deep.ts -> packages/ui/src/utils/dom.ts',
+    'deep import: apps/extension/src/pages/spellings.ts -> packages/assets/src/fonts/X.ttf',
+    'deep import: apps/extension/src/pages/spellings.ts -> packages/shared/src/utils/account.ts',
     'deep import: packages/ui/src/components/Card/Card.tsx -> packages/shared/src/utils/account.ts',
     'deep import: packages/ui/src/components/Card/index.ts -> packages/shared/src/utils/account.ts',
   ]);
