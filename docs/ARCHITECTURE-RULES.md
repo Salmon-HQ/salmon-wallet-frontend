@@ -264,7 +264,7 @@ Exceptions (2): Imports that go up a layer today.
 
 ### hook name
 
-Every file in a hooks folder is a hook named `use<Name>`, the folder index aside.
+Every file in `packages/shared/src/hooks` and `apps/mobile/hooks` is a hook named `use<Name>`, the folder index aside.
 
 Fix: Rename the file use<Name>, or move it to the folder its contents belong to.
 

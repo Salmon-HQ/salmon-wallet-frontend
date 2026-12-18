@@ -425,7 +425,7 @@ rules:
   - id: hook-names
     kind: names
     label: hook name
-    statement: Every file in a hooks folder is a hook named `use<Name>`, the folder index aside.
+    statement: Every file in `packages/shared/src/hooks` and `apps/mobile/hooks` is a hook named `use<Name>`, the folder index aside.
     fix: Rename the file use<Name>, or move it to the folder its contents belong to.
     styles:
       shared-hooks:

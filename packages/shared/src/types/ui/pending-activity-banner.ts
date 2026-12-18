@@ -13,6 +13,7 @@ export interface PendingActivityItem {
   /** Stable identity: a signature. */
   id: string;
   kind: PendingActivityKind;
+  /** The type `PendingTransactionStatus` stands for, so the row and the context stay in step. */
   status: SignatureOutcome;
   /**
    * Amounts, symbols or a reference id — never prose, so it can sit beside
