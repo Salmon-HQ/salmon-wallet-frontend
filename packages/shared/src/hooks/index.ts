@@ -268,6 +268,7 @@ export type { NftSpamNotice, UseNftsGridParams } from './useNftsGrid';
 export { useCreateWallet } from './useCreateWallet';
 export type { CreateWalletErrorWording } from './useCreateWallet';
 export { useNewRecoveryPhrase } from './useNewRecoveryPhrase';
+export { usePasswordStrengthLabel } from './usePasswordStrengthLabel';
 export { usePendingPhrase } from './usePendingPhrase';
 export { useRecoveryPhraseEntry } from './useRecoveryPhraseEntry';
 export { useSetupPasswordForm } from './useSetupPasswordForm';

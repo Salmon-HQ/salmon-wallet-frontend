@@ -69,7 +69,6 @@ vi.mock('@salmon/shared', async (importOriginal) => ({
       protectWallet: mockProtectWallet,
     },
   ],
-  getPasswordStrengthLabel: (strength: string) => `strength-${strength}`,
   usePhraseBackup: () => ({ markUnconfirmed: mockMarkUnconfirmed }),
 }));
 
@@ -77,6 +76,11 @@ vi.mock('@salmon/shared', async (importOriginal) => ({
 vi.mock('../../../../shared/src/factories/account-factory', async (importOriginal) => ({
   ...(await importOriginal<object>()),
   createAccount: (...args: unknown[]) => mockCreateAccount(...args),
+}));
+// The label the strength bar's hook reads.
+vi.mock('../../../../shared/src/crypto/password', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  getPasswordStrengthLabel: (strength: string) => `strength-${strength}`,
 }));
 vi.mock('../../../../shared/src/api/client', async (importOriginal) => ({
   ...(await importOriginal<object>()),
