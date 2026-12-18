@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import {
   appendFileSync,
+  existsSync,
   mkdirSync,
   mkdtempSync,
   readFileSync,
@@ -2045,4 +2046,9 @@ test('the real tree passes', () => {
   assert.ok(!errors.join('\n').includes(root));
   for (const [file, text] of generatedFiles(root))
     assert.equal(contracts.looksSecret(text), false, file);
+});
+
+test('every file the Powerup mounts are read from exists', () => {
+  const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+  for (const file of contracts.MOUNTS) assert.ok(existsSync(path.join(repoRoot, file)), file);
 });

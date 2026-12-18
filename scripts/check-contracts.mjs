@@ -1036,7 +1036,7 @@ const REGISTRY = 'packages/shared/src/powerups/registry.ts';
 const STORAGE_TYPES = 'packages/shared/src/storage/types.ts';
 const MAIN_LOCALE = 'packages/shared/src/locales/en/translation.json';
 /** The files where each app picks the component it mounts for a Powerup id. */
-const MOUNTS = [
+export const MOUNTS = [
   'apps/mobile/src/powerups/index.ts',
   'apps/extension/src/pages/home/powerup-bodies.tsx',
 ];
