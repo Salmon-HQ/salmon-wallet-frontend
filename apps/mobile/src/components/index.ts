@@ -115,8 +115,10 @@ export type { QRCodeProps } from './QRCode';
 export { QRScanner } from './QRScanner';
 export type { QRScannerProps, QRScanResult } from './QRScanner';
 
-export { SeedWordGrid, SeedWordInput, SeedPhraseEntry } from './SeedPhrase';
-export type { SeedPhraseEntryProps } from './SeedPhrase';
+export { SeedWordGrid } from './SeedWordGrid';
+export { SeedWordInput } from './SeedWordInput';
+export { SeedPhraseEntry } from './SeedPhraseEntry';
+export type { SeedPhraseEntryProps } from './SeedPhraseEntry';
 
 export { DerivedAccountCard } from './DerivedAccountCard';
 export type { DerivedAccountCardProps } from './DerivedAccountCard';

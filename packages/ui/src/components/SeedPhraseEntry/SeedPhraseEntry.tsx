@@ -7,7 +7,7 @@
  * "corrected". One box per word makes the count and the order visible, and
  * makes the boxes themselves the thing that has to be filled.
  *
- * The React Native twin is `apps/mobile/src/components/SeedPhrase`. The two
+ * The React Native twin is `apps/mobile/src/components/SeedPhraseEntry`. The two
  * must not disagree about what a seed entry does, so the behaviour below
  * matches it exactly, and the part that is pure string handling —
  * `distributePhrase` — is one implementation in `@salmon/shared` rather than
@@ -33,7 +33,7 @@
  */
 import { spacing, useSeedPhraseEntryLogic } from '@salmon/shared';
 import type { CSSProperties } from 'react';
-import { SeedWordInput } from './SeedWordInput';
+import { SeedWordInput } from '../SeedWordInput';
 import type { SeedPhraseEntryProps } from './types';
 
 const grid: CSSProperties = {

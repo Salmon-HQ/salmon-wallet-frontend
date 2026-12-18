@@ -1,7 +1,7 @@
 /**
  * SeedWordInput — one word of the phrase, typed, on the DOM.
  *
- * The mobile twin is `apps/mobile/src/components/SeedPhrase/SeedWordInput.tsx`:
+ * The mobile twin is `apps/mobile/src/components/SeedWordInput/SeedWordInput.tsx`:
  * `input.ground` fill, `input.edge` stroke that turns `status.success` /
  * `status.danger` as the word is checked, `text.primary` mono value,
  * `input.placeholder` placeholder, `text.tertiary` index with its period in

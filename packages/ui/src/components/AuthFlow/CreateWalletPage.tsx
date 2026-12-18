@@ -45,7 +45,7 @@ import { PrimaryButton } from '../Button';
 import { HoldToApproveButton } from '../HoldToApproveButton';
 import { OnboardingDescription, OnboardingLayout, OnboardingTitle } from '../OnboardingLayout';
 import { ScreenHeader } from '../ScreenHeader';
-import { SeedWordGrid } from '../SeedPhrase';
+import { SeedWordGrid } from '../SeedWordGrid';
 import type { CreateWalletPageProps } from './types';
 
 type Step = 'message' | 'seedPhrase';

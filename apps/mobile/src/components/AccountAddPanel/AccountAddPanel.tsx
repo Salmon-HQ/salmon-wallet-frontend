@@ -52,7 +52,7 @@ import { SectionLabel } from '../SectionLabel';
 import { DerivedAccountCard } from '../DerivedAccountCard';
 import { LoadingScreen } from '../LoadingScreen';
 import { WarningNotice } from '../WarningNotice';
-import { SeedPhraseEntry } from '../SeedPhrase';
+import { SeedPhraseEntry } from '../SeedPhraseEntry';
 import { PasswordInput } from '../PasswordInput';
 import { VaultRefusedDialog } from '../ResetConfirm';
 import { useSecretScreen } from '../../../hooks/useSecretScreen';

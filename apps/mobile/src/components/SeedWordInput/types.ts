@@ -1,18 +1,10 @@
 /**
- * SeedPhrase types, on native — the shared contracts plus native's focus and
- * key-event hooks. The DOM twin reads the same `*PropsBase`. The component
- * files declare these same shapes inline today — the next touch on those
- * files points them here.
+ * SeedWordInput types, on native — the shared contract plus native's focus and
+ * key-event hooks. The DOM twin reads the same `SeedWordInputPropsBase`.
  */
-import type {
-  SeedPhraseEntryPropsBase,
-  SeedWordGridPropsBase,
-  SeedWordInputPropsBase,
-} from '@salmon/shared';
+import type { SeedWordInputPropsBase } from '@salmon/shared';
 import type { Ref } from 'react';
 import type { TextInputInstance, TextInputKeyPressEvent } from 'react-native';
-
-export type SeedWordGridProps = SeedWordGridPropsBase;
 
 export interface SeedWordInputProps extends SeedWordInputPropsBase {
   /** Handle to focus this box from a grid that owns the focus order. */
@@ -22,5 +14,3 @@ export interface SeedWordInputProps extends SeedWordInputPropsBase {
   /** Keyboard's return key. `next` by default. */
   returnKeyType?: 'next' | 'done';
 }
-
-export type SeedPhraseEntryProps = SeedPhraseEntryPropsBase;

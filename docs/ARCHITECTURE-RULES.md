@@ -287,16 +287,14 @@ Fix: Give each component its own folder with <Folder>.tsx and index.ts, or renam
 
 Found by the script's `componentFolders` finder. It reads `ui-components`, `mobile-components`.
 
-Exceptions (8): Component folders without their main file today.
+Exceptions (6): Component folders without their main file today.
 
 - `apps/mobile/src/components/Activity: Activity.tsx`
 - `apps/mobile/src/components/Button: Button.tsx`
-- `apps/mobile/src/components/SeedPhrase: SeedPhrase.tsx`
 - `apps/mobile/src/components/Send: Send.tsx`
 - `packages/ui/src/components/AuthFlow: AuthFlow.tsx`
 - `packages/ui/src/components/Button: Button.tsx`
 - `packages/ui/src/components/DAppApproval: DAppApproval.tsx`
-- `packages/ui/src/components/SeedPhrase: SeedPhrase.tsx`
 
 ### deep import
 

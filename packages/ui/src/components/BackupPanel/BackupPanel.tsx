@@ -28,7 +28,7 @@ import { useSemantic } from '../../theme/ThemeProvider';
 import { PrimaryButton, SecondaryButton, TextButton } from '../Button';
 import { ConfirmDialog } from '../ConfirmDialog';
 import { RevealCover } from '../RevealCover';
-import { SeedWordGrid } from '../SeedPhrase';
+import { SeedWordGrid } from '../SeedWordGrid';
 import { SettingsPanelContent } from '../SettingsPanelContent';
 import { WarningNotice } from '../WarningNotice';
 import type { BackupPanelProps } from './types';

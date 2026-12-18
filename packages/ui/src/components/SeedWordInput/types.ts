@@ -1,17 +1,10 @@
 /**
- * SeedPhrase types, on the DOM — the shared contracts plus the DOM's focus
- * and key-event hooks. The mobile twin reads the same `*PropsBase`.
+ * SeedWordInput types, on the DOM — the shared contract plus the DOM's focus
+ * and key-event hooks. The mobile twin reads the same `SeedWordInputPropsBase`.
  */
-import type {
-  SeedPhraseEntryPropsBase,
-  SeedWordGridPropsBase,
-  SeedWordInputPropsBase,
-  SeedWordValidationState,
-} from '@salmon/shared';
+import type { SeedWordInputPropsBase, SeedWordValidationState } from '@salmon/shared';
 
 export type ValidationState = SeedWordValidationState;
-
-export type SeedWordGridProps = SeedWordGridPropsBase;
 
 export interface SeedWordInputProps extends SeedWordInputPropsBase {
   /** Handle to focus this box from a grid that owns the focus order. */
@@ -21,5 +14,3 @@ export interface SeedWordInputProps extends SeedWordInputPropsBase {
   /** Whole-blob paste, so the grid can distribute it across every box. */
   onPasteText?: (text: string) => void;
 }
-
-export type SeedPhraseEntryProps = SeedPhraseEntryPropsBase;

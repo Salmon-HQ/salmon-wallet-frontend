@@ -27,7 +27,7 @@
 import { StyleSheet, View, type TextInputInstance } from 'react-native';
 import { spacing, useSeedPhraseEntryLogic } from '@salmon/shared';
 
-import { SeedWordInput } from './SeedWordInput';
+import { SeedWordInput } from '../SeedWordInput';
 import type { SeedPhraseEntryProps } from './types';
 
 export type { SeedPhraseEntryProps };

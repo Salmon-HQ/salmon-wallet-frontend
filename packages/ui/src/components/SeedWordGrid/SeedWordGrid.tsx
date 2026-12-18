@@ -1,7 +1,7 @@
 /**
  * SeedWordGrid — the recovery phrase shown in numbered cells, on the DOM.
  *
- * The mobile twin is `apps/mobile/src/components/SeedPhrase/SeedWordGrid.tsx`;
+ * The mobile twin is `apps/mobile/src/components/SeedWordGrid/SeedWordGrid.tsx`;
  * same cell, same inks, read off the live mode.
  */
 import {

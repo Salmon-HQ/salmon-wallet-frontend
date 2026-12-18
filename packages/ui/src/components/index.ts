@@ -296,8 +296,12 @@ export { TextInput } from './TextInput';
 export type { TextInputProps } from './TextInput';
 
 // SeedPhrase - Seed word display grid and validation input
-export { SeedPhraseEntry, SeedWordGrid, SeedWordInput } from './SeedPhrase';
-export type { SeedPhraseEntryProps, SeedWordGridProps, SeedWordInputProps } from './SeedPhrase';
+export { SeedPhraseEntry } from './SeedPhraseEntry';
+export type { SeedPhraseEntryProps } from './SeedPhraseEntry';
+export { SeedWordGrid } from './SeedWordGrid';
+export type { SeedWordGridProps } from './SeedWordGrid';
+export { SeedWordInput } from './SeedWordInput';
+export type { SeedWordInputProps } from './SeedWordInput';
 
 // ExplorerSelector - Block explorer selection for settings
 export { ExplorerSelector } from './ExplorerSelector';

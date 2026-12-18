@@ -20,7 +20,7 @@ import { PrimaryButton, SecondaryButton } from '../Button';
 import { HoldToApproveButton } from '../HoldToApproveButton';
 import { Card } from '../Card';
 import { PasswordInput } from '../PasswordInput';
-import { SeedWordGrid } from '../SeedPhrase';
+import { SeedWordGrid } from '../SeedWordGrid';
 import { WarningNotice } from '../WarningNotice';
 import type { PhraseBackupSheetProps } from './types';
 

@@ -323,7 +323,7 @@ jest.mock('../../../hooks/useSecretScreen', () => ({
 // The seed is entered through the shared grid, not a free-text field. The stub
 // exposes one input that splits its text into the grid's words array — the
 // panel only consumes the joined result.
-jest.mock('../SeedPhrase', () => ({
+jest.mock('../SeedPhraseEntry', () => ({
   SeedPhraseEntry: ({
     testID,
     onChange,

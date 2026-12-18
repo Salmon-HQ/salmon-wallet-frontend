@@ -35,7 +35,7 @@ import {
   ReservedSlot,
 } from '../OnboardingLayout';
 import { ScreenHeader } from '../ScreenHeader';
-import { SeedPhraseEntry } from '../SeedPhrase';
+import { SeedPhraseEntry } from '../SeedPhraseEntry';
 import { WaterColumn } from '../WaterColumn';
 import { RECOVER_FLOW_STEPS } from './CreateWalletPage';
 import type { RecoverWalletPageProps } from './types';
