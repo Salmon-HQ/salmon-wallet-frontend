@@ -58,8 +58,6 @@ vi.mock('react-i18next', () => ({
 vi.mock('@salmon/shared', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@salmon/shared')>()),
   generateAccountName: () => 'Account #1',
-  ApiError: MockApiError,
-  createAccount: (...args: unknown[]) => mockCreateAccount(...args),
   getScanNetworks: async () => ['solana'],
   getMirrorNetworks: async () => ({}),
   trackOnboardingEvent: async () => undefined,
@@ -73,6 +71,16 @@ vi.mock('@salmon/shared', async (importOriginal) => ({
   ],
   getPasswordStrengthLabel: (strength: string) => `strength-${strength}`,
   usePhraseBackup: () => ({ markUnconfirmed: mockMarkUnconfirmed }),
+}));
+
+// The factory and the error class the wallet creation hook reads.
+vi.mock('../../../../shared/src/factories/account-factory', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  createAccount: (...args: unknown[]) => mockCreateAccount(...args),
+}));
+vi.mock('../../../../shared/src/api/client', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  ApiError: MockApiError,
 }));
 
 function renderPage() {

@@ -8,9 +8,6 @@
 import { useCallback, useRef, useState, type CSSProperties } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
-  ApiError,
-  createAccount,
-  DuplicateAccountError,
   fontFamily,
   fontWeight,
   fontSize,
@@ -18,14 +15,12 @@ import {
   getMirrorNetworks,
   getRandomAvatar,
   getScanNetworks,
-  IncorrectPasswordError,
   lineHeight,
-  passwordCheckErrorKey,
   spacing,
   trackOnboardingEvent,
-  UnlockThrottledError,
   VaultReadRefusedError,
   useAccountsContext,
+  useCreateWallet,
   componentSizes,
   useSetupPasswordForm,
   useWaitExit,
@@ -85,6 +80,7 @@ export function PasswordPage(props: PasswordPageProps): React.ReactElement {
   const { t } = useTranslation();
   const { status, step, text } = useSemantic();
   const [state, actions] = useAccountsContext();
+  const createWallet = useCreateWallet();
   // Picked on the first submit and kept: a retry saves the same wallet again
   // instead of adding a second one.
   const identityRef = useRef<{ id: string; avatar: string } | null>(null);
@@ -192,7 +188,7 @@ export function PasswordPage(props: PasswordPageProps): React.ReactElement {
       const scanNetworks = await getScanNetworks();
       const mirrorNetworks = await getMirrorNetworks();
       identityRef.current ??= { id: generateAccountId(), avatar: getRandomAvatar() };
-      const { account } = await createAccount({
+      const { account } = await createWallet.create({
         ...identityRef.current,
         name: accountName,
         mnemonic,
@@ -220,19 +216,11 @@ export function PasswordPage(props: PasswordPageProps): React.ReactElement {
         setVaultRefused(true);
         return;
       }
-      // Account setup calls the backend, so an unreachable server lands here
-      // too. Blaming the seed phrase for that sends users hunting for a lost
-      // wallet when all they need is a connection.
       setError(
-        err instanceof DuplicateAccountError
-          ? t('wallet.import.errors.duplicate')
-          : err instanceof IncorrectPasswordError || err instanceof UnlockThrottledError
-            ? t(passwordCheckErrorKey(err, 'wallet.create.invalid_password'))
-            : err instanceof ApiError && err.isNetworkError()
-              ? t('wallet.create.recovery_network_error') ||
-                'Could not reach the server. Check your connection and try again. Your seed phrase is fine.'
-              : t('wallet.create.recovery_error') ||
-                'Failed to create account. Please check your seed phrase and try again.'
+        createWallet.errorMessage(err, t, {
+          seedVault: false,
+          fallback: 'Failed to create account. Please check your seed phrase and try again.',
+        })
       );
     } finally {
       setIsLoading(false);
@@ -240,6 +228,7 @@ export function PasswordPage(props: PasswordPageProps): React.ReactElement {
   }, [
     actions,
     begin,
+    createWallet,
     flowType,
     mnemonic,
     onCreating,

@@ -686,21 +686,14 @@ Any other area may be imported. An import whose file is itself inside a banned a
 
 Each value name is judged at the file that declares it, through re-exports; a type-only name is not judged.
 
-Exceptions (16): Screens that reach below the hooks today.
+Exceptions (9): Screens that reach below the hooks today.
 
 - `apps/extension/src/pages/dapp/DAppSignInApprovalPage.tsx -> packages/shared/src/blockchain/solana/sign-in.ts`
 - `apps/mobile/app/(app)/_layout.tsx -> packages/shared/src/core/confirmation/SignatureRequestContext.tsx`
-- `apps/mobile/app/(auth)/password.tsx -> packages/shared/src/api/client.ts`
-- `apps/mobile/app/(auth)/password.tsx -> packages/shared/src/blockchain/solana/seed-vault-signer.ts`
-- `apps/mobile/app/(auth)/password.tsx -> packages/shared/src/crypto/encryption.ts`
-- `apps/mobile/app/(auth)/password.tsx -> packages/shared/src/factories/account-factory.ts`
 - `apps/mobile/app/(auth)/seed-vault.tsx -> packages/shared/src/blockchain/solana/seed-vault-signer.ts`
 - `apps/mobile/src/components/PasswordInput/PasswordStrengthBar.tsx -> packages/shared/src/crypto/password.ts`
 - `apps/mobile/src/components/TransactionConfirmation/ConfirmationHost.tsx -> packages/shared/src/core/confirmation/receipt.ts`
 - `apps/mobile/src/components/TransactionConfirmation/ConfirmationHost.tsx -> packages/shared/src/core/confirmation/useSignatureRequestHost.ts`
 - `packages/ui/src/components/PasswordInput/PasswordStrengthBar.tsx -> packages/shared/src/crypto/password.ts`
-- `packages/ui/src/components/PasswordPage/PasswordPage.tsx -> packages/shared/src/api/client.ts`
-- `packages/ui/src/components/PasswordPage/PasswordPage.tsx -> packages/shared/src/crypto/encryption.ts`
-- `packages/ui/src/components/PasswordPage/PasswordPage.tsx -> packages/shared/src/factories/account-factory.ts`
 - `packages/ui/src/components/TransactionConfirmation/ConfirmationHost.tsx -> packages/shared/src/core/confirmation/receipt.ts`
 - `packages/ui/src/components/TransactionConfirmation/ConfirmationHost.tsx -> packages/shared/src/core/confirmation/useSignatureRequestHost.ts`

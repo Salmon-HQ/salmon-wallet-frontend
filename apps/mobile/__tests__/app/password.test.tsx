@@ -78,8 +78,6 @@ jest.mock('@salmon/shared', () =>
     ...jest.requireActual('../../../../packages/shared/src/hooks/useWaitExit'),
     // The real form hook: the checks and the wait it raises are what the tests assert.
     ...jest.requireActual('../../../../packages/shared/src/hooks/useSetupPasswordForm'),
-    createAccount: (...args: unknown[]) => mockCreateAccount(...args),
-    importSeedVaultAccount: (...args: unknown[]) => mockImportSeedVaultAccount(...args),
     generateAccountName: () => 'Account 3',
     getMirrorNetworks: jest.fn().mockResolvedValue({ 'solana-mainnet': 'solana-devnet' }),
     getScanNetworks: jest.fn().mockResolvedValue(['solana-mainnet']),
@@ -88,6 +86,13 @@ jest.mock('@salmon/shared', () =>
     useAccountsContext: () => mockUseAccountsContext(),
   })
 );
+
+// The factory the wallet creation hook builds the account with.
+jest.mock('../../../../packages/shared/src/factories/account-factory', () => ({
+  ...jest.requireActual('../../../../packages/shared/src/factories/account-factory'),
+  createAccount: (...args: unknown[]) => mockCreateAccount(...args),
+  importSeedVaultAccount: (...args: unknown[]) => mockImportSeedVaultAccount(...args),
+}));
 
 // The stash the pending phrase hook reads and writes.
 jest.mock('../../../../packages/shared/src/storage/stash', () => ({
