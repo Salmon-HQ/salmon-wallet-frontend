@@ -8,7 +8,7 @@
 import { useMemo } from 'react';
 
 import { describeTransactionRow, transactionVerbKey } from '../utils/transaction-display';
-import type { Transaction } from '../types/transaction';
+import type { Transaction } from '../types';
 
 /**
  * `i18next`'s `t`, loosened to `any` on the second param — `TFunction`'s

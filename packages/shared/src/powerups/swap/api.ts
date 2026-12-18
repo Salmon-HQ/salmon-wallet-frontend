@@ -4,7 +4,7 @@
  * first — `403 region_restricted` / `403 wallet_restricted` arrive as the
  * client's `ApiError` unchanged, so the screen renders from the code.
  */
-import { apiClient } from '../../api/client';
+import { apiClient } from '../../api';
 import type { PowerupBuildEnvelope, PowerupFeeLine } from '../backend/types';
 
 export interface SwapBuildLeg {

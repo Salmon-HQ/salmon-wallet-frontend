@@ -18,10 +18,10 @@ import { useAddressBookNetworkAdapter } from './useAddressBookNetworkAdapter';
 import { useAddressbook } from './useAddressbook';
 import { useAvailableNetworks } from './useAvailableNetworks';
 import { useUserConfig } from './useUserConfig';
-import { toAddressBookItems } from '../settings/items';
-import type { NetworkId } from '../types/blockchain';
-import type { AddressBookItem } from '../types/settings';
-import type { Account } from '../types/account';
+import { toAddressBookItems } from '../settings';
+import type { NetworkId } from '../types';
+import type { AddressBookItem } from '../types';
+import type { Account } from '../types';
 
 export interface UseSettingsPanelDataParams {
   /** The wallet whose held networks decide what may be offered. */

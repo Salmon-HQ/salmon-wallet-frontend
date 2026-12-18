@@ -52,7 +52,7 @@
  * @module motion/sink-float
  */
 
-import { motionMs } from '../theme/durations';
+import { motionMs } from '../theme';
 
 /**
  * How far things travel — dp on mobile, px on the DOM. The buoyancy accent,

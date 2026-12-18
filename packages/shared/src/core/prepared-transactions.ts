@@ -14,9 +14,9 @@ import {
   SolanaTransactionMismatchError,
 } from './verify';
 import type { NftActionExpectation, SolanaTransactionExpectation } from './verify';
-import type { PreparedNftTransaction, PreparedNftTransactionResponse } from '../types/nft';
-import type { SolanaAccount } from '../blockchain/solana/solana-account';
-import type { SolanaRpc } from '../blockchain/solana/networks';
+import type { PreparedNftTransaction, PreparedNftTransactionResponse } from '../types';
+import type { SolanaAccount } from '../blockchain';
+import type { SolanaRpc } from '../blockchain';
 
 export interface SignAndSendPreparedSolanaTransactionsOptions {
   commitment?: Commitment;

@@ -1,7 +1,7 @@
 import * as bitcoin from 'bitcoinjs-lib';
 import type { BIP32Interface } from 'bip32';
-import type { FeeEstimateResult } from '../../types/send';
-import type { ValidationResult, AddressType } from '../../types/validation';
+import type { FeeEstimateResult } from '../../types';
+import type { ValidationResult, AddressType } from '../../types';
 import { satoshisToBtc, btcToSatoshis } from '../../utils/decimals';
 import { getShortAddress } from '../../utils/address';
 import { sendBitcoin, estimateBitcoinFee } from './transfer';
@@ -18,7 +18,7 @@ import type {
   FetchUtxosFn,
   BroadcastTransactionFn,
   FetchTransactionHexFn,
-} from '../../types/transfer';
+} from '../../types';
 
 /**
  * Transfer options for BitcoinAccount.transfer() and estimateTransferFee()
@@ -27,8 +27,8 @@ export interface BitcoinTransferOptions {
   /** Fee rate in satoshis per byte */
   feeRate?: number;
 }
-import type { BitcoinAccountBalance, BitcoinWalletBalance } from '../../types/balance';
-import type { BitcoinNetwork } from '../../types/blockchain';
+import type { BitcoinAccountBalance, BitcoinWalletBalance } from '../../types';
+import type { BitcoinNetwork } from '../../types';
 
 /**
  * Bitcoin keypair containing public address and private key (WIF format)
@@ -69,12 +69,12 @@ export interface BitcoinAccountOptions {
 }
 
 // Re-export for backwards compatibility
-export type { BitcoinAccountBalance } from '../../types/balance';
+export type { BitcoinAccountBalance } from '../../types';
 
 // AddressValidationResult removed — validateDestinationAccount now returns shared ValidationResult
 
 // Re-export for backwards compatibility
-export type { BitcoinWalletBalance } from '../../types/balance';
+export type { BitcoinWalletBalance } from '../../types';
 
 /**
  * BitcoinAccount provides core functionality for interacting with the Bitcoin blockchain.

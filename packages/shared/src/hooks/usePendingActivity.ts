@@ -10,7 +10,7 @@
 
 import { useMemo } from 'react';
 import { usePendingTransactionsOptional } from '../contexts/PendingTransactionsContext';
-import type { PendingActivityItem, PendingActivityKind } from '../types/ui/pending-activity-banner';
+import type { PendingActivityItem, PendingActivityKind } from '../types';
 
 export interface UsePendingActivityResult {
   items: PendingActivityItem[];

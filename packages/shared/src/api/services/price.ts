@@ -11,7 +11,7 @@
  */
 
 import { apiClient, ApiError } from '../client';
-import type { MarketChartData, CoinInfo } from '../../types/price';
+import type { MarketChartData, CoinInfo } from '../../types';
 
 // ============================================================================
 // Resolved coin-id cache

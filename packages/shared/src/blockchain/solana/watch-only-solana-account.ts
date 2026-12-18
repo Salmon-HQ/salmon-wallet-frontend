@@ -1,7 +1,7 @@
 import type { Address } from '@solana/kit';
-import type { SolanaNetwork } from '../../types/blockchain';
-import type { FetchSolanaBalanceFn, FetchSolanaTransactionsFn } from '../../types/transfer';
-import type { FetchNftsFromBackendFn } from '../../types/nft';
+import type { SolanaNetwork } from '../../types';
+import type { FetchSolanaBalanceFn, FetchSolanaTransactionsFn } from '../../types';
+import type { FetchNftsFromBackendFn } from '../../types';
 import { SolanaReadAccount } from './solana-read-account';
 
 /**

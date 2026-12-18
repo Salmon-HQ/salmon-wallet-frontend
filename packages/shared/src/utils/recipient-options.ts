@@ -7,8 +7,8 @@
  * row reads (`transactionCounterparty`), so the two surfaces agree on who a
  * transfer went to.
  */
-import type { Transaction } from '../types/transaction';
-import type { SendContact, SendOwnWallet } from '../types/ui/send-sheet';
+import type { Transaction } from '../types';
+import type { SendContact, SendOwnWallet } from '../types';
 import { getShortAddress } from './address';
 
 export interface RecipientOption {

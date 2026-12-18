@@ -17,7 +17,7 @@
  */
 import { useEffect, useState } from 'react';
 import { isAddress, isOffCurveAddress } from '@solana/addresses';
-import type { BlockchainAccount } from '../types/blockchain';
+import type { BlockchainAccount } from '../types';
 import { VALIDATION_MESSAGES } from '../utils/validation';
 
 /** Says what the address is, nothing about its funds. */

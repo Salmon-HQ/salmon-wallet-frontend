@@ -10,7 +10,7 @@
 
 import { apiClient } from '../client';
 import { SmartCache } from '../../utils/cache';
-import type { ExchangeRates } from '../../types/currency';
+import type { ExchangeRates } from '../../types';
 
 // ============================================================================
 // In-memory cache

@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import type { OnboardingVariant } from '../../theme/onboarding-grid';
+import type { OnboardingVariant } from '../../theme';
 import type { Testable } from './testable';
 
 /**

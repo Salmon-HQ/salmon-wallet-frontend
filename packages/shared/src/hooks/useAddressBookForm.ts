@@ -8,9 +8,9 @@
  */
 
 import { useState, useCallback, useMemo } from 'react';
-import type { AddressInput } from '../types/address';
-import type { ValidationCallbackResult } from '../types/validation';
-import type { UseAddressBookFormResult } from '../types/ui/settings-panels';
+import type { AddressInput } from '../types';
+import type { ValidationCallbackResult } from '../types';
+import type { UseAddressBookFormResult } from '../types';
 
 // ============================================================================
 // Types

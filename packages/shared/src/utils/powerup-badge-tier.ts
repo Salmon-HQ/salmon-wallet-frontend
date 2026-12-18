@@ -3,8 +3,8 @@
  * (`apps/mobile/src/components/PowerupBadge`, `packages/ui/src/components/PowerupBadge`):
  * Core wears the accent, Community the quiet surface.
  */
-import type { Semantic } from '../theme/semantic';
-import type { PowerupBadgeTier } from '../types/ui/powerup-badge';
+import type { Semantic } from '../theme';
+import type { PowerupBadgeTier } from '../types';
 
 export interface PowerupBadgeLook {
   background: string;

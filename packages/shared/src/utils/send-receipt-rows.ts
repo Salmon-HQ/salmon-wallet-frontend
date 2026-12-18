@@ -2,7 +2,7 @@
  * The three rows the send receipt shows, built once for both twins: what
  * moved, to whom, and that the chain confirmed it.
  */
-import type { KeyValueRowPropsBase } from '../types/ui/key-value-row';
+import type { KeyValueRowPropsBase } from '../types';
 
 export function sendReceiptRows(
   t: (key: string) => string,

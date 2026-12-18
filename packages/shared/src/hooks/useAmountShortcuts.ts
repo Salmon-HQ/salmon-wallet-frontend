@@ -10,7 +10,7 @@
  * @module hooks/useAmountShortcuts
  */
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import type { ChipOption } from '../types/ui/chip';
+import type { ChipOption } from '../types';
 import { fromBaseUnits, toBaseUnits } from '../utils/decimals';
 
 /** Whole percents of the balance, so a fill is computed on integers; `100` is MAX. */

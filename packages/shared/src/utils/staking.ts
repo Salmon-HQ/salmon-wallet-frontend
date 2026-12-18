@@ -3,13 +3,9 @@
  * the USD the Home total adds (spec 038). Rows are `Token`s so the token
  * list's own row renders them; their `address` is a fixed key, not a mint.
  */
-import type {
-  SkrStakeResponse,
-  StakeAccount,
-  StakeAccountsResponse,
-} from '../api/services/staking';
-import type { Token } from '../types/ui';
-import type { StakeAccountCard } from '../types/ui/stake-accounts';
+import type { SkrStakeResponse, StakeAccount, StakeAccountsResponse } from '../api';
+import type { Token } from '../types';
+import type { StakeAccountCard } from '../types';
 import { getShortAddress } from './address';
 import { formatTokenAmountSignificant } from './formatting';
 

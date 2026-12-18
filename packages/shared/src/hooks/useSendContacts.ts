@@ -15,7 +15,7 @@ import { useAccountsContext } from '../contexts/AccountsContext';
 import { useAvailableNetworks } from './useAvailableNetworks';
 import { useAddressBookNetworkAdapter } from './useAddressBookNetworkAdapter';
 import { useAddressbook } from './useAddressbook';
-import type { UseSendContactsResult } from '../types/ui/send-sheet';
+import type { UseSendContactsResult } from '../types';
 
 // ============================================================================
 // Hook Implementation

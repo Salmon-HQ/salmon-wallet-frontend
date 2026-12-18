@@ -7,7 +7,7 @@
  * build with Powerups off.
  */
 import { getNetworkName } from './network';
-import type { FactsCardRow, PowerupsCatalogEntryDetails } from '../types/ui/index';
+import type { FactsCardRow, PowerupsCatalogEntryDetails } from '../types';
 
 /** Made by, and where it acts. Copy arrives translated; ids are formatted here. */
 export function powerupFactRows(

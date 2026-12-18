@@ -2,7 +2,7 @@
  * The three appearance choices, in the order the Settings row lists them, on
  * both platforms. The glyph is a name; each platform maps it to its icon.
  */
-import type { AppearancePreference } from '../types/settings';
+import type { AppearancePreference } from '../types';
 
 export interface AppearanceOption {
   preference: AppearancePreference;

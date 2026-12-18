@@ -9,11 +9,8 @@ import { useTranslation } from 'react-i18next';
 
 import { useTokenListPreference } from '../contexts/DeveloperModeContext';
 import { useTokenListLabels, type TokenListOption } from '../hooks/useTokenListPreference';
-import type { SectionLabelPropsBase } from '../types/ui/section-label';
-import type {
-  SettingsScreenLayoutPropsBase,
-  SettingsSelectorListPropsBase,
-} from '../types/ui/settings-panels';
+import type { SectionLabelPropsBase } from '../types';
+import type { SettingsScreenLayoutPropsBase, SettingsSelectorListPropsBase } from '../types';
 
 export interface TokenListPanelKit {
   /** `SettingsPanelContent` on the DOM, `SettingsScreenLayout` on mobile. */

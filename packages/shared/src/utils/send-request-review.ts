@@ -3,7 +3,7 @@
  * (spec 033 US3): the requester's own words above what the request fixed, and
  * whether the account can cover it — the wallet never substitutes a token.
  */
-import type { SendRequest } from '../types/ui/send-sheet';
+import type { SendRequest } from '../types';
 
 export interface SendRequestReviewRow {
   key: 'requestedBy' | 'for' | 'memo';

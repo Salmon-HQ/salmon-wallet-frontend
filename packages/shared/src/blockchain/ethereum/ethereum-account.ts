@@ -16,17 +16,17 @@ import {
 } from '../../utils/tokens';
 import { AccountWithoutSolanaFeatures } from '../account-without-solana-features';
 import { summarizeBalance } from '../portfolio-totals';
-import type { FeeEstimateResult } from '../../types/send';
-import type { ValidationResult } from '../../types/validation';
-import type { EthereumAccountBalance, EthereumWalletBalance } from '../../types/balance';
-import type { EthereumBalanceItem } from '../../types/transfer';
-import type { EthereumNetwork } from '../../types/blockchain';
+import type { FeeEstimateResult } from '../../types';
+import type { ValidationResult } from '../../types';
+import type { EthereumAccountBalance, EthereumWalletBalance } from '../../types';
+import type { EthereumBalanceItem } from '../../types';
+import type { EthereumNetwork } from '../../types';
 import type {
   FetchEthereumBalanceFn,
   FetchEthereumRecentTransactionsFn,
   AccountTransactionListResponse,
   TransactionPaging,
-} from '../../types/transfer';
+} from '../../types';
 
 /**
  * Transfer options for EthereumAccount.transfer() and estimateTransferFee()

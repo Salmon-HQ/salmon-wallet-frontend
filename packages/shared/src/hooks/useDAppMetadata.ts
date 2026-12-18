@@ -1,8 +1,8 @@
 import { useQuery } from '@tanstack/react-query';
-import { queryKeys } from '../query/keys';
-import { getAnalytics } from '../analytics/client';
-import { getDappMetadata } from '../api/services';
-import type { DappMetadata } from '../types/trusted-app';
+import { queryKeys } from '../query';
+import { getAnalytics } from '../analytics';
+import { getDappMetadata } from '../api';
+import type { DappMetadata } from '../types';
 
 export interface UseDAppMetadataResult {
   metadata: DappMetadata | null;

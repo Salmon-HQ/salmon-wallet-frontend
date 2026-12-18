@@ -25,15 +25,11 @@
 
 import { useState, useCallback, useMemo, useRef } from 'react';
 
-import type { BlockchainType } from '../config/blockchains';
-import type { BlockchainAccount } from '../types/blockchain';
-import type {
-  SendTransactionParams,
-  FeeEstimateResult,
-  SendTransactionStatus,
-} from '../types/send';
+import type { BlockchainType } from '../config';
+import type { BlockchainAccount } from '../types';
+import type { SendTransactionParams, FeeEstimateResult, SendTransactionStatus } from '../types';
 import { isSignableAccount } from '../utils/account';
-import { useSettleUntilChanged } from '../query/invalidation';
+import { useSettleUntilChanged } from '../query';
 import { usePendingTransactionsOptional } from '../contexts/PendingTransactionsContext';
 import { trackEvent, trackFirstTime } from '../analytics';
 import { STORAGE_KEYS } from '../storage';

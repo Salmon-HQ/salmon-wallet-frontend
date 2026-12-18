@@ -5,7 +5,7 @@ import type {
   NftBlockchain,
   NftData,
   SolanaNftData,
-} from '../types/nft';
+} from '../types';
 import { normalizeIpfsUrl } from './url';
 
 /**

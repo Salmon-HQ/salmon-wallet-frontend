@@ -10,13 +10,13 @@ import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { useCallback, useMemo } from 'react';
 
-import { getSkrStake, getStakeAccounts } from '../api/services/staking';
-import type { SkrStakeResponse, StakeAccountsResponse } from '../api/services/staking';
+import { getSkrStake, getStakeAccounts } from '../api';
+import type { SkrStakeResponse, StakeAccountsResponse } from '../api';
 import { getBlockchainFromNetworkId } from '../config/blockchains';
-import { queryKeys } from '../query/keys';
-import type { NetworkId } from '../types/blockchain';
-import type { Token } from '../types/ui';
-import type { StakeAccountCard } from '../types/ui/stake-accounts';
+import { queryKeys } from '../query';
+import type { NetworkId } from '../types';
+import type { Token } from '../types';
+import type { StakeAccountCard } from '../types';
 import { stakeAccountCards, stakingSummary } from '../utils/staking';
 
 // Stake amounts and rewards move once an epoch (about two days).

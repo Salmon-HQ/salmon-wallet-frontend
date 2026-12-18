@@ -2,7 +2,7 @@
  * Which tokens Home shows and which wait behind "Show more" (spec 044).
  * Pure: the list keeps its own order, nothing is dropped, nothing re-sorted.
  */
-import type { Token } from '../types/ui';
+import type { Token } from '../types';
 import { STAKED_SKR_KEY, STAKED_SOL_KEY } from './staking';
 import { isNativeSol } from './tokens';
 

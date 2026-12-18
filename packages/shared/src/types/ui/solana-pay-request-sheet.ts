@@ -1,4 +1,4 @@
-import type { TransactionRequestLink } from '../../blockchain/solana/transaction-request';
+import type { TransactionRequestLink } from '../../blockchain';
 import type { BlockchainAccount } from '../blockchain';
 
 /**

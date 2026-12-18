@@ -2,7 +2,7 @@
  * Activity — the contracts the mobile route and the DOM page both implement:
  * the row, and the four pieces the row and the detail share.
  */
-import type { Blockchain, NetworkEnvironment } from '../../config/explorers';
+import type { Blockchain, NetworkEnvironment } from '../../config';
 import type { Transaction } from '../index';
 
 /**

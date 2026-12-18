@@ -17,14 +17,14 @@
  */
 import { useCallback, useEffect, useMemo, useState } from 'react';
 
-import { createBurnTransaction } from '../api/services/nft-burn';
-import { getDefaultExplorer, getTransactionUrl } from '../config/explorers';
-import type { Blockchain, NetworkEnvironment } from '../config/explorers';
-import { useInvalidateAfterTx, useSettleAfterTx } from '../query/invalidation';
-import type { SolanaAccount } from '../blockchain/solana/solana-account';
-import type { BlockchainAccount, SolanaNetworkId } from '../types/blockchain';
-import type { PreparedNftTransactionResponse } from '../types/nft';
-import type { NftData } from '../types/nft';
+import { createBurnTransaction } from '../api';
+import { getDefaultExplorer, getTransactionUrl } from '../config';
+import type { Blockchain, NetworkEnvironment } from '../config';
+import { useInvalidateAfterTx, useSettleAfterTx } from '../query';
+import type { SolanaAccount } from '../blockchain';
+import type { BlockchainAccount, SolanaNetworkId } from '../types';
+import type { PreparedNftTransactionResponse } from '../types';
+import type { NftData } from '../types';
 import { classifyTransactionError } from '../utils/transaction-errors';
 import { usePhraseBackup } from '../contexts/PhraseBackupContext';
 import { useNftBurn } from './useNftBurn';

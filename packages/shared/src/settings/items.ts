@@ -5,7 +5,7 @@
  * panel's `panelRegistry` memo) used to map these inline, identically. The
  * JSX wiring stays per platform; the mapping lives once.
  */
-import { CURRENCY_MAP, SUPPORTED_CURRENCIES } from '../types/currency';
+import { CURRENCY_MAP, SUPPORTED_CURRENCIES } from '../types';
 import { LANGUAGE_NAMES, type LanguageCode } from '../locales';
 import type {
   AddressBookItem,
@@ -13,7 +13,7 @@ import type {
   ExplorerSelectorItem,
   LanguageSelectorItem,
   TrustedAppItem,
-} from '../types/settings';
+} from '../types';
 
 /** Every supported currency, as the selector lists it. */
 export const CURRENCY_ITEMS: CurrencySelectorItem[] = SUPPORTED_CURRENCIES.map((code) => ({

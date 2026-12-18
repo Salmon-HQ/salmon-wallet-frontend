@@ -10,7 +10,7 @@
  * it; they are the DOM's (`packages/ui/src/motion/screen-slide.ts`), where the
  * side panel has no navigator and draws the push and the pop itself.
  */
-import { motionMs } from '../theme/durations';
+import { motionMs } from '../theme';
 
 /** A push: the incoming screen travels in from the right edge. */
 export const SCREEN_PUSH_MS = motionMs.rise;

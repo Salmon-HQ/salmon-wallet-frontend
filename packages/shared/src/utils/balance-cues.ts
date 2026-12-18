@@ -3,7 +3,7 @@
  * forward reaches from the active page. One derivation for both platforms;
  * the ink is resolved at render from `chain.hintInk[blockchain]`.
  */
-import type { BlockchainBalance } from '../types/ui/balance-card';
+import type { BlockchainBalance } from '../types';
 import { NETWORK_DISPLAY } from './network-display';
 
 export interface BalanceCue {

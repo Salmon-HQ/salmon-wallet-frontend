@@ -21,7 +21,7 @@
  */
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { motionMs } from '../theme/durations';
+import { motionMs } from '../theme';
 
 export type CopyFeedbackKey = string | number;
 

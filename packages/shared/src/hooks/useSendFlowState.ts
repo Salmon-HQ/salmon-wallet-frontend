@@ -13,10 +13,10 @@
  * params; haptics, routing and keyboards stay with the caller.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import type { TransferRequest } from '../blockchain/solana/transfer-request';
-import type { BlockchainType } from '../config/blockchains';
-import type { BlockchainAccount } from '../types/blockchain';
-import type { SendRecipient, SendRequest, SendToken } from '../types/ui/send-sheet';
+import type { TransferRequest } from '../blockchain';
+import type { BlockchainType } from '../config';
+import type { BlockchainAccount } from '../types';
+import type { SendRecipient, SendRequest, SendToken } from '../types';
 import { SOL_CONSTANTS } from '../utils/balance';
 import { withinDecimals } from '../utils/decimals';
 import type { AmountShortcutKey } from './useAmountShortcuts';

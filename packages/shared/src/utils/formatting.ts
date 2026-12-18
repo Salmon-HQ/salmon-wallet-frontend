@@ -9,7 +9,7 @@
 import round from 'lodash-es/round';
 import isNil from 'lodash-es/isNil';
 import i18n from 'i18next';
-import type { PriceDataPoint } from '../types/ui';
+import type { PriceDataPoint } from '../types';
 
 // ============================================================================
 // Types

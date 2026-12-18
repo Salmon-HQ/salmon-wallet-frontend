@@ -2,9 +2,9 @@
  * The Staking section and the stake accounts detail as kit blocks (spec 038),
  * built once here so each twin only renders the list (`BlockList`).
  */
-import type { KitBlock } from '../types/ui/block-list';
-import type { Token } from '../types/ui';
-import type { StakeAccountCard } from '../types/ui/stake-accounts';
+import type { KitBlock } from '../types';
+import type { Token } from '../types';
+import type { StakeAccountCard } from '../types';
 
 type Translate = (key: string) => string;
 

@@ -23,8 +23,8 @@ import type {
   FetchUtxosFn,
   TransactionPaging,
   UTXO,
-} from '../../types/transfer';
-import { getBitcoinBroadcastRelays, getBitcoinTxHexUrls } from '../../config/bitcoin-relays';
+} from '../../types';
+import { getBitcoinBroadcastRelays, getBitcoinTxHexUrls } from '../../config';
 import { removeDecimals } from '../../utils/decimals';
 import { ApiError, apiClient, get } from '../client';
 

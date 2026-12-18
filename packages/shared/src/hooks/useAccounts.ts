@@ -38,7 +38,7 @@ import {
 } from '../utils';
 import { getRandomAvatar } from '../utils/avatar';
 import { sealAccountSecret } from '../utils/account-secret';
-import type { BlockchainAccount } from '../types/blockchain';
+import type { BlockchainAccount } from '../types';
 import type {
   NetworksAccounts,
   StoredAccount,
@@ -46,9 +46,9 @@ import type {
   EditAccountParams,
   RestoreAccountOptions,
   AccountSecret,
-} from '../types/account';
-import type { TrustedApp, TrustedApps } from '../types/trusted-app';
-import type { TokenInfo, CustomTokens, TokenToImport } from '../types/token';
+} from '../types';
+import type { TrustedApp, TrustedApps } from '../types';
+import type { TokenInfo, CustomTokens, TokenToImport } from '../types';
 
 // ============================================================================
 // Types & Interfaces

@@ -1,7 +1,7 @@
-import type { BlockchainId } from '../theme/colors';
-import type { PriceChartPeriod } from '../types/ui';
-import type { CoinInfo } from '../types/price';
-import type { MarketData } from '../types/ui/token-market-data';
+import type { BlockchainId } from '../theme';
+import type { PriceChartPeriod } from '../types';
+import type { CoinInfo } from '../types';
+import type { MarketData } from '../types';
 
 /**
  * Map BlockchainId to CoinGecko coin ID for price data.

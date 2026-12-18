@@ -27,7 +27,7 @@ import React, {
 import { withVaultWriteLock } from '../hooks/useAccountsMutationHelpers';
 import { getStorageItem, setStorageItem, STORAGE_KEYS } from '../storage';
 import { getAccountMnemonic } from '../utils/account-secret';
-import type { Account } from '../types/account';
+import type { Account } from '../types';
 import { AccountsContext } from './AccountsContext';
 
 /** Why the sheet is open: a transaction is waiting on it, or the owner asked. */

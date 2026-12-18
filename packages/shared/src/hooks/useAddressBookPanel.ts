@@ -6,9 +6,9 @@
  */
 import { useCallback } from 'react';
 
-import type { AddressInput } from '../types/address';
-import type { AddressBookItem } from '../types/settings';
-import type { UseAddressBookFormResult } from '../types/ui/settings-panels';
+import type { AddressInput } from '../types';
+import type { AddressBookItem } from '../types';
+import type { UseAddressBookFormResult } from '../types';
 import { useAddressBookForm } from './useAddressBookForm';
 
 export interface UseAddressBookPanelResult {

@@ -17,8 +17,8 @@
  */
 
 import { apiClient } from '../client';
-import type { SolanaNetworkId } from '../../types/blockchain';
-import type { PreparedNftTransactionResponse as TransactionResponse } from '../../types/nft';
+import type { SolanaNetworkId } from '../../types';
+import type { PreparedNftTransactionResponse as TransactionResponse } from '../../types';
 
 export interface TransferNftParams {
   /** Mint address of the NFT being sent. */
