@@ -77,8 +77,8 @@ Four rules enter with exception lists that only shrink, and this feature pays ea
 
 1. **Given** the shared layer rule (api, blockchain, config, core, crypto, storage, types and utils import none of hooks, contexts, kit and powerups), **When** it enters, **Then** its list holds the 8 upward imports; **When** the debt is paid, **Then** the list is empty and no behaviour changed.
 2. **Given** the hooks naming rule (every file in a hooks folder starts with `use`, the folder index aside), **When** it is paid, **Then** its list is empty.
-3. **Given** the component folder rule (each folder under `packages/ui/src/components` and `apps/mobile/src/components` holds `<Folder>.tsx` and `index.ts`), **When** it enters, **Then** its list holds the 12 folders; **When** it is paid, **Then** the list is empty and the twin-parity check still passes.
-4. **Given** the public-entry rule (from outside a package, only `@salmon/shared`, `@salmon/shared/powerups` and the entries `@salmon/assets` declares), **When** it enters, **Then** its list holds the 11 deep imports; **When** it is paid, **Then** the list is empty.
+3. **Given** the component folder rule (each folder under `packages/ui/src/components` and `apps/mobile/src/components` holds `<Folder>.tsx` and `index.ts`), **When** it enters, **Then** its list holds the 10 folders; **When** it is paid, **Then** the list is empty and the twin-parity check still passes.
+4. **Given** the public-entry rule (from outside a package, only `@salmon/shared`, `@salmon/shared/powerups` and the entries `@salmon/assets` declares), **When** it enters, **Then** its list holds the 13 deep imports; **When** it is paid, **Then** the list is empty.
 5. **Given** any of these lists, **When** a later change adds an entry, **Then** the check flags the growth (User Story 5 makes it fail in the pull request).
 
 ---
@@ -182,7 +182,7 @@ Each pair of folders in `packages/shared` depends in one direction only, so a re
 - **FR-004**: The three current rules move without changing what they catch or their lists: backend calls (2 entries), network calls (2 entries), Powerup id literals (0 entries, 1 closed-list owner).
 - **FR-005**: An import is judged by the file it resolves to, so a relative path across workspaces is caught as a package-name import is; imports through package names, `@/` aliases, `require` and `import()` are all resolved.
 - **FR-006**: The eight zero-violation rules of User Story 2 enter with empty exception lists.
-- **FR-007**: The four rules of User Story 3 enter with their measured lists (8, the hooks outliers, 12, 11) and each list is paid to empty within this feature.
+- **FR-007**: The four rules of User Story 3 enter with their measured lists (8, the hooks outliers, 10, 13) and each list is paid to empty within this feature.
 - **FR-008**: The naming rule states per area which style its files take: lower case with hyphens by default; PascalCase for components and for context and provider files; `useX` for hooks; `index` and `types` free. The renames are made in this feature and the rule's list ends empty.
 - **FR-009**: The blueprint names what the naming rule does not judge: `*.native.*` and `*.off.*` files, and Expo Router's own names (`_layout`, `+not-found`, `+html`, `(group)` folders, `[param]` segments).
 - **FR-010**: A generated page under `docs/` renders the blueprint for a person: each area and its purpose, each rule's plain statement, each list with its count and entries, each `allowed` entry with its reason. It is never edited by hand; the check regenerates it in memory and fails when the committed page differs or is missing, naming the command that rebuilds it. Generation is deterministic.
@@ -218,7 +218,7 @@ Each pair of folders in `packages/shared` depends in one direction only, so a re
 - **SC-001**: Rule data written in the check script goes from 4 constants (two exception lists, the Powerup literal list, the closed-list owners) plus the hard-coded paths and patterns of three rules to 0.
 - **SC-002**: The check's output on the tree before Story 1 and after it is identical in findings and counts (2, 2, 0), compared with a saved run.
 - **SC-003**: After Story 2, the eight zero-violation rules report 0 findings each with empty lists, and a fixture with one violation per rule fails each one.
-- **SC-004**: After Story 3, the shared layer, hooks naming, component folder and public-entry lists go from their entry counts (8; the hooks outliers, 2 counted with the folder index; 12; 11) to 0.
+- **SC-004**: After Story 3, the shared layer, hooks naming, component folder and public-entry lists go from their entry counts (8; the hooks outliers, 2 counted with the folder index; 10; 13) to 0.
 - **SC-005**: After Story 4, the naming rule's list is 0 entries, and no file outside the judged-free names differs from its area's style.
 - **SC-006**: After Story 5, a test pull request that adds a list entry fails the list check without the label and passes with it, and one without the review section fails the verdict check.
 - **SC-007**: After Story 6, the hook rule's list holds no entry for the screens the owner named and at most the three places of FR-024, each with a written proposal, and the phone test is recorded as passed before merge.

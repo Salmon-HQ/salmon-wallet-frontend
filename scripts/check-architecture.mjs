@@ -26,7 +26,8 @@
  * Usage: node scripts/check-architecture.mjs [--no-types | --write | --grown-since <file>]
  *
  * `--grown-since <file>` compares the lists of exemptions with an earlier copy
- * of the blueprint and fails when one has an entry the copy lacks.
+ * of the blueprint and fails when one has an entry the copy lacks, a root is
+ * removed, or an area the copy has gains filesOnly.
  */
 import {
   existsSync,
@@ -293,10 +294,18 @@ const areasShape = (areas) => {
   const owner = new Map();
   return Object.entries(areas).flatMap(([name, area]) => {
     const field = `areas.${name}`;
-    const found = keyFindings(area, field, ['path', 'purpose']);
+    const found = keyFindings(area, field, ['path', 'purpose'], ['filesOnly']);
     if (found.length) return found;
     if (!isText(area.path) || !isText(area.purpose))
       return [bad(field, 'has a path or purpose that is not text.', 'Write both as text.')];
+    if ('filesOnly' in area && area.filesOnly !== true)
+      return [
+        bad(
+          `${field}.filesOnly`,
+          'is not true.',
+          'Write filesOnly: true for an area of the files directly in its folder, or remove it.'
+        ),
+      ];
     if (!isCleanPath(area.path)) return [cleanPathFinding(`${field}.path`, area.path)];
     if (!oneLine(area.purpose)) return [bad(`${field}.purpose`, ...LINE_BREAK)];
     if (owner.has(area.path))
@@ -736,7 +745,7 @@ const blueprintTree = (root, { files, resolve, areas, outside, rules }) => {
           'Fix the path, or remove the area.'
         )
       );
-    else if (!scope.some((file) => inside(file, area.path)))
+    else if (!scope.some((file) => holds(area, file)))
       errors.push(
         bad(
           `areas.${name}.path`,
@@ -745,10 +754,31 @@ const blueprintTree = (root, { files, resolve, areas, outside, rules }) => {
         )
       );
   }
-  const areaPaths = Object.values(areas).map((area) => area.path);
   // research R2: an area covers a folder under a root only by equalling it or sitting inside it,
-  // so an area that equals or holds the root covers nothing and every new folder is seen.
-  const coveredByArea = (folder) => areaPaths.some((area) => inside(area, folder));
+  // so an area that equals or holds the root covers nothing and every new folder is seen. A
+  // filesOnly area holds no file of its subfolders, so it covers its own folder and none inside.
+  const coveredByArea = (folder) =>
+    Object.values(areas).some((area) =>
+      area.filesOnly ? area.path === folder : inside(area.path, folder)
+    );
+  for (const [name, area] of Object.entries(areas))
+    if (area.filesOnly && isFolder(root, area.path))
+      for (const entry of readdirSync(path.join(root, area.path), { withFileTypes: true })) {
+        const folder = `${area.path}/${entry.name}`;
+        if (
+          entry.isDirectory() &&
+          !files.skip.folders.includes(entry.name) &&
+          !coveredByArea(folder) &&
+          !outside.some((item) => item.path === folder)
+        )
+          errors.push(
+            bad(
+              `areas.${name}.filesOnly`,
+              `${folder} is in no area: ${name} holds only the files directly in ${area.path}.`,
+              'Make the folder an area, or list it in outside with the reason it is no area.'
+            )
+          );
+      }
   outside.forEach((item, n) => {
     const field = `outside[${n}]`;
     if (!isFolder(root, item.path))
@@ -866,9 +896,12 @@ export const sources = (root) => {
   return sourceFiles(root, blueprint.files);
 };
 
-/** Every area whose folder holds the file. */
-const areasOf = (areas, file) =>
-  Object.keys(areas).filter((name) => inside(file, areas[name].path));
+/** Whether the area holds the file: anywhere under its folder, or directly in it with `filesOnly`. */
+const holds = (area, file) =>
+  area.filesOnly ? path.posix.dirname(file) === area.path : inside(file, area.path);
+
+/** Every area that holds the file. */
+const areasOf = (areas, file) => Object.keys(areas).filter((name) => holds(areas[name], file));
 
 /** The bans the flow implies (a step never imports an earlier step), then the written ones. */
 const bansOf = ({ flow = [], bans = [] }) => {
@@ -1179,7 +1212,7 @@ const tracedTargets = (model, statement) => {
 /** The deepest of `names` whose folder holds the file. */
 const deepestArea = (areas, names, file) =>
   names
-    .filter((name) => inside(file, areas[name].path))
+    .filter((name) => holds(areas[name], file))
     .sort((a, b) => areas[b].path.length - areas[a].path.length)[0];
 
 /** A name in lower case with a hyphen at each case change. */
@@ -1690,9 +1723,13 @@ export const renderRules = (blueprint) => {
     '## Areas',
     table(
       ['Area', 'Folder', 'Purpose'],
-      Object.entries(areas).map(([name, area]) => [code(name), code(area.path), area.purpose])
+      Object.entries(areas).map(([name, area]) => [
+        code(name),
+        `${code(area.path)}${area.filesOnly ? ', the files directly in it' : ''}`,
+        area.purpose,
+      ])
     ),
-    'A file belongs to every area whose folder holds it.',
+    'A file belongs to every area whose folder holds it; an area marked "the files directly in it" holds no file of its subfolders.',
     '## Folders outside the areas',
     table(
       ['Folder', 'Reason'],
@@ -1771,6 +1808,12 @@ export const grownLists = (base, head) => {
         .filter((entry) => !(before.get(name) ?? []).includes(entry))
         .map((entry) => `${name}: ${entry}`)
     ),
+    // filesOnly on an area the base already has takes its subfolders' files out of it.
+    ...Object.entries(head.areas ?? {})
+      .filter(
+        ([name, area]) => area?.filesOnly && base.areas?.[name] && !base.areas[name].filesOnly
+      )
+      .map(([name]) => `areas: ${name} filesOnly`),
     // A root taken out of files.roots takes its files out of every rule.
     ...(base.files?.roots ?? [])
       .filter((rel) => !roots.includes(rel))

@@ -75,18 +75,24 @@ jest.mock('@expo/vector-icons/FontAwesome', () => ({
   },
 }));
 
-// Font binaries are not resolvable under this Jest config, so every face the
-// layout loads needs a virtual mock here. Adding a weight to `_layout.tsx`
-// without adding it below fails the whole suite with MODULE_NOT_FOUND.
-jest.mock('@salmon/assets/src/fonts/DMSans-Regular.ttf', () => 'DMSansRegular', { virtual: true });
-jest.mock('@salmon/assets/src/fonts/DMSans-Medium.ttf', () => 'DMSansMedium', { virtual: true });
-jest.mock('@salmon/assets/src/fonts/DMSans-SemiBold.ttf', () => 'DMSansSemiBold', {
-  virtual: true,
-});
-jest.mock('@salmon/assets/src/fonts/DMSans-Bold.ttf', () => 'DMSansBold', { virtual: true });
-jest.mock('@salmon/assets/src/fonts/GeistMono-Regular.ttf', () => 'GeistMonoRegular', {
-  virtual: true,
-});
+// The fonts' index is not resolvable under this Jest config, so the faces the
+// layout loads come from a virtual mock here. Adding a weight to the layout's
+// fonts without adding it below leaves that face undefined.
+jest.mock(
+  '@salmon/assets/src/fonts',
+  () => ({
+    Fonts: {
+      DMSans: {
+        Regular: 'DMSansRegular',
+        Medium: 'DMSansMedium',
+        SemiBold: 'DMSansSemiBold',
+        Bold: 'DMSansBold',
+      },
+      GeistMono: { Regular: 'GeistMonoRegular' },
+    },
+  }),
+  { virtual: true }
+);
 
 const mockUseStoreUpdateGate = jest.fn(() => ({ checking: false, required: false }));
 jest.mock('../src/updates/useStoreUpdateGate', () => ({
@@ -184,6 +190,21 @@ describe('RootLayout mobile lock lifecycle', () => {
         lockAccounts: mockLockAccounts,
       },
     ]);
+  });
+
+  it('loads the five faces under the names the theme reads, each with its file', () => {
+    render(<RootLayout />);
+
+    const { useFonts } = jest.requireMock('expo-font');
+    expect(useFonts).toHaveBeenCalledWith(
+      expect.objectContaining({
+        DMSansRegular: 'DMSansRegular',
+        DMSansMedium: 'DMSansMedium',
+        DMSansSemiBold: 'DMSansSemiBold',
+        DMSansBold: 'DMSansBold',
+        GeistMonoRegular: 'GeistMonoRegular',
+      })
+    );
   });
 
   it('only subscribes to app state changes, not Android blur events from in-app modals', async () => {

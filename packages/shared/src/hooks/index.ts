@@ -42,7 +42,7 @@ export { useUnlockThrottle } from './useUnlockThrottle';
 export type { UseUnlockThrottleResult } from './useUnlockThrottle';
 
 // Available networks hook
-export { useAvailableNetworks, fetchAndMergeNetworkConfigs } from './useAvailableNetworks';
+export { useAvailableNetworks } from './useAvailableNetworks';
 export type { UseAvailableNetworksResult } from './useAvailableNetworks';
 
 // Balance hook
@@ -80,11 +80,7 @@ export type {
 
 // Send transaction hook
 export { usePendingActivity } from './usePendingActivity';
-export type {
-  PendingActivityItem,
-  PendingActivityKind,
-  UsePendingActivityResult,
-} from './usePendingActivity';
+export type { UsePendingActivityResult } from './usePendingActivity';
 
 export { useSendTransaction } from './useSendTransaction';
 export type { UseSendTransactionParams, UseSendTransactionResult } from './useSendTransaction';
@@ -203,7 +199,7 @@ export type {
 export { useAvatarPicker } from './useAvatarPicker';
 export type { AvatarPickerTab } from './useAvatarPicker';
 export type { UseAddressBookPanelResult } from './useAddressBookPanel';
-export type { AddressBookFormInitial, UseAddressBookFormResult } from './useAddressBookForm';
+export type { AddressBookFormInitial } from './useAddressBookForm';
 
 // Avatar NFTs hook (shared between mobile & extension)
 export { useAvatarNfts } from './useAvatarNfts';
@@ -252,7 +248,6 @@ export type { UseHomeTabOrderResult } from './useHomeTabOrder';
 // Derived-account scan (finds a seed's funded paths; the user picks)
 export { useDerivedAccountsScan, findDerivedAccounts } from './useDerivedAccountsScan';
 export type {
-  DerivedAccountFind,
   UseDerivedAccountsScanOptions,
   UseDerivedAccountsScanResult,
 } from './useDerivedAccountsScan';

@@ -20,6 +20,7 @@ This page is generated from `architecture.yaml` by `pnpm generate:architecture`.
 | `ui-components` | `packages/ui/src/components` | the DOM kit, one folder per component |
 | `extension-pages` | `apps/extension/src/pages` | the extension's screens |
 | `extension-entrypoints` | `apps/extension/src/entrypoints` | the pages and scripts the browser starts |
+| `shared-root` | `packages/shared/src`, the files directly in it | the package's root barrel, which re-exports every folder, and the files beside it |
 | `shared-analytics` | `packages/shared/src/analytics` | usage events and their transport |
 | `shared-api` | `packages/shared/src/api` | the backend client and its services |
 | `shared-blockchain` | `packages/shared/src/blockchain` | per-chain accounts, reads and signing |
@@ -40,7 +41,7 @@ This page is generated from `architecture.yaml` by `pnpm generate:architecture`.
 | `shared-types` | `packages/shared/src/types` | domain types and the twins' prop contracts |
 | `shared-utils` | `packages/shared/src/utils` | helpers and derivations with a test each |
 
-A file belongs to every area whose folder holds it.
+A file belongs to every area whose folder holds it; an area marked "the files directly in it" holds no file of its subfolders.
 
 ## Folders outside the areas
 
@@ -223,3 +224,91 @@ Not judged at all: a file name matching `\.(native|off)\.tsx?$`.
 Exceptions (0): Mobile context files named another way today.
 
 None.
+
+### shared layer
+
+Inside packages/shared a folder never imports a folder above it, and no folder imports the root barrel (`packages/shared/src/index.ts`), which re-exports them all; folders listed together import each other freely.
+
+Fix: Move the code down to the folder that owns it, or pass the value in from the caller.
+
+Flow: `shared-root` → `shared-kit` → `shared-hooks` / `shared-contexts` / `shared-powerups` → `shared-analytics` / `shared-query` / `shared-settings` / `shared-motion` → `shared-api` / `shared-blockchain` / `shared-config` / `shared-core` / `shared-crypto` / `shared-factories` / `shared-storage` / `shared-theme` / `shared-types` / `shared-utils` / `shared-locales`. A step never imports an earlier step, and may import a later one unless the table below bans it.
+
+| Area | May not import |
+| --- | --- |
+| `shared-analytics` | `shared-root`, `shared-contexts`, `shared-hooks`, `shared-kit`, `shared-powerups` |
+| `shared-api` | `shared-root`, `shared-analytics`, `shared-contexts`, `shared-hooks`, `shared-kit`, `shared-motion`, `shared-powerups`, `shared-query`, `shared-settings` |
+| `shared-blockchain` | `shared-root`, `shared-analytics`, `shared-contexts`, `shared-hooks`, `shared-kit`, `shared-motion`, `shared-powerups`, `shared-query`, `shared-settings` |
+| `shared-config` | `shared-root`, `shared-analytics`, `shared-contexts`, `shared-hooks`, `shared-kit`, `shared-motion`, `shared-powerups`, `shared-query`, `shared-settings` |
+| `shared-contexts` | `shared-root`, `shared-kit` |
+| `shared-core` | `shared-root`, `shared-analytics`, `shared-contexts`, `shared-hooks`, `shared-kit`, `shared-motion`, `shared-powerups`, `shared-query`, `shared-settings` |
+| `shared-crypto` | `shared-root`, `shared-analytics`, `shared-contexts`, `shared-hooks`, `shared-kit`, `shared-motion`, `shared-powerups`, `shared-query`, `shared-settings` |
+| `shared-factories` | `shared-root`, `shared-analytics`, `shared-contexts`, `shared-hooks`, `shared-kit`, `shared-motion`, `shared-powerups`, `shared-query`, `shared-settings` |
+| `shared-hooks` | `shared-root`, `shared-kit` |
+| `shared-kit` | `shared-root` |
+| `shared-locales` | `shared-root`, `shared-analytics`, `shared-contexts`, `shared-hooks`, `shared-kit`, `shared-motion`, `shared-powerups`, `shared-query`, `shared-settings` |
+| `shared-motion` | `shared-root`, `shared-contexts`, `shared-hooks`, `shared-kit`, `shared-powerups` |
+| `shared-powerups` | `shared-root`, `shared-kit` |
+| `shared-query` | `shared-root`, `shared-contexts`, `shared-hooks`, `shared-kit`, `shared-powerups` |
+| `shared-settings` | `shared-root`, `shared-contexts`, `shared-hooks`, `shared-kit`, `shared-powerups` |
+| `shared-storage` | `shared-root`, `shared-analytics`, `shared-contexts`, `shared-hooks`, `shared-kit`, `shared-motion`, `shared-powerups`, `shared-query`, `shared-settings` |
+| `shared-theme` | `shared-root`, `shared-analytics`, `shared-contexts`, `shared-hooks`, `shared-kit`, `shared-motion`, `shared-powerups`, `shared-query`, `shared-settings` |
+| `shared-types` | `shared-root`, `shared-analytics`, `shared-contexts`, `shared-hooks`, `shared-kit`, `shared-motion`, `shared-powerups`, `shared-query`, `shared-settings` |
+| `shared-utils` | `shared-root`, `shared-analytics`, `shared-contexts`, `shared-hooks`, `shared-kit`, `shared-motion`, `shared-powerups`, `shared-query`, `shared-settings` |
+
+Any other area may be imported. An import whose file is itself inside a banned area is not judged by that ban.
+
+Exceptions (2): Imports that go up a layer today.
+
+- `packages/shared/src/core/confirmation/SignatureRequestContext.tsx -> packages/shared/src/contexts/PendingTransactionsContext.tsx`
+- `packages/shared/src/core/confirmation/SignatureRequestContext.tsx -> packages/shared/src/contexts/PhraseBackupContext.tsx`
+
+### hook name
+
+Every file in `packages/shared/src/hooks` and `apps/mobile/hooks` is a hook named `use<Name>`, the folder index aside.
+
+Fix: Rename the file use<Name>, or move it to the folder its contents belong to.
+
+A file name, with its extension, matches the pattern of the deepest area that holds it and has one.
+
+| Area | File names match | Matches | Does not match |
+| --- | --- | --- | --- |
+| `shared-hooks` | `^use[A-Z][A-Za-z0-9]*\.tsx?$` | `useBalance.ts` | `persistedStore.ts` |
+| `mobile-hooks` | `^use[A-Z][A-Za-z0-9]*\.tsx?$` | `useBalance.ts` | `persistedStore.ts` |
+
+Not judged by the patterns: the names `index`.
+
+Exceptions (0): Files in a hooks folder that are not hooks, today.
+
+None.
+
+### component folder
+
+Each folder of the two component kits holds one component, `<Folder>.tsx`, and its `index.ts`.
+
+Fix: Give each component its own folder with <Folder>.tsx and index.ts, or rename the folder's main file to the folder's name.
+
+Found by the script's `componentFolders` finder. It reads `ui-components`, `mobile-components`.
+
+Exceptions (3): Component folders without their main file today.
+
+- `apps/mobile/src/components/Activity: Activity.tsx`
+- `apps/mobile/src/components/Button: Button.tsx`
+- `packages/ui/src/components/Button: Button.tsx`
+
+### deep import
+
+From outside a package, code reaches it only through its entries.
+
+Fix: Import from the package's entry (@salmon/shared, @salmon/shared/powerups, @salmon/ui, @salmon/ui/powerups, or the assets' index files); export the name there if it is missing.
+
+From outside an area, an import reaches only one of its entries:
+
+| Area | Entries |
+| --- | --- |
+| `shared` | `packages/shared/src/index.ts`, `packages/shared/src/powerups/index.ts` |
+| `ui` | `packages/ui/src/index.ts`, `packages/ui/src/powerups.ts` |
+| `assets` | `packages/assets/src/index.ts`, `packages/assets/src/fonts/index.ts`, `packages/assets/src/images/index.ts` |
+
+Exceptions (1): Imports that reach inside another package today.
+
+- `packages/ui/src/test/setup.ts -> packages/shared/src/storage/storage.ts`

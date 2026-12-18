@@ -22,11 +22,9 @@ import {
   usePrivateKeyPanelLogic,
   type AccountKeyInfo,
   type IconGlyphProps,
-} from '@salmon/shared';
-import {
   buildNetworkListFromAccount,
   getAccountKeysForNetwork,
-} from '@salmon/shared/utils/account';
+} from '@salmon/shared';
 
 import { secretClipboard } from '../../hooks/useSecretClipboard';
 import { useSemantic } from '../../theme/ThemeProvider';

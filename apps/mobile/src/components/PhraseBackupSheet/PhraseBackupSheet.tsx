@@ -27,7 +27,7 @@ import { BottomSheetContainer, SheetTitle } from '../BottomSheetContainer';
 import { HoldToCopyButton, PrimaryButton, SecondaryButton } from '../Button';
 import { Card } from '../Card';
 import { PasswordInput } from '../PasswordInput';
-import { SeedWordGrid } from '../SeedPhrase';
+import { SeedWordGrid } from '../SeedWordGrid';
 import { WarningNotice } from '../WarningNotice';
 import { useThemedStyles } from '../../theme/useThemedStyles';
 

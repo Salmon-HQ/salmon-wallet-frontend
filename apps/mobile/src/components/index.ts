@@ -115,17 +115,10 @@ export type { QRCodeProps } from './QRCode';
 export { QRScanner } from './QRScanner';
 export type { QRScannerProps, QRScanResult } from './QRScanner';
 
-export {
-  useAddressValidation,
-  type BlockchainType,
-  type ValidationState,
-  type ValidationCallbackResult,
-  type UseAddressValidationResult,
-  type UseAddressValidationParams,
-} from './InputAddress';
-
-export { SeedWordGrid, SeedWordInput, SeedPhraseEntry } from './SeedPhrase';
-export type { SeedPhraseEntryProps } from './SeedPhrase';
+export { SeedWordGrid } from './SeedWordGrid';
+export { SeedWordInput } from './SeedWordInput';
+export { SeedPhraseEntry } from './SeedPhraseEntry';
+export type { SeedPhraseEntryProps } from './SeedPhraseEntry';
 
 export { DerivedAccountCard } from './DerivedAccountCard';
 export type { DerivedAccountCardProps } from './DerivedAccountCard';
@@ -305,8 +298,10 @@ export type {
 
 // The send flow is four screens under `app/(app)/send` (spec 018); what is
 // left here are the pieces those screens share.
-export { RecipientInput, SendFailure } from './Send';
-export type { RecipientInputProps, SendFailureProps } from './Send';
+export { RecipientInput } from './RecipientInput';
+export type { RecipientInputProps } from './RecipientInput';
+export { SendFailure } from './SendFailure';
+export type { SendFailureProps } from './SendFailure';
 // The token picker: Send's, and any Powerup's that picks a token.
 export { TokenPickerSheet } from './TokenPickerSheet';
 export type { TokenPickerSheetProps } from './TokenPickerSheet';

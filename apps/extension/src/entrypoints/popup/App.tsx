@@ -15,8 +15,8 @@ import {
   withVaultWriteLock,
   type NetworkId,
   type TrustedApp,
+  getActiveSolanaApprovalAccount,
 } from '@salmon/shared';
-import { getActiveSolanaApprovalAccount } from '@salmon/shared/utils/account';
 import {
   ConfirmationHost,
   LoadingScreen,

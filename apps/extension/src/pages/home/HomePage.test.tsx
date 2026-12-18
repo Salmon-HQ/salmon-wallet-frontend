@@ -218,6 +218,7 @@ vi.mock('@salmon/shared', async () => {
     typeof import('@salmon/shared/contexts/PhraseBackupContext')
   >('@salmon/shared/contexts/PhraseBackupContext');
   return {
+    isSignableSolanaAccount: () => false,
     useAccountActivity: vi.fn(),
     usePhraseBackup: phraseBackup.usePhraseBackup,
     ...focusMode,
@@ -423,10 +424,6 @@ vi.mock('@salmon/shared/contexts/CurrencyContext', async (importOriginal) => ({
     { currency: 'usd', exchangeRate: 1 },
     { convert: (usd: number) => usd },
   ],
-}));
-
-vi.mock('@salmon/shared/utils/account', () => ({
-  isSignableSolanaAccount: () => false,
 }));
 
 const { HomePage } = await import('./HomePage');

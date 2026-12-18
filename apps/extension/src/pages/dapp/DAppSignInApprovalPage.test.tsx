@@ -17,9 +17,6 @@ vi.mock('@salmon/shared', async () => ({
   useDAppMetadata: (origin: string) => mockUseDAppMetadata(origin),
   prepareSignInMessage: (...args: unknown[]) => mockPrepareSignInMessage(...args),
   approveSolanaSignIn: (...args: unknown[]) => mockApproveSolanaSignIn(...args),
-}));
-
-vi.mock('@salmon/shared/utils/account', () => ({
   isSolanaAccount: () => true,
   isSignableSolanaAccount: () => true,
 }));

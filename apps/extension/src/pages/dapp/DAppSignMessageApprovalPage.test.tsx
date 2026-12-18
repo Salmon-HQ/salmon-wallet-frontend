@@ -20,9 +20,6 @@ vi.mock('@salmon/shared', async () => ({
   approveSolanaSignMessage: (...args: unknown[]) => mockApproveSolanaSignMessage(...args),
   approveSolanaSignOffchainMessage: (...args: unknown[]) =>
     mockApproveSolanaSignOffchainMessage(...args),
-}));
-
-vi.mock('@salmon/shared/utils/account', () => ({
   isSolanaAccount: () => true,
   isSignableSolanaAccount: () => true,
 }));

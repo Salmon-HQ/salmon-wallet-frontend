@@ -22,7 +22,7 @@ import { getAccountMnemonic } from './account-secret';
 const isNativeSol = (mint: string | undefined): boolean => !mint || mint === SOL_CONSTANTS.ADDRESS;
 import { NETWORK_DISPLAY } from './networkDisplay';
 import type { Account } from '../types/account';
-import { fetchAndMergeNetworkConfigs } from '../hooks/useAvailableNetworks';
+import { fetchAndMergeNetworkConfigs } from '../blockchain/network-configs';
 
 // ============================================================================
 // Constants

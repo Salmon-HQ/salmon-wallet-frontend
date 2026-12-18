@@ -1,7 +1,7 @@
 /**
  * The send failure, reported on the task surface the passage already owns.
  *
- * The mobile twin is `apps/mobile/src/components/Send/SendFailure.tsx`. A
+ * The mobile twin is `apps/mobile/src/components/SendFailure/SendFailure.tsx`. A
  * failed transfer does not rewind the passage: the surface the wait was
  * standing on stays, and this is what stands on it instead — what went
  * wrong, the action that tries again without leaving, and the one gesture

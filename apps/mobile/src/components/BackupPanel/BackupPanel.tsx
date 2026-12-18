@@ -30,7 +30,7 @@ import { SettingsScreenLayout } from '../SettingsScreenLayout';
 import { PrimaryButton, SecondaryButton, TextButton } from '../Button';
 import { ConfirmSheet } from '../ConfirmSheet';
 import { RevealCover } from '../RevealCover';
-import { SeedWordGrid } from '../SeedPhrase';
+import { SeedWordGrid } from '../SeedWordGrid';
 import { WarningNotice } from '../WarningNotice';
 import { secretClipboard } from '../../../hooks/useSecretClipboard';
 import { useSecretScreen } from '../../../hooks/useSecretScreen';

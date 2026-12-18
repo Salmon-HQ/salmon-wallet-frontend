@@ -1540,6 +1540,11 @@ const BAN_UI = { bans: [{ from: 'ui', to: ['mobile'] }] };
 const ROWS = [
   { row: 'resolve not a mapping', change: (b) => (b.resolve = 'x'), field: 'resolve' },
   {
+    row: 'area filesOnly not true',
+    change: (b) => (b.areas['shared-api'].filesOnly = 'yes'),
+    field: 'areas.shared-api.filesOnly',
+  },
+  {
     row: 'resolve without aliases',
     change: (b) => delete b.resolve.aliases,
     field: 'resolve.aliases',
@@ -2548,4 +2553,189 @@ test('the page and the header state every limit of what the check reads', () => 
   const header = readFileSync(new URL('../architecture.yaml', import.meta.url), 'utf8');
   for (const limit of ['outside apps/ and packages/', 'symlinked folder', 'space before'])
     assert.ok(header.includes(limit), limit);
+});
+
+// Story 3: each rule is taken by its id from the repository's architecture.yaml.
+
+/**
+ * research.md R3, top first, under the files directly in packages/shared/src (the root barrel);
+ * written here so a step or an area dropped from the rule fails.
+ */
+const SHARED_STEPS = [
+  ['kit'],
+  ['hooks', 'contexts', 'powerups'],
+  ['analytics', 'query', 'settings', 'motion'],
+  [
+    'api',
+    'blockchain',
+    'config',
+    'core',
+    'crypto',
+    'factories',
+    'storage',
+    'theme',
+    'types',
+    'utils',
+    'locales',
+  ],
+];
+
+test('shared-layers: a types file importing a hooks file is a finding; the reverse passes', () => {
+  const files = {
+    'packages/shared/src/hooks/useX.ts': 'export const useX = 1;\n',
+    'packages/shared/src/types/a.ts': "import { useX } from '../hooks/useX';\n",
+    'packages/shared/src/types/b.ts': 'export type B = 1;\n',
+    'packages/shared/src/hooks/useY.ts': "import type { B } from '../types/b';\n",
+  };
+  assert.deepEqual(findingsOf('shared-layers', files), [
+    'shared layer: packages/shared/src/types/a.ts -> packages/shared/src/hooks/useX.ts',
+  ]);
+});
+
+test('shared-layers: a type-only import() upward is a finding; two areas of one step import each other freely', () => {
+  const files = {
+    'packages/shared/src/hooks/useX.ts': 'export type X = 1;\n',
+    'packages/shared/src/utils/c.ts': "export type T = import('../hooks/useX').X;\n",
+    'packages/shared/src/utils/d.ts': "import { b } from '../types/b';\nexport const d = 1;\n",
+    'packages/shared/src/types/b.ts': "import { d } from '../utils/d';\nexport const b = d;\n",
+  };
+  assert.deepEqual(findingsOf('shared-layers', files), [
+    'shared layer: packages/shared/src/utils/c.ts -> packages/shared/src/hooks/useX.ts',
+  ]);
+});
+
+test('shared-layers: every area of every step below the top is judged importing the step above', () => {
+  const files = {};
+  const expected = [];
+  SHARED_STEPS.forEach((step, n) => {
+    files[`packages/shared/src/${step[0]}/target.ts`] = 'export const t = 1;\n';
+    if (!n) return;
+    for (const name of step) {
+      const file = `packages/shared/src/${name}/up.ts`;
+      files[file] = `import { t } from '../${SHARED_STEPS[n - 1][0]}/target';\n`;
+      expected.push(
+        `shared layer: ${file} -> packages/shared/src/${SHARED_STEPS[n - 1][0]}/target.ts`
+      );
+    }
+  });
+  assert.deepEqual(findingsOf('shared-layers', files), expected.sort());
+});
+
+test('hook-names: a file in a hooks folder not named use<Name> is a finding; a hook and the index pass', () => {
+  const files = {
+    'packages/shared/src/hooks/persistedStore.ts': EMPTY,
+    'packages/shared/src/hooks/useBalance.ts': EMPTY,
+    'packages/shared/src/hooks/index.ts': EMPTY,
+    'packages/shared/src/hooks/placeholder.ts': null,
+    'apps/mobile/hooks/persistedStore.ts': EMPTY,
+    'apps/mobile/hooks/useBalance.tsx': EMPTY,
+    'apps/mobile/hooks/index.ts': EMPTY,
+    'apps/mobile/hooks/placeholder.ts': null,
+  };
+  assert.deepEqual(findingsOf('hook-names', files), [
+    'hook name: apps/mobile/hooks/persistedStore.ts',
+    'hook name: packages/shared/src/hooks/persistedStore.ts',
+  ]);
+});
+
+test('component-folders: a kit folder without its main file or its index is a finding; a complete one passes', () => {
+  const files = {
+    'packages/ui/src/components/Card/Card.tsx': EMPTY,
+    'packages/ui/src/components/Card/index.ts': EMPTY,
+    'packages/ui/src/components/Button/PrimaryButton.tsx': EMPTY,
+    'packages/ui/src/components/Button/index.ts': EMPTY,
+    'apps/mobile/src/components/Card/Card.tsx': EMPTY,
+    'apps/mobile/src/components/Card/index.ts': EMPTY,
+    'apps/mobile/src/components/Icon/Glyphs.tsx': EMPTY,
+    'apps/mobile/src/components/Icon/index.ts': EMPTY,
+    'apps/mobile/src/components/Sheet/Sheet.tsx': EMPTY,
+  };
+  assert.deepEqual(findingsOf('component-folders', files), [
+    'component folder: apps/mobile/src/components/Icon: Icon.tsx',
+    'component folder: apps/mobile/src/components/Sheet: index.ts',
+    'component folder: packages/ui/src/components/Button: Button.tsx',
+  ]);
+});
+
+test('public-entries: a deep import into another package is a finding however it is written; its entries pass', () => {
+  const files = {
+    'packages/shared/src/index.ts': EMPTY,
+    'packages/shared/src/powerups/index.ts': EMPTY,
+    'packages/shared/src/utils/account.ts': "import { s } from '../index';\n",
+    'packages/ui/src/index.ts': EMPTY,
+    'packages/ui/src/powerups.ts': EMPTY,
+    'packages/ui/src/utils/dom.ts': EMPTY,
+    'packages/ui/src/components/Card/Card.tsx':
+      "import { a } from '../../../../shared/src/utils/account';\n",
+    'packages/ui/src/components/Card/index.ts':
+      "import { a } from '@salmon/shared/utils/account';\n",
+    'packages/assets/src/index.ts': EMPTY,
+    'packages/assets/src/fonts/index.ts': EMPTY,
+    'packages/assets/src/images/index.ts': EMPTY,
+    'packages/assets/src/images/logo.ts': EMPTY,
+    'apps/extension/src/pages/entries.ts': [
+      "import { a } from '@salmon/shared';",
+      "import { b } from '@salmon/shared/powerups';",
+      "import { c } from '@salmon/ui';",
+      "import { d } from '@salmon/ui/powerups';",
+      "import { e } from '@salmon/assets';",
+      "import { f } from '@salmon/assets/src/fonts';",
+      "import { g } from '@salmon/assets/src/images';",
+      '',
+    ].join('\n'),
+    'packages/assets/src/fonts/X.ttf': '',
+    'apps/extension/src/pages/spellings.ts':
+      "const font = require('@salmon/assets/src/fonts/X.ttf');\nexport { a } from '@salmon/shared/utils/account';\n",
+    'apps/extension/src/pages/deep.ts':
+      "import { u } from '@salmon/ui/utils/dom';\nimport { l } from '@salmon/assets/src/images/logo';\n",
+  };
+  assert.deepEqual(findingsOf('public-entries', files), [
+    'deep import: apps/extension/src/pages/deep.ts -> packages/assets/src/images/logo.ts',
+    'deep import: apps/extension/src/pages/deep.ts -> packages/ui/src/utils/dom.ts',
+    'deep import: apps/extension/src/pages/spellings.ts -> packages/assets/src/fonts/X.ttf',
+    'deep import: apps/extension/src/pages/spellings.ts -> packages/shared/src/utils/account.ts',
+    'deep import: packages/ui/src/components/Card/Card.tsx -> packages/shared/src/utils/account.ts',
+    'deep import: packages/ui/src/components/Card/index.ts -> packages/shared/src/utils/account.ts',
+  ]);
+});
+
+test('shared-layers: a folder importing the root barrel is a finding, whatever its step; the barrel re-exporting every folder passes', () => {
+  const files = {
+    'packages/shared/src/index.ts':
+      "export * from './hooks/useAccounts';\nexport * from './utils/y';\nexport * from './kit/k';\n",
+    'packages/shared/src/hooks/useAccounts.ts': 'export const useAccounts = 1;\n',
+    'packages/shared/src/utils/y.ts': 'export const y = 1;\n',
+    'packages/shared/src/kit/k.ts': 'export const k = 1;\n',
+    'packages/shared/src/utils/x.ts': "import { useAccounts } from '../index';\n",
+    'packages/shared/src/hooks/useX.ts': "import { y } from '..';\n",
+    'packages/shared/src/kit/z.ts': "import type { k } from '../index';\n",
+  };
+  assert.deepEqual(findingsOf('shared-layers', files), [
+    'shared layer: packages/shared/src/hooks/useX.ts -> packages/shared/src/index.ts',
+    'shared layer: packages/shared/src/kit/z.ts -> packages/shared/src/index.ts',
+    'shared layer: packages/shared/src/utils/x.ts -> packages/shared/src/index.ts',
+  ]);
+});
+
+// Review fixes: an area marked filesOnly gives up its subfolders, so it is watched like a list.
+
+test('grownLists: filesOnly added to an existing area is named; equal sides and a new area pass', () => {
+  const head = copy();
+  head.areas['ui-components'].filesOnly = true;
+  assert.deepEqual(grownLists(copy(), head), ['areas: ui-components filesOnly']);
+  assert.deepEqual(grownLists(head, copy(head)), []);
+  const added = copy();
+  added.areas['ui-extra'] = { path: 'packages/ui/src/extra', purpose: 'x', filesOnly: true };
+  assert.deepEqual(grownLists(copy(), added), []);
+});
+
+test('coverage: a filesOnly area covers no subfolder, so an unplaced one is named', () => {
+  const blueprint = copy();
+  blueprint.areas['ui-components'].filesOnly = true;
+  oneFinding(
+    loadBlueprint(
+      repo({ 'packages/ui/src/components/AboutPanel/AboutPanel.tsx': EMPTY }, blueprint)
+    ).errors,
+    'architecture.yaml areas.ui-components.filesOnly: packages/ui/src/components/AboutPanel is in no area'
+  );
 });
