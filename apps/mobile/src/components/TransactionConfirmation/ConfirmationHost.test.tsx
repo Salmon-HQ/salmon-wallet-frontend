@@ -26,6 +26,8 @@ const mockHost: {
   request: null | { proposal: { display: Record<string, unknown> }; phase: string; error: null };
   receipt: null | { proposal: Record<string, unknown>; signature: string };
   readonly receiptView: unknown;
+  readonly isOpen: boolean;
+  readonly isSigning: boolean;
   refreshing: boolean;
   confirmLabel: string;
   confirmOrRefresh: jest.Mock;
@@ -40,6 +42,12 @@ const mockHost: {
       '@salmon/shared/src/core/confirmation/receipt'
     );
     return this.receipt ? buildConfirmationReceipt(this.receipt) : null;
+  },
+  get isOpen() {
+    return this.request !== null || this.receipt !== null;
+  },
+  get isSigning() {
+    return this.request?.phase === 'signing';
   },
   refreshing: false,
   confirmLabel: 'Confirm (10)',

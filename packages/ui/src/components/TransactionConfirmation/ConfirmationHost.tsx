@@ -24,10 +24,8 @@ import { TransactionConfirmation } from './TransactionConfirmation';
 export function ConfirmationHost() {
   const semantic = useSemantic();
   const host = useSignatureRequestHost();
-  const { request, receiptView, refreshing, confirmLabel, confirmOrRefresh, cancel } = host;
-
-  const isOpen = request !== null || receiptView !== null;
-  const isSigning = request?.phase === 'signing';
+  const { request, receiptView, isOpen, isSigning, refreshing, confirmLabel } = host;
+  const { confirmOrRefresh, cancel } = host;
 
   // The wait between the decision and the receipt: held past its own exit so
   // the cover only goes once the last wave has left (DESIGN.md §The wait).

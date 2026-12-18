@@ -71,6 +71,17 @@ function signedTransactions(signProposal: ReturnType<typeof setup>['signProposal
   return signProposal.mock.calls.map((call) => (call as unknown[])[1] as { transaction: string });
 }
 
+describe('useSignatureRequestHost — what the window reads', () => {
+  it('is closed with nothing parked, and open and not signing with a request on review', async () => {
+    const { view } = setup();
+    expect(view.result.current.host.isOpen).toBe(false);
+    expect(view.result.current.host.isSigning).toBe(false);
+    await park(view, received());
+    expect(view.result.current.host.isOpen).toBe(true);
+    expect(view.result.current.host.isSigning).toBe(false);
+  });
+});
+
 describe('useSignatureRequestHost — a proposal that went stale', () => {
   it('signs the rebuilt transaction in the same press when the review is unchanged', async () => {
     const { view, signProposal } = setup();

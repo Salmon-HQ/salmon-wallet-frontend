@@ -19,6 +19,10 @@ export interface SignatureRequestHost {
   receipt: SignatureRequestReceipt | null;
   /** What the receipt draws for `receipt`; `null` while there is none. */
   receiptView: ConfirmationReceiptView | null;
+  /** A request or a receipt is up. */
+  isOpen: boolean;
+  /** The request on review is being signed. */
+  isSigning: boolean;
   /** Whole seconds until `expiresAt`; `null` when the proposal never expires. */
   secondsLeft: number | null;
   /** True while a refreshed proposal is being built. */
@@ -142,6 +146,8 @@ export function useSignatureRequestHost(): SignatureRequestHost {
     request: pending,
     receipt,
     receiptView,
+    isOpen: pending !== null || receiptView !== null,
+    isSigning: pending?.phase === 'signing',
     secondsLeft,
     refreshing,
     confirmLabel,

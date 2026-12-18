@@ -34,10 +34,8 @@ export function ConfirmationHost() {
   const { floatingBottomOffset } = useTabChrome();
   const isReduceMotionEnabled = useReducedMotion();
   const host = useSignatureRequestHost();
-  const { request, receiptView, refreshing, confirmLabel, confirmOrRefresh, cancel } = host;
-
-  const isOpen = request !== null || receiptView !== null;
-  const isSigning = request?.phase === 'signing';
+  const { request, receiptView, isOpen, isSigning, refreshing, confirmLabel } = host;
+  const { confirmOrRefresh, cancel } = host;
 
   // The wait between the decision and the receipt: held past its own exit so
   // the window only closes once the last wave has left (DESIGN.md §The wait).

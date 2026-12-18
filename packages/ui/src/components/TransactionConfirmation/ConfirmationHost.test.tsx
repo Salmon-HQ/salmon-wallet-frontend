@@ -20,6 +20,12 @@ const mockHost = {
   get receiptView() {
     return this.receipt ? buildConfirmationReceipt(this.receipt as never) : null;
   },
+  get isOpen(): boolean {
+    return this.request !== null || this.receipt !== null;
+  },
+  get isSigning(): boolean {
+    return this.request?.phase === 'signing';
+  },
   refreshing: false,
   confirmLabel: 'Confirm (10)',
   confirmOrRefresh: vi.fn(),
