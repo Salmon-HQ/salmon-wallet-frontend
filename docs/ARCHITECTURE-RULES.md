@@ -80,7 +80,7 @@ A file belongs to every area whose folder holds it; an area marked "the files di
 | `packages/ui/src/motion` | DOM animation helpers |
 | `packages/ui/src/theme` | CSS variables built from the shared tokens |
 | `packages/ui/src/utils` | DOM helpers of the kit |
-| `packages/ui/test` | the kit's test setup and helpers, which the app never loads; no rule reads them |
+| `packages/ui/test` | the kit's test setup and helpers, which the app never loads; no rule of this file reads them (ESLint does), and the setup reaches the storage module by path so a test's mock of the package still applies |
 
 A folder here belongs to no area of its own, so a rule that names a narrower area does not reach it; the workspace area that holds it and the rules that name no area still judge its files. A folder listed directly under a workspace folder holds no root, so no rule reads it. A new folder under a root, or a new folder of a workspace that holds files the rules read, must join one of the two tables or `files.roots` unless its name is listed under skipped folders below.
 

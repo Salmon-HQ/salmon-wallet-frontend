@@ -242,7 +242,7 @@ outside:
   - path: packages/ui/src/utils
     reason: DOM helpers of the kit
   - path: packages/ui/test
-    reason: the kit's test setup and helpers, which the app never loads; no rule reads them
+    reason: the kit's test setup and helpers, which the app never loads; no rule of this file reads them (ESLint does), and the setup reaches the storage module by path so a test's mock of the package still applies
 
 rules:
   - id: backend-calls
