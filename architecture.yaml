@@ -449,7 +449,6 @@ rules:
     exceptions:
       - 'apps/mobile/src/components/Activity: Activity.tsx'
       - 'apps/mobile/src/components/Button: Button.tsx'
-      - 'apps/mobile/src/components/Icon: Icon.tsx'
       - 'apps/mobile/src/components/InputAddress: InputAddress.tsx'
       - 'apps/mobile/src/components/SeedPhrase: SeedPhrase.tsx'
       - 'apps/mobile/src/components/Send: Send.tsx'

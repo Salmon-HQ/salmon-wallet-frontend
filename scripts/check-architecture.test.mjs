@@ -2638,7 +2638,7 @@ test('component-folders: a kit folder without its main file or its index is a fi
     'packages/ui/src/components/Button/index.ts': EMPTY,
     'apps/mobile/src/components/Card/Card.tsx': EMPTY,
     'apps/mobile/src/components/Card/index.ts': EMPTY,
-    'apps/mobile/src/components/Icon/SvgIcons.tsx': EMPTY,
+    'apps/mobile/src/components/Icon/Glyphs.tsx': EMPTY,
     'apps/mobile/src/components/Icon/index.ts': EMPTY,
     'apps/mobile/src/components/Sheet/Sheet.tsx': EMPTY,
   };

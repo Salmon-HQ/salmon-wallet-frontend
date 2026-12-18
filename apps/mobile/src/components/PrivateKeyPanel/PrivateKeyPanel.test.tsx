@@ -264,8 +264,7 @@ describe('PrivateKeyPanel network gate', () => {
   });
 
   it('marks each row with its own chain, not four identical globes', () => {
-    const { BitcoinSvgIcon, EthereumSvgIcon, SolanaSvgIcon } =
-      jest.requireActual('../Icon/SvgIcons');
+    const { BitcoinSvgIcon, EthereumSvgIcon, SolanaSvgIcon } = jest.requireActual('../Icon/Icon');
     const { GlobeIcon } = jest.requireActual('../../icons');
     const view = renderPanel({ networks: MULTI_NETWORKS });
 

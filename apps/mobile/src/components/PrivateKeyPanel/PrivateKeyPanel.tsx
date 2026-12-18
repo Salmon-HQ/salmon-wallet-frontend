@@ -45,7 +45,7 @@ import { WarningNotice } from '../WarningNotice';
 import { SettingsScreenLayout } from '../SettingsScreenLayout';
 import { secretClipboard } from '../../../hooks/useSecretClipboard';
 import { useSecretScreen } from '../../../hooks/useSecretScreen';
-import { BitcoinSvgIcon, EthereumSvgIcon, SolanaSvgIcon } from '../Icon/SvgIcons';
+import { BitcoinSvgIcon, EthereumSvgIcon, SolanaSvgIcon } from '../Icon/Icon';
 
 // ============================================================================
 // Chain identity
