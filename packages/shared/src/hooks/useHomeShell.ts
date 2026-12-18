@@ -21,7 +21,8 @@ import type { BlockchainType } from '../config/blockchains';
 import type { PowerupDisabledReason } from '../types/blockchain';
 import type { CoinInfo } from '../types/price';
 import type { Token } from '../types/ui';
-import type { BlockchainBalance, BlockchainId } from '../types/ui/balance-card';
+import type { BlockchainId } from '../theme/colors';
+import type { BlockchainBalance } from '../types/ui/balance-card';
 import { useHomeTabOrder } from './useHomeTabOrder';
 // Type-only: erased before any bundler runs, so a Powerups-off build still
 // reaches no manifest. The ids themselves arrive at runtime as

@@ -1,4 +1,4 @@
-import type { BlockchainId } from '../types/ui/balance-card';
+import type { BlockchainId } from '../theme/colors';
 import type { PriceChartPeriod } from '../types/ui';
 import type { CoinInfo } from '../types/price';
 import type { MarketData } from '../types/ui/token-market-data';

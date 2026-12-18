@@ -346,7 +346,7 @@ Fix: Move the code that makes the smaller direction to the lower folder.
 
 Found by the script's `twoWayPairs` finder. It reads `shared-analytics`, `shared-api`, `shared-blockchain`, `shared-config`, `shared-contexts`, `shared-core`, `shared-crypto`, `shared-factories`, `shared-hooks`, `shared-kit`, `shared-locales`, `shared-motion`, `shared-powerups`, `shared-query`, `shared-settings`, `shared-storage`, `shared-theme`, `shared-types`, `shared-utils`.
 
-Exceptions (12): Folder pairs that import each other today.
+Exceptions (11): Folder pairs that import each other today.
 
 - `shared-api <-> shared-utils`
 - `shared-blockchain <-> shared-core`
@@ -358,5 +358,4 @@ Exceptions (12): Folder pairs that import each other today.
 - `shared-crypto <-> shared-utils`
 - `shared-factories <-> shared-utils`
 - `shared-hooks <-> shared-powerups`
-- `shared-theme <-> shared-types`
 - `shared-types <-> shared-utils`
