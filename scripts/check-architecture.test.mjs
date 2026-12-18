@@ -3020,3 +3020,59 @@ test('shared-pairs: every folder area of packages/shared is one of the rule area
   );
   assert.deepEqual([...realRule('shared-pairs').areas].sort(), folders.sort());
 });
+
+// Story 7: imports between shared folders go through the folder's index.
+
+test('folder-index: a deep import from another shared folder is a finding; the index and the same folder pass', () => {
+  const files = {
+    'packages/shared/src/utils/index.ts': "export * from './decimals';\n",
+    'packages/shared/src/utils/decimals.ts': 'export const d = 1;\n',
+    'packages/shared/src/utils/other.ts': "import { d } from './decimals';\nexport const o = d;\n",
+    'packages/shared/src/api/deep.ts':
+      "import { d } from '../utils/decimals';\nexport const a = d;\n",
+    'packages/shared/src/api/index-import.ts':
+      "import { d } from '../utils';\nexport const b = d;\n",
+    'packages/shared/src/api/type-deep.ts':
+      "import type { T } from '../utils/decimals';\nexport type A = T;\n",
+  };
+  assert.deepEqual(findingsOf('folder-index', files), [
+    'deep import between shared folders: packages/shared/src/api/deep.ts -> packages/shared/src/utils/decimals.ts',
+    'deep import between shared folders: packages/shared/src/api/type-deep.ts -> packages/shared/src/utils/decimals.ts',
+  ]);
+});
+
+test('folder-index: a file outside shared is not judged', () => {
+  const files = {
+    'packages/shared/src/index.ts': "export * from './utils';\n",
+    'packages/shared/src/utils/index.ts': "export * from './decimals';\n",
+    'packages/shared/src/utils/decimals.ts': 'export const d = 1;\n',
+    'packages/ui/src/index.ts': EMPTY,
+    'packages/ui/src/x.ts':
+      "import { d } from '../../shared/src/utils/decimals';\nexport const x = d;\n",
+  };
+  assert.deepEqual(findingsOf('folder-index', files), []);
+});
+
+test('folder-index: every shared folder is reached through its index.ts, and a deep import into each is a finding', () => {
+  const files = {};
+  const expected = [];
+  SHARED_FOLDERS.forEach((name, n) => {
+    const after = SHARED_FOLDERS[(n + 1) % SHARED_FOLDERS.length];
+    files[`packages/shared/src/${name}/index.ts`] = EMPTY;
+    files[`packages/shared/src/${name}/deep.ts`] = EMPTY;
+    files[`packages/shared/src/${name}/p.ts`] =
+      `import '../${after}';\nimport '../${after}/deep';\n`;
+    expected.push(
+      `deep import between shared folders: packages/shared/src/${name}/p.ts -> packages/shared/src/${after}/deep.ts`
+    );
+  });
+  assert.deepEqual(findingsOf('folder-index', files), expected.sort());
+});
+
+test('folder-index: every folder area of packages/shared has an entry, and the rule keeps no valuesFree', () => {
+  const folders = Object.keys(REAL.areas).filter(
+    (name) => name.startsWith('shared-') && !REAL.areas[name].filesOnly
+  );
+  assert.deepEqual(Object.keys(realRule('folder-index').entries).sort(), folders.sort());
+  assert.ok(!('valuesFree' in realRule('folder-index')));
+});
