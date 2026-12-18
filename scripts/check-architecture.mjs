@@ -33,8 +33,9 @@
  *
  * `--grown-since <file>` compares the blueprint with an earlier copy and
  * fails when a list of exemptions has an entry the copy lacks, a rule, root or
- * extension is removed, an area the copy has moves or gains filesOnly, or a
- * rule the copy has judges differently (any field but its prose, examples and
+ * extension is removed, an area the copy has moves or gains filesOnly, the
+ * `resolve` block changes (what an import points at), or a rule the copy has
+ * judges differently (any field but its prose, examples and
  * the lists above). Adding a rule, area, root or extension passes.
  */
 import {
@@ -1547,9 +1548,41 @@ const CUSTOM = {
   },
 };
 
+// The lists that spare code inside a rule's reach, beside `exceptions` and `allowed`.
+export const SPARING = ['free', 'unless', 'valuesFree'];
+// ponytail: free and unless stay unjudged until the owner decides the two
+// entries of mobile-context-names that spare nothing today (index, and the
+// .native/.off twins); add them here then.
+const SPARING_JUDGED = ['valuesFree'];
+
+/**
+ * An entry of a sparing list is stale when the finder, run without it, reports
+ * the same items: like an exception the code no longer needs, it goes.
+ * `files.skip.folders` is not judged so: build folders (`dist`, `.expo`) exist
+ * only after a build, so a fresh checkout would call them stale.
+ */
+const sparesNothing = (rule, items, run, sparing) =>
+  sparing
+    .filter((key) => Array.isArray(rule[key]))
+    .flatMap((key) =>
+      rule[key]
+        .filter((entry, n) => {
+          const again = run({ ...rule, [key]: rule[key].filter((other, m) => m !== n) });
+          return again.length === items.length && again.every((item, m) => item === items[m]);
+        })
+        .map(
+          (entry) =>
+            `${rule.label} ${key}: "${entry?.pattern ?? entry}" spares nothing: the rule reports the same without it. Delete it from the list in ${BLUEPRINT_FILE}.`
+        )
+    );
+
 const needsTypes = (rule) => rule.kind === 'custom' && Boolean(CUSTOM[rule.finder]?.types);
 
-export const check = (root, loaded = loadBlueprint(root), { types = true } = {}) => {
+export const check = (
+  root,
+  loaded = loadBlueprint(root),
+  { types = true, sparing = SPARING_JUDGED } = {}
+) => {
   const { blueprint, errors } = loaded;
   if (errors.length) return errors;
   const files = sourceFiles(root, blueprint.files);
@@ -1566,6 +1599,15 @@ export const check = (root, loaded = loadBlueprint(root), { types = true } = {})
         ? CUSTOM[rule.finder].find(root, files, rule, blueprint, model)
         : FINDERS[rule.kind](root, files, rule, blueprint, model);
     const { items, detail } = Array.isArray(result) ? { items: result } : result;
+    const stale =
+      rule.kind === 'custom'
+        ? []
+        : sparesNothing(
+            rule,
+            items,
+            (without) => FINDERS[rule.kind](root, files, without, blueprint, model),
+            sparing
+          );
     const errors = againstList(
       items,
       [...rule.exceptions, ...allowedEntries(rule)],
@@ -1573,7 +1615,7 @@ export const check = (root, loaded = loadBlueprint(root), { types = true } = {})
       rule.fix,
       BLUEPRINT_FILE
     );
-    if (!detail) return errors;
+    if (!detail) return [...errors, ...stale];
     return errors.map((error) => {
       const item = items.find((key) => error.startsWith(`${rule.label}: ${key}\n`));
       return item ? error.replace(item, detail.get(item)) : error;
@@ -1848,6 +1890,7 @@ export const grownLists = (base, head) => {
     ...Object.entries(base.areas ?? {})
       .filter(([name, area]) => head.areas?.[name] && head.areas[name].path !== area?.path)
       .map(([name]) => `areas changed: ${name} path`),
+    ...resolveChanges(base.resolve ?? {}, head.resolve ?? {}),
     // How an existing rule judges is the owner's decision, tightening included.
     ...(base.rules ?? []).flatMap((rule) => {
       const after = (head.rules ?? []).find((other) => other.id === rule.id);
@@ -1857,6 +1900,40 @@ export const grownLists = (base, head) => {
         .filter((field) => judging(rule[field]) !== judging(after[field]))
         .map((field) => `${rule.id} changed: ${field}`);
     }),
+  ];
+};
+
+/** What decides the file an import reaches: each package's folders, and the aliases in order. */
+const resolveChanges = (before, after) => {
+  const names = new Set([
+    ...Object.keys(before.packages ?? {}),
+    ...Object.keys(after.packages ?? {}),
+  ]);
+  // Compared field by field; the joined text is only how a change is shown.
+  const key = (item) => JSON.stringify([item?.prefix, item?.in, item?.to]);
+  const shown = (item) => `${item?.prefix} in ${item?.in} -> ${item?.to}`;
+  const was = before.aliases ?? [];
+  const now = after.aliases ?? [];
+  const added = now.filter((item) => !was.some((other) => key(other) === key(item)));
+  const removed = was.filter((item) => !now.some((other) => key(other) === key(item)));
+  return [
+    ...[...names]
+      .filter((name) => judging(before.packages?.[name]) !== judging(after.packages?.[name]))
+      .map((name) => {
+        const change = !before.packages?.[name]
+          ? 'added'
+          : !after.packages?.[name]
+            ? 'removed'
+            : 'changed';
+        return `resolve: package ${name} ${change}`;
+      }),
+    ...added.map((item) => `resolve: alias added ${shown(item)}`),
+    ...removed.map((item) => `resolve: alias removed ${shown(item)}`),
+    ...(!added.length &&
+    !removed.length &&
+    JSON.stringify(was.map(key)) !== JSON.stringify(now.map(key))
+      ? ['resolve: aliases reordered']
+      : []),
   ];
 };
 

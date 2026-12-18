@@ -57,11 +57,26 @@ jobs:
           # Without the template's comments and line-end carriage returns, and
           # outside code fences, the section needs a 'Verdict:' line before the
           # next heading holding one of the three values the criteria allow.
+          # A comment never closed hides the rest of the description. A fence
+          # closes, as CommonMark says, only on a line of its own character at
+          # least as long as its opening, with nothing after it but spaces; a
+          # backtick in a backtick fence's info string makes the line no fence.
           # LC_ALL=C keeps the match to ASCII bytes on any runner.
-          shown="$(perl -0pe 's/<!--.*?-->//gs; s/\r//g' <<<"$BODY")"
+          shown="$(perl -0pe 's/<!--.*?-->//gs; s/<!--.*//s; s/\r//g' <<<"$BODY")"
           if ! LC_ALL=C awk '
-            /^ ? ? ?(```|~~~)/ { fenced = !fenced; next }
-            fenced { next }
+            fence == "" && match($0, /^ ? ? ?(````*|~~~~*)/) {
+              run = substr($0, RSTART, RLENGTH)
+              sub(/^ */, "", run)
+              if (!(run ~ /^`/ && index(substr($0, RSTART + RLENGTH), "`"))) { fence = run; next }
+            }
+            fence != "" {
+              if ($0 ~ /^ ? ? ?(````*|~~~~*)[ \t]*$/) {
+                run = $0
+                gsub(/[ \t]/, "", run)
+                if (substr(run, 1, 1) == substr(fence, 1, 1) && length(run) >= length(fence)) fence = ""
+              }
+              next
+            }
             found && /^## / { exit }
             found && /^Verdict:[ \t]*(no must-fix|must-fix found and fixed|not run[ \t]*[[:graph:]])/ { ok = 1 }
             /^## Clean-context review[ \t]*$/ { found = 1 }
@@ -91,10 +106,13 @@ jobs:
   # rule's `exceptions`, `allowed`, `free`, `unless`, `valuesFree`, `skip` or
   # `except`, `outside`, the skipped folders and endings) only gains an entry,
   # and an existing rule only changes how it judges (a removed rule, root or
-  # extension, a moved area, a changed pattern, ban or step), by the owner's
+  # extension, a moved area, a changed pattern, ban or step, or a changed
+  # package remap or alias in `resolve`), by the owner's
   # decision: the label `blueprint-exception` says it was agreed
-  # (specs/048-architecture-blueprint/exceptions-policy.md, "The label"). The
-  # release PR into main carries entries already agreed on staging.
+  # (specs/048-architecture-blueprint/exceptions-policy.md, "The label"). So
+  # does a change to what the check runs: its script, this workflow, or the
+  # package files. The release PR into main carries entries already agreed on
+  # staging.
   blueprint-lists:
     name: blueprint exemption lists do not grow
     if: >-
@@ -112,6 +130,23 @@ jobs:
           persist-credentials: false
           fetch-depth: 2
 
+      # The comparison runs this pull request's copy of the script, the
+      # workflow and the installed packages, so a change to any of them is
+      # the owner's call too. Placed before the install so nothing changed
+      # runs first. HEAD must be the merge commit, so its first parent is the
+      # base branch; anything else fails.
+      - name: The pull request leaves the lists check's own files alone
+        run: |
+          if ! git rev-parse -q --verify 'HEAD^2' >/dev/null; then
+            echo "::error::HEAD is not the merge commit of the pull request, so the base branch's architecture.yaml cannot be read from its first parent."
+            exit 1
+          fi
+          changed="$(git diff --name-only HEAD^1 HEAD -- scripts/check-architecture.mjs .github/workflows/pr-rules.yml package.json pnpm-lock.yaml pnpm-workspace.yaml .npmrc)"
+          if [ -n "$changed" ]; then
+            echo "::error::This pull request changes what the lists check runs: $(tr '\n' ' ' <<<"$changed")The label blueprint-exception is the owner's sign-off on that change (specs/048-architecture-blueprint/exceptions-policy.md, \"The label\")."
+            exit 1
+          fi
+
       - uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
 
       - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
@@ -126,14 +161,9 @@ jobs:
 
       # A base branch without architecture.yaml (one from before the
       # blueprint) passes with a notice: every list in the PR is new, and the
-      # owner reviews the whole blueprint in that PR. HEAD must be the merge
-      # commit, so its first parent is the base branch; anything else fails.
+      # owner reviews the whole blueprint in that PR.
       - name: No list has an entry the base branch lacks
         run: |
-          if ! git rev-parse -q --verify 'HEAD^2' >/dev/null; then
-            echo "::error::HEAD is not the merge commit of the pull request, so the base branch's architecture.yaml cannot be read from its first parent."
-            exit 1
-          fi
           in_base="$(git ls-tree --name-only HEAD^1 -- architecture.yaml)"
           if [ -z "$in_base" ]; then
             echo "::notice::The base branch has no architecture.yaml: the blueprint is new in this pull request, so no list can have grown."
