@@ -449,7 +449,6 @@ rules:
     exceptions:
       - 'apps/mobile/src/components/Activity: Activity.tsx'
       - 'apps/mobile/src/components/Button: Button.tsx'
-      - 'apps/mobile/src/components/Send: Send.tsx'
       - 'packages/ui/src/components/AuthFlow: AuthFlow.tsx'
       - 'packages/ui/src/components/Button: Button.tsx'
       - 'packages/ui/src/components/DAppApproval: DAppApproval.tsx'

@@ -298,8 +298,10 @@ export type {
 
 // The send flow is four screens under `app/(app)/send` (spec 018); what is
 // left here are the pieces those screens share.
-export { RecipientInput, SendFailure } from './Send';
-export type { RecipientInputProps, SendFailureProps } from './Send';
+export { RecipientInput } from './RecipientInput';
+export type { RecipientInputProps } from './RecipientInput';
+export { SendFailure } from './SendFailure';
+export type { SendFailureProps } from './SendFailure';
 // The token picker: Send's, and any Powerup's that picks a token.
 export { TokenPickerSheet } from './TokenPickerSheet';
 export type { TokenPickerSheetProps } from './TokenPickerSheet';
