@@ -22,7 +22,7 @@ export type { BlockchainId, Colors, Gradients } from './colors';
 // `semantic.border`, `palette.salmon`. Names like `state`, `status`, `change`
 // and `surface` are far too generic to sit in a barrel that also carries API
 // services and hooks.
-export { palette } from './palette';
+export { palette, neutral } from './palette';
 export type { Neutral, Salmon, Palette } from './palette';
 // `semantic` is the deep-water set resolved at module load; `createSemantic`
 // is the resolver behind it, for the provider that follows the active mode.

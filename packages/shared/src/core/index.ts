@@ -12,3 +12,4 @@ export {
   signAndSendPreparedSolanaTransactions,
 } from './prepared-transactions';
 export type { SignAndSendPreparedSolanaTransactionsOptions } from './prepared-transactions';
+export type { DeclaredTransactionEffects, ProgramInstructionRule } from './verify';

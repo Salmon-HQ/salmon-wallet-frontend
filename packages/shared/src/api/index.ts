@@ -9,6 +9,8 @@ export {
   getApiUrl,
   getStaticApiUrl,
   detectEnvironment,
+  declaredEnvironment,
+  getAnalyticsUrl,
   apiConfig,
   API_URL_MAP,
   STATIC_API_URL_MAP,

@@ -34,7 +34,7 @@ export {
 // Exchange Rates Service
 // ============================================================================
 
-export { getExchangeRates } from './exchange-rates';
+export { getExchangeRates, FALLBACK_RATES } from './exchange-rates';
 
 // ============================================================================
 // Token Service
@@ -129,6 +129,7 @@ export {
 export {
   // Functions
   getSolanaNfts,
+  type SolanaNftPageWalk,
 } from './solana-nft';
 
 // ============================================================================
