@@ -1548,9 +1548,41 @@ const CUSTOM = {
   },
 };
 
+// The lists that spare code inside a rule's reach, beside `exceptions` and `allowed`.
+export const SPARING = ['free', 'unless', 'valuesFree'];
+// ponytail: free and unless stay unjudged until the owner decides the two
+// entries of mobile-context-names that spare nothing today (index, and the
+// .native/.off twins); add them here then.
+const SPARING_JUDGED = ['valuesFree'];
+
+/**
+ * An entry of a sparing list is stale when the finder, run without it, reports
+ * the same items: like an exception the code no longer needs, it goes.
+ * `files.skip.folders` is not judged so: build folders (`dist`, `.expo`) exist
+ * only after a build, so a fresh checkout would call them stale.
+ */
+const sparesNothing = (rule, items, run, sparing) =>
+  sparing
+    .filter((key) => Array.isArray(rule[key]))
+    .flatMap((key) =>
+      rule[key]
+        .filter((entry, n) => {
+          const again = run({ ...rule, [key]: rule[key].filter((other, m) => m !== n) });
+          return again.length === items.length && again.every((item, m) => item === items[m]);
+        })
+        .map(
+          (entry) =>
+            `${rule.label} ${key}: "${entry?.pattern ?? entry}" spares nothing: the rule reports the same without it. Delete it from the list in ${BLUEPRINT_FILE}.`
+        )
+    );
+
 const needsTypes = (rule) => rule.kind === 'custom' && Boolean(CUSTOM[rule.finder]?.types);
 
-export const check = (root, loaded = loadBlueprint(root), { types = true } = {}) => {
+export const check = (
+  root,
+  loaded = loadBlueprint(root),
+  { types = true, sparing = SPARING_JUDGED } = {}
+) => {
   const { blueprint, errors } = loaded;
   if (errors.length) return errors;
   const files = sourceFiles(root, blueprint.files);
@@ -1567,6 +1599,15 @@ export const check = (root, loaded = loadBlueprint(root), { types = true } = {})
         ? CUSTOM[rule.finder].find(root, files, rule, blueprint, model)
         : FINDERS[rule.kind](root, files, rule, blueprint, model);
     const { items, detail } = Array.isArray(result) ? { items: result } : result;
+    const stale =
+      rule.kind === 'custom'
+        ? []
+        : sparesNothing(
+            rule,
+            items,
+            (without) => FINDERS[rule.kind](root, files, without, blueprint, model),
+            sparing
+          );
     const errors = againstList(
       items,
       [...rule.exceptions, ...allowedEntries(rule)],
@@ -1574,7 +1615,7 @@ export const check = (root, loaded = loadBlueprint(root), { types = true } = {})
       rule.fix,
       BLUEPRINT_FILE
     );
-    if (!detail) return errors;
+    if (!detail) return [...errors, ...stale];
     return errors.map((error) => {
       const item = items.find((key) => error.startsWith(`${rule.label}: ${key}\n`));
       return item ? error.replace(item, detail.get(item)) : error;

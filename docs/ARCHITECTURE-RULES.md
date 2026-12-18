@@ -90,7 +90,7 @@ Every rule reads each file under a root whose name ends with an extension, excep
 
 - Roots: `apps/extension/src`, `apps/mobile/app`, `apps/mobile/hooks`, `apps/mobile/src`, `apps/mobile/utils`, `packages/assets/src`, `packages/shared/src`, `packages/ui/src`
 - Extensions: `.ts`, `.tsx`
-- Skipped folders: `__tests__`, `__mocks__`, `fixtures`, `test-utils`, `node_modules`, `dist`, `.output`, `.expo`, `.maestro`, `.playwright`
+- Skipped folders: `__tests__`, `fixtures`, `test-utils`, `node_modules`, `dist`, `.expo`, `.maestro`, `.playwright`
 - Skipped endings: `.test.ts`, `.test.tsx`, `.spec.ts`, `.spec.tsx`, `.d.ts`
 
 ## Rules

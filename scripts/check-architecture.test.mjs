@@ -2872,6 +2872,70 @@ test('grownLists: two aliases whose fields join to the same text are told apart'
   ]);
 });
 
+/** The stale-entry findings of one sparing list, with every sparing list judged. */
+const checkAllSparing = (root, list) =>
+  check(root, loadBlueprint(root), { sparing: architecture.SPARING }).filter(
+    (error) => error.includes(` ${list}: "`) && error.includes('" spares nothing')
+  );
+const SPARES_NOTHING = (label, list, entry) =>
+  `${label} ${list}: "${entry}" spares nothing: the rule reports the same without it. Delete it from the list in architecture.yaml.`;
+
+test('names free: a free name that spares a file passes; one that spares none is a finding', () => {
+  const blueprint = withNames({ free: ['index', 'placeholder'] });
+  assert.deepEqual(
+    checkAllSparing(repo({ 'src/controllers/index.ts': EMPTY }, blueprint), 'free'),
+    []
+  );
+  assert.deepEqual(checkAllSparing(repo({}, blueprint), 'free'), [
+    SPARES_NOTHING('name', 'free', 'index'),
+  ]);
+});
+
+test('names unless: a pattern that spares a file passes; one that spares none is a finding', () => {
+  const native = { pattern: '\\.native\\.tsx?$', matches: 'a.native.ts', doesNotMatch: 'a.ts' };
+  const blueprint = plus([{ ...STYLED, unless: [native] }]);
+  const files = { 'packages/shared/src/index.ts': EMPTY };
+  assert.deepEqual(
+    checkAllSparing(
+      repo({ ...files, 'packages/shared/src/utils/fastCrypto.native.ts': EMPTY }, blueprint),
+      'unless'
+    ),
+    []
+  );
+  assert.deepEqual(checkAllSparing(repo(files, blueprint), 'unless'), [
+    SPARES_NOTHING('name', 'unless', native.pattern),
+  ]);
+});
+
+test('text unless: a pattern that spares a match passes; one that spares none is a finding', () => {
+  const quiet = { pattern: 'quiet', matches: '// quiet', doesNotMatch: 'console.log(x);' };
+  const blueprint = plus([{ ...CONSOLE, unless: [quiet] }]);
+  const spared = { 'packages/shared/src/utils/b.ts': "console.log('b'); // quiet\n" };
+  assert.deepEqual(checkAllSparing(repo(spared, blueprint), 'unless'), []);
+  assert.deepEqual(checkAllSparing(repo({}, blueprint), 'unless'), [
+    SPARES_NOTHING('console', 'unless', 'quiet'),
+  ]);
+});
+
+test('imports valuesFree: an area that spares a value import passes; one that spares none is a finding', () => {
+  const blueprint = plus([
+    { ...DOORS, entries: { 'shared-api': ['index.ts'] }, valuesFree: ['shared-api'] },
+  ]);
+  const client = { 'packages/shared/src/api/client.ts': 'export const c = 1;\n' };
+  assert.deepEqual(
+    check(
+      repo(
+        { ...client, 'packages/shared/src/utils/v.ts': "import { c } from '../api/client';\n" },
+        blueprint
+      )
+    ),
+    []
+  );
+  assert.deepEqual(check(repo(client, blueprint)), [
+    SPARES_NOTHING('door', 'valuesFree', 'shared-api'),
+  ]);
+});
+
 // Story 4: one file-naming style per workspace.
 
 test('file-names: in shared a camelCase file, a PascalCase file that is no context or provider, and a hook without use are findings with the kebab name', () => {

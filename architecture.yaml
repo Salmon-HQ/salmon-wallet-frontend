@@ -27,12 +27,10 @@ files:
   skip:
     folders:
       - __tests__
-      - __mocks__
       - fixtures
       - test-utils
       - node_modules
       - dist
-      - .output
       - .expo
       - .maestro
       - .playwright
