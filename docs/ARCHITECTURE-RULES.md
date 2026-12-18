@@ -307,11 +307,6 @@ From outside an area, an import reaches only one of its entries:
 | `ui` | `packages/ui/src/index.ts`, `packages/ui/src/powerups.ts` |
 | `assets` | `packages/assets/src/index.ts`, `packages/assets/src/fonts/index.ts`, `packages/assets/src/images/index.ts` |
 
-Exceptions (6): Imports that reach inside another package today.
+Exceptions (1): Imports that reach inside another package today.
 
-- `apps/mobile/src/providers/AppProviders.tsx -> packages/assets/src/fonts/DMSans-Bold.ttf`
-- `apps/mobile/src/providers/AppProviders.tsx -> packages/assets/src/fonts/DMSans-Medium.ttf`
-- `apps/mobile/src/providers/AppProviders.tsx -> packages/assets/src/fonts/DMSans-Regular.ttf`
-- `apps/mobile/src/providers/AppProviders.tsx -> packages/assets/src/fonts/DMSans-SemiBold.ttf`
-- `apps/mobile/src/providers/AppProviders.tsx -> packages/assets/src/fonts/GeistMono-Regular.ttf`
 - `packages/ui/src/test/setup.ts -> packages/shared/src/storage/storage.ts`
