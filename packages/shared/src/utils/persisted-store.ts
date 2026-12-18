@@ -1,5 +1,5 @@
 /**
- * persistedStore — one stored value, shared by every surface that reads it.
+ * persisted-store — one stored value, shared by every surface that reads it.
  *
  * The store behind the hooks that keep something on this device and are read
  * by more than one mounted surface at once (`useInstalledPowerups`,
@@ -12,7 +12,7 @@
  * cannot be read the change lasts for the session and nothing is saved, so
  * what is stored is never replaced by a value built from nothing.
  *
- * @module hooks/persistedStore
+ * @module utils/persisted-store
  */
 
 import { getStorage } from '../storage';

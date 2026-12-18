@@ -434,8 +434,7 @@ rules:
     free:
       - index
     exceptionsNote: Files in a hooks folder that are not hooks, today.
-    exceptions:
-      - packages/shared/src/hooks/persistedStore.ts
+    exceptions: []
 
   - id: component-folders
     kind: custom

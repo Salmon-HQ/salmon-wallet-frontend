@@ -275,9 +275,9 @@ A file name, with its extension, matches the pattern of the deepest area that ho
 
 Not judged by the patterns: the names `index`.
 
-Exceptions (1): Files in a hooks folder that are not hooks, today.
+Exceptions (0): Files in a hooks folder that are not hooks, today.
 
-- `packages/shared/src/hooks/persistedStore.ts`
+None.
 
 ### component folder
 

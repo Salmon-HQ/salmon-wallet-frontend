@@ -7,7 +7,7 @@
  * one storage key holds a record keyed by Powerup id, and each Powerup reads
  * and writes its own slice through this hook, never the key.
  *
- * Same store as `useInstalledPowerups` (`persistedStore`): the same slice is
+ * Same store as `useInstalledPowerups` (`utils/persisted-store`): the same slice is
  * read by more than one mounted surface (a list and the sheet open over it),
  * and a `useState` per caller would let one write what the other never hears
  * about. The record is saved whole, and only once it has been read.
@@ -19,7 +19,7 @@ import { useCallback, useSyncExternalStore } from 'react';
 
 import { STORAGE_KEYS } from '../storage';
 
-import { createPersistedStore } from './persistedStore';
+import { createPersistedStore } from '../utils/persisted-store';
 
 type PowerupStateRecord = Readonly<Record<string, unknown>>;
 
