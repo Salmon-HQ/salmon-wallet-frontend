@@ -18,8 +18,8 @@
 import { describe, expect, it, vi } from 'vitest';
 import { VersionedTransaction } from '@solana/web3.js';
 import { createKeyPairSignerFromPrivateKeyBytes } from '@solana/kit';
-import { signAndSendSolanaTransaction } from '../../core/broadcast/solana';
-import { SYSTEM_PROGRAM } from '../../core/verify';
+import { signAndSendSolanaTransaction } from './broadcast/solana';
+import { SYSTEM_PROGRAM } from './verify';
 
 // TEST-ONLY deterministic signer. The seed is a constant so golden vectors are
 // reproducible; this key holds no funds and must never be used outside tests.

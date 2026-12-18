@@ -22,7 +22,7 @@ import {
   getPreparedSolanaTransactions,
   signAndSendPreparedSolanaTransactions,
 } from './prepared-transactions';
-import type { PreparedNftTransactionResponse } from '../../types/nft';
+import type { PreparedNftTransactionResponse } from '../types/nft';
 import { SolanaError } from '@solana/errors';
 
 /** A send the node itself refused (a failed preflight): nothing was broadcast. */

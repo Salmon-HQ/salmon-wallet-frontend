@@ -26,7 +26,7 @@ flowchart TD
   n2["packages/shared/src/api/services/solana-nft.ts#getSolanaNfts"]
   n3["packages/shared/src/hooks/useNftFlowState.ts#useNftFlowState"]
   n4["packages/shared/src/hooks/useNftTransfer.ts#useNftTransfer"]
-  n5["packages/shared/src/blockchain/solana/prepared-transactions.ts#signAndSendPreparedSolanaTransactions"]
+  n5["packages/shared/src/core/prepared-transactions.ts#signAndSendPreparedSolanaTransactions"]
   n6["packages/shared/src/core/broadcast/solana.ts#signAndSendSolanaTransaction"]
   n7["packages/shared/src/hooks/useNftBurn.ts#useNftBurn"]
   n8["packages/shared/src/blockchain/solana/solana-read-account.ts#SolanaReadAccount.getCredit"]
@@ -124,8 +124,8 @@ flowchart TD
 | Owner | Luca | reviewer |
 | Networks | `solana-mainnet`, `solana-devnet` | check |
 | Steps, solana | `packages/shared/src/hooks/useSolanaNfts.ts#useSolanaNfts` → `packages/shared/src/api/services/solana-nft.ts#getSolanaNfts` | check |
-| Steps, solana | `packages/shared/src/hooks/useNftFlowState.ts#useNftFlowState` → `packages/shared/src/hooks/useNftTransfer.ts#useNftTransfer` → `packages/shared/src/blockchain/solana/prepared-transactions.ts#signAndSendPreparedSolanaTransactions` → `packages/shared/src/core/broadcast/solana.ts#signAndSendSolanaTransaction` | check |
-| Steps, solana | `packages/shared/src/hooks/useNftFlowState.ts#useNftFlowState` → `packages/shared/src/hooks/useNftBurn.ts#useNftBurn` → `packages/shared/src/blockchain/solana/prepared-transactions.ts#signAndSendPreparedSolanaTransactions` → `packages/shared/src/core/broadcast/solana.ts#signAndSendSolanaTransaction` | check |
+| Steps, solana | `packages/shared/src/hooks/useNftFlowState.ts#useNftFlowState` → `packages/shared/src/hooks/useNftTransfer.ts#useNftTransfer` → `packages/shared/src/core/prepared-transactions.ts#signAndSendPreparedSolanaTransactions` → `packages/shared/src/core/broadcast/solana.ts#signAndSendSolanaTransaction` | check |
+| Steps, solana | `packages/shared/src/hooks/useNftFlowState.ts#useNftFlowState` → `packages/shared/src/hooks/useNftBurn.ts#useNftBurn` → `packages/shared/src/core/prepared-transactions.ts#signAndSendPreparedSolanaTransactions` → `packages/shared/src/core/broadcast/solana.ts#signAndSendSolanaTransaction` | check |
 | Order of the steps as the flow | as listed in Steps | reviewer |
 | Backend routes | `GET /v1/solana-{env}/nft`, `POST /v1/solana-{env}/nft/{mintAddress}`, `POST /v1/solana-{env}/nft/{mintAddress}/transfer`, `POST /v1/events` | check |
 | Node reads | `fetchMaybeAddressLookupTable`, `getAccountInfo`, `getBalance`, `getEpochInfo`, `getLatestBlockhash`, `getMultipleAccounts`, `getSignatureStatuses`, `getSlot`, `getTokenAccountsByOwner`, `sendTransaction`, `simulateTransaction` | check |

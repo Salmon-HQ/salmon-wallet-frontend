@@ -7,3 +7,8 @@
 export * from './broadcast';
 export * from './confirmation';
 export * from './signing';
+export {
+  getPreparedSolanaTransactions,
+  signAndSendPreparedSolanaTransactions,
+} from './prepared-transactions';
+export type { SignAndSendPreparedSolanaTransactionsOptions } from './prepared-transactions';
