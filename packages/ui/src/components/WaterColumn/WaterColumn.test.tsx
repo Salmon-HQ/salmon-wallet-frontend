@@ -80,14 +80,11 @@ describe('the surfaces the water column must never reach', () => {
     [
       'the approval views',
       [
-        '../AppIdentity',
-        '../CardHead',
-        '../DAppConnectApprovalView',
-        '../DAppSignInApprovalView',
-        '../DAppSignMessageApprovalView',
-        '../DAppTransactionApprovalView',
-        '../TransactionEffectsCard',
-      ],
+        ...readdirSync(join(HERE, '..')).filter((name) => /^DApp\w*ApprovalView$/.test(name)),
+        'AppIdentity',
+        'CardHead',
+        'TransactionEffectsCard',
+      ].map((name) => `../${name}`),
     ],
     ['the sheet chrome', ['../BottomSheetContainer']],
   ])('mounts no field on %s', (_name, dirs) => {
