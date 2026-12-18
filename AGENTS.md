@@ -174,7 +174,7 @@ Package names: `@salmon/shared`, `@salmon/ui`, `@salmon/mobile`,
   gets an entry under `pnpm.overrides`, after checking that every function
   it calls exists in the current version.
 - Architecture: `pnpm check:architecture` (strict in CI) after adding a
-  request to the backend or any other network call. `apiClient` is used
+  backend request or any network call. `apiClient` is used
   only under `packages/shared/src/api`, and `fetch` and axios only under
   `packages/shared/src/api` and `packages/shared/src/blockchain`, so what
   leaves the device can be read in two folders. A Powerup id written outside
@@ -185,8 +185,8 @@ Package names: `@salmon/shared`, `@salmon/ui`, `@salmon/mobile`,
   Powerups off exports no manifest. The analytics list of ids
   (`packages/shared/src/analytics/events.ts`) is the one permanent
   exception; that rule loads the type checker, so the commit hook skips
-  it (`--no-types`) and CI runs it. The files that break a rule today are listed in
-  `scripts/check-architecture.mjs`; a list only shrinks, so fix the finding
+  it (`--no-types`) and CI runs it. The rules and today's exceptions are in
+  `architecture.yaml` (page: `docs/ARCHITECTURE-RULES.md`); a list only shrinks, so fix the finding
   instead of adding to it, and delete an entry in the change that fixes it.
 - Backend routes: `pnpm check:backend-routes` (strict in CI) fails when a
   contract here calls a backend route that no backend contract serves under
@@ -232,9 +232,9 @@ Package names: `@salmon/shared`, `@salmon/ui`, `@salmon/mobile`,
   Ethereum network (Linear DEV-228 decides whether that code goes); the
   check accepts only Ethereum code there. An address built by a function in
   `packages/shared/src/config/` (the Bitcoin relays) is read as its hosts.
-- Package boundaries are lint errors: `packages/shared` imports no
-  platform package outside a `*.native.*` file and nothing from
-  `packages/ui` or an app; `packages/ui` imports no React Native.
+- Package boundaries (full list: `docs/ARCHITECTURE-RULES.md`) are lint errors:
+  `packages/shared` imports no platform package outside a `*.native.*` file and
+  nothing from `packages/ui` or an app; `packages/ui` imports no React Native.
 
 ## Gates that carry a baseline — what to update when X changes
 
