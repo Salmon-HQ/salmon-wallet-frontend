@@ -24,7 +24,7 @@ import { Card } from '../Card';
 import { KeyValueRow } from '../KeyValueRow';
 import { SectionLabel } from '../SectionLabel';
 import { TokenLogo } from '../TokenLogo';
-import { cardTitleStyle, dividerStyle } from './detailStyles';
+import { cardTitleStyle, dividerStyle } from './detail-styles';
 import type { NftAttribute, Transaction, TransactionTokenAmount } from './types';
 
 /** The token mark in a moved-tokens row. */

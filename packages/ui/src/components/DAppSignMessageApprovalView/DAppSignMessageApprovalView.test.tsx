@@ -29,7 +29,7 @@ import {
 } from '@salmon/shared';
 import type { ThemeContextValue } from '@salmon/shared';
 import { DAppSignMessageApprovalView } from './DAppSignMessageApprovalView';
-import { armApproval } from '../../test/armApproval';
+import { armApproval } from '../../test/arm-approval';
 
 function hexToRgb(hex: string): string {
   const value = hex.replace('#', '');

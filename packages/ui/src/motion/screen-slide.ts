@@ -6,7 +6,7 @@
  */
 import { SCREEN_POP_MS, SCREEN_PUSH_MS, motionEasing } from '@salmon/shared';
 
-import { injectKeyframes } from '../utils/injectKeyframes';
+import { injectKeyframes } from '../utils/inject-keyframes';
 
 const SLIDE_IN = 'sw-screen-slide-in';
 const SLIDE_OUT = 'sw-screen-slide-out';

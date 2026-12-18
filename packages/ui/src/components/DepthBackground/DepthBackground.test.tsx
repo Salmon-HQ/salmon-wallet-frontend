@@ -10,7 +10,7 @@ import { cleanup } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { createSemantic } from '@salmon/shared';
 
-import { asRenderedColor, renderInMode } from '../../test/renderInMode';
+import { asRenderedColor, renderInMode } from '../../test/render-in-mode';
 import { DepthBackground } from './DepthBackground';
 
 afterEach(cleanup);

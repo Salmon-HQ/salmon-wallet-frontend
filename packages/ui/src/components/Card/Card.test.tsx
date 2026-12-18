@@ -6,7 +6,7 @@ import { cleanup, fireEvent, screen } from '@testing-library/react';
 import { createSemantic } from '@salmon/shared';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { asRenderedColor, renderInMode } from '../../test/renderInMode';
+import { asRenderedColor, renderInMode } from '../../test/render-in-mode';
 import { Card } from './Card';
 
 afterEach(cleanup);

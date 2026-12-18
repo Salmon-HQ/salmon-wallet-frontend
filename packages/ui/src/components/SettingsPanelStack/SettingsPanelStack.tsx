@@ -113,7 +113,7 @@ const SETTINGS_ICONS: Record<SettingsIconName, React.ComponentType<IconGlyphProp
 const ROW_BUBBLE_SIZE = 40;
 
 // ============================================================================
-// Motion — the screen slide (`motion/screenSlide`): a panel pushes in from the
+// Motion — the screen slide (`motion/screen-slide`): a panel pushes in from the
 // right and pops out the same way, on the one clock every stack reads
 // ============================================================================
 

@@ -11,7 +11,7 @@ import { cleanup } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { createSemantic } from '@salmon/shared';
 
-import { renderInMode } from '../../test/renderInMode';
+import { renderInMode } from '../../test/render-in-mode';
 import { ScalesBackground } from './ScalesBackground';
 
 afterEach(cleanup);

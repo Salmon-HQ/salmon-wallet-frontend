@@ -21,7 +21,7 @@ import {
 import { WalletIcon, iconSize } from '../../icons';
 import type { IconComponent } from '../../icons';
 import { useSemantic } from '../../theme/ThemeProvider';
-import { visuallyHidden } from '../../utils/visuallyHidden';
+import { visuallyHidden } from '../../utils/visually-hidden';
 import { Card } from '../Card';
 import { KeyValueRow } from '../KeyValueRow';
 import { SectionLabel } from '../SectionLabel';

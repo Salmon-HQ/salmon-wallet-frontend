@@ -47,7 +47,7 @@ import {
 
 import { useSemantic } from '../../theme/ThemeProvider';
 import { useReducedMotion } from '../../motion';
-import { injectKeyframes } from '../../utils/injectKeyframes';
+import { injectKeyframes } from '../../utils/inject-keyframes';
 import { Thermocline } from '../Thermocline';
 import { SheetTitleIdContext } from './SheetTitle';
 import type { BottomSheetContainerProps } from './types';

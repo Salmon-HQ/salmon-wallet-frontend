@@ -7,7 +7,7 @@
  * Mobile's stack draws it natively (`animation: 'slide_from_right'` in
  * `apps/mobile/app/(app)/_layout.tsx`) on the platform's own clock — expo-router
  * exposes `animationDuration` on iOS only, so the numbers below are not fed to
- * it; they are the DOM's (`packages/ui/src/motion/screenSlide.ts`), where the
+ * it; they are the DOM's (`packages/ui/src/motion/screen-slide.ts`), where the
  * side panel has no navigator and draws the push and the pop itself.
  */
 import { motionMs } from '../theme/durations';

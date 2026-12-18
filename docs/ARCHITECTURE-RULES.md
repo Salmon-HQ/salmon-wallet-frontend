@@ -334,7 +334,7 @@ Not judged by the patterns: the names none.
 
 Not judged at all: a file name matching `\.(native|off)\.tsx?$`, `\.generated\.ts$`, `^(_layout|\+not-found|\+html|\[[A-Za-z]+\])\.tsx$`.
 
-Exceptions (30): Files named another way today.
+Exceptions (21): Files named another way today.
 
 - `apps/extension/src/lib/SalmonAddress.ts -> salmon-address.ts`
 - `apps/extension/src/lib/SolanaProvider.ts -> solana-provider.ts`
@@ -357,12 +357,3 @@ Exceptions (30): Files named another way today.
 - `apps/mobile/src/utils/sinkAndFloat.ts -> sink-and-float.ts`
 - `apps/mobile/utils/localAuthentication.ts -> local-authentication.ts`
 - `apps/mobile/utils/secureStore.ts -> secure-store.ts`
-- `packages/ui/src/components/Button/actionHandover.ts -> action-handover.ts`
-- `packages/ui/src/components/TransactionDetail/detailStyles.ts -> detail-styles.ts`
-- `packages/ui/src/motion/screenSlide.ts -> screen-slide.ts`
-- `packages/ui/src/motion/sinkAndFloat.ts -> sink-and-float.ts`
-- `packages/ui/src/test/armApproval.ts -> arm-approval.ts`
-- `packages/ui/src/test/renderInMode.tsx -> render-in-mode.tsx`
-- `packages/ui/src/theme/cssVars.ts -> css-vars.ts`
-- `packages/ui/src/utils/injectKeyframes.ts -> inject-keyframes.ts`
-- `packages/ui/src/utils/visuallyHidden.ts -> visually-hidden.ts`

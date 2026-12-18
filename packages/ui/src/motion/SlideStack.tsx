@@ -15,7 +15,7 @@ import type { CSSProperties, ReactNode } from 'react';
 import { SCREEN_POP_MS, SCREEN_PUSH_MS } from '@salmon/shared';
 
 import { useReducedMotion } from './useReducedMotion';
-import { screenSlideAnimation, type ScreenSlidePhase } from './screenSlide';
+import { screenSlideAnimation, type ScreenSlidePhase } from './screen-slide';
 
 export interface SlideStackProps {
   /** Identity of the screen on top. A change is a navigation. */

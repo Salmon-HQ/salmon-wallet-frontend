@@ -22,7 +22,7 @@ vi.mock('@salmon/shared', async (importOriginal) => ({
 }));
 
 import { createSemantic } from '@salmon/shared';
-import { asRenderedColor, renderInMode } from '../../test/renderInMode';
+import { asRenderedColor, renderInMode } from '../../test/render-in-mode';
 import { AddressCopyRow } from './AddressCopyRow';
 
 const ADDRESS = '7xKXtg2CW87d97TXJSDpbD5jBkheTqA83TZRuJosgAsU';

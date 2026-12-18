@@ -24,7 +24,7 @@ import {
   previousActionLit,
   recordActionLit,
 } from '@salmon/shared';
-import { OnboardingActionContext } from './actionHandover';
+import { OnboardingActionContext } from './action-handover';
 
 import { useSemantic } from '../../theme/ThemeProvider';
 import { useReducedMotion } from '../../motion';
@@ -54,7 +54,7 @@ export function PrimaryButton({
   const reducedMotion = useReducedMotion();
   const handover = useContext(OnboardingActionContext);
   // In onboarding the fill eases in and out instead of switching, starting
-  // from the previous step's button (see `actionHandover`), and a new label
+  // from the previous step's button (see `action-handover`), and a new label
   // fades in where the last one was.
   const [lit, setLit] = useState(() => (handover ? previousActionLit() : null) ?? !isDisabled);
   const [labelShown, setLabelShown] = useState(!handover);

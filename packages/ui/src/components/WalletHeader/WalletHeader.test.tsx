@@ -6,7 +6,7 @@ import { act, cleanup, fireEvent, screen } from '@testing-library/react';
 import { ThemeProvider } from '@salmon/shared';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { renderInMode } from '../../test/renderInMode';
+import { renderInMode } from '../../test/render-in-mode';
 import { WalletHeader } from './WalletHeader';
 
 vi.mock('react-i18next', () => ({
