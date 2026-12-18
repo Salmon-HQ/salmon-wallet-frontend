@@ -84,14 +84,22 @@ jest.mock('@salmon/shared', () =>
     getMirrorNetworks: jest.fn().mockResolvedValue({ 'solana-mainnet': 'solana-devnet' }),
     getScanNetworks: jest.fn().mockResolvedValue(['solana-mainnet']),
     getPendingSeedVaultSelection: () => mockSeedVaultSelection(),
-    getStashItem: (...args: unknown[]) => mockGetStashItem(...args),
-    removeStashItem: (...args: unknown[]) => mockRemoveStashItem(...args),
-    setStashItem: (...args: unknown[]) => mockSetStashItem(...args),
-    STASH_KEYS: { PENDING_MNEMONIC: 'pending-mnemonic' },
     trackOnboardingEvent: (...args: unknown[]) => mockTrackOnboarding(...(args as [])),
     useAccountsContext: () => mockUseAccountsContext(),
   })
 );
+
+// The stash the pending phrase hook reads and writes.
+jest.mock('../../../../packages/shared/src/storage/stash', () => ({
+  ...jest.requireActual('../../../../packages/shared/src/storage/stash'),
+  getStashItem: (...args: unknown[]) => mockGetStashItem(...args),
+  removeStashItem: (...args: unknown[]) => mockRemoveStashItem(...args),
+  setStashItem: (...args: unknown[]) => mockSetStashItem(...args),
+}));
+jest.mock('../../../../packages/shared/src/storage/types', () => {
+  const actual = jest.requireActual('../../../../packages/shared/src/storage/types');
+  return { ...actual, STASH_KEYS: { ...actual.STASH_KEYS, PENDING_MNEMONIC: 'pending-mnemonic' } };
+});
 
 // The refusal dialog and the reset behind it are the real ones, over the
 // shared stand-in sheet.

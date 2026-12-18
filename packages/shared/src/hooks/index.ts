@@ -266,6 +266,7 @@ export type { PasswordConfirmState, UsePasswordConfirmParams } from './usePasswo
 export { useNftsGrid } from './useNftsGrid';
 export type { NftSpamNotice, UseNftsGridParams } from './useNftsGrid';
 export { useNewRecoveryPhrase } from './useNewRecoveryPhrase';
+export { usePendingPhrase } from './usePendingPhrase';
 export { useRecoveryPhraseEntry } from './useRecoveryPhraseEntry';
 export { useSetupPasswordForm } from './useSetupPasswordForm';
 export type { UseSetupPasswordFormParams } from './useSetupPasswordForm';

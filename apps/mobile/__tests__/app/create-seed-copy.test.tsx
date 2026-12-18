@@ -32,12 +32,20 @@ jest.mock('@salmon/shared', () =>
     ...jest.requireActual('../../test-utils/themeTokens'),
     generateValidationPositions: () => [1, 2, 3],
     validateMnemonicWords: () => ({ isValid: false, results: [] }),
-    setStashItem: jest.fn(),
-    removeStashItem: (key: string) => mockRemoveStashItem(key),
     useSecretCopied: jest.requireActual('@salmon/shared/src/hooks/useSecretCopied').useSecretCopied,
-    STASH_KEYS: { PENDING_MNEMONIC: 'pending-mnemonic' },
   })
 );
+
+// The stash the pending phrase hook writes.
+jest.mock('../../../../packages/shared/src/storage/stash', () => ({
+  ...jest.requireActual('../../../../packages/shared/src/storage/stash'),
+  setStashItem: jest.fn(),
+  removeStashItem: (key: string) => mockRemoveStashItem(key),
+}));
+jest.mock('../../../../packages/shared/src/storage/types', () => {
+  const actual = jest.requireActual('../../../../packages/shared/src/storage/types');
+  return { ...actual, STASH_KEYS: { ...actual.STASH_KEYS, PENDING_MNEMONIC: 'pending-mnemonic' } };
+});
 
 // Where the phrase hook takes its generator from.
 jest.mock('../../../../packages/shared/src/crypto/mnemonic', () => ({

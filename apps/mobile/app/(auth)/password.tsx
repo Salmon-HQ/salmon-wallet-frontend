@@ -50,20 +50,17 @@ import {
   getMirrorNetworks,
   getRandomAvatar,
   getScanNetworks,
-  getStashItem,
   fontScaleCap,
   fontSize,
   lineHeight,
   passwordCheckErrorKey,
-  removeStashItem,
-  setStashItem,
   s,
   spacing,
-  STASH_KEYS,
   trackOnboardingEvent,
   UnlockThrottledError,
   VaultReadRefusedError,
   useAccountsContext,
+  usePendingPhrase,
   componentSizes,
   type Semantic,
   useSetupPasswordForm,
@@ -139,19 +136,20 @@ export default function PasswordScreen() {
   // Only create and recover (the default) come here with a phrase in the
   // stash; protect and Seed Vault never take or put one back.
   const usesPhrase = !params.type || params.type === 'create' || params.type === 'recover';
+  const pendingPhrase = usePendingPhrase();
 
   useEffect(() => {
     if (!usesPhrase) return;
     const loadMnemonic = async () => {
-      const stored = await getStashItem<string>(STASH_KEYS.PENDING_MNEMONIC);
+      const stored = await pendingPhrase.read();
       if (stored) {
         owedPhraseRef.current = stored;
         setMnemonic(stored);
-        await removeStashItem(STASH_KEYS.PENDING_MNEMONIC);
+        await pendingPhrase.clear();
       }
     };
     void loadMnemonic();
-  }, [usesPhrase]);
+  }, [usesPhrase, pendingPhrase]);
 
   // Back from here lands on the network question, whose choice opens a new
   // password screen that reads the phrase from the stash again. Leaving
@@ -160,11 +158,11 @@ export default function PasswordScreen() {
     () => () => {
       const owed = owedPhraseRef.current;
       if (!owed) return;
-      setStashItem(STASH_KEYS.PENDING_MNEMONIC, owed).catch((error) => {
+      pendingPhrase.stash(owed).catch((error) => {
         console.error('Failed to put the recovery phrase back:', error);
       });
     },
-    []
+    [pendingPhrase]
   );
 
   // A Seed Vault wallet (spec 037) arrives instead of a phrase: which seed,

@@ -21,10 +21,8 @@ import {
   fontSize,
   lineHeight,
   s,
-  setStashItem,
   spacing,
-  removeStashItem,
-  STASH_KEYS,
+  usePendingPhrase,
   useRecoveryPhraseEntry,
   type Semantic,
 } from '@salmon/shared';
@@ -72,6 +70,7 @@ export default function RecoverWalletScreen() {
     handleLength,
     paste,
   } = useRecoveryPhraseEntry();
+  const pendingPhrase = usePendingPhrase();
 
   /**
    * Handle back navigation
@@ -97,8 +96,8 @@ export default function RecoverWalletScreen() {
   // an abandoned setup keeps none.
   useFocusEffect(
     useCallback(() => {
-      void removeStashItem(STASH_KEYS.PENDING_MNEMONIC);
-    }, [])
+      void pendingPhrase.clear();
+    }, [pendingPhrase])
   );
 
   /**
@@ -107,11 +106,11 @@ export default function RecoverWalletScreen() {
   const handleNext = useCallback(async () => {
     if (!isValidSeedPhrase) return;
 
-    await setStashItem(STASH_KEYS.PENDING_MNEMONIC, phrase);
+    await pendingPhrase.stash(phrase);
     router.push({
       pathname: '/(auth)/networks',
     });
-  }, [isValidSeedPhrase, phrase]);
+  }, [isValidSeedPhrase, phrase, pendingPhrase]);
 
   return (
     <OnboardingLayout

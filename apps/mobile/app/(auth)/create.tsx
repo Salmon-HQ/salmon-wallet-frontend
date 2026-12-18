@@ -19,12 +19,10 @@ import {
   fontSize,
   lineHeight,
   s,
-  setStashItem,
   spacing,
   useNewRecoveryPhrase,
+  usePendingPhrase,
   useSecretCopied,
-  removeStashItem,
-  STASH_KEYS,
   type Semantic,
 } from '@salmon/shared';
 import {
@@ -171,23 +169,24 @@ export default function CreateWalletScreen() {
   // on the message step; that step is its own screen now, and generating here
   // keeps the phrase shown and the phrase stashed the same one.
   const mnemonic = useNewRecoveryPhrase();
+  const pendingPhrase = usePendingPhrase();
 
   // Back from the network question (its button, a swipe or Android's back)
   // lands here: the phrase leaves the stash until Continue puts it back, so
   // an abandoned setup keeps none.
   useFocusEffect(
     useCallback(() => {
-      void removeStashItem(STASH_KEYS.PENDING_MNEMONIC);
-    }, [])
+      void pendingPhrase.clear();
+    }, [pendingPhrase])
   );
 
   const handleContinue = useCallback(async () => {
-    await setStashItem(STASH_KEYS.PENDING_MNEMONIC, mnemonic);
+    await pendingPhrase.stash(mnemonic);
     router.push({
       pathname: '/(auth)/networks',
       params: { type: 'create' },
     });
-  }, [mnemonic]);
+  }, [mnemonic, pendingPhrase]);
 
   return <SeedPhraseStep mnemonic={mnemonic} onNext={handleContinue} onBack={router.back} t={t} />;
 }
