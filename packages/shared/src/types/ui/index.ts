@@ -103,7 +103,7 @@ export type {
 export type { BalanceHeaderPropsBase } from './balance-header';
 
 // Derived Accounts Sheet — which funded paths become wallets
-export type { DerivedAccountsSheetPropsBase } from './derived-accounts-sheet';
+export type { DerivedAccountFind, DerivedAccountsSheetPropsBase } from './derived-accounts-sheet';
 
 // Step Indicator
 export type { StepIndicatorProps, StepIndicatorPropsBase } from './step-indicator';
@@ -157,7 +157,11 @@ export type { PrivateKeyPanelPropsBase } from './private-key-panel';
 export type { AboutPanelPropsBase } from './about-panel';
 
 // Pending Activity Banner
-export type { PendingActivityBannerPropsBase } from './pending-activity-banner';
+export type {
+  PendingActivityBannerPropsBase,
+  PendingActivityItem,
+  PendingActivityKind,
+} from './pending-activity-banner';
 
 // Onboarding Layout
 export type { OnboardingLayoutPropsBase } from './onboarding-layout';
@@ -183,6 +187,7 @@ export type {
   AddressFormPropsBase,
   RevealCoverPropsBase,
   AccountAvatarPropsBase,
+  UseAddressBookFormResult,
 } from './settings-panels';
 
 // Home Tab Order Sheet

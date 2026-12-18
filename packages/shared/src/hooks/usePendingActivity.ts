@@ -9,26 +9,8 @@
  */
 
 import { useMemo } from 'react';
-import {
-  usePendingTransactionsOptional,
-  type PendingTransactionStatus,
-} from '../contexts/PendingTransactionsContext';
-
-export type PendingActivityKind = 'send';
-
-export interface PendingActivityItem {
-  /** Stable identity: a signature. */
-  id: string;
-  kind: PendingActivityKind;
-  status: PendingTransactionStatus;
-  /**
-   * Amounts, symbols or a reference id — never prose, so it can sit beside
-   * translated copy without needing translation itself.
-   */
-  detail?: string;
-  /** Whether the user may clear this row. */
-  dismissible: boolean;
-}
+import { usePendingTransactionsOptional } from '../contexts/PendingTransactionsContext';
+import type { PendingActivityItem, PendingActivityKind } from '../types/ui/pending-activity-banner';
 
 export interface UsePendingActivityResult {
   items: PendingActivityItem[];

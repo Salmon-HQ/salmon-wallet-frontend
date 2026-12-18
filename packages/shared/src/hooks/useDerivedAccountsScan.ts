@@ -33,27 +33,11 @@ import {
 } from '../utils/derived-accounts';
 import { isNetworkChosen } from '../utils/network';
 import type { Account } from '../types/account';
+import type { DerivedAccountFind } from '../types/ui/derived-accounts-sheet';
 
 // ============================================================================
 // Types
 // ============================================================================
-
-/**
- * One path the scan found funded and nobody holds yet.
- *
- * The derivation index is carried because the import needs it; it is never
- * shown — a user reads wallets by name, not by position in a tree.
- */
-export interface DerivedAccountFind {
-  /** Derivation index the wallet would be created at. Never rendered. */
-  index: number;
-  /** Receive address on the network the find was made on. */
-  address: string;
-  /** Native balance already formatted for that network, e.g. "0.0500 SOL". */
-  balanceFormatted: string;
-  /** Token positions with a balance on the path, native excluded. */
-  tokenCount: number;
-}
 
 export interface UseDerivedAccountsScanResult {
   /** The wallet being scanned right now, or null when nothing is running. */

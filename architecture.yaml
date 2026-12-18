@@ -416,9 +416,6 @@ rules:
     exceptions:
       - packages/shared/src/core/confirmation/SignatureRequestContext.tsx -> packages/shared/src/contexts/PendingTransactionsContext.tsx
       - packages/shared/src/core/confirmation/SignatureRequestContext.tsx -> packages/shared/src/contexts/PhraseBackupContext.tsx
-      - packages/shared/src/types/ui/derived-accounts-sheet.ts -> packages/shared/src/hooks/useDerivedAccountsScan.ts
-      - packages/shared/src/types/ui/pending-activity-banner.ts -> packages/shared/src/hooks/usePendingActivity.ts
-      - packages/shared/src/types/ui/settings-panels.ts -> packages/shared/src/hooks/useAddressBookForm.ts
 
   - id: hook-names
     kind: names
