@@ -19,7 +19,7 @@
  */
 import { createContext, useContext } from 'react';
 
-import type { SheetParentHandle } from '../types/ui/sheet-turn';
+import type { SheetParentHandle } from '../types';
 
 export type { SheetParentHandle };
 

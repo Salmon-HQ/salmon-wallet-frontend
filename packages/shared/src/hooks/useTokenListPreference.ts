@@ -8,7 +8,7 @@ import { useTranslation } from 'react-i18next';
 
 import { useCurrencyContext } from '../contexts/CurrencyContext';
 import { useTokenListPreference } from '../contexts/DeveloperModeContext';
-import type { Token } from '../types/ui';
+import type { Token } from '../types';
 import { roundToCurrency } from '../utils/currency-formatting';
 import {
   foldTokenList,

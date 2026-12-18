@@ -49,7 +49,7 @@ import React, {
   useRef,
   useState,
 } from 'react';
-import type { NetworkId } from '../types/blockchain';
+import type { NetworkId } from '../types';
 import {
   getSolanaSignatureOutcomes,
   type SignatureOutcome,

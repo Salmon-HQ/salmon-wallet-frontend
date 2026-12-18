@@ -17,7 +17,7 @@
  */
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { SHEET_EXIT_MS } from '../theme/durations';
-import type { SheetParentHandle, SheetTurn, SheetTurnMotion } from '../types/ui/sheet-turn';
+import type { SheetParentHandle, SheetTurn, SheetTurnMotion } from '../types';
 import { useSheetParent } from './SheetHeightContext';
 
 export type { SheetTurn, SheetTurnMotion };

@@ -32,8 +32,8 @@ import {
   scanDerivedAccounts,
 } from '../utils/derived-accounts';
 import { isNetworkChosen } from '../utils/network';
-import type { Account } from '../types/account';
-import type { DerivedAccountFind } from '../types/ui/derived-accounts-sheet';
+import type { Account } from '../types';
+import type { DerivedAccountFind } from '../types';
 
 // ============================================================================
 // Types

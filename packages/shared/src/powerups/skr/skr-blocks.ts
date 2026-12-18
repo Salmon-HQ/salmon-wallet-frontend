@@ -3,9 +3,9 @@
  * the list (`BlockList`): the stake card, the daily estimate, the rewards,
  * and About SKR (price and supply).
  */
-import type { KitBlock } from '../../types/ui/block-list';
-import type { PillTone } from '../../types/ui/pill';
-import type { PriceChartPropsBase } from '../../types/ui/price-chart';
+import type { KitBlock } from '../../types';
+import type { PillTone } from '../../types';
+import type { PriceChartPropsBase } from '../../types';
 import { formatLargeNumber, formatPercent } from '../../utils/formatting';
 import type { SkrView } from './skr-view';
 

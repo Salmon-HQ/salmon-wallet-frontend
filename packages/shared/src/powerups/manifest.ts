@@ -8,8 +8,8 @@
  * reviewer checks against the code, and the disclosure the catalogue shows
  * is generated from them, so it cannot drift from what the folder declares.
  */
-import type { SolanaNetworkId } from '../types/blockchain';
-import type { PowerupIconName } from '../types/ui/powerup-icon';
+import type { SolanaNetworkId } from '../types';
+import type { PowerupIconName } from '../types';
 import type { DeviceCapability } from '../utils/powerup-switches';
 
 /** Origin only: who wrote it. It never decides the disclosure (spec 029 §4). */

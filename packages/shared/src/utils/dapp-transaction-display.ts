@@ -10,7 +10,7 @@ import type {
   UndeterminedReason,
 } from '../blockchain/solana/simulation-types';
 import type { ConfirmationRow, ProposalDisplay } from '../core/confirmation/types';
-import type { DAppBatchItem, SigningAccount } from '../types/ui/dapp-approval';
+import type { DAppBatchItem, SigningAccount } from '../types';
 import { formatBaseUnits } from './formatting';
 import { getShortAddress } from './address';
 

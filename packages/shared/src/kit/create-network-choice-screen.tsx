@@ -9,9 +9,9 @@ import React, { useMemo, useRef, useState, type ComponentType, type ReactNode } 
 import { useTranslation } from 'react-i18next';
 
 import { saveBitcoinChoice } from '../hooks/useUserConfig';
-import type { OnboardingLayoutPropsBase } from '../types/ui/onboarding-layout';
-import type { ScreenHeaderPropsBase } from '../types/ui/screen-header';
-import type { SettingsSelectorListPropsBase } from '../types/ui/settings-panels';
+import type { OnboardingLayoutPropsBase } from '../types';
+import type { ScreenHeaderPropsBase } from '../types';
+import type { SettingsSelectorListPropsBase } from '../types';
 
 export interface NetworkChoiceOption {
   key: 'solana-bitcoin' | 'solana-only';

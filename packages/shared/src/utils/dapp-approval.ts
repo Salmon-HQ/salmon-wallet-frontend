@@ -58,7 +58,7 @@ import type {
   DAppSignTransactionApprovalPayload,
   DAppSignAndSendTransactionApprovalPayload,
   DAppTransactionRequest,
-} from '../types/dapp-approval';
+} from '../types';
 
 export interface DecodedDAppMessage {
   text: string;

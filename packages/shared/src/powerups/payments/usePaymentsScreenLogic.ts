@@ -8,7 +8,7 @@
  * `usePowerupState`, the reference is a fresh public key, and the settlement
  * check is a read of the network at `finalized`.
  */
-import type { PaymentRequestRow } from '../../types/ui/payments-screen';
+import type { PaymentRequestRow } from '../../types';
 export type { PaymentRequestRow };
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import i18n from 'i18next';
@@ -27,14 +27,14 @@ import { useCopyFeedback } from '../../hooks/useCopyFeedback';
 import { useFiatLine } from '../../hooks/useFiatLine';
 import { useBalance } from '../../hooks/useBalance';
 import { usePowerupState } from '../../hooks/usePowerupState';
-import type { NetworkId, SolanaNetworkId } from '../../types/blockchain';
+import type { NetworkId, SolanaNetworkId } from '../../types';
 import type {
   FactsCardRow,
   IconBubbleSize,
   PaymentRequestSheetPropsBase,
   PaymentRequestStatusView,
   PaymentsFormView,
-} from '../../types/ui/index';
+} from '../../types';
 import { isSignableAccount } from '../../utils/account';
 import { componentSizes } from '../../theme/spacing';
 import { copyToClipboard } from '../../utils/clipboard';

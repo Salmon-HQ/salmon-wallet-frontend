@@ -11,15 +11,15 @@
  */
 
 import { useState, useCallback } from 'react';
-import type { BlockchainAccount } from '../types/blockchain';
+import type { BlockchainAccount } from '../types';
 import { isSignableAccount } from '../utils/account';
-import type { NftData, SolanaNftData } from '../types/nft';
+import type { NftData, SolanaNftData } from '../types';
 import { useInvalidateAfterTx, useSettleUntilChanged } from '../query/invalidation';
 import { trackEvent } from '../analytics';
 import { createNftTransferTransaction } from '../api/services/nft-transfer';
 import { signAndSendPreparedSolanaTransactions } from '../core/prepared-transactions';
 import type { SolanaAccount } from '../blockchain/solana';
-import type { SolanaNetworkId } from '../types/blockchain';
+import type { SolanaNetworkId } from '../types';
 import { classifyTransactionError } from '../utils/transaction-errors';
 import { SolanaOutcomeUnknownError } from '../blockchain/solana/confirm';
 import { usePendingTransactionsOptional } from '../contexts/PendingTransactionsContext';

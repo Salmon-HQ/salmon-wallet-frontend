@@ -5,7 +5,7 @@
  * envelope supplies what every Powerup shares: the bytes, the expiry, the
  * data-provider attribution and who made the Powerup.
  */
-import type { SolanaNetworkId } from '../../types/blockchain';
+import type { SolanaNetworkId } from '../../types';
 import type { ProposalDisplay, TransactionProposal } from '../../core/confirmation/types';
 import type { PowerupBuildEnvelope } from './types';
 import type { DeclaredTransactionEffects } from '../../core/verify';

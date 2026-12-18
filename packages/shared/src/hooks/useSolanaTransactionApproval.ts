@@ -28,9 +28,9 @@ import type {
   TransactionEffects,
 } from '../blockchain/solana';
 import type { SolanaAccount } from '../blockchain/solana';
-import type { DAppTransactionRequest } from '../types/dapp-approval';
-import type { DAppBatchItem } from '../types/ui/dapp-approval';
-import type { SolanaNetworkId } from '../types/blockchain';
+import type { DAppTransactionRequest } from '../types';
+import type { DAppBatchItem } from '../types';
+import type { SolanaNetworkId } from '../types';
 import { formatBaseUnits } from '../utils/formatting';
 
 export interface UseSolanaTransactionApprovalParams {

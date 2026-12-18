@@ -10,12 +10,9 @@
 import React, { useEffect, useState, type ComponentType } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import type { IconBubblePropsBase } from '../types/ui/icon-bubble';
-import type { ListRowPropsBase } from '../types/ui/list-row';
-import {
-  requesterIconSource,
-  type RequesterRowPropsBase,
-} from '../types/ui/transaction-confirmation';
+import type { IconBubblePropsBase } from '../types';
+import type { ListRowPropsBase } from '../types';
+import { requesterIconSource, type RequesterRowPropsBase } from '../types';
 
 export interface RequesterRowKit {
   ListRow: ComponentType<ListRowPropsBase>;

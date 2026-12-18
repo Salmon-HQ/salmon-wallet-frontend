@@ -27,7 +27,7 @@ import {
   type CurrencyCode,
   type CurrencyInfo,
   type ExchangeRates,
-} from '../types/currency';
+} from '../types';
 import { getExchangeRates, FALLBACK_RATES } from '../api/services/exchange-rates';
 import { AccountsContext } from './AccountsContext';
 import { getStorage, STORAGE_KEYS } from '../storage';

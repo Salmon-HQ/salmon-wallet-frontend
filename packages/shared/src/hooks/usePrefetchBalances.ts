@@ -23,8 +23,8 @@ import { useEffect } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 
 import { queryKeys } from '../query/keys';
-import type { Account } from '../types/account';
-import type { NetworkId } from '../types/blockchain';
+import type { Account } from '../types';
+import type { NetworkId } from '../types';
 import { fetchBalanceForAccount } from './useBalance';
 
 export interface UsePrefetchBalancesParams {

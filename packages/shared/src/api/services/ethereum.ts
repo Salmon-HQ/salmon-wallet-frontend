@@ -16,14 +16,10 @@
 import { get } from '../client';
 import { lookupCoingeckoId } from '../../utils/tokens';
 import { removeDecimals } from '../../utils/decimals';
-import type { AlchemyTokenMetadata, DetectedERC20Token } from '../../types/token';
+import type { AlchemyTokenMetadata, DetectedERC20Token } from '../../types';
 
 // Re-export types for backwards compatibility
-export type {
-  AlchemyTokenBalance,
-  AlchemyTokenMetadata,
-  DetectedERC20Token,
-} from '../../types/token';
+export type { AlchemyTokenBalance, AlchemyTokenMetadata, DetectedERC20Token } from '../../types';
 
 /**
  * Response from Ethplorer API (free public API)
@@ -235,7 +231,7 @@ import type {
   EthereumBalanceItem,
   EthereumAccountApiFunctions,
   AccountTransactionListResponse,
-} from '../../types/transfer';
+} from '../../types';
 
 const fetchEthereumAccountBalance: EthereumAccountApiFunctions['fetchBalance'] = async (
   networkId,

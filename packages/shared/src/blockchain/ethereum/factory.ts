@@ -1,10 +1,10 @@
 import { HDNodeWallet, Wallet } from 'ethers';
 import { EthereumAccount } from './ethereum-account';
-import type { EthereumNetwork } from '../../types/blockchain';
+import type { EthereumNetwork } from '../../types';
 
 // Re-export for backward compatibility — canonical definition is in ./networks
 export { ETHEREUM_NETWORKS } from './networks';
-import type { EthereumAccountApiFunctions } from '../../types/transfer';
+import type { EthereumAccountApiFunctions } from '../../types';
 import { mnemonicToSeed } from '../../crypto/mnemonic';
 
 /**

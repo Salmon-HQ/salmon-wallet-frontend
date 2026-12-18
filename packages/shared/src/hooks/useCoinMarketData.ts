@@ -14,7 +14,7 @@ import { useCallback, useMemo } from 'react';
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
 import { queryKeys } from '../query/keys';
 import { getTokenCoinInfo, getTokenMarketChart } from '../api/services';
-import type { CoinInfo } from '../types/price';
+import type { CoinInfo } from '../types';
 import { isMainnetNetworkId } from '../utils/network';
 
 const MARKET_CURRENCY = 'usd';

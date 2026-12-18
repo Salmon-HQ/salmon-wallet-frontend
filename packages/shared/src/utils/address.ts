@@ -1,4 +1,4 @@
-import type { AddressTruncate } from '../types/ui/transaction-history';
+import type { AddressTruncate } from '../types';
 
 /**
  * Address utilities for formatting and displaying blockchain addresses

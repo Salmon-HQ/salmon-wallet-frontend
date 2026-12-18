@@ -10,7 +10,7 @@
  */
 import { chainMarks } from '../theme/brand';
 import type { Semantic } from '../theme/semantic';
-import type { Transaction, TransactionAction, TransactionType } from '../types/transaction';
+import type { Transaction, TransactionAction, TransactionType } from '../types';
 import { getShortAddress } from './address';
 import { getTransactionDescription } from './transactions';
 

@@ -8,8 +8,8 @@
 import React, { type ComponentType } from 'react';
 
 import { useTokenListFoldLabel } from '../hooks/useTokenListPreference';
-import type { ListRowPropsBase } from '../types/ui/list-row';
-import type { TokenListFoldRowPropsBase } from '../types/ui/token-list';
+import type { ListRowPropsBase } from '../types';
+import type { TokenListFoldRowPropsBase } from '../types';
 
 export interface TokenListFoldRowKit {
   ListRow: ComponentType<ListRowPropsBase>;

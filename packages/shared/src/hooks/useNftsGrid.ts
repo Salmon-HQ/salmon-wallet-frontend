@@ -7,9 +7,9 @@
  */
 import { useCallback, useMemo, useState, useSyncExternalStore } from 'react';
 import { useAccountsContext } from '../contexts/AccountsContext';
-import type { SolanaNetworkId } from '../types/blockchain';
-import type { Nft } from '../types/nft';
-import type { SolanaNftData } from '../types/nft';
+import type { SolanaNetworkId } from '../types';
+import type { Nft } from '../types';
+import type { SolanaNftData } from '../types';
 import { canonicalNftToSolanaNftData } from '../utils/nft';
 import { useSolanaNfts } from './useSolanaNfts';
 

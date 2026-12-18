@@ -9,7 +9,7 @@
 import { getBlockchainFromNetworkId } from '../config/blockchains';
 import type { BlockchainType } from '../config/blockchains';
 import type { BlockchainId } from '../theme/colors';
-import type { BlockchainBalance } from '../types/ui/balance-card';
+import type { BlockchainBalance } from '../types';
 import { NETWORK_DISPLAY } from './network-display';
 
 /**

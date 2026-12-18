@@ -21,11 +21,11 @@ import {
 } from './validation';
 import { SOL_CONSTANTS } from '../../utils/balance';
 import { summarizeBalance } from '../portfolio-totals';
-import type { SolanaNetwork } from '../../types/blockchain';
-import type { SolanaWalletBalance } from '../../types/balance';
-import type { SolanaBalanceItem } from '../../types/transfer';
-import type { FetchSolanaBalanceFn, FetchSolanaTransactionsFn } from '../../types/transfer';
-import type { FetchNftsFromBackendFn, Nft } from '../../types/nft';
+import type { SolanaNetwork } from '../../types';
+import type { SolanaWalletBalance } from '../../types';
+import type { SolanaBalanceItem } from '../../types';
+import type { FetchSolanaBalanceFn, FetchSolanaTransactionsFn } from '../../types';
+import type { FetchNftsFromBackendFn, Nft } from '../../types';
 import { getAll as getAllNftsFromService } from './nft';
 import {
   getRecentTransactions as getRecentTransactionsService,

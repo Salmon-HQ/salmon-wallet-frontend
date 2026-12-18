@@ -11,12 +11,12 @@
 
 import { get, apiClient, ApiError } from '../client';
 import { resolveUiAmount } from '../../utils/decimals';
-import type { SolanaNetworkId } from '../../types/blockchain';
+import type { SolanaNetworkId } from '../../types';
 import type {
   SolanaTransaction,
   SolanaPagingParams,
   SolanaTransactionsResponse,
-} from '../../types/transaction';
+} from '../../types';
 
 // Re-export types for backwards compatibility
 export type {
@@ -29,7 +29,7 @@ export type {
   SolanaTransaction,
   SolanaPagingParams,
   SolanaTransactionsResponse,
-} from '../../types/transaction';
+} from '../../types';
 
 // ============================================================================
 // API Functions - Transactions
@@ -126,7 +126,7 @@ export async function getSolanaTransactions(
 
 import { getSolanaNfts } from './solana-nft';
 import { SOL_CONSTANTS } from '../../utils/balance';
-import type { SolanaAccountApiFunctions, SolanaBalanceItem } from '../../types/transfer';
+import type { SolanaAccountApiFunctions, SolanaBalanceItem } from '../../types';
 
 export const fetchSolanaAccountBalance: SolanaAccountApiFunctions['fetchBalance'] = async (
   networkId,

@@ -21,7 +21,7 @@ import type {
   NetworkCatalogEntry,
   NetworksByBlockchain,
   SolanaNetwork,
-} from '../types/blockchain';
+} from '../types';
 import { sortNetworks, visibleNetworkIds } from '../utils/network';
 import { getNetworks } from '../api/services/network';
 import { fetchAndMergeNetworkConfigs } from '../blockchain/network-configs';

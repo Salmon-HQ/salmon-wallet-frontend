@@ -4,7 +4,7 @@
  * Core wears the accent, Community the quiet surface.
  */
 import type { Semantic } from '../theme/semantic';
-import type { PowerupBadgeTier } from '../types/ui/powerup-badge';
+import type { PowerupBadgeTier } from '../types';
 
 export interface PowerupBadgeLook {
   background: string;

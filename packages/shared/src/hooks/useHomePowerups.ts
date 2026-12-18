@@ -25,7 +25,7 @@ import { useTranslation } from 'react-i18next';
 // carry every Powerup's copy into a build with Powerups off (spec 027 §3).
 import type { PowerupCatalogParams } from '../powerups/catalog';
 import type { PowerupEntry } from '../powerups/registry';
-import type { PowerupsCatalogEntry } from '../types/ui/index';
+import type { PowerupsCatalogEntry } from '../types';
 import type { PowerupAllowlist } from '../utils/powerup-switches';
 import type { HomePowerupTab, HomeSubTabKey } from './useHomeShell';
 

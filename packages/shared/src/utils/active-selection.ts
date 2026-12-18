@@ -28,7 +28,7 @@
  */
 
 import { getBlockchainFromNetworkId } from '../config/blockchains';
-import type { Account } from '../types/account';
+import type { Account } from '../types';
 import { isMainnetNetworkId } from './network';
 
 /** A network plus the derivation slot on it — everything a read needs. */

@@ -7,28 +7,23 @@
  */
 import React, { type ComponentType, type ReactNode } from 'react';
 
-import type {
-  BlockListPropsBase,
-  KitBlock,
-  KitCardPropsBase,
-  KitRowPropsBase,
-} from '../types/ui/block-list';
-import type { BarChartPropsBase } from '../types/ui/bar-chart';
-import type { ButtonPropsBase } from '../types/ui/button';
-import type { CardPropsBase } from '../types/ui/card';
-import type { FactsCardPropsBase } from '../types/ui/facts-card';
-import type { IconBubblePropsBase } from '../types/ui/icon-bubble';
-import type { ListRowPropsBase } from '../types/ui/list-row';
-import type { PillPropsBase } from '../types/ui/pill';
-import type { PowerupIconName } from '../types/ui/powerup-icon';
-import type { PriceChartPropsBase } from '../types/ui/price-chart';
-import type { ProgressBarPropsBase } from '../types/ui/progress-bar';
-import type { SectionLabelPropsBase } from '../types/ui/section-label';
-import type { SkeletonRowPropsBase } from '../types/ui/skeleton';
-import type { StatGridPropsBase, StatTilePropsBase } from '../types/ui/stat-tile';
-import type { StateBlockPropsBase } from '../types/ui/state-block';
-import type { TokenListItemPropsBase } from '../types/ui/token-list';
-import type { TokenLogoPropsBase } from '../types/ui/token-logo';
+import type { BlockListPropsBase, KitBlock, KitCardPropsBase, KitRowPropsBase } from '../types';
+import type { BarChartPropsBase } from '../types';
+import type { ButtonPropsBase } from '../types';
+import type { CardPropsBase } from '../types';
+import type { FactsCardPropsBase } from '../types';
+import type { IconBubblePropsBase } from '../types';
+import type { ListRowPropsBase } from '../types';
+import type { PillPropsBase } from '../types';
+import type { PowerupIconName } from '../types';
+import type { PriceChartPropsBase } from '../types';
+import type { ProgressBarPropsBase } from '../types';
+import type { SectionLabelPropsBase } from '../types';
+import type { SkeletonRowPropsBase } from '../types';
+import type { StatGridPropsBase, StatTilePropsBase } from '../types';
+import type { StateBlockPropsBase } from '../types';
+import type { TokenListItemPropsBase } from '../types';
+import type { TokenLogoPropsBase } from '../types';
 import { borderRadius, componentSizes, spacing } from '../theme';
 
 const CARD_GAPS = { none: 0, md: spacing.md, lg: spacing.lg } as const;

@@ -10,7 +10,7 @@
 
 import round from 'lodash-es/round';
 import isNil from 'lodash-es/isNil';
-import { CURRENCY_MAP, type CurrencyCode } from '../types/currency';
+import { CURRENCY_MAP, type CurrencyCode } from '../types';
 import { MINUS_SIGN, formatNumber } from './formatting';
 
 // ============================================================================

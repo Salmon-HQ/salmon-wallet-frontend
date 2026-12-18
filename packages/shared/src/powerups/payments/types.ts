@@ -1,5 +1,5 @@
 import type { TransferRequestSettlement } from '../../blockchain/solana/transfer-request-settlement';
-import type { SolanaNetworkId } from '../../types/blockchain';
+import type { SolanaNetworkId } from '../../types';
 
 /**
  * What the receiver keeps: one request, on the device that made it. `status`

@@ -10,7 +10,7 @@
  * `reason` outside the three the copy knows is dropped, so the notice never
  * has to render a key that does not exist.
  */
-import type { NetworkPowerupSwitch, PowerupDisabledReason } from '../types/blockchain';
+import type { NetworkPowerupSwitch, PowerupDisabledReason } from '../types';
 
 export interface PowerupAllowlist {
   /** The ids the network offers right now. */

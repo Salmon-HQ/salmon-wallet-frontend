@@ -10,11 +10,11 @@ import {
 } from './transfer';
 import { confirmSolanaSignature } from './confirm';
 import { removeDecimals } from '../../utils/decimals';
-import type { FeeEstimateResult } from '../../types/send';
-import type { SolanaNetwork } from '../../types/blockchain';
-import type { SolanaWalletBalance } from '../../types/balance';
-import type { FetchSolanaBalanceFn, FetchSolanaTransactionsFn } from '../../types/transfer';
-import type { FetchNftsFromBackendFn } from '../../types/nft';
+import type { FeeEstimateResult } from '../../types';
+import type { SolanaNetwork } from '../../types';
+import type { SolanaWalletBalance } from '../../types';
+import type { FetchSolanaBalanceFn, FetchSolanaTransactionsFn } from '../../types';
+import type { FetchNftsFromBackendFn } from '../../types';
 import { SolanaReadAccount } from './solana-read-account';
 import { transactionVersionFor } from './networks';
 import type { SolanaSigner } from './signing';

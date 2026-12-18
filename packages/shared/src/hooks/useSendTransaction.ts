@@ -26,12 +26,8 @@
 import { useState, useCallback, useMemo, useRef } from 'react';
 
 import type { BlockchainType } from '../config/blockchains';
-import type { BlockchainAccount } from '../types/blockchain';
-import type {
-  SendTransactionParams,
-  FeeEstimateResult,
-  SendTransactionStatus,
-} from '../types/send';
+import type { BlockchainAccount } from '../types';
+import type { SendTransactionParams, FeeEstimateResult, SendTransactionStatus } from '../types';
 import { isSignableAccount } from '../utils/account';
 import { useSettleUntilChanged } from '../query/invalidation';
 import { usePendingTransactionsOptional } from '../contexts/PendingTransactionsContext';

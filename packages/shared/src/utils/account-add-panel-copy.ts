@@ -1,4 +1,4 @@
-import type { AccountAddStep } from '../types/ui/account-add';
+import type { AccountAddStep } from '../types';
 
 /**
  * The add-account "select method" step's row copy — both twins render one

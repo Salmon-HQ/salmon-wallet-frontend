@@ -9,7 +9,7 @@
  */
 
 import { deriveBlockchainAccount } from '../factories/account-factory';
-import type { BlockchainAccount } from '../types/blockchain';
+import type { BlockchainAccount } from '../types';
 import { SolanaAccount } from '../blockchain/solana';
 import { BitcoinAccount } from '../blockchain/bitcoin';
 import { EthereumAccount } from '../blockchain/ethereum';
@@ -21,7 +21,7 @@ import { getAccountMnemonic } from './account-secret';
 
 const isNativeSol = (mint: string | undefined): boolean => !mint || mint === SOL_CONSTANTS.ADDRESS;
 import { NETWORK_DISPLAY } from './network-display';
-import type { Account } from '../types/account';
+import type { Account } from '../types';
 import { fetchAndMergeNetworkConfigs } from '../blockchain/network-configs';
 
 // ============================================================================

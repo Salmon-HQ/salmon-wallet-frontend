@@ -14,7 +14,7 @@ import type {
   TransactionTokenAmount,
   TransactionItem,
   SolanaTransaction,
-} from '../types/transaction';
+} from '../types';
 import type { BlockchainType } from '../config/blockchains';
 import { getShortAddress } from './address';
 import { normalizeIpfsUrl } from './url';

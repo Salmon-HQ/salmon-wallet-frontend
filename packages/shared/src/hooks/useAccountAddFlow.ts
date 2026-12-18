@@ -43,11 +43,7 @@ import {
 } from '../utils/derived-accounts';
 import { SHORT_PHRASE } from '../utils/seed-phrase';
 import type { Account } from '../types';
-import type {
-  AccountAddStep,
-  SeedVaultAccess,
-  SeedVaultListedAccount,
-} from '../types/ui/account-add';
+import type { AccountAddStep, SeedVaultAccess, SeedVaultListedAccount } from '../types';
 import { getBlockchainFromNetworkId } from '../config/blockchains';
 import { isNetworkChosen } from '../utils/network';
 import { isSeedVaultError, type SeedVaultFailure } from '../blockchain/solana/seed-vault-signer';

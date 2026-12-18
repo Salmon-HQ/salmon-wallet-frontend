@@ -21,8 +21,8 @@ import { useCallback, useMemo } from 'react';
 
 import { getAccountMnemonic } from '../utils/account-secret';
 import { groupWalletFamilies, type WalletFamily } from '../utils/wallet-cards';
-import type { Account, ActiveBlockchainAccount } from '../types/account';
-import type { NetworkId } from '../types/blockchain';
+import type { Account, ActiveBlockchainAccount } from '../types';
+import type { NetworkId } from '../types';
 import { useBalance } from './useBalance';
 import { useUserConfig } from './useUserConfig';
 import { sumIncludedTotals, useWalletTotals } from './useWalletTotals';

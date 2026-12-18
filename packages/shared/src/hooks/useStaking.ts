@@ -14,9 +14,9 @@ import { getSkrStake, getStakeAccounts } from '../api/services/staking';
 import type { SkrStakeResponse, StakeAccountsResponse } from '../api/services/staking';
 import { getBlockchainFromNetworkId } from '../config/blockchains';
 import { queryKeys } from '../query/keys';
-import type { NetworkId } from '../types/blockchain';
-import type { Token } from '../types/ui';
-import type { StakeAccountCard } from '../types/ui/stake-accounts';
+import type { NetworkId } from '../types';
+import type { Token } from '../types';
+import type { StakeAccountCard } from '../types';
 import { stakeAccountCards, stakingSummary } from '../utils/staking';
 
 // Stake amounts and rewards move once an epoch (about two days).

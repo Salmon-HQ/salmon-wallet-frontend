@@ -14,7 +14,7 @@
  */
 
 import * as bitcoin from 'bitcoinjs-lib';
-import type { BitcoinNetwork } from '../../types/blockchain';
+import type { BitcoinNetwork } from '../../types';
 import { satoshisToBtc, SATOSHIS_PER_BTC } from '../../utils/decimals';
 import type {
   UTXO,
@@ -24,7 +24,7 @@ import type {
   FetchUtxosFn,
   FetchTransactionHexFn,
   BroadcastTransactionFn,
-} from '../../types/transfer';
+} from '../../types';
 
 /**
  * Resolved inputs for transaction building

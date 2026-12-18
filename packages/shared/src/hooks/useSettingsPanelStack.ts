@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react';
-import type { SettingsPanelEntry, SettingsScreen } from '../types/settings';
+import type { SettingsPanelEntry, SettingsScreen } from '../types';
 
 export interface UseSettingsPanelStackResult {
   stack: SettingsPanelEntry[];
