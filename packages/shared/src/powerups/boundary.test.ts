@@ -83,6 +83,14 @@ describe('powerups boundary', () => {
     ["import { useNftTransfer } from '../hooks/useNftTransfer.js';", 'no-restricted-imports'],
     ["import { useNftBurn } from '../hooks';", 'no-restricted-imports'],
     ["import { useNftTransfer } from '@salmon/shared';", 'no-restricted-imports'],
+    ["import { FALLBACK_RATES } from '../api/services/exchange-rates';", 'no-restricted-imports'],
+    [
+      "import { FALLBACK_RATES } from '../api/services/exchange-rates.js';",
+      'no-restricted-imports',
+    ],
+    ["import { FALLBACK_RATES } from '../api/services';", 'no-restricted-imports'],
+    ["import { FALLBACK_RATES } from '../api';", 'no-restricted-imports'],
+    ["import { FALLBACK_RATES } from '@salmon/shared';", 'no-restricted-imports'],
     [
       "import * as shared from '@salmon/shared';\nexport const s = shared;",
       'no-restricted-imports',
