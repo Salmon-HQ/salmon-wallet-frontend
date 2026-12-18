@@ -176,7 +176,8 @@ const texts = (list) =>
 
 /**
  * A repository with `blueprint` as its architecture.yaml; `files` adds to it, replaces a file, or
- * (with `null`) leaves one out. Unless `bare`, every root and outside folder exists, each area
+ * (with `null`) leaves one out. Unless `bare`, every root that holds an area or sits in one and
+ * every outside folder exists, each area
  * holds a placeholder the rules read, and each file a rule names (custom `skip`, `entries`)
  * exists, so a valid blueprint passes its folder checks.
  */
@@ -188,10 +189,12 @@ const repo = (files = {}, blueprint = BLUEPRINT, { bare = false } = {}) => {
   if (!bare) {
     const roots = texts(blueprint.files?.roots);
     const ending = texts(blueprint.files?.extensions)[0] ?? '.ts';
-    folders.push(...roots);
+    const areas = blueprint.areas && typeof blueprint.areas === 'object' ? blueprint.areas : {};
+    const areaPaths = texts(Object.values(areas).map((area) => area?.path));
+    // Only roots an area holds or sits in, so a root the blueprint names wrongly stays missing.
+    folders.push(...roots.filter((rel) => areaPaths.some((p) => inside(rel, p) || inside(p, rel))));
     if (Array.isArray(blueprint.outside))
       folders.push(...texts(blueprint.outside.map((item) => item?.path)));
-    const areas = blueprint.areas && typeof blueprint.areas === 'object' ? blueprint.areas : {};
     for (const area of Object.values(areas)) {
       if (typeof area?.path !== 'string') continue;
       const home = roots.some((rel) => inside(area.path, rel))
