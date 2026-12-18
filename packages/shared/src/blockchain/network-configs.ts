@@ -6,8 +6,7 @@
 
 import { SOLANA_NETWORKS } from './solana/networks';
 import { ETHEREUM_NETWORKS } from './ethereum/networks';
-import { getNetworks } from '../api';
-import { declaredEnvironment } from '../api';
+import { getNetworks, declaredEnvironment } from '../api';
 
 /**
  * Fetches network configs from the backend API and merges them into the

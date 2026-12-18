@@ -28,8 +28,13 @@ import React, {
 } from 'react';
 
 import { getStorage, STORAGE_KEYS } from '../storage';
-import { createSemantic, type Semantic, type ThemeMode } from '../theme';
-import { createShadows, type ShadowTable } from '../theme';
+import {
+  createSemantic,
+  type Semantic,
+  type ThemeMode,
+  createShadows,
+  type ShadowTable,
+} from '../theme';
 
 // ============================================================================
 // Types

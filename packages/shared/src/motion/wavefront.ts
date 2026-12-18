@@ -36,8 +36,7 @@
  * @module motion/wavefront
  */
 
-import { motionMs } from '../theme';
-import { componentSizes } from '../theme';
+import { motionMs, componentSizes } from '../theme';
 import { CREST_COUNT, CREST_SPACING } from './crest';
 
 /** A point in the same coordinate system as the origin. Platform-measured. */
