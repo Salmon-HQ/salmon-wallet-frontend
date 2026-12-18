@@ -20,7 +20,7 @@
 import { useCallback, useMemo } from 'react';
 
 import { getAccountMnemonic } from '../utils/account-secret';
-import { groupWalletFamilies, type WalletFamily } from '../utils/walletCards';
+import { groupWalletFamilies, type WalletFamily } from '../utils/wallet-cards';
 import type { Account, ActiveBlockchainAccount } from '../types/account';
 import type { NetworkId } from '../types/blockchain';
 import { useBalance } from './useBalance';

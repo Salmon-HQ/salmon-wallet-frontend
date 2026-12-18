@@ -24,7 +24,7 @@
  */
 import { useEffect, useState } from 'react';
 import { motionMs } from '../theme/durations';
-import { FLOAT_IN_MS, SINK_OUT_MS } from './sinkFloat';
+import { FLOAT_IN_MS, SINK_OUT_MS } from './sink-float';
 
 export type FocusModePhase = 'shown' | 'sinking' | 'gone' | 'returning';
 

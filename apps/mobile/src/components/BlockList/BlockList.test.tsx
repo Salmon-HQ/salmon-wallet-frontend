@@ -5,7 +5,7 @@ import type { KitBlock } from '@salmon/shared';
 jest.mock('@salmon/shared', () =>
   require('../../../test-utils/sharedWith').sharedWith({
     ...jest.requireActual('@salmon/shared/src/theme'),
-    ...jest.requireActual('@salmon/shared/src/kit/createBlockList'),
+    ...jest.requireActual('@salmon/shared/src/kit/create-block-list'),
     s: (value: number) => value,
     vs: (value: number) => value,
   })

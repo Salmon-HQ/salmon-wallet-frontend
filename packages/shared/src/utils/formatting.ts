@@ -270,7 +270,7 @@ export function formatTokenAmountSignificant(amount: number | string, locale?: s
 /**
  * Formats an amount as a USD dollar value
  *
- * @deprecated Use `formatFiatValue` from `currencyFormatting` for multi-currency support.
+ * @deprecated Use `formatFiatValue` from `currency-formatting` for multi-currency support.
  *
  * @param amount - The amount to format (can be null or undefined)
  * @param decimals - Number of decimal places (default: 2)
@@ -485,7 +485,7 @@ export function formatCurrency(amount: number, currency: Currency): string {
 /**
  * Formats an absolute price change with sign and dollar symbol
  *
- * @deprecated Use `formatFiatChange` from `currencyFormatting` for multi-currency support.
+ * @deprecated Use `formatFiatChange` from `currency-formatting` for multi-currency support.
  *
  * @param absChange - The absolute change value (can be null or undefined)
  * @param decimals - Number of decimal places (default: 2)
@@ -537,7 +537,7 @@ export function formatLargeNumber(value: number | undefined | null, locale?: str
   return formatTokenAmount(value, locale);
 }
 
-/** @deprecated Use `formatFiatLarge` from `currencyFormatting` for multi-currency support. */
+/** @deprecated Use `formatFiatLarge` from `currency-formatting` for multi-currency support. */
 export function formatUSD(value: number | undefined | null): string {
   if (value === undefined || value === null) return '-';
   return `$${formatLargeNumber(value)}`;
@@ -620,7 +620,7 @@ export function formatTokenBalance(
   return formatTokenAmount(Number(value.toFixed(decimals)), locale);
 }
 
-/** @deprecated Use `formatFiatPrecise` from `currencyFormatting` for multi-currency support. */
+/** @deprecated Use `formatFiatPrecise` from `currency-formatting` for multi-currency support. */
 export function formatUsdPrecise(value: number | undefined | null, decimals: number = 4): string {
   if (value === undefined || value === null) return (0).toFixed(decimals);
   return value.toFixed(decimals);

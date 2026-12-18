@@ -9,12 +9,12 @@ import { useTranslation } from 'react-i18next';
 import { useCurrencyContext } from '../contexts/CurrencyContext';
 import { useTokenListPreference } from '../contexts/DeveloperModeContext';
 import type { Token } from '../types/ui';
-import { roundToCurrency } from '../utils/currencyFormatting';
+import { roundToCurrency } from '../utils/currency-formatting';
 import {
   foldTokenList,
   TOKEN_LIST_COUNT_PRESETS,
   TOKEN_LIST_MIN_VALUE_PRESETS,
-} from '../utils/tokenListFold';
+} from '../utils/token-list-fold';
 
 /**
  * One per Home. The list folds again on another wallet, account or network,

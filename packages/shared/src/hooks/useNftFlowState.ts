@@ -21,7 +21,7 @@ import { createBurnTransaction } from '../api/services/nft-burn';
 import { getDefaultExplorer, getTransactionUrl } from '../config/explorers';
 import type { Blockchain, NetworkEnvironment } from '../config/explorers';
 import { useInvalidateAfterTx, useSettleAfterTx } from '../query/invalidation';
-import type { SolanaAccount } from '../blockchain/solana/SolanaAccount';
+import type { SolanaAccount } from '../blockchain/solana/solana-account';
 import type { BlockchainAccount, SolanaNetworkId } from '../types/blockchain';
 import type { PreparedNftTransactionResponse } from '../types/nft';
 import type { NftData } from '../utils/nft';

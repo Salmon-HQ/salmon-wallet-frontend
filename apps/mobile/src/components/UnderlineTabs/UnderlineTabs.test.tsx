@@ -9,12 +9,12 @@ import { render, screen, fireEvent } from '@testing-library/react-native';
 
 jest.mock('@salmon/shared', () =>
   require('../../../test-utils/sharedWith').sharedWith({
-    overflowEdges: jest.requireActual('@salmon/shared/src/utils/overflowEdges').overflowEdges,
+    overflowEdges: jest.requireActual('@salmon/shared/src/utils/overflow-edges').overflowEdges,
     ...jest.requireActual('@salmon/shared/src/theme/spacing'),
     ...jest.requireActual('@salmon/shared/src/theme/typography'),
     ...jest.requireActual('@salmon/shared/src/theme/durations'),
     semantic: jest.requireActual('@salmon/shared/src/theme/semantic').semantic,
-    withAlpha: jest.requireActual('@salmon/shared/src/theme/withAlpha').withAlpha,
+    withAlpha: jest.requireActual('@salmon/shared/src/theme/with-alpha').withAlpha,
     s: (value: number) => value,
     vs: (value: number) => value,
   })

@@ -20,7 +20,7 @@ import {
 } from '../config/explorers';
 import type { UserConfig, ActiveBlockchainAccount } from '../types/account';
 import { getMainnetSibling, isNetworkChosen } from '../utils/network';
-import { normalizeTokenListPreference, type TokenListPreference } from '../utils/tokenListFold';
+import { normalizeTokenListPreference, type TokenListPreference } from '../utils/token-list-fold';
 
 // ============================================================================
 // Types

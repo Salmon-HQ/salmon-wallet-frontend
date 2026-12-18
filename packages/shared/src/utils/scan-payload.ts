@@ -7,8 +7,8 @@
  * bare address on any chain classifies as it always did.
  */
 import { isAddress } from '@solana/kit';
-import { BitcoinAccount } from '../blockchain/bitcoin/BitcoinAccount';
-import { EthereumAccount } from '../blockchain/ethereum/EthereumAccount';
+import { BitcoinAccount } from '../blockchain/bitcoin/bitcoin-account';
+import { EthereumAccount } from '../blockchain/ethereum/ethereum-account';
 import {
   isTransferRequestUri,
   parseTransferRequest,

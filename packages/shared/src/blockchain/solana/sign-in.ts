@@ -16,7 +16,7 @@
 import { address } from '@solana/addresses';
 import { signOffchainMessage } from './offchain-message';
 import { signBytesWith } from './signing';
-import type { SolanaAccount } from './SolanaAccount';
+import type { SolanaAccount } from './solana-account';
 
 /**
  * JSON-safe mirror of the Wallet Standard `SolanaSignInInput` (v1.1.0, incl.

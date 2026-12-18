@@ -48,9 +48,9 @@ jest.mock('@salmon/shared', () =>
     ...jest.requireActual('@salmon/shared/src/hooks/useCopyFeedback'),
     // The display tables and derivations are real: the verb and the status
     // ink are what this detail is built from.
-    ...jest.requireActual('@salmon/shared/src/utils/transactionDisplay'),
+    ...jest.requireActual('@salmon/shared/src/utils/transaction-display'),
     ...jest.requireActual('@salmon/shared/src/hooks/useTransactionDetailDerived'),
-    ...jest.requireActual('@salmon/shared/src/utils/transactionDeveloperRows'),
+    ...jest.requireActual('@salmon/shared/src/utils/transaction-developer-rows'),
     useDeveloperMode: () => mockDeveloperMode,
     formatBlockNumber: (value: number) => value.toString(),
     formatDateTime: (value: number) => `date:${value}`,

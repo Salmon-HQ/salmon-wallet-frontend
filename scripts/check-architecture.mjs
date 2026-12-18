@@ -1301,7 +1301,11 @@ const FINDERS = {
       if (style && !free.includes(name) && !new RegExp(styles[style].pattern).test(base)) {
         // The kebab name is shown only where a style of the rule accepts it; otherwise the fix says what to do.
         const suggested = `${suggestedName(name)}${extension}`;
-        const accepted = styled.some((area) => new RegExp(styles[area].pattern).test(suggested));
+        // A .tsx context or provider is never hyphenated: its fix names the PascalCase form instead.
+        // A .ts file named so (the extension's injected SolanaProvider) holds no React context.
+        const accepted =
+          !(extension === '.tsx' && /(context|provider)$/i.test(name)) &&
+          styled.some((area) => new RegExp(styles[area].pattern).test(suggested));
         items.push(accepted ? `${file} -> ${suggested}` : file);
       }
       return items;

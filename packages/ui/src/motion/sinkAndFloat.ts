@@ -9,7 +9,7 @@
  * incoming content rises the same distance from `FLOAT_ENTER_SCALE` and comes
  * to rest on `settle`, no overshoot.
  *
- * Every number is `@salmon/shared`'s (`motion/sinkFloat`): the verb is drawn
+ * Every number is `@salmon/shared`'s (`motion/sink-float`): the verb is drawn
  * twice and a number tuned on one side only is a number that has drifted.
  * Only the drawing lives here. As on mobile, travel and light run on different
  * curves — the travel damps to rest on `settle` while the light accelerates on

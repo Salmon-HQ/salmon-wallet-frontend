@@ -1,5 +1,5 @@
 import * as bitcoin from 'bitcoinjs-lib';
-import { BitcoinAccount, BitcoinKeyPair } from './BitcoinAccount';
+import { BitcoinAccount, BitcoinKeyPair } from './bitcoin-account';
 import type { BitcoinNetwork } from '../../types/blockchain';
 
 // Re-export for backward compatibility — canonical definition is in ./networks

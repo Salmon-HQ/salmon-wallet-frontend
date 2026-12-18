@@ -339,7 +339,7 @@ export const NOT_OFFERED_NETWORK = [
   'GET /v1/ethereum-{env}/account/{address}/transactions',
   'GET /v1/ethereum-{env}/tokens/metadata',
   'direct api.ethplorer.io',
-  'ethereum-node packages/shared/src/blockchain/ethereum/EthereumAccount.ts#EthereumAccount.getConnection',
+  'ethereum-node packages/shared/src/blockchain/ethereum/ethereum-account.ts#EthereumAccount.getConnection',
 ];
 
 const API_CLIENT = 'packages/shared/src/api/client.ts';

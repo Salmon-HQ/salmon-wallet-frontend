@@ -12,7 +12,7 @@
  * Scale carries the depth and travel is only an accent — the re-weighting
  * DESIGN.md records under §The verb reads as depth, not as a slide. The
  * geometry's derivation and every tuning band live with the constants in
- * `@salmon/shared` (`motion/sinkFloat`); this module only draws them.
+ * `@salmon/shared` (`motion/sink-float`); this module only draws them.
  *
  * Recalibrated against the water's own clock: the verb used to run on
  * generic-UI numbers (`ebb` 180 / `drift` 280, 12dp) while the water in this
@@ -70,7 +70,7 @@ import { curve, timing } from './motion';
 /**
  * The verb's numbers — distance, the two depths, chrome's shallower depth, the
  * two clocks, the beat and the stagger — are owned by `@salmon/shared`
- * (`motion/sinkFloat`), because the verb is drawn twice: Reanimated here, CSS
+ * (`motion/sink-float`), because the verb is drawn twice: Reanimated here, CSS
  * animations in `packages/ui`. Each constant's derivation and its tuning band
  * are documented there.
  *

@@ -145,7 +145,7 @@ import { LockContent } from './LockContent';
 // never reports, so each attempt proceeds when the component's own watchdog
 // fires, after the wait's entrance.
 const { FLOAT_DELAY_MS, FLOAT_IN_MS } = jest.requireActual(
-  '../../../../../packages/shared/src/motion/sinkFloat'
+  '../../../../../packages/shared/src/motion/sink-float'
 );
 const WAIT_WATCHDOG_MS = FLOAT_DELAY_MS + FLOAT_IN_MS;
 

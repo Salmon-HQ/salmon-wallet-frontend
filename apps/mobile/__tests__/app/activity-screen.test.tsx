@@ -61,7 +61,7 @@ jest.mock('@salmon/shared', () =>
     ...jest.requireActual('../../../../packages/shared/src/motion/crest'),
     // The list's pure decisions live in shared now (the DOM page draws the
     // same list); the real ones, so a filter change shows up here.
-    ...jest.requireActual('../../../../packages/shared/src/utils/activityRows'),
+    ...jest.requireActual('../../../../packages/shared/src/utils/activity-rows'),
     useAccountsContext: () => [mockAccountState, {}],
     useBalance: () => ({ hiddenBalance: false, toggleHidden: jest.fn() }),
     useSendContacts: () => ({ contacts: [], ownWallets: [], isLoading: false }),

@@ -22,9 +22,9 @@ flowchart TD
   a0(["Mobile app"])
   a1(["Browser extension"])
   n1["packages/shared/src/hooks/useBalance.ts#useBalance"]
-  n2["packages/shared/src/blockchain/solana/SolanaReadAccount.ts#SolanaReadAccount.getBalance"]
+  n2["packages/shared/src/blockchain/solana/solana-read-account.ts#SolanaReadAccount.getBalance"]
   n3["packages/shared/src/api/services/solana.ts#fetchSolanaAccountBalance"]
-  n4["packages/shared/src/blockchain/bitcoin/BitcoinAccount.ts#BitcoinAccount.getBalance"]
+  n4["packages/shared/src/blockchain/bitcoin/bitcoin-account.ts#BitcoinAccount.getBalance"]
   n5["packages/shared/src/api/services/bitcoin.ts#fetchBitcoinAccountBalance"]
   n6["packages/shared/src/hooks/useAccountActivity.ts#useAccountActivity"]
   subgraph g0["Salmon backend"]
@@ -42,7 +42,7 @@ flowchart TD
   f2[/"#quot;No tokens found#quot;, with #quot;Your tokens will appear here once you receive some#quot;."/]
   a0 --> n1
   a1 --> n1
-  n1 -.->|"handed over at run time, wired in packages/shared/src/blockchain/solana/SolanaAccount.ts"| n2
+  n1 -.->|"handed over at run time, wired in packages/shared/src/blockchain/solana/solana-account.ts"| n2
   n2 -.->|"handed over at run time, wired in packages/shared/src/api/services/solana.ts"| n3
   n1 -.->|"handed over at run time, wired in packages/shared/src/blockchain/bitcoin/factory.ts"| n4
   n4 -.->|"handed over at run time, wired in packages/shared/src/api/services/bitcoin.ts"| n5
@@ -64,17 +64,17 @@ flowchart TD
 | Kind | flow | check |
 | Owner | Luca | reviewer |
 | Networks | `solana-mainnet`, `solana-devnet`, `bitcoin-mainnet`, `bitcoin-testnet` | check |
-| Steps, solana | `packages/shared/src/hooks/useBalance.ts#useBalance` → `packages/shared/src/blockchain/solana/SolanaReadAccount.ts#SolanaReadAccount.getBalance` → `packages/shared/src/api/services/solana.ts#fetchSolanaAccountBalance` | check |
-| Steps, bitcoin | `packages/shared/src/hooks/useBalance.ts#useBalance` → `packages/shared/src/blockchain/bitcoin/BitcoinAccount.ts#BitcoinAccount.getBalance` → `packages/shared/src/api/services/bitcoin.ts#fetchBitcoinAccountBalance` | check |
+| Steps, solana | `packages/shared/src/hooks/useBalance.ts#useBalance` → `packages/shared/src/blockchain/solana/solana-read-account.ts#SolanaReadAccount.getBalance` → `packages/shared/src/api/services/solana.ts#fetchSolanaAccountBalance` | check |
+| Steps, bitcoin | `packages/shared/src/hooks/useBalance.ts#useBalance` → `packages/shared/src/blockchain/bitcoin/bitcoin-account.ts#BitcoinAccount.getBalance` → `packages/shared/src/api/services/bitcoin.ts#fetchBitcoinAccountBalance` | check |
 | Order of the steps as the flow | as listed in Steps | reviewer |
 | Backend routes | `GET /v1/solana-{env}/account/{address}/balance`, `GET /v1/bitcoin-{env}/account/{address}/balance` | check |
 | Node reads | `logsNotifications` | check |
 | Walk also starts at | `packages/shared/src/hooks/useAccountActivity.ts#useAccountActivity` | check |
 | Why it reads the node | On Solana, Home keeps one subscription open with the node for every transaction that mentions the address; each notification asks the backend for the balance again. | reviewer |
-| Hand-off | `packages/shared/src/hooks/useBalance.ts#useBalance` → `packages/shared/src/blockchain/solana/SolanaReadAccount.ts#SolanaReadAccount.getBalance`, wired in `packages/shared/src/blockchain/solana/SolanaAccount.ts` | check |
-| Hand-off | `packages/shared/src/blockchain/solana/SolanaReadAccount.ts#SolanaReadAccount.getBalance` → `packages/shared/src/api/services/solana.ts#fetchSolanaAccountBalance`, wired in `packages/shared/src/api/services/solana.ts` | check |
-| Hand-off | `packages/shared/src/hooks/useBalance.ts#useBalance` → `packages/shared/src/blockchain/bitcoin/BitcoinAccount.ts#BitcoinAccount.getBalance`, wired in `packages/shared/src/blockchain/bitcoin/factory.ts` | check |
-| Hand-off | `packages/shared/src/blockchain/bitcoin/BitcoinAccount.ts#BitcoinAccount.getBalance` → `packages/shared/src/api/services/bitcoin.ts#fetchBitcoinAccountBalance`, wired in `packages/shared/src/api/services/bitcoin.ts` | check |
+| Hand-off | `packages/shared/src/hooks/useBalance.ts#useBalance` → `packages/shared/src/blockchain/solana/solana-read-account.ts#SolanaReadAccount.getBalance`, wired in `packages/shared/src/blockchain/solana/solana-account.ts` | check |
+| Hand-off | `packages/shared/src/blockchain/solana/solana-read-account.ts#SolanaReadAccount.getBalance` → `packages/shared/src/api/services/solana.ts#fetchSolanaAccountBalance`, wired in `packages/shared/src/api/services/solana.ts` | check |
+| Hand-off | `packages/shared/src/hooks/useBalance.ts#useBalance` → `packages/shared/src/blockchain/bitcoin/bitcoin-account.ts#BitcoinAccount.getBalance`, wired in `packages/shared/src/blockchain/bitcoin/factory.ts` | check |
+| Hand-off | `packages/shared/src/blockchain/bitcoin/bitcoin-account.ts#BitcoinAccount.getBalance` → `packages/shared/src/api/services/bitcoin.ts#fetchBitcoinAccountBalance`, wired in `packages/shared/src/api/services/bitcoin.ts` | check |
 | Hand-offs as calls made at run time | each hand-off: the first symbol calls the second while the app runs | reviewer |
 | Not offered | An Ethereum balance path exists in the code, but the backend serves balances only for Solana and Bitcoin. The backend also serves Solana's testnet, which the wallet does not offer. | reviewer |
 

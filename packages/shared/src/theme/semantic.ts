@@ -28,7 +28,7 @@
 
 import { chainMarks } from './brand';
 import { danger, neutral, salmon, success, warning } from './palette';
-import { withAlpha } from './withAlpha';
+import { withAlpha } from './with-alpha';
 
 export type ThemeMode = 'dark' | 'light';
 

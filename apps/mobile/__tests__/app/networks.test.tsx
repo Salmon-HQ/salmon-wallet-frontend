@@ -1,7 +1,7 @@
 /**
  * "Choose your networks" on mobile: the shared step drawn with the mobile kit,
  * floating into place like every onboarding screen. The step's own decisions
- * are tested once, in `packages/shared/src/kit/createNetworkChoiceScreen.test.tsx`.
+ * are tested once, in `packages/shared/src/kit/create-network-choice-screen.test.tsx`.
  */
 import React from 'react';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';

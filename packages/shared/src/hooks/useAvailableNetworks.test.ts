@@ -12,7 +12,7 @@ import { SOLANA_NETWORKS } from '../blockchain/solana/networks';
 import * as useUserConfigModule from './useUserConfig';
 import * as networkService from '../api/services/network';
 import type { ActiveBlockchainAccount } from '../types/account';
-import { DEFAULT_TOKEN_LIST_PREFERENCE } from '../utils/tokenListFold';
+import { DEFAULT_TOKEN_LIST_PREFERENCE } from '../utils/token-list-fold';
 
 // ============================================================================
 // Mocks

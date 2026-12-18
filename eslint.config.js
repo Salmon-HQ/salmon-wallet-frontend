@@ -55,8 +55,8 @@ const POWERUP_DOORS = [
       '**/crypto/**',
       '**/storage',
       '**/storage/**',
-      '**/blockchain/*/*Account',
-      '**/blockchain/*/*Account.*',
+      '**/blockchain/*/*-account',
+      '**/blockchain/*/*-account.*',
       '@solana/transaction-confirmation',
     ],
     message:

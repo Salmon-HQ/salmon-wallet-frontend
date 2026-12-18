@@ -2829,3 +2829,83 @@ test('grownLists: an added rule, area, root or extension, a prose edit, an examp
     []
   );
 });
+
+// Story 4: one file-naming style per workspace.
+
+test('file-names: in shared a camelCase file, a PascalCase file that is no context or provider, and a hook without use are findings with the kebab name', () => {
+  const files = {
+    'packages/shared/src/utils/fooBar.ts': EMPTY,
+    'packages/shared/src/utils/Foo.tsx': EMPTY,
+    'packages/shared/src/utils/balanceHook.ts': EMPTY,
+    'packages/shared/src/contexts/BarContext.ts': EMPTY,
+    'packages/shared/src/contexts/FooContext.tsx': EMPTY,
+    'packages/shared/src/contexts/FooProvider.tsx': EMPTY,
+    'packages/shared/src/hooks/useBalance.ts': EMPTY,
+    'packages/shared/src/utils/account-factory.ts': EMPTY,
+  };
+  assert.deepEqual(findingsOf('file-names', files), [
+    'file name: packages/shared/src/contexts/BarContext.ts -> bar-context.ts',
+    'file name: packages/shared/src/utils/Foo.tsx -> foo.tsx',
+    'file name: packages/shared/src/utils/balanceHook.ts -> balance-hook.ts',
+    'file name: packages/shared/src/utils/fooBar.ts -> foo-bar.ts',
+  ]);
+});
+
+test('file-names: ui, mobile src and the extension accept a PascalCase .tsx component; mobile outside src and the assets do not', () => {
+  const files = {
+    'packages/ui/src/utils/button.tsx': EMPTY,
+    'packages/ui/src/utils/Button.ts': EMPTY,
+    'packages/ui/src/components/Card/Card.tsx': EMPTY,
+    'packages/ui/src/hooks/useHover.ts': EMPTY,
+    'apps/mobile/src/screens/SendScreen.tsx': EMPTY,
+    'apps/mobile/src/screens/sendFlow.ts': EMPTY,
+    'apps/mobile/app/(app)/SendScreen.tsx': EMPTY,
+    'apps/mobile/app/(app)/send-screen.tsx': EMPTY,
+    'apps/mobile/utils/fooBar.ts': EMPTY,
+    'apps/extension/src/pages/SendPage.tsx': EMPTY,
+    'apps/extension/src/lib/SalmonAddress.ts': EMPTY,
+    'packages/assets/src/images/fooBar.ts': EMPTY,
+    'packages/assets/src/images/foo-bar.ts': EMPTY,
+    'packages/assets/src/images/Logo.tsx': EMPTY,
+  };
+  assert.deepEqual(findingsOf('file-names', files), [
+    'file name: apps/extension/src/lib/SalmonAddress.ts -> salmon-address.ts',
+    'file name: apps/mobile/app/(app)/SendScreen.tsx -> send-screen.tsx',
+    'file name: apps/mobile/src/screens/sendFlow.ts -> send-flow.ts',
+    'file name: apps/mobile/utils/fooBar.ts -> foo-bar.ts',
+    'file name: packages/assets/src/images/Logo.tsx -> logo.tsx',
+    'file name: packages/assets/src/images/fooBar.ts -> foo-bar.ts',
+    'file name: packages/ui/src/utils/Button.ts -> button.ts',
+  ]);
+});
+
+test('file-names: platform and build-flag twins, generated files and Expo Router names are not judged', () => {
+  const files = {
+    'packages/shared/src/utils/index.ts': EMPTY,
+    'packages/shared/src/utils/types.ts': EMPTY,
+    'packages/shared/src/crypto/fast-crypto.native.ts': EMPTY,
+    'packages/shared/src/utils/x.off.ts': EMPTY,
+    'packages/shared/src/theme/wordmark.generated.ts': EMPTY,
+    'apps/mobile/app/_layout.tsx': EMPTY,
+    'apps/mobile/app/+not-found.tsx': EMPTY,
+    'apps/mobile/app/+html.tsx': EMPTY,
+    'apps/mobile/app/(app)/[id].tsx': EMPTY,
+  };
+  assert.deepEqual(findingsOf('file-names', files), []);
+});
+
+test('file-names: a .tsx context or provider named in any case gets the fix, never a hyphen suggestion', () => {
+  const files = {
+    'packages/shared/src/contexts/fooContext.tsx': EMPTY,
+    'packages/shared/src/contexts/barProvider.tsx': EMPTY,
+    'packages/shared/src/contexts/BazContext.tsx': EMPTY,
+  };
+  assert.deepEqual(findingsOf('file-names', files), [
+    'file name: packages/shared/src/contexts/barProvider.tsx',
+    'file name: packages/shared/src/contexts/fooContext.tsx',
+  ]);
+  const [error] = check(repo(files, plus([realRule('file-names')]))).filter((line) =>
+    line.startsWith('file name: packages/shared/src/contexts/fooContext.tsx')
+  );
+  assert.equal(error.split('\n')[1], `  ${realRule('file-names').fix}`);
+});

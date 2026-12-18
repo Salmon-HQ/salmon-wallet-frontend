@@ -26,7 +26,7 @@ import { useTranslation } from 'react-i18next';
 import type { PowerupCatalogParams } from '../powerups/catalog';
 import type { PowerupEntry } from '../powerups/registry';
 import type { PowerupsCatalogEntry } from '../types/ui/index';
-import type { PowerupAllowlist } from '../utils/powerupSwitches';
+import type { PowerupAllowlist } from '../utils/powerup-switches';
 import type { HomePowerupTab, HomeSubTabKey } from './useHomeShell';
 
 export interface UseHomePowerupTabsParams {

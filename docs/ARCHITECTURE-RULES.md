@@ -312,3 +312,57 @@ From outside an area, an import reaches only one of its entries:
 Exceptions (1): Imports that reach inside another package today.
 
 - `packages/ui/src/test/setup.ts -> packages/shared/src/storage/storage.ts`
+
+### file name
+
+File names are lower case with hyphens; hooks are `use<Name>`; components, contexts and providers are PascalCase `.tsx`. Shared draws nothing, so its only PascalCase files are contexts and providers. Platform and build-flag twins (`.native`, `.off`), generated files, Expo Router's own file names, test and declaration files (`.test`, `.spec`, `.d.ts`) and the test folders of `files.skip` are not judged.
+
+Fix: Rename the file to the name the finding suggests, and its platform twins and tests with it.
+
+A file name, with its extension, matches the pattern of the deepest area that holds it and has one.
+
+| Area | File names match | Matches | Does not match |
+| --- | --- | --- | --- |
+| `shared` | `^([A-Z][A-Za-z0-9]*(Context\|Provider)\.tsx\|(use[A-Z][A-Za-z0-9]*\|[a-z0-9]+(-[a-z0-9]+)*)\.tsx?)$` | `account-factory.ts` | `accountFactory.ts` |
+| `assets` | `^([A-Z][A-Za-z0-9]*(Context\|Provider)\.tsx\|(use[A-Z][A-Za-z0-9]*\|[a-z0-9]+(-[a-z0-9]+)*)\.tsx?)$` | `account-factory.ts` | `accountFactory.ts` |
+| `mobile` | `^([A-Z][A-Za-z0-9]*(Context\|Provider)\.tsx\|(use[A-Z][A-Za-z0-9]*\|[a-z0-9]+(-[a-z0-9]+)*)\.tsx?)$` | `account-factory.ts` | `accountFactory.ts` |
+| `mobile-src` | `^([A-Z][A-Za-z0-9]*\.tsx\|(use[A-Z][A-Za-z0-9]*\|[a-z0-9]+(-[a-z0-9]+)*)\.tsx?)$` | `SendScreen.tsx` | `SendScreen.ts` |
+| `ui` | `^([A-Z][A-Za-z0-9]*\.tsx\|(use[A-Z][A-Za-z0-9]*\|[a-z0-9]+(-[a-z0-9]+)*)\.tsx?)$` | `SendScreen.tsx` | `SendScreen.ts` |
+| `extension` | `^([A-Z][A-Za-z0-9]*\.tsx\|(use[A-Z][A-Za-z0-9]*\|[a-z0-9]+(-[a-z0-9]+)*)\.tsx?)$` | `SendScreen.tsx` | `SendScreen.ts` |
+
+Not judged by the patterns: the names none.
+
+Not judged at all: a file name matching `\.(native|off)\.tsx?$`, `\.generated\.ts$`, `^(_layout|\+not-found|\+html|\[[A-Za-z]+\])\.tsx$`.
+
+Exceptions (30): Files named another way today.
+
+- `apps/extension/src/lib/SalmonAddress.ts -> salmon-address.ts`
+- `apps/extension/src/lib/SolanaProvider.ts -> solana-provider.ts`
+- `apps/extension/src/pages/home/homeStyles.ts -> home-styles.ts`
+- `apps/extension/src/pages/home/powerupBodies.tsx -> powerup-bodies.tsx`
+- `apps/extension/src/settings/panelRegistry.tsx -> panel-registry.tsx`
+- `apps/extension/src/utils/sessionKeyCache.ts -> session-key-cache.ts`
+- `apps/extension/src/utils/storageCompat.ts -> storage-compat.ts`
+- `apps/mobile/src/analytics/appAnalytics.ts -> app-analytics.ts`
+- `apps/mobile/src/components/Activity/activityRows.ts -> activity-rows.ts`
+- `apps/mobile/src/components/BottomSheetContainer/sheetBodyStyles.ts -> sheet-body-styles.ts`
+- `apps/mobile/src/components/Button/actionHandover.ts -> action-handover.ts`
+- `apps/mobile/src/debug/forceWait.ts -> force-wait.ts`
+- `apps/mobile/src/mwa/sessionOpen.ts -> session-open.ts`
+- `apps/mobile/src/screens/home/homeStyles.ts -> home-styles.ts`
+- `apps/mobile/src/security/biometricStore.ts -> biometric-store.ts`
+- `apps/mobile/src/seed-vault/pendingSelection.ts -> pending-selection.ts`
+- `apps/mobile/src/settings/panelRegistry.tsx -> panel-registry.tsx`
+- `apps/mobile/src/theme/blockingScreenStyles.ts -> blocking-screen-styles.ts`
+- `apps/mobile/src/utils/sinkAndFloat.ts -> sink-and-float.ts`
+- `apps/mobile/utils/localAuthentication.ts -> local-authentication.ts`
+- `apps/mobile/utils/secureStore.ts -> secure-store.ts`
+- `packages/ui/src/components/Button/actionHandover.ts -> action-handover.ts`
+- `packages/ui/src/components/TransactionDetail/detailStyles.ts -> detail-styles.ts`
+- `packages/ui/src/motion/screenSlide.ts -> screen-slide.ts`
+- `packages/ui/src/motion/sinkAndFloat.ts -> sink-and-float.ts`
+- `packages/ui/src/test/armApproval.ts -> arm-approval.ts`
+- `packages/ui/src/test/renderInMode.tsx -> render-in-mode.tsx`
+- `packages/ui/src/theme/cssVars.ts -> css-vars.ts`
+- `packages/ui/src/utils/injectKeyframes.ts -> inject-keyframes.ts`
+- `packages/ui/src/utils/visuallyHidden.ts -> visually-hidden.ts`

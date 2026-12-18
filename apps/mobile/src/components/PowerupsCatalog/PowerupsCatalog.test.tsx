@@ -10,14 +10,14 @@ jest.mock('@salmon/shared', () =>
   require('../../../test-utils/sharedWith').sharedWith({
     ...jest.requireActual('@salmon/shared/src/theme'),
     ...jest.requireActual('@salmon/shared/src/types/ui/card'),
-    powerupBadgeTier: jest.requireActual('@salmon/shared/src/utils/powerupBadgeTier')
+    powerupBadgeTier: jest.requireActual('@salmon/shared/src/utils/powerup-badge-tier')
       .powerupBadgeTier,
     s: (value: number) => value,
     vs: (value: number) => value,
     ms: (value: number) => value,
     getNetworkName: (network: string) => network,
     ...jest.requireActual('@salmon/shared/src/types/ui/key-value-row'),
-    ...jest.requireActual('@salmon/shared/src/utils/powerupFacts'),
+    ...jest.requireActual('@salmon/shared/src/utils/powerup-facts'),
   })
 );
 

@@ -48,7 +48,7 @@ import {
   useTokenListPreference,
   useUnverifiedTokens,
 } from './DeveloperModeContext';
-import { DEFAULT_TOKEN_LIST_PREFERENCE } from '../utils/tokenListFold';
+import { DEFAULT_TOKEN_LIST_PREFERENCE } from '../utils/token-list-fold';
 
 let mounts = 0;
 

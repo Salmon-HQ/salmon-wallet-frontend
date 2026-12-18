@@ -29,9 +29,9 @@ flowchart TD
   n5["packages/shared/src/blockchain/solana/prepared-transactions.ts#signAndSendPreparedSolanaTransactions"]
   n6["packages/shared/src/core/broadcast/solana.ts#signAndSendSolanaTransaction"]
   n7["packages/shared/src/hooks/useNftBurn.ts#useNftBurn"]
-  n8["packages/shared/src/blockchain/solana/SolanaReadAccount.ts#SolanaReadAccount.getCredit"]
+  n8["packages/shared/src/blockchain/solana/solana-read-account.ts#SolanaReadAccount.getCredit"]
   n9["packages/shared/src/hooks/useAddressValidation.ts#useAddressValidation"]
-  n10["packages/shared/src/blockchain/solana/SolanaReadAccount.ts#SolanaReadAccount.validateDestinationAccount"]
+  n10["packages/shared/src/blockchain/solana/solana-read-account.ts#SolanaReadAccount.validateDestinationAccount"]
   subgraph g0["Salmon backend"]
     u0{{"GET /v1/solana-{env}/nft"}}
     u1{{"POST /v1/solana-{env}/nft/{mintAddress}"}}
@@ -74,8 +74,8 @@ flowchart TD
   n5 --> n6
   n3 --> n7
   n7 --> n5
-  n3 -.->|"handed over at run time, wired in packages/shared/src/blockchain/solana/SolanaAccount.ts"| n8
-  n9 -.->|"handed over at run time, wired in packages/shared/src/blockchain/solana/SolanaAccount.ts"| n10
+  n3 -.->|"handed over at run time, wired in packages/shared/src/blockchain/solana/solana-account.ts"| n8
+  n9 -.->|"handed over at run time, wired in packages/shared/src/blockchain/solana/solana-account.ts"| n10
   n2 --> u0
   n3 --> u1
   n4 --> u2
@@ -131,8 +131,8 @@ flowchart TD
 | Node reads | `fetchMaybeAddressLookupTable`, `getAccountInfo`, `getBalance`, `getEpochInfo`, `getLatestBlockhash`, `getMultipleAccounts`, `getSignatureStatuses`, `getSlot`, `getTokenAccountsByOwner`, `sendTransaction`, `simulateTransaction` | check |
 | Walk also starts at | `packages/shared/src/hooks/useAddressValidation.ts#useAddressValidation` | check |
 | Why it reads the node | The recipient step asks the node whether the address holds anything, as Send does. A burn that needs a lookup table first reads the account's SOL balance; after each table step lands, the device reads the table again until it holds every address and is ready to use. Each transaction gets a fresh blockhash before signing, is broadcast, and the device asks whether it landed. getMultipleAccounts and simulateTransaction run only for a swap's extra check, which an NFT transaction never asks for. | reviewer |
-| Hand-off | `packages/shared/src/hooks/useNftFlowState.ts#useNftFlowState` → `packages/shared/src/blockchain/solana/SolanaReadAccount.ts#SolanaReadAccount.getCredit`, wired in `packages/shared/src/blockchain/solana/SolanaAccount.ts` | check |
-| Hand-off | `packages/shared/src/hooks/useAddressValidation.ts#useAddressValidation` → `packages/shared/src/blockchain/solana/SolanaReadAccount.ts#SolanaReadAccount.validateDestinationAccount`, wired in `packages/shared/src/blockchain/solana/SolanaAccount.ts` | check |
+| Hand-off | `packages/shared/src/hooks/useNftFlowState.ts#useNftFlowState` → `packages/shared/src/blockchain/solana/solana-read-account.ts#SolanaReadAccount.getCredit`, wired in `packages/shared/src/blockchain/solana/solana-account.ts` | check |
+| Hand-off | `packages/shared/src/hooks/useAddressValidation.ts#useAddressValidation` → `packages/shared/src/blockchain/solana/solana-read-account.ts#SolanaReadAccount.validateDestinationAccount`, wired in `packages/shared/src/blockchain/solana/solana-account.ts` | check |
 | Hand-offs as calls made at run time | each hand-off: the first symbol calls the second while the app runs | reviewer |
 
 `check` means `pnpm check:contracts` proves the value against the code, or reads it from the code (the manifest); `reviewer` means a person confirms it.
