@@ -11,9 +11,34 @@ This page is generated from `architecture.yaml` by `pnpm generate:architecture`.
 | `assets` | `packages/assets` | fonts and images both apps load |
 | `mobile` | `apps/mobile` | the Expo app |
 | `extension` | `apps/extension/src` | the browser extension |
+| `mobile-routes` | `apps/mobile/app` | Expo Router screens, one file per route |
+| `mobile-hooks` | `apps/mobile/hooks` | hooks only the mobile app needs |
+| `mobile-utils` | `apps/mobile/utils` | wrappers around device features, each with its native twin |
+| `mobile-src` | `apps/mobile/src` | mobile components, contexts and native integrations |
+| `mobile-components` | `apps/mobile/src/components` | the React Native kit, one folder per component |
+| `mobile-contexts` | `apps/mobile/src/contexts` | React contexts only the mobile app needs |
+| `ui-components` | `packages/ui/src/components` | the DOM kit, one folder per component |
+| `extension-pages` | `apps/extension/src/pages` | the extension's screens |
+| `extension-entrypoints` | `apps/extension/src/entrypoints` | the pages and scripts the browser starts |
+| `shared-analytics` | `packages/shared/src/analytics` | usage events and their transport |
 | `shared-api` | `packages/shared/src/api` | the backend client and its services |
 | `shared-blockchain` | `packages/shared/src/blockchain` | per-chain accounts, reads and signing |
+| `shared-config` | `packages/shared/src/config` | environment and network configuration |
+| `shared-contexts` | `packages/shared/src/contexts` | React contexts both apps mount |
+| `shared-core` | `packages/shared/src/core` | confirmation, signing, broadcast and verification, the wallet's doors |
+| `shared-crypto` | `packages/shared/src/crypto` | key material and vault encryption |
+| `shared-factories` | `packages/shared/src/factories` | building accounts from secrets |
+| `shared-hooks` | `packages/shared/src/hooks` | screen logic written once, with the account and actions passed in |
+| `shared-kit` | `packages/shared/src/kit` | factories that build a screen for either platform |
+| `shared-locales` | `packages/shared/src/locales` | English and Spanish copy |
+| `shared-motion` | `packages/shared/src/motion` | motion constants and timing both platforms read |
 | `shared-powerups` | `packages/shared/src/powerups` | the Powerups, reached only through their entry |
+| `shared-query` | `packages/shared/src/query` | the data-fetching cache client |
+| `shared-settings` | `packages/shared/src/settings` | the settings registry |
+| `shared-storage` | `packages/shared/src/storage` | persistence of the vault and the stash |
+| `shared-theme` | `packages/shared/src/theme` | the one source of design tokens |
+| `shared-types` | `packages/shared/src/types` | domain types and the twins' prop contracts |
+| `shared-utils` | `packages/shared/src/utils` | helpers and derivations with a test each |
 
 A file belongs to every area whose folder holds it.
 
@@ -21,12 +46,46 @@ A file belongs to every area whose folder holds it.
 
 | Folder | Reason |
 | --- | --- |
+| `apps/extension/src/assets` | the font-face declarations the extension loads |
+| `apps/extension/src/components` | components only the extension draws |
+| `apps/extension/src/i18n` | the extension's language setup |
+| `apps/extension/src/lib` | the injected provider the page's dApps talk to |
+| `apps/extension/src/polyfills` | runtime shims loaded before the app |
+| `apps/extension/src/settings` | the extension's settings panel registry |
+| `apps/extension/src/stubs` | web stand-ins the bundler swaps in for native modules |
+| `apps/extension/src/utils` | helpers for browser-extension APIs |
+| `apps/extension/src/wallet-standard` | the Wallet Standard registration dApps discover |
+| `apps/mobile/app/(app)` | Expo Router group of the signed-in screens |
+| `apps/mobile/app/(auth)` | Expo Router group of the onboarding screens |
+| `apps/mobile/src/analytics` | the app's analytics wiring |
+| `apps/mobile/src/debug` | development-only tools |
+| `apps/mobile/src/i18n` | the app's language setup |
+| `apps/mobile/src/mwa` | Mobile Wallet Adapter, the Android dApp connection |
+| `apps/mobile/src/polyfills` | runtime shims loaded before the app |
+| `apps/mobile/src/powerups` | the app's Powerups entry and its off twin |
+| `apps/mobile/src/providers` | the app's composition root, which mounts the providers |
+| `apps/mobile/src/screens` | screen bodies the routes render |
+| `apps/mobile/src/security` | biometric unlock storage |
+| `apps/mobile/src/seed-vault` | the Seed Vault bridge on Solana phones |
+| `apps/mobile/src/settings` | the app's settings panel registry |
+| `apps/mobile/src/theme` | native styles built from the shared tokens |
+| `apps/mobile/src/updates` | the store and over-the-air update gates |
+| `apps/mobile/src/utils` | helpers only the mobile app needs |
+| `packages/assets/src/fonts` | font files and their index |
+| `packages/assets/src/icons` | SVG icons, no code |
+| `packages/assets/src/images` | image files and their index |
+| `packages/ui/src/contexts` | the kit's own context |
+| `packages/ui/src/hooks` | DOM-only hooks of the kit |
+| `packages/ui/src/motion` | DOM animation helpers |
+| `packages/ui/src/test` | the kit's test setup and helpers, which the app never loads |
+| `packages/ui/src/theme` | CSS variables built from the shared tokens |
+| `packages/ui/src/utils` | DOM helpers of the kit |
 
-No `imports` rule applies inside them, and a new folder under a root must join one of the two tables unless its name is listed under skipped folders below.
+A folder here belongs to no area of its own, so a rule that names a narrower area does not reach it; the workspace area that holds it and the rules that name no area still judge its files. A folder listed directly under a workspace folder holds no root, so no rule reads it. A new folder under a root, or a new folder of a workspace that holds files the rules read, must join one of the two tables or `files.roots` unless its name is listed under skipped folders below.
 
 ## Files the rules read
 
-Every rule reads each file under a root whose name ends with an extension, except inside a skipped folder or with a skipped ending.
+Every rule reads each file under a root whose name ends with an extension, except inside a skipped folder or with a skipped ending. Not read: files with other extensions, and files directly in a workspace folder (its configuration). A folder outside `apps/` and `packages/` is not read unless it is a root, and a symlinked folder is not followed. In a file that is read, an `import()` or `require()` whose argument is not a literal string is not followed.
 
 - Roots: `apps/extension/src`, `apps/mobile/app`, `apps/mobile/hooks`, `apps/mobile/src`, `apps/mobile/utils`, `packages/assets/src`, `packages/shared/src`, `packages/ui/src`
 - Extensions: `.ts`, `.tsx`
@@ -56,14 +115,15 @@ Exceptions (2): Files that call the backend client outside api today.
 
 ### network call
 
-`fetch` and axios appear only in `packages/shared/src/api` and `packages/shared/src/blockchain`, so what leaves the device can be read in two folders. A listed file is judged whole, so a second call added to it is not caught.
+`fetch`, axios and `XMLHttpRequest` appear only in `packages/shared/src/api` and `packages/shared/src/blockchain`, so what leaves the device can be read in two folders. A listed file is judged whole, so a second call added to it is not caught. A `fetch` reached through another name (`const g = fetch`) or written with a space before its parenthesis is not seen.
 
-Fix: fetch and axios live under packages/shared/src/api and packages/shared/src/blockchain. Move the call there.
+Fix: fetch, axios and XMLHttpRequest live under packages/shared/src/api and packages/shared/src/blockchain. Move the call there.
 
 A file breaks the rule when it matches any of:
 
-- `(?<![\w.])fetch\(`
-- `from ['"]axios['"]`
+- `(?<![\w.$])(?:(?:window|globalThis|self)\.)?fetch\(`
+- `(?:from\s*|require\(\s*|import\(\s*)['"]axios['"]`
+- `\bnew\s+XMLHttpRequest\b`
 
 Files in `shared-api`, `shared-blockchain` are not judged.
 
@@ -85,5 +145,81 @@ Not judged:
 - `packages/shared/src/analytics/events.ts`: The closed list of Powerup ids for analytics, guarded by its own test.
 
 Exceptions (0): Powerup ids written against a plain string today.
+
+None.
+
+### workspace import
+
+Shared imports no workspace; the kit imports neither app nor the assets; mobile imports neither the kit nor the extension; the extension imports nothing from mobile; the assets import nothing outside themselves. Judged by the file an import reaches, however the path is written.
+
+Fix: Move the code into packages/shared, or into the workspace that owns it.
+
+| Area | May not import |
+| --- | --- |
+| `shared` | `ui`, `assets`, `mobile`, `extension` |
+| `ui` | `assets`, `mobile`, `extension` |
+| `assets` | `shared`, `ui`, `mobile`, `extension` |
+| `mobile` | `ui`, `extension` |
+| `extension` | `mobile` |
+
+Any other area may be imported. An import whose file is itself inside a banned area is not judged by that ban.
+
+Exceptions (0): Imports across workspaces the rule forbids, today.
+
+None.
+
+### entry folder import
+
+Nothing imports the mobile route files or the extension's entrypoints from outside their own folder; the framework and the browser start them.
+
+Fix: Move what the importer needs out of the route or entrypoint into a component, hook or helper, and import that.
+
+| Area | May not import |
+| --- | --- |
+| `mobile` | `mobile-routes` |
+| `extension` | `extension-entrypoints` |
+
+Any other area may be imported. An import whose file is itself inside a banned area is not judged by that ban.
+
+Exceptions (0): Imports into the route or entrypoint folders today.
+
+None.
+
+### network call in a screen
+
+A screen or a screen component opens no network client; it reaches the network through a hook. A `fetch` reached through another name (`const g = fetch`) or written with a space before its parenthesis is not seen.
+
+Fix: Move the call into a service under packages/shared/src/api/services and reach it through a hook.
+
+A file breaks the rule when it matches any of:
+
+- `(?<![\w.$])(?:(?:window|globalThis|self)\.)?fetch\(`
+- `(?:from\s*|require\(\s*|import\(\s*)['"]axios['"]`
+- `\bnew\s+XMLHttpRequest\b`
+- `\bapiClient\b`
+
+Only files in `mobile-routes`, `mobile-components`, `ui-components`, `extension-pages` are judged.
+
+Exceptions (0): Screens that open a network client today.
+
+None.
+
+### mobile context name
+
+Every file in `apps/mobile/src/contexts` is a context or a provider, named `<Name>Context.tsx` or `<Name>Provider.tsx`. Platform and build-flag twins (`.native`, `.off`) are not judged.
+
+Fix: Name the file <Name>Context.tsx or <Name>Provider.tsx, or move it out of contexts.
+
+A file name, with its extension, matches the pattern of the deepest area that holds it and has one.
+
+| Area | File names match | Matches | Does not match |
+| --- | --- | --- | --- |
+| `mobile-contexts` | `^[A-Z][A-Za-z0-9]*(Context\|Provider)\.tsx$` | `SendFlowContext.tsx` | `sendFlow.ts` |
+
+Not judged by the patterns: the names `index`.
+
+Not judged at all: a file name matching `\.(native|off)\.tsx?$`.
+
+Exceptions (0): Mobile context files named another way today.
 
 None.

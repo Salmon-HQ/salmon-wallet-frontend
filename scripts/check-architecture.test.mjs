@@ -17,7 +17,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterEach, test } from 'node:test';
 
-import { dump } from 'js-yaml';
+import { dump, load } from 'js-yaml';
 
 import * as architecture from './check-architecture.mjs';
 
@@ -31,7 +31,10 @@ const KEBAB = {
   doesNotMatch: 'accountFactory.ts',
 };
 
-/** data-model.md "Full blueprint": Story 1's areas and rules, with every exception list empty. */
+/** The repository's own blueprint: its areas, `outside` and rules are what fixtures read. */
+const REAL = load(readFileSync(new URL('../architecture.yaml', import.meta.url), 'utf8'));
+
+/** data-model.md "Full blueprint": the repository's areas and `outside`, Story 1's rules with every exception list empty. */
 const BLUEPRINT = {
   version: 1,
   files: {
@@ -75,17 +78,8 @@ const BLUEPRINT = {
       { prefix: '@/', in: 'apps/extension', to: 'apps/extension/src' },
     ],
   },
-  areas: {
-    shared: { path: 'packages/shared', purpose: 'logic both apps run; draws nothing' },
-    ui: { path: 'packages/ui', purpose: "the extension's React DOM kit" },
-    assets: { path: 'packages/assets', purpose: 'fonts and images both apps load' },
-    mobile: { path: 'apps/mobile', purpose: 'the Expo app' },
-    extension: { path: 'apps/extension/src', purpose: 'the browser extension' },
-    'shared-api': { path: 'packages/shared/src/api', purpose: 'the backend client' },
-    'shared-blockchain': { path: 'packages/shared/src/blockchain', purpose: 'per-chain reads' },
-    'shared-powerups': { path: 'packages/shared/src/powerups', purpose: 'the Powerups' },
-  },
-  outside: [],
+  areas: REAL.areas,
+  outside: REAL.outside,
   rules: [
     {
       id: 'backend-calls',
@@ -372,7 +366,7 @@ const listedIds = (powerupIds) => withRule('powerup-ids', { exceptions: powerupI
 
 test('a Powerup id compared with or passed to a string, in Powerup code, is a finding', () => {
   const root = powerupRepo({
-    'apps/extension/src/home/bodies.tsx': `${IMPORTS_POWERUPS}export const page = (id: string) => (id === 'payments' ? 1 : 0);
+    'apps/extension/src/pages/bodies.tsx': `${IMPORTS_POWERUPS}export const page = (id: string) => (id === 'payments' ? 1 : 0);
 export const pick = (id: string) => {
   switch (id) {
     case 'memo':
@@ -385,27 +379,27 @@ export const focus = (openCatalogAt: (id: string) => void) => openCatalogAt('swa
 `,
   });
   assert.deepEqual(powerupFindings(root), [
-    'powerup id: apps/extension/src/home/bodies.tsx memo (line 6)',
-    'powerup id: apps/extension/src/home/bodies.tsx payments (line 3)',
-    'powerup id: apps/extension/src/home/bodies.tsx skr (line 11)',
-    'powerup id: apps/extension/src/home/bodies.tsx swap (line 12)',
+    'powerup id: apps/extension/src/pages/bodies.tsx memo (line 6)',
+    'powerup id: apps/extension/src/pages/bodies.tsx payments (line 3)',
+    'powerup id: apps/extension/src/pages/bodies.tsx skr (line 11)',
+    'powerup id: apps/extension/src/pages/bodies.tsx swap (line 12)',
   ]);
 });
 
 test('without the type rule a Powerup id is not judged, and its list is not called stale', () => {
   const files = {
-    'apps/extension/src/home/bodies.tsx': `${IMPORTS_POWERUPS}export const page = (id: string) => (id === 'payments' ? 1 : 0);\n`,
+    'apps/extension/src/pages/bodies.tsx': `${IMPORTS_POWERUPS}export const page = (id: string) => (id === 'payments' ? 1 : 0);\n`,
   };
   const root = powerupRepo(files);
   assert.equal(powerupFindings(root).length, 1);
   assert.deepEqual(check(root, loadBlueprint(root), { types: false }), []);
-  const stale = powerupRepo(files, listedIds(['apps/extension/src/home/gone.tsx memo']));
+  const stale = powerupRepo(files, listedIds(['apps/extension/src/pages/gone.tsx memo']));
   assert.deepEqual(check(stale, loadBlueprint(stale), { types: false }), []);
 });
 
 test('a Powerup id against a value typed PowerupId, or a union that holds it, is not a finding', () => {
   const root = powerupRepo({
-    'apps/extension/src/home/bodies.tsx': `${IMPORTS_POWERUPS}export const page = (id: PowerupId) => (id === 'payments' ? 1 : 0);
+    'apps/extension/src/pages/bodies.tsx': `${IMPORTS_POWERUPS}export const page = (id: PowerupId) => (id === 'payments' ? 1 : 0);
 type TabKey = 'portfolio' | 'nfts' | PowerupId;
 export const has = (tabs: { key: TabKey }[]) => tabs.some((tab) => tab.key === 'skr');
 export const pick = (id: PowerupId) => {
@@ -424,7 +418,7 @@ export const open = (setTab: (key: TabKey) => void) => setTab('swap');
 
 test('the same words with another meaning are not findings', () => {
   const root = powerupRepo({
-    'apps/extension/src/home/history.tsx': `${IMPORTS_POWERUPS}type TransactionType = 'memo' | 'transfer';
+    'apps/extension/src/pages/history.tsx': `${IMPORTS_POWERUPS}type TransactionType = 'memo' | 'transfer';
 type TransactionAction = 'swap' | 'send';
 type SwapLabel = 'swap';
 // The swap and memo tabs.
@@ -448,7 +442,7 @@ export const label: SwapLabel | null = null;
 });
 
 test('a listed Powerup id passes, and fails once its file no longer writes it', () => {
-  const file = 'apps/extension/src/home/bodies.tsx';
+  const file = 'apps/extension/src/pages/bodies.tsx';
   const listed = listedIds([`${file} payments`]);
   const written = `${IMPORTS_POWERUPS}export const page = (id: string) => (id === 'payments' ? 1 : 0);\n`;
   assert.deepEqual(powerupFindings(powerupRepo({ [file]: written }, listed)), []);
@@ -457,7 +451,7 @@ test('a listed Powerup id passes, and fails once its file no longer writes it', 
   const [error] = check(powerupRepo({ [file]: typed }, listed));
   assert.match(
     error,
-    /^powerup id: "apps\/extension\/src\/home\/bodies\.tsx payments" is fixed\. Delete it/
+    /^powerup id: "apps\/extension\/src\/pages\/bodies\.tsx payments" is fixed\. Delete it/
   );
 });
 
@@ -922,17 +916,45 @@ test('format: a skipped folder under the root needs no outside entry', () => {
   assert.deepEqual(loadBlueprint(root).errors, []);
 });
 
-test('format: a root inside an area is covered whole', () => {
-  const blueprint = {
-    version: 1,
-    files: { roots: ['src/services'], extensions: ['.ts'], skip: { folders: [], endings: [] } },
-    resolve: { packages: {}, aliases: [] },
-    areas: { services: { path: 'src/services', purpose: 'x' } },
-    outside: [],
-    rules: [ruleOf(copy(LAYERED), 'outbound')],
-  };
-  const root = repo({ 'src/services/a/b.ts': EMPTY }, blueprint);
+/** research R2: a blueprint on `roots` with `areas`, `outside` and the outbound rule only. */
+const coverage = (roots, areas, outside = []) => ({
+  version: 1,
+  files: { roots, extensions: ['.ts'], skip: { folders: [], endings: [] } },
+  resolve: { packages: {}, aliases: [] },
+  areas: Object.fromEntries(
+    Object.entries(areas).map(([name, p]) => [name, { path: p, purpose: 'x' }])
+  ),
+  outside: outside.map((p) => ({ path: p, reason: 'x' })),
+  rules: [ruleOf(copy(LAYERED), 'outbound')],
+});
+
+test('coverage: an area that equals the root covers no folder under it', () => {
+  const root = repo({ 'src/a/b.ts': EMPTY }, coverage(['src'], { app: 'src' }));
+  oneFinding(loadBlueprint(root).errors, 'architecture.yaml outside:');
+  assert.match(loadBlueprint(root).errors[0], /src\/a is in neither areas nor outside/);
+});
+
+test('coverage: an area that holds the root covers no folder under it', () => {
+  const root = repo({ 'src/app/a/b.ts': EMPTY }, coverage(['src/app'], { all: 'src' }));
+  oneFinding(loadBlueprint(root).errors, 'architecture.yaml outside:');
+  assert.match(loadBlueprint(root).errors[0], /src\/app\/a is in neither areas nor outside/);
+});
+
+test('coverage: an area equal to the folder, or inside it, covers it beside an area equal to the root', () => {
+  const blueprint = coverage(['src'], { app: 'src', jobs: 'src/jobs', deep: 'src/tasks/deep' });
+  const root = repo({ 'src/jobs/a.ts': EMPTY, 'src/tasks/deep/a.ts': EMPTY }, blueprint);
   assert.deepEqual(loadBlueprint(root).errors, []);
+});
+
+test('coverage: an outside entry covers a folder under a root an area equals', () => {
+  const root = repo({ 'src/jobs/a.ts': EMPTY }, coverage(['src'], { app: 'src' }, ['src/jobs']));
+  assert.deepEqual(loadBlueprint(root).errors, []);
+});
+
+test('coverage: an outside entry whose folder is gone is an outside[<n>] finding', () => {
+  const root = repo({}, coverage(['src'], { app: 'src' }, ['src/gone']));
+  rmSync(path.join(root, 'src/gone'), { recursive: true, force: true });
+  oneFinding(loadBlueprint(root).errors, 'architecture.yaml outside[0]:');
 });
 
 test('every other row of the validation table gives one finding naming its field', () => {
@@ -1043,9 +1065,9 @@ test('every other row of the validation table gives one finding naming its field
       field: 'rules.outbound.unless',
     },
     {
-      row: 'an outside path inside an area',
+      row: 'an outside path an area inside it already covers',
       change: (b) => {
-        b.areas.all = { path: 'src', purpose: 'x' };
+        b.areas.deep = { path: 'src/jobs/deep', purpose: 'x' };
         b.outside = [{ path: 'src/jobs', reason: 'x' }];
       },
       field: 'outside[0]',
@@ -1332,7 +1354,7 @@ test('the page has its sections in order and answers from the blueprint alone', 
   );
   assert.ok(
     page.includes(
-      'a new folder under a root must join one of the two tables unless its name is listed under skipped folders below.'
+      'A new folder under a root, or a new folder of a workspace that holds files the rules read, must join one of the two tables or `files.roots` unless its name is listed under skipped folders below.'
     )
   );
   assert.ok(
@@ -1916,7 +1938,9 @@ test('the page renders entries, within, except, valuesFree, styles, unless and a
 test('powerupIds reads its directory from areas and its closed-list owner from skip', () => {
   const blueprint = withRule('powerup-ids', {
     areas: ['shared-addons'],
-    skip: [{ entry: 'apps/extension/src/home/owner.tsx', why: 'A closed list with its own test.' }],
+    skip: [
+      { entry: 'apps/extension/src/pages/owner.tsx', why: 'A closed list with its own test.' },
+    ],
   });
   blueprint.areas['shared-addons'] = { path: 'packages/shared/src/addons', purpose: 'x' };
   const imports =
@@ -1928,13 +1952,13 @@ test('powerupIds reads its directory from areas and its closed-list owner from s
       'apps/extension/tsconfig.json': TSCONFIG,
       ...manifests('packages/shared/src/addons'),
       'packages/shared/src/addons/index.ts': 'export const POWERUPS_ENABLED = true;\n',
-      'apps/extension/src/home/owner.tsx': written,
-      'apps/extension/src/home/bodies.tsx': written,
+      'apps/extension/src/pages/owner.tsx': written,
+      'apps/extension/src/pages/bodies.tsx': written,
     },
     blueprint
   );
   assert.deepEqual(powerupFindings(root), [
-    'powerup id: apps/extension/src/home/bodies.tsx payments (line 3)',
+    'powerup id: apps/extension/src/pages/bodies.tsx payments (line 3)',
   ]);
 });
 
@@ -2187,9 +2211,14 @@ test('powerupIds: an area that holds no manifest with an id is a finding naming 
   }
 });
 
-test('a folder named test inside a root is judged', () => {
-  const root = repo({ 'apps/mobile/src/test/x.ts': 'await fetch(url);\n' });
-  assert.deepEqual(firstLines(check(root)), ['network call: apps/mobile/src/test/x.ts']);
+test('a folder named test inside a root is judged, directly under the root as well as nested', () => {
+  const nested = repo({ 'apps/mobile/src/screens/test/x.ts': 'await fetch(url);\n' });
+  assert.deepEqual(firstLines(check(nested)), ['network call: apps/mobile/src/screens/test/x.ts']);
+  const top = repo({ 'apps/mobile/src/test/x.ts': 'await fetch(url);\n' });
+  oneFinding(
+    loadBlueprint(top).errors,
+    'architecture.yaml outside: apps/mobile/src/test is in neither'
+  );
 });
 
 test('format: resolve is required', () => {
@@ -2237,4 +2266,286 @@ test("the repository's own blueprint loads clean, its Powerup area holds manifes
   const page = readFileSync(path.join(root, PAGE), 'utf8');
   assert.equal(renderRules(blueprint), page);
   assert.equal(renderRules(loadBlueprint(root).blueprint), page);
+});
+
+// Story 2: each rule is taken by its id from the repository's architecture.yaml.
+
+const realRule = (id) => {
+  const rule = REAL.rules.find((item) => item.id === id);
+  assert.ok(rule, `${id} is not a rule of architecture.yaml`);
+  return rule;
+};
+
+/** Findings of `check` under rule `id` alone, on `files`, with the real rule added to the fixture. */
+const findingsOf = (id, files) => {
+  const rule = { ...realRule(id), exceptions: [] };
+  const blueprint = copy();
+  const at = blueprint.rules.findIndex((item) => item.id === id);
+  if (at === -1) blueprint.rules.push(copy(rule));
+  else blueprint.rules[at] = copy(rule);
+  return firstLines(check(repo(files, blueprint))).filter((line) =>
+    line.startsWith(`${rule.label}: `)
+  );
+};
+
+test('workspaces: an import across a banned workspace is a finding however the path is written', () => {
+  const files = {
+    'packages/ui/src/index.ts': EMPTY,
+    'packages/ui/src/x.ts': EMPTY,
+    'packages/shared/src/rel.ts': "import { x } from '../../ui/src/x';\n",
+    'packages/shared/src/pkg.ts': "import { y } from '@salmon/ui';\n",
+    'packages/shared/src/utils/mobile.ts':
+      "import { m } from '../../../../apps/mobile/src/screens/m';\n",
+    'packages/shared/src/utils/extension.ts':
+      "import { e } from '../../../../apps/extension/src/pages/e';\n",
+    'packages/shared/src/utils/assets.ts': "import { a } from '@salmon/assets';\n",
+    'packages/ui/src/utils/mobile.ts':
+      "import { m } from '../../../../apps/mobile/src/screens/m';\n",
+    'packages/ui/src/utils/extension.ts':
+      "import { e } from '../../../../apps/extension/src/pages/e';\n",
+    'packages/ui/src/utils/assets.ts': "import { a } from '@salmon/assets';\n",
+    'apps/mobile/src/screens/m.ts': EMPTY,
+    'apps/mobile/src/screens/ui.ts': "import { x } from '@salmon/ui';\n",
+    'apps/mobile/src/screens/extension.ts': "import { e } from '../../../extension/src/pages/e';\n",
+    'apps/extension/src/pages/e.ts': EMPTY,
+    'apps/extension/src/pages/mobile.ts': "import { m } from '../../../mobile/src/screens/m';\n",
+    'packages/assets/src/index.ts': EMPTY,
+    'packages/assets/src/fonts/shared.ts': "import { s } from '@salmon/shared';\n",
+    'packages/assets/src/fonts/ui.ts': "import { x } from '@salmon/ui';\n",
+    'packages/assets/src/fonts/mobile.ts':
+      "import { m } from '../../../../apps/mobile/src/screens/m';\n",
+    'packages/assets/src/fonts/extension.ts':
+      "import { e } from '../../../../apps/extension/src/pages/e';\n",
+    'packages/shared/src/index.ts': EMPTY,
+  };
+  const target = {
+    ui: 'packages/ui/src/index.ts',
+    mobile: 'apps/mobile/src/screens/m.ts',
+    extension: 'apps/extension/src/pages/e.ts',
+    assets: 'packages/assets/src/index.ts',
+  };
+  const edge = (file, to) => `workspace import: ${file} -> ${to}`;
+  assert.deepEqual(
+    findingsOf('workspaces', files).sort(),
+    [
+      edge('packages/shared/src/rel.ts', 'packages/ui/src/x.ts'),
+      edge('packages/shared/src/pkg.ts', target.ui),
+      edge('packages/shared/src/utils/mobile.ts', target.mobile),
+      edge('packages/shared/src/utils/extension.ts', target.extension),
+      edge('packages/shared/src/utils/assets.ts', target.assets),
+      edge('packages/ui/src/utils/mobile.ts', target.mobile),
+      edge('packages/ui/src/utils/extension.ts', target.extension),
+      edge('packages/ui/src/utils/assets.ts', target.assets),
+      edge('apps/mobile/src/screens/ui.ts', target.ui),
+      edge('apps/mobile/src/screens/extension.ts', target.extension),
+      edge('apps/extension/src/pages/mobile.ts', target.mobile),
+      edge('packages/assets/src/fonts/shared.ts', 'packages/shared/src/index.ts'),
+      edge('packages/assets/src/fonts/ui.ts', target.ui),
+      edge('packages/assets/src/fonts/mobile.ts', target.mobile),
+      edge('packages/assets/src/fonts/extension.ts', target.extension),
+    ].sort()
+  );
+});
+
+test('workspaces: imports in the allowed directions pass', () => {
+  const files = {
+    'packages/shared/src/index.ts': EMPTY,
+    'packages/ui/src/index.ts': "import { s } from '@salmon/shared';\n",
+    'packages/assets/src/index.ts': EMPTY,
+    'apps/mobile/src/screens/m.ts':
+      "import { s } from '@salmon/shared';\nimport { a } from '@salmon/assets';\n",
+    'apps/extension/src/pages/e.ts':
+      "import { x } from '@salmon/ui';\nimport { a } from '@salmon/assets';\n",
+  };
+  assert.deepEqual(findingsOf('workspaces', files), []);
+});
+
+test('entry-folders: a mobile file importing a route file is a finding; an entrypoint importing its own folder passes', () => {
+  const files = {
+    'apps/mobile/app/(app)/home.tsx': 'export const Home = 1;\n',
+    'apps/mobile/src/screens/a.tsx': "import { Home } from '../../app/(app)/home';\n",
+    'apps/extension/src/entrypoints/popup/main.tsx': "import { App } from './App';\n",
+    'apps/extension/src/entrypoints/popup/App.tsx': 'export const App = 1;\n',
+    'apps/extension/src/pages/home.tsx': "import { App } from '../entrypoints/popup/App';\n",
+  };
+  assert.deepEqual(findingsOf('entry-folders', files), [
+    'entry folder import: apps/extension/src/pages/home.tsx -> apps/extension/src/entrypoints/popup/App.tsx',
+    'entry folder import: apps/mobile/src/screens/a.tsx -> apps/mobile/app/(app)/home.tsx',
+  ]);
+});
+
+test('screen-network: fetch in a mobile route is a finding; the same in a shared hook passes', () => {
+  const files = {
+    'apps/mobile/app/(app)/home.tsx': 'const res = await fetch(url);\n',
+    'packages/shared/src/hooks/usePrice.ts': 'const res = await fetch(url);\n',
+  };
+  assert.deepEqual(findingsOf('screen-network', files), [
+    'network call in a screen: apps/mobile/app/(app)/home.tsx',
+  ]);
+});
+
+test('mobile-context-names: a context file named another way is a finding; a context and the index pass', () => {
+  const files = {
+    'apps/mobile/src/contexts/sendFlow.ts': EMPTY,
+    'apps/mobile/src/contexts/SendFlowContext.tsx': EMPTY,
+    'apps/mobile/src/contexts/index.ts': EMPTY,
+    'apps/mobile/src/contexts/placeholder.ts': null,
+  };
+  const found = findingsOf('mobile-context-names', files);
+  assert.equal(found.length, 1, found.join('\n'));
+  assert.ok(
+    found[0].startsWith('mobile context name: apps/mobile/src/contexts/sendFlow.ts'),
+    found[0]
+  );
+});
+
+// Review fixes: every network spelling, in every screen area, against the real rules.
+
+/** One file per spelling of a network call; each spelling hits exactly one match pattern. */
+const SPELLINGS = {
+  fetch: 'const res = await fetch(url);\n',
+  windowFetch: 'const res = await window.fetch(url);\n',
+  globalFetch: 'const res = await globalThis.fetch(url);\n',
+  selfFetch: 'const res = await self.fetch(url);\n',
+  axiosImport: "import axios from 'axios';\n",
+  axiosRequire: "const axios = require('axios');\n",
+  axiosDynamic: "const axios = await import('axios');\n",
+  xhr: 'const request = new XMLHttpRequest();\n',
+  xhrSpaced: 'const request = new  XMLHttpRequest();\n',
+};
+const SCREEN_AREAS = {
+  'mobile-routes': 'apps/mobile/app/(app)',
+  'mobile-components': 'apps/mobile/src/components/Price',
+  'ui-components': 'packages/ui/src/components/Price',
+  'extension-pages': 'apps/extension/src/pages',
+};
+
+test('screen-network: every network spelling and the backend client is a finding in each screen area', () => {
+  const spellings = { ...SPELLINGS, client: 'await apiClient.get(url);\n' };
+  const files = {};
+  for (const folder of Object.values(SCREEN_AREAS))
+    for (const [name, text] of Object.entries(spellings)) files[`${folder}/${name}.ts`] = text;
+  files['apps/mobile/app/(app)/method.ts'] =
+    'query.refetch(); prefetch(x); store.fetch(url); $fetch(x);\n';
+  const expected = Object.keys(files)
+    .filter((file) => !file.endsWith('/method.ts'))
+    .map((file) => `network call in a screen: ${file}`)
+    .sort();
+  assert.deepEqual(findingsOf('screen-network', files).sort(), expected);
+});
+
+test('network-calls: every network spelling outside api and blockchain is a finding; a method named fetch is not', () => {
+  const files = {};
+  for (const [name, text] of Object.entries(SPELLINGS))
+    files[`packages/shared/src/utils/${name}.ts`] = text;
+  files['packages/shared/src/utils/method.ts'] =
+    'query.refetch(); prefetch(x); store.fetch(url); $fetch(x);\n';
+  files['packages/shared/src/api/inside.ts'] = SPELLINGS.fetch;
+  files['packages/shared/src/blockchain/inside.ts'] = SPELLINGS.fetch;
+  const expected = Object.keys(SPELLINGS)
+    .map((name) => `network call: packages/shared/src/utils/${name}.ts`)
+    .sort();
+  assert.deepEqual(findingsOf('network-calls', files).sort(), expected);
+});
+
+test('mobile-context-names: a provider passes, any other name in contexts is a finding, twins are not judged', () => {
+  const files = {
+    'apps/mobile/src/contexts/SendFlowProvider.tsx': EMPTY,
+    'apps/mobile/src/contexts/SendFlowContext.native.tsx': EMPTY,
+    'apps/mobile/src/contexts/SendFlowContext.off.tsx': EMPTY,
+    'apps/mobile/src/contexts/index.ts': EMPTY,
+    'apps/mobile/src/contexts/types.ts': EMPTY,
+    'apps/mobile/src/contexts/FooContext.ts': EMPTY,
+    'apps/mobile/src/contexts/placeholder.ts': null,
+  };
+  assert.deepEqual(findingsOf('mobile-context-names', files), [
+    'mobile context name: apps/mobile/src/contexts/FooContext.ts',
+    'mobile context name: apps/mobile/src/contexts/types.ts',
+  ]);
+  const [error] = check(repo(files, plus([realRule('mobile-context-names')]))).filter((line) =>
+    line.startsWith('mobile context name: ')
+  );
+  assert.equal(error.split('\n')[1], `  ${realRule('mobile-context-names').fix}`);
+});
+
+test('names styles: a suggested name the rule would still refuse is not shown', () => {
+  const blueprint = plus([{ ...STYLED, styles: { 'shared-hooks': { ...HOOKS_STYLE } } }]);
+  const files = { 'packages/shared/src/hooks/persistedStore.ts': EMPTY };
+  assert.deepEqual(firstLines(check(repo(files, blueprint))), [
+    'name: packages/shared/src/hooks/persistedStore.ts',
+  ]);
+});
+
+test('coverage: a new workspace with code and no root is a files.roots finding', () => {
+  const root = repo({ 'packages/newpkg/src/a.ts': "import { x } from '@salmon/ui';\n" });
+  oneFinding(
+    loadBlueprint(root).errors,
+    'architecture.yaml files.roots: packages/newpkg holds files the rules read and no root.'
+  );
+});
+
+test('coverage: a new top-level folder of an app with code is an outside finding', () => {
+  for (const [file, text] of [
+    ['apps/mobile/lib/a.ts', "import { x } from '@salmon/ui/src/x';\n"],
+    ['apps/extension/lib/a.ts', "import { m } from '@salmon/mobile/src/m';\n"],
+  ]) {
+    const folder = path.posix.dirname(file);
+    oneFinding(
+      loadBlueprint(repo({ [file]: text })).errors,
+      `architecture.yaml outside: ${folder} holds files the rules read and is neither a root nor in outside.`
+    );
+  }
+});
+
+test('coverage: a workspace folder listed in outside, a skipped folder, files directly in a workspace and folders without code pass', () => {
+  const blueprint = copy();
+  blueprint.outside = [...blueprint.outside, { path: 'apps/mobile/scripts', reason: 'x' }];
+  const root = repo(
+    {
+      'apps/mobile/scripts/build.ts': EMPTY,
+      'apps/mobile/__tests__/a.ts': EMPTY,
+      'apps/mobile/metro.config.ts': EMPTY,
+      'apps/mobile/assets/logo.png': 'x',
+      'packages/newpkg/index.ts': EMPTY,
+    },
+    blueprint
+  );
+  assert.deepEqual(loadBlueprint(root).errors, []);
+});
+
+test('the page says what an outside folder is spared and what still judges it, and states the limits', () => {
+  const page = renderRules(REAL);
+  assert.ok(!page.includes('No `imports` rule applies inside them'));
+  assert.ok(page.includes('a rule that names a narrower area does not reach it'), page);
+  for (const limit of [
+    'files with other extensions',
+    'files directly in a workspace folder',
+    'whose argument is not a literal string',
+  ])
+    assert.ok(page.includes(limit), limit);
+  for (const id of ['network-calls', 'screen-network'])
+    assert.ok(realRule(id).statement.includes('`const g = fetch`'), id);
+});
+
+test('grownLists: a root removed from files.roots is named; equal roots and an added root pass', () => {
+  const head = copy();
+  head.files.roots = head.files.roots.filter((rel) => rel !== 'packages/ui/src');
+  assert.deepEqual(grownLists(copy(), head), ['roots removed: packages/ui/src']);
+  assert.deepEqual(grownLists(copy(), copy()), []);
+  assert.deepEqual(grownLists(head, copy()), []);
+});
+
+test('the page and the header state every limit of what the check reads', () => {
+  const page = renderRules(REAL);
+  assert.ok(!page.includes('(the tests)'));
+  for (const limit of [
+    'outside `apps/` and `packages/` is not read',
+    'a symlinked folder is not followed',
+  ])
+    assert.ok(page.includes(limit), limit);
+  for (const id of ['network-calls', 'screen-network'])
+    assert.ok(realRule(id).statement.includes('with a space before its parenthesis'), id);
+  const header = readFileSync(new URL('../architecture.yaml', import.meta.url), 'utf8');
+  for (const limit of ['outside apps/ and packages/', 'symlinked folder', 'space before'])
+    assert.ok(header.includes(limit), limit);
 });

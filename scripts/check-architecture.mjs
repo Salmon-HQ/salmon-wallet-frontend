@@ -72,6 +72,10 @@ export const generatedFindings = (root, rendered, command, source) => {
 };
 
 const BLUEPRINT_FILE = 'architecture.yaml';
+// The pnpm workspaces live one folder below these (pnpm-workspace.yaml).
+const WORKSPACE_PARENTS = ['apps', 'packages'];
+const isWorkspaceChild = (rel) =>
+  WORKSPACE_PARENTS.includes(path.posix.dirname(path.posix.dirname(rel)));
 const bad = (field, what, fix) => finding(BLUEPRINT_FILE, field, what, fix);
 const isTextList = (value) => Array.isArray(value) && value.every(isText);
 const inside = (file, folder) => file === folder || file.startsWith(`${folder}/`);
@@ -742,33 +746,42 @@ const blueprintTree = (root, { files, resolve, areas, outside, rules }) => {
       );
   }
   const areaPaths = Object.values(areas).map((area) => area.path);
+  // research R2: an area covers a folder under a root only by equalling it or sitting inside it,
+  // so an area that equals or holds the root covers nothing and every new folder is seen.
+  const coveredByArea = (folder) => areaPaths.some((area) => inside(area, folder));
   outside.forEach((item, n) => {
     const field = `outside[${n}]`;
     if (!isFolder(root, item.path))
       errors.push(
         bad(field, `${item.path} is not a folder.`, 'Delete the entry: its folder is gone.')
       );
-    else if (!files.roots.includes(path.posix.dirname(item.path)))
+    else if (!files.roots.includes(path.posix.dirname(item.path)) && !isWorkspaceChild(item.path))
       errors.push(
         bad(
           field,
-          `${item.path} is not directly under a root.`,
-          'List only folders directly under a root.'
+          `${item.path} is not directly under a root or a workspace folder.`,
+          'List only folders directly under a root or a workspace folder.'
         )
       );
-    else if (areaPaths.some((folder) => inside(item.path, folder)))
+    else if (
+      !files.roots.includes(path.posix.dirname(item.path)) &&
+      files.roots.some((rel) => inside(rel, item.path))
+    )
       errors.push(
-        bad(field, `${item.path} is inside an area.`, 'Delete the entry: the area covers it.')
+        bad(field, `${item.path} is or holds a root.`, 'Delete the entry: the root is judged.')
+      );
+    else if (coveredByArea(item.path))
+      errors.push(
+        bad(field, `${item.path} is covered by an area.`, 'Delete the entry: the area covers it.')
       );
   });
   for (const rel of roots) {
-    if (areaPaths.some((folder) => inside(rel, folder))) continue;
     for (const entry of readdirSync(path.join(root, rel), { withFileTypes: true })) {
       const folder = `${rel}/${entry.name}`;
       if (
         entry.isDirectory() &&
         !files.skip.folders.includes(entry.name) &&
-        !areaPaths.some((area) => inside(folder, area)) &&
+        !coveredByArea(folder) &&
         !outside.some((item) => item.path === folder)
       )
         errors.push(
@@ -780,6 +793,38 @@ const blueprintTree = (root, { files, resolve, areas, outside, rules }) => {
         );
     }
   }
+  // Each top-level folder of a workspace that holds a file the rules would read is a root, sits
+  // in one, or is listed in outside, so a new workspace or source folder is never skipped unseen.
+  // Files directly in a workspace folder are its configuration and are not judged.
+  const listed = new Set(outside.map((item) => item.path));
+  const skipped = (entry) => !entry.isDirectory() || files.skip.folders.includes(entry.name);
+  for (const parent of WORKSPACE_PARENTS.filter((rel) => isFolder(root, rel)))
+    for (const child of readdirSync(path.join(root, parent), { withFileTypes: true })) {
+      if (skipped(child)) continue;
+      const workspace = `${parent}/${child.name}`;
+      const uncovered = readdirSync(path.join(root, workspace), { withFileTypes: true })
+        .filter((entry) => !skipped(entry))
+        .map((entry) => `${workspace}/${entry.name}`)
+        .filter((folder) => !files.roots.some((rel) => inside(folder, rel)) && !listed.has(folder))
+        .filter((folder) => sourceFiles(root, { ...files, roots: [folder] }).length);
+      if (uncovered.length && !files.roots.some((rel) => inside(rel, workspace)))
+        errors.push(
+          bad(
+            'files.roots',
+            `${workspace} holds files the rules read and no root.`,
+            'Add its source folder to files.roots, or list its folders in outside with the reason they are not judged.'
+          )
+        );
+      else
+        for (const folder of uncovered)
+          errors.push(
+            bad(
+              'outside',
+              `${folder} holds files the rules read and is neither a root nor in outside.`,
+              'Add it to files.roots, or to outside with the reason it is not judged.'
+            )
+          );
+    }
   for (const rule of rules) {
     for (const [area, list] of Object.entries(rule.entries ?? {}))
       for (const file of list.filter((f) => !inScope.has(`${areas[area].path}/${f}`)))
@@ -1218,8 +1263,12 @@ const FINDERS = {
       )
         items.push(file);
       const style = deepestArea(areas, styled, file);
-      if (style && !free.includes(name) && !new RegExp(styles[style].pattern).test(base))
-        items.push(`${file} -> ${suggestedName(name)}${extension}`);
+      if (style && !free.includes(name) && !new RegExp(styles[style].pattern).test(base)) {
+        // The kebab name is shown only where a style of the rule accepts it; otherwise the fix says what to do.
+        const suggested = `${suggestedName(name)}${extension}`;
+        const accepted = styled.some((area) => new RegExp(styles[area].pattern).test(suggested));
+        items.push(accepted ? `${file} -> ${suggested}` : file);
+      }
       return items;
     });
   },
@@ -1649,9 +1698,9 @@ export const renderRules = (blueprint) => {
       ['Folder', 'Reason'],
       outside.map((item) => [code(item.path), item.reason])
     ),
-    `No ${code('imports')} rule applies inside them, and a new folder under a root must join one of the two tables unless its name is listed under skipped folders below.`,
+    'A folder here belongs to no area of its own, so a rule that names a narrower area does not reach it; the workspace area that holds it and the rules that name no area still judge its files. A folder listed directly under a workspace folder holds no root, so no rule reads it. A new folder under a root, or a new folder of a workspace that holds files the rules read, must join one of the two tables or `files.roots` unless its name is listed under skipped folders below.',
     '## Files the rules read',
-    'Every rule reads each file under a root whose name ends with an extension, except inside a skipped folder or with a skipped ending.',
+    `Every rule reads each file under a root whose name ends with an extension, except inside a skipped folder or with a skipped ending. Not read: files with other extensions, and files directly in a workspace folder (its configuration). A folder outside ${WORKSPACE_PARENTS.map((rel) => code(`${rel}/`)).join(' and ')} is not read unless it is a root, and a symlinked folder is not followed. In a file that is read, an ${code('import()')} or ${code('require()')} whose argument is not a literal string is not followed.`,
     bullets([
       `Roots: ${codes(files.roots)}`,
       `Extensions: ${codes(files.extensions)}`,
@@ -1715,11 +1764,18 @@ const exemptionLists = ({ files, outside, rules }) => [
  */
 export const grownLists = (base, head) => {
   const before = new Map(exemptionLists(base));
-  return exemptionLists(head).flatMap(([name, entries]) =>
-    entries
-      .filter((entry) => !(before.get(name) ?? []).includes(entry))
-      .map((entry) => `${name}: ${entry}`)
-  );
+  const roots = head.files?.roots ?? [];
+  return [
+    ...exemptionLists(head).flatMap(([name, entries]) =>
+      entries
+        .filter((entry) => !(before.get(name) ?? []).includes(entry))
+        .map((entry) => `${name}: ${entry}`)
+    ),
+    // A root taken out of files.roots takes its files out of every rule.
+    ...(base.files?.roots ?? [])
+      .filter((rel) => !roots.includes(rel))
+      .map((rel) => `roots removed: ${rel}`),
+  ];
 };
 
 /** `--grown-since <file>`: the lines to print and the exit code. */

@@ -3,6 +3,12 @@
 # (pnpm generate:architecture). An exception list only shrinks: adding an
 # entry needs the owner's agreement in the pull request, and so does adding
 # an entry to a rule's `allowed` list or moving an exception there.
+# Limits, stated on the page too: files with other extensions (.js, .mjs),
+# files directly in a workspace folder, and folders outside apps/ and packages/
+# that are not roots are not judged; a symlinked folder is not followed; test
+# and declaration files are skipped; an import() or require() whose argument
+# is not a literal is not followed; a fetch reached through another name or
+# written with a space before its parenthesis is not seen.
 version: 1
 
 files:
@@ -79,17 +85,160 @@ areas:
   extension:
     path: apps/extension/src
     purpose: the browser extension
+  mobile-routes:
+    path: apps/mobile/app
+    purpose: Expo Router screens, one file per route
+  mobile-hooks:
+    path: apps/mobile/hooks
+    purpose: hooks only the mobile app needs
+  mobile-utils:
+    path: apps/mobile/utils
+    purpose: wrappers around device features, each with its native twin
+  mobile-src:
+    path: apps/mobile/src
+    purpose: mobile components, contexts and native integrations
+  mobile-components:
+    path: apps/mobile/src/components
+    purpose: the React Native kit, one folder per component
+  mobile-contexts:
+    path: apps/mobile/src/contexts
+    purpose: React contexts only the mobile app needs
+  ui-components:
+    path: packages/ui/src/components
+    purpose: the DOM kit, one folder per component
+  extension-pages:
+    path: apps/extension/src/pages
+    purpose: the extension's screens
+  extension-entrypoints:
+    path: apps/extension/src/entrypoints
+    purpose: the pages and scripts the browser starts
+  shared-analytics:
+    path: packages/shared/src/analytics
+    purpose: usage events and their transport
   shared-api:
     path: packages/shared/src/api
     purpose: the backend client and its services
   shared-blockchain:
     path: packages/shared/src/blockchain
     purpose: per-chain accounts, reads and signing
+  shared-config:
+    path: packages/shared/src/config
+    purpose: environment and network configuration
+  shared-contexts:
+    path: packages/shared/src/contexts
+    purpose: React contexts both apps mount
+  shared-core:
+    path: packages/shared/src/core
+    purpose: confirmation, signing, broadcast and verification, the wallet's doors
+  shared-crypto:
+    path: packages/shared/src/crypto
+    purpose: key material and vault encryption
+  shared-factories:
+    path: packages/shared/src/factories
+    purpose: building accounts from secrets
+  shared-hooks:
+    path: packages/shared/src/hooks
+    purpose: screen logic written once, with the account and actions passed in
+  shared-kit:
+    path: packages/shared/src/kit
+    purpose: factories that build a screen for either platform
+  shared-locales:
+    path: packages/shared/src/locales
+    purpose: English and Spanish copy
+  shared-motion:
+    path: packages/shared/src/motion
+    purpose: motion constants and timing both platforms read
   shared-powerups:
     path: packages/shared/src/powerups
     purpose: the Powerups, reached only through their entry
+  shared-query:
+    path: packages/shared/src/query
+    purpose: the data-fetching cache client
+  shared-settings:
+    path: packages/shared/src/settings
+    purpose: the settings registry
+  shared-storage:
+    path: packages/shared/src/storage
+    purpose: persistence of the vault and the stash
+  shared-theme:
+    path: packages/shared/src/theme
+    purpose: the one source of design tokens
+  shared-types:
+    path: packages/shared/src/types
+    purpose: domain types and the twins' prop contracts
+  shared-utils:
+    path: packages/shared/src/utils
+    purpose: helpers and derivations with a test each
 
-outside: []
+outside:
+  - path: apps/extension/src/assets
+    reason: the font-face declarations the extension loads
+  - path: apps/extension/src/components
+    reason: components only the extension draws
+  - path: apps/extension/src/i18n
+    reason: the extension's language setup
+  - path: apps/extension/src/lib
+    reason: the injected provider the page's dApps talk to
+  - path: apps/extension/src/polyfills
+    reason: runtime shims loaded before the app
+  - path: apps/extension/src/settings
+    reason: the extension's settings panel registry
+  - path: apps/extension/src/stubs
+    reason: web stand-ins the bundler swaps in for native modules
+  - path: apps/extension/src/utils
+    reason: helpers for browser-extension APIs
+  - path: apps/extension/src/wallet-standard
+    reason: the Wallet Standard registration dApps discover
+  - path: apps/mobile/app/(app)
+    reason: Expo Router group of the signed-in screens
+  - path: apps/mobile/app/(auth)
+    reason: Expo Router group of the onboarding screens
+  - path: apps/mobile/src/analytics
+    reason: the app's analytics wiring
+  - path: apps/mobile/src/debug
+    reason: development-only tools
+  - path: apps/mobile/src/i18n
+    reason: the app's language setup
+  - path: apps/mobile/src/mwa
+    reason: Mobile Wallet Adapter, the Android dApp connection
+  - path: apps/mobile/src/polyfills
+    reason: runtime shims loaded before the app
+  - path: apps/mobile/src/powerups
+    reason: the app's Powerups entry and its off twin
+  - path: apps/mobile/src/providers
+    reason: the app's composition root, which mounts the providers
+  - path: apps/mobile/src/screens
+    reason: screen bodies the routes render
+  - path: apps/mobile/src/security
+    reason: biometric unlock storage
+  - path: apps/mobile/src/seed-vault
+    reason: the Seed Vault bridge on Solana phones
+  - path: apps/mobile/src/settings
+    reason: the app's settings panel registry
+  - path: apps/mobile/src/theme
+    reason: native styles built from the shared tokens
+  - path: apps/mobile/src/updates
+    reason: the store and over-the-air update gates
+  - path: apps/mobile/src/utils
+    reason: helpers only the mobile app needs
+  - path: packages/assets/src/fonts
+    reason: font files and their index
+  - path: packages/assets/src/icons
+    reason: SVG icons, no code
+  - path: packages/assets/src/images
+    reason: image files and their index
+  - path: packages/ui/src/contexts
+    reason: the kit's own context
+  - path: packages/ui/src/hooks
+    reason: DOM-only hooks of the kit
+  - path: packages/ui/src/motion
+    reason: DOM animation helpers
+  - path: packages/ui/src/test
+    reason: the kit's test setup and helpers, which the app never loads
+  - path: packages/ui/src/theme
+    reason: CSS variables built from the shared tokens
+  - path: packages/ui/src/utils
+    reason: DOM helpers of the kit
 
 rules:
   - id: backend-calls
@@ -111,15 +260,18 @@ rules:
   - id: network-calls
     kind: text
     label: network call
-    statement: '`fetch` and axios appear only in `packages/shared/src/api` and `packages/shared/src/blockchain`, so what leaves the device can be read in two folders. A listed file is judged whole, so a second call added to it is not caught.'
-    fix: fetch and axios live under packages/shared/src/api and packages/shared/src/blockchain. Move the call there.
+    statement: '`fetch`, axios and `XMLHttpRequest` appear only in `packages/shared/src/api` and `packages/shared/src/blockchain`, so what leaves the device can be read in two folders. A listed file is judged whole, so a second call added to it is not caught. A `fetch` reached through another name (`const g = fetch`) or written with a space before its parenthesis is not seen.'
+    fix: fetch, axios and XMLHttpRequest live under packages/shared/src/api and packages/shared/src/blockchain. Move the call there.
     match:
-      - pattern: '(?<![\w.])fetch\('
-        matches: 'const res = await fetch(url);'
-        doesNotMatch: 'query.refetch(); prefetch(x);'
-      - pattern: 'from [''"]axios[''"]'
-        matches: "import axios from 'axios';"
+      - pattern: '(?<![\w.$])(?:(?:window|globalThis|self)\.)?fetch\('
+        matches: 'const res = await window.fetch(url);'
+        doesNotMatch: 'query.refetch(); prefetch(x); store.fetch(url); $fetch(x);'
+      - pattern: '(?:from\s*|require\(\s*|import\(\s*)[''"]axios[''"]'
+        matches: "const axios = require('axios');"
         doesNotMatch: "import retry from 'axios-retry';"
+      - pattern: '\bnew\s+XMLHttpRequest\b'
+        matches: 'const request = new XMLHttpRequest();'
+        doesNotMatch: 'const sent = request instanceof XMLHttpRequest;'
     except:
       - shared-api
       - shared-blockchain
@@ -140,4 +292,97 @@ rules:
       - entry: packages/shared/src/analytics/events.ts
         why: The closed list of Powerup ids for analytics, guarded by its own test.
     exceptionsNote: Powerup ids written against a plain string today.
+    exceptions: []
+
+  - id: workspaces
+    kind: imports
+    label: workspace import
+    statement: Shared imports no workspace; the kit imports neither app nor the assets; mobile imports neither the kit nor the extension; the extension imports nothing from mobile; the assets import nothing outside themselves. Judged by the file an import reaches, however the path is written.
+    fix: Move the code into packages/shared, or into the workspace that owns it.
+    bans:
+      - from: shared
+        to:
+          - ui
+          - mobile
+          - extension
+          - assets
+      - from: ui
+        to:
+          - mobile
+          - extension
+          - assets
+      - from: mobile
+        to:
+          - ui
+          - extension
+      - from: extension
+        to:
+          - mobile
+      - from: assets
+        to:
+          - shared
+          - ui
+          - mobile
+          - extension
+    exceptionsNote: Imports across workspaces the rule forbids, today.
+    exceptions: []
+
+  - id: entry-folders
+    kind: imports
+    label: entry folder import
+    statement: Nothing imports the mobile route files or the extension's entrypoints from outside their own folder; the framework and the browser start them.
+    fix: Move what the importer needs out of the route or entrypoint into a component, hook or helper, and import that.
+    bans:
+      - from: mobile
+        to:
+          - mobile-routes
+      - from: extension
+        to:
+          - extension-entrypoints
+    exceptionsNote: Imports into the route or entrypoint folders today.
+    exceptions: []
+
+  - id: screen-network
+    kind: text
+    label: network call in a screen
+    statement: A screen or a screen component opens no network client; it reaches the network through a hook. A `fetch` reached through another name (`const g = fetch`) or written with a space before its parenthesis is not seen.
+    fix: Move the call into a service under packages/shared/src/api/services and reach it through a hook.
+    match:
+      - pattern: '(?<![\w.$])(?:(?:window|globalThis|self)\.)?fetch\('
+        matches: 'const res = await window.fetch(url);'
+        doesNotMatch: 'query.refetch(); prefetch(x); store.fetch(url); $fetch(x);'
+      - pattern: '(?:from\s*|require\(\s*|import\(\s*)[''"]axios[''"]'
+        matches: "const axios = require('axios');"
+        doesNotMatch: "import retry from 'axios-retry';"
+      - pattern: '\bnew\s+XMLHttpRequest\b'
+        matches: 'const request = new XMLHttpRequest();'
+        doesNotMatch: 'const sent = request instanceof XMLHttpRequest;'
+      - pattern: '\bapiClient\b'
+        matches: 'await apiClient.get(url);'
+        doesNotMatch: 'await myApiClients.get(url);'
+    within:
+      - mobile-routes
+      - mobile-components
+      - ui-components
+      - extension-pages
+    exceptionsNote: Screens that open a network client today.
+    exceptions: []
+
+  - id: mobile-context-names
+    kind: names
+    label: mobile context name
+    statement: Every file in `apps/mobile/src/contexts` is a context or a provider, named `<Name>Context.tsx` or `<Name>Provider.tsx`. Platform and build-flag twins (`.native`, `.off`) are not judged.
+    fix: Name the file <Name>Context.tsx or <Name>Provider.tsx, or move it out of contexts.
+    styles:
+      mobile-contexts:
+        pattern: '^[A-Z][A-Za-z0-9]*(Context|Provider)\.tsx$'
+        matches: SendFlowContext.tsx
+        doesNotMatch: sendFlow.ts
+    free:
+      - index
+    unless:
+      - pattern: '\.(native|off)\.tsx?$'
+        matches: SendFlowContext.native.tsx
+        doesNotMatch: SendFlowContext.tsx
+    exceptionsNote: Mobile context files named another way today.
     exceptions: []
