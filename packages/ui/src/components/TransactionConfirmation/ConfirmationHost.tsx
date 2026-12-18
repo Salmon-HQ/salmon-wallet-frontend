@@ -11,7 +11,7 @@
  * The mobile twin is `apps/mobile/src/components/TransactionConfirmation/ConfirmationHost.tsx`.
  */
 import React, { useEffect, useState } from 'react';
-import { buildConfirmationReceipt, useSignatureRequestHost, useWaitExit } from '@salmon/shared';
+import { useSignatureRequestHost, useWaitExit } from '@salmon/shared';
 
 import { useSemantic } from '../../theme/ThemeProvider';
 import { useTaskChromeClaim } from '../../contexts/TaskChromeContext';
@@ -23,10 +23,10 @@ import { TransactionConfirmation } from './TransactionConfirmation';
 
 export function ConfirmationHost() {
   const semantic = useSemantic();
-  const { request, receipt, refreshing, confirmLabel, confirmOrRefresh, cancel, dismissReceipt } =
-    useSignatureRequestHost();
+  const host = useSignatureRequestHost();
+  const { request, receiptView, refreshing, confirmLabel, confirmOrRefresh, cancel } = host;
 
-  const isOpen = request !== null || receipt !== null;
+  const isOpen = request !== null || receiptView !== null;
   const isSigning = request?.phase === 'signing';
 
   // The wait between the decision and the receipt: held past its own exit so
@@ -93,12 +93,8 @@ export function ConfirmationHost() {
           />
         )}
 
-        {receipt && !isWaveHeld && (
-          <ReceiptScreen
-            tone="exchange"
-            {...buildConfirmationReceipt(receipt)}
-            onContinue={dismissReceipt}
-          />
+        {receiptView && !isWaveHeld && (
+          <ReceiptScreen tone="exchange" {...receiptView} onContinue={host.dismissReceipt} />
         )}
 
         {isWaveHeld && (

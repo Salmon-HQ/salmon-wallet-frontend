@@ -11,7 +11,7 @@ import {
   PendingTransactionsProvider,
   usePendingTransactions,
 } from '../../contexts/PendingTransactionsContext';
-import { useSignatureRequestHost } from './useSignatureRequestHost';
+import { useSignatureRequestHost } from '../../hooks/useSignatureRequestHost';
 import { NoSigningAccountError, SignatureRequestCancelledError } from './types';
 import type { TransactionProposal } from './types';
 

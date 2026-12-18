@@ -18,12 +18,7 @@ import { Modal, StyleSheet, View } from 'react-native';
 import Animated, { useReducedMotion } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTabChrome } from '../../../hooks/useTabChrome';
-import {
-  buildConfirmationReceipt,
-  useSignatureRequestHost,
-  useWaitExit,
-  type Semantic,
-} from '@salmon/shared';
+import { useSignatureRequestHost, useWaitExit, type Semantic } from '@salmon/shared';
 import { useThemedStyles } from '../../theme/useThemedStyles';
 import { useTaskChromeClaim } from '../../contexts/TaskChromeContext';
 import { FLOAT_DELAY_MS, floatEntering, sinkExiting } from '../../utils/sink-and-float';
@@ -38,10 +33,10 @@ export function ConfirmationHost() {
   const insets = useSafeAreaInsets();
   const { floatingBottomOffset } = useTabChrome();
   const isReduceMotionEnabled = useReducedMotion();
-  const { request, receipt, refreshing, confirmLabel, confirmOrRefresh, cancel, dismissReceipt } =
-    useSignatureRequestHost();
+  const host = useSignatureRequestHost();
+  const { request, receiptView, refreshing, confirmLabel, confirmOrRefresh, cancel } = host;
 
-  const isOpen = request !== null || receipt !== null;
+  const isOpen = request !== null || receiptView !== null;
   const isSigning = request?.phase === 'signing';
 
   // The wait between the decision and the receipt: held past its own exit so
@@ -119,13 +114,9 @@ export function ConfirmationHost() {
           </Animated.View>
         )}
 
-        {receipt && !isWaveHeld && (
+        {receiptView && !isWaveHeld && (
           <Animated.View style={styles.step} entering={floatEntering(isReduceMotionEnabled)}>
-            <ReceiptScreen
-              tone="exchange"
-              {...buildConfirmationReceipt(receipt)}
-              onContinue={dismissReceipt}
-            />
+            <ReceiptScreen tone="exchange" {...receiptView} onContinue={host.dismissReceipt} />
           </Animated.View>
         )}
 

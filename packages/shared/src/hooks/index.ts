@@ -371,3 +371,7 @@ export { useFiatLine } from './useFiatLine';
 export { useTotalNote } from './useTotalNote';
 export { useDeferredFeeEstimate } from './useDeferredFeeEstimate';
 export { useHeldSheetSize } from './useHeldSheetSize';
+
+// The confirmation window's state, controls and receipt, read by both hosts
+export { useSignatureRequestHost } from './useSignatureRequestHost';
+export type { SignatureRequestHost } from './useSignatureRequestHost';

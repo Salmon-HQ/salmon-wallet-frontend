@@ -5,6 +5,8 @@ import React from 'react';
 import { cleanup, fireEvent, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { buildConfirmationReceipt } from '@salmon/shared';
+
 import { renderInMode } from '../../../test/render-in-mode';
 
 const mockHost = {
@@ -14,6 +16,10 @@ const mockHost = {
     error: null;
   },
   receipt: null as null | { proposal: Record<string, unknown>; signature: string },
+  // What the real hook derives from `receipt`.
+  get receiptView() {
+    return this.receipt ? buildConfirmationReceipt(this.receipt as never) : null;
+  },
   refreshing: false,
   confirmLabel: 'Confirm (10)',
   confirmOrRefresh: vi.fn(),
