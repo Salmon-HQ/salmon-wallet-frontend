@@ -12,6 +12,14 @@ Example: fix(send): surface network errors in the user's language
 
 <!-- Adjacent things you deliberately left alone. Helps reviewers scope. -->
 
+## Clean-context review
+
+<!-- docs/REVIEW-CRITERIA.md. Verdict: no must-fix, must-fix found and fixed, or not run and why. -->
+
+Reviewer:
+Verdict:
+Accepted:
+
 ## Checklist
 
 - [ ] `pnpm turbo run typecheck lint test:coverage` passes locally (zero warnings)
