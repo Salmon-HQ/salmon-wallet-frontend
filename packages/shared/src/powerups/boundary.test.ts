@@ -54,6 +54,22 @@ describe('powerups boundary', () => {
       'no-restricted-imports',
     ],
     ["import { ReceivedSignatureContext } from '../core';", 'no-restricted-imports'],
+    ["import { SignatureRequestProvider } from '../core/confirmation';", 'no-restricted-imports'],
+    ["import { SignatureRequestProvider } from '@salmon/shared';", 'no-restricted-imports'],
+    [
+      "import { SignatureRequestProvider } from '../core/confirmation/SignatureRequestContext';",
+      'no-restricted-imports',
+    ],
+    [
+      "import { useSignatureRequestHost } from '../hooks/useSignatureRequestHost';",
+      'no-restricted-imports',
+    ],
+    [
+      "import { useSignatureRequestHost } from '../hooks/useSignatureRequestHost.js';",
+      'no-restricted-imports',
+    ],
+    ["import { useSignatureRequestHost } from '../hooks';", 'no-restricted-imports'],
+    ["import { useSignatureRequestHost } from '@salmon/shared';", 'no-restricted-imports'],
     [
       "import { signAndSendPreparedSolanaTransactions } from '../core/prepared-transactions';",
       'no-restricted-imports',

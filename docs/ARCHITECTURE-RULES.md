@@ -667,7 +667,7 @@ Exceptions (273): Imports that reach inside another shared folder today.
 
 ### screen reaches below the hooks
 
-A screen or a screen component imports no value from shared's api, blockchain, core, crypto, factories or storage folders; it reaches them through a hook or a context. A type import is not judged, since a type carries no behaviour.
+A screen or a screen component imports no value from shared's api, blockchain, core, crypto, factories or storage folders; it reaches them through a hook or a context. A type import is not judged, since a type carries no behaviour. The check reads named imports; a namespace import of the package, an import built at run time and `require` are not seen.
 
 Fix: Reach it through a hook in packages/shared/src/hooks (or a context) that owns the logic, so it is written and tested once.
 

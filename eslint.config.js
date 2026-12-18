@@ -53,6 +53,8 @@ const POWERUP_DOORS = [
       '**/core/confirmation/received.*',
       '**/hooks/useSolanaPayTransactionRequest',
       '**/hooks/useSolanaPayTransactionRequest.*',
+      '**/hooks/useSignatureRequestHost',
+      '**/hooks/useSignatureRequestHost.*',
       '**/hooks/useNftBurn',
       '**/hooks/useNftBurn.*',
       '**/hooks/useNftTransfer',
@@ -83,6 +85,14 @@ const POWERUP_DOORS = [
       'A Powerup never signs, stores or broadcasts: propose through requestSignature() from core/confirmation (spec 027 §2).',
   },
   {
+    group: [
+      '**/core/confirmation/SignatureRequestContext',
+      '**/core/confirmation/SignatureRequestContext.*',
+    ],
+    importNames: ['SignatureRequestProvider'],
+    message: 'A Powerup proposes through useRequestSignature(); the apps mount the provider.',
+  },
+  {
     // The same doors by name through a barrel (hooks, core, the
     // package root, a relative parent), should one ever re-export
     // them (spec 043).
@@ -96,6 +106,8 @@ const POWERUP_DOORS = [
       'signAndSendPreparedSolanaTransactions',
       'useNftBurn',
       'useNftTransfer',
+      'SignatureRequestProvider',
+      'useSignatureRequestHost',
       'useNewRecoveryPhrase',
       'usePendingPhrase',
       'useCreateWallet',
