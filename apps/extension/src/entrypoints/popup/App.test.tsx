@@ -45,6 +45,7 @@ vi.mock('@salmon/shared', async () => ({
   STASH_KEYS: { DERIVED_KEY: 'derived_key' },
   SignatureRequestProvider: ({ children }: { children: React.ReactNode }) => children,
   isSignableSolanaAccount: () => false,
+  getActiveSolanaApprovalAccount: () => null,
   colors: {
     background: { primary: '#000' },
     accent: { primary: '#0f0', tint: '#0f04' },
@@ -75,10 +76,6 @@ vi.mock('@salmon/shared', async () => ({
   useWaitGate: (active: boolean) => active,
   useWaitExit: (showWait: boolean) => ({ held: showWait, onExited: vi.fn() }),
   useAnalyticsConsent: () => ({ resolveConsentPrompt: vi.fn() }),
-}));
-
-vi.mock('@salmon/shared/utils/account', () => ({
-  getActiveSolanaApprovalAccount: () => null,
 }));
 
 vi.mock('@salmon/ui', () => ({

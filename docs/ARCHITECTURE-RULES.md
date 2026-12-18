@@ -307,18 +307,11 @@ From outside an area, an import reaches only one of its entries:
 | `ui` | `packages/ui/src/index.ts`, `packages/ui/src/powerups.ts` |
 | `assets` | `packages/assets/src/index.ts`, `packages/assets/src/fonts/index.ts`, `packages/assets/src/images/index.ts` |
 
-Exceptions (13): Imports that reach inside another package today.
+Exceptions (6): Imports that reach inside another package today.
 
-- `apps/extension/src/entrypoints/popup/App.tsx -> packages/shared/src/utils/account.ts`
-- `apps/extension/src/pages/dapp/DAppSignInApprovalPage.tsx -> packages/shared/src/utils/account.ts`
-- `apps/extension/src/pages/dapp/DAppSignMessageApprovalPage.tsx -> packages/shared/src/utils/account.ts`
-- `apps/extension/src/pages/dapp/DAppTransactionApprovalPage.tsx -> packages/shared/src/utils/account.ts`
-- `apps/extension/src/pages/home/useHomeNftFlow.ts -> packages/shared/src/utils/account.ts`
 - `apps/mobile/src/providers/AppProviders.tsx -> packages/assets/src/fonts/DMSans-Bold.ttf`
 - `apps/mobile/src/providers/AppProviders.tsx -> packages/assets/src/fonts/DMSans-Medium.ttf`
 - `apps/mobile/src/providers/AppProviders.tsx -> packages/assets/src/fonts/DMSans-Regular.ttf`
 - `apps/mobile/src/providers/AppProviders.tsx -> packages/assets/src/fonts/DMSans-SemiBold.ttf`
 - `apps/mobile/src/providers/AppProviders.tsx -> packages/assets/src/fonts/GeistMono-Regular.ttf`
-- `packages/ui/src/components/PasswordPage/PasswordPage.tsx -> packages/shared/src/utils/account.ts`
-- `packages/ui/src/components/PrivateKeyPanel/PrivateKeyPanel.tsx -> packages/shared/src/utils/account.ts`
 - `packages/ui/src/test/setup.ts -> packages/shared/src/storage/storage.ts`

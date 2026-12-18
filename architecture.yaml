@@ -469,16 +469,9 @@ rules:
         - src/images/index.ts
     exceptionsNote: Imports that reach inside another package today.
     exceptions:
-      - apps/extension/src/entrypoints/popup/App.tsx -> packages/shared/src/utils/account.ts
-      - apps/extension/src/pages/dapp/DAppSignInApprovalPage.tsx -> packages/shared/src/utils/account.ts
-      - apps/extension/src/pages/dapp/DAppSignMessageApprovalPage.tsx -> packages/shared/src/utils/account.ts
-      - apps/extension/src/pages/dapp/DAppTransactionApprovalPage.tsx -> packages/shared/src/utils/account.ts
-      - apps/extension/src/pages/home/useHomeNftFlow.ts -> packages/shared/src/utils/account.ts
       - apps/mobile/src/providers/AppProviders.tsx -> packages/assets/src/fonts/DMSans-Bold.ttf
       - apps/mobile/src/providers/AppProviders.tsx -> packages/assets/src/fonts/DMSans-Medium.ttf
       - apps/mobile/src/providers/AppProviders.tsx -> packages/assets/src/fonts/DMSans-Regular.ttf
       - apps/mobile/src/providers/AppProviders.tsx -> packages/assets/src/fonts/DMSans-SemiBold.ttf
       - apps/mobile/src/providers/AppProviders.tsx -> packages/assets/src/fonts/GeistMono-Regular.ttf
-      - packages/ui/src/components/PasswordPage/PasswordPage.tsx -> packages/shared/src/utils/account.ts
-      - packages/ui/src/components/PrivateKeyPanel/PrivateKeyPanel.tsx -> packages/shared/src/utils/account.ts
       - packages/ui/src/test/setup.ts -> packages/shared/src/storage/storage.ts

@@ -29,9 +29,9 @@ import {
   componentSizes,
   useSetupPasswordForm,
   useWaitExit,
+  generateAccountName,
 } from '@salmon/shared';
 import { LockIcon } from '../../icons';
-import { generateAccountName } from '@salmon/shared/utils/account';
 import { useSemantic } from '../../theme/ThemeProvider';
 import { PrimaryButton, SecondaryButton } from '../Button';
 import { ConfirmDialog } from '../ConfirmDialog';

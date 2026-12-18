@@ -52,15 +52,11 @@ vi.mock('react-i18next', () => ({
   }),
 }));
 
-vi.mock('@salmon/shared/utils/account', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@salmon/shared/utils/account')>()),
-  generateAccountName: () => 'Account #1',
-}));
-
 // The real barrel now loads fine under vitest (react-native is aliased to a
 // stub); only the account-setup surface below needs deterministic control.
 vi.mock('@salmon/shared', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@salmon/shared')>()),
+  generateAccountName: () => 'Account #1',
   ApiError: MockApiError,
   createAccount: (...args: unknown[]) => mockCreateAccount(...args),
   getScanNetworks: async () => ['solana'],
