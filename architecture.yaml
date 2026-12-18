@@ -281,7 +281,6 @@ rules:
       - shared-blockchain
     exceptionsNote: Files that open a network call outside api and blockchain today.
     exceptions:
-      - apps/mobile/src/updates/useStoreUpdateGate.ts
       - packages/shared/src/analytics/transport.ts
 
   - id: powerup-ids

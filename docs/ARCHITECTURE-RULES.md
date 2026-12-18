@@ -128,9 +128,8 @@ A file breaks the rule when it matches any of:
 
 Files in `shared-api`, `shared-blockchain` are not judged.
 
-Exceptions (2): Files that open a network call outside api and blockchain today.
+Exceptions (1): Files that open a network call outside api and blockchain today.
 
-- `apps/mobile/src/updates/useStoreUpdateGate.ts`
 - `packages/shared/src/analytics/transport.ts`
 
 ### powerup id
