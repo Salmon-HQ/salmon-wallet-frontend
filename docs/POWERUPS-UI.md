@@ -346,11 +346,11 @@ const shortcuts = useAmountShortcuts({ balance, decimals, setAmount, maxLabel: t
 
 ### 1.11 Motion — what a Powerup may animate
 
-|        |                                                                                                                                                                                         |
-| ------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Shared | `packages/shared/src/theme/durations.ts` (`motionMs`, `motionEasing`, `resolveMotionMs`), `packages/shared/src/motion` (`sinkFloat`, `wait`, `wavefront`, `crest`, `useFocusModePhase`) |
-| Mobile | `apps/mobile/src/utils/sinkAndFloat.ts` (`floatEntering`, `sinkExiting`), `apps/mobile/src/utils/motion.ts` (`timing`, `curve`), Reanimated `useReducedMotion`                          |
-| DOM    | `packages/ui/src/motion` (`SinkFloat`, `floatEntering`, `sinkExiting`, `SlideStack`, `useReducedMotion`)                                                                                |
+|        |                                                                                                                                                                                          |
+| ------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Shared | `packages/shared/src/theme/durations.ts` (`motionMs`, `motionEasing`, `resolveMotionMs`), `packages/shared/src/motion` (`sink-float`, `wait`, `wavefront`, `crest`, `useFocusModePhase`) |
+| Mobile | `apps/mobile/src/utils/sinkAndFloat.ts` (`floatEntering`, `sinkExiting`), `apps/mobile/src/utils/motion.ts` (`timing`, `curve`), Reanimated `useReducedMotion`                           |
+| DOM    | `packages/ui/src/motion` (`SinkFloat`, `floatEntering`, `sinkExiting`, `SlideStack`, `useReducedMotion`)                                                                                 |
 
 - **Allowed:** exactly two verbs. Content that is replaced **sinks and
   floats** (`SinkFloat` on the DOM, `entering={floatEntering(reduceMotion)}`

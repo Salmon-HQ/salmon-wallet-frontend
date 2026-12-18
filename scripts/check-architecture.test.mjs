@@ -2893,3 +2893,19 @@ test('file-names: platform and build-flag twins, generated files and Expo Router
   };
   assert.deepEqual(findingsOf('file-names', files), []);
 });
+
+test('file-names: a .tsx context or provider named in any case gets the fix, never a hyphen suggestion', () => {
+  const files = {
+    'packages/shared/src/contexts/fooContext.tsx': EMPTY,
+    'packages/shared/src/contexts/barProvider.tsx': EMPTY,
+    'packages/shared/src/contexts/BazContext.tsx': EMPTY,
+  };
+  assert.deepEqual(findingsOf('file-names', files), [
+    'file name: packages/shared/src/contexts/barProvider.tsx',
+    'file name: packages/shared/src/contexts/fooContext.tsx',
+  ]);
+  const [error] = check(repo(files, plus([realRule('file-names')]))).filter((line) =>
+    line.startsWith('file name: packages/shared/src/contexts/fooContext.tsx')
+  );
+  assert.equal(error.split('\n')[1], `  ${realRule('file-names').fix}`);
+});

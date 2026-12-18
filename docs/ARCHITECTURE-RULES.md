@@ -315,7 +315,7 @@ Exceptions (1): Imports that reach inside another package today.
 
 ### file name
 
-File names are lower case with hyphens; hooks are `use<Name>`; components, contexts and providers are PascalCase `.tsx`. Shared draws nothing, so its only PascalCase files are contexts and providers. Platform and build-flag twins (`.native`, `.off`), generated files and Expo Router's own file names are not judged.
+File names are lower case with hyphens; hooks are `use<Name>`; components, contexts and providers are PascalCase `.tsx`. Shared draws nothing, so its only PascalCase files are contexts and providers. Platform and build-flag twins (`.native`, `.off`), generated files, Expo Router's own file names, test and declaration files (`.test`, `.spec`, `.d.ts`) and the test folders of `files.skip` are not judged.
 
 Fix: Rename the file to the name the finding suggests, and its platform twins and tests with it.
 
