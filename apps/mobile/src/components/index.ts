@@ -115,15 +115,6 @@ export type { QRCodeProps } from './QRCode';
 export { QRScanner } from './QRScanner';
 export type { QRScannerProps, QRScanResult } from './QRScanner';
 
-export {
-  useAddressValidation,
-  type BlockchainType,
-  type ValidationState,
-  type ValidationCallbackResult,
-  type UseAddressValidationResult,
-  type UseAddressValidationParams,
-} from './InputAddress';
-
 export { SeedWordGrid, SeedWordInput, SeedPhraseEntry } from './SeedPhrase';
 export type { SeedPhraseEntryProps } from './SeedPhrase';
 
