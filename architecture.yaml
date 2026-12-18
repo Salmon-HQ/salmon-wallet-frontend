@@ -475,3 +475,122 @@ rules:
     exceptionsNote: Imports that reach inside another package today.
     exceptions:
       - packages/ui/src/test/setup.ts -> packages/shared/src/storage/storage.ts
+
+  - id: file-names
+    kind: names
+    label: file name
+    statement: File names are lower case with hyphens; hooks are `use<Name>`; components, contexts and providers are PascalCase `.tsx`. Shared draws nothing, so its only PascalCase files are contexts and providers. Platform and build-flag twins (`.native`, `.off`), generated files and Expo Router's own file names are not judged.
+    fix: Rename the file to the name the finding suggests, and its platform twins and tests with it.
+    styles:
+      shared:
+        pattern: '^([A-Z][A-Za-z0-9]*(Context|Provider)\.tsx|(use[A-Z][A-Za-z0-9]*|[a-z0-9]+(-[a-z0-9]+)*)\.tsx?)$'
+        matches: account-factory.ts
+        doesNotMatch: accountFactory.ts
+      assets:
+        pattern: '^([A-Z][A-Za-z0-9]*(Context|Provider)\.tsx|(use[A-Z][A-Za-z0-9]*|[a-z0-9]+(-[a-z0-9]+)*)\.tsx?)$'
+        matches: account-factory.ts
+        doesNotMatch: accountFactory.ts
+      mobile:
+        pattern: '^([A-Z][A-Za-z0-9]*(Context|Provider)\.tsx|(use[A-Z][A-Za-z0-9]*|[a-z0-9]+(-[a-z0-9]+)*)\.tsx?)$'
+        matches: account-factory.ts
+        doesNotMatch: accountFactory.ts
+      mobile-src:
+        pattern: '^([A-Z][A-Za-z0-9]*\.tsx|(use[A-Z][A-Za-z0-9]*|[a-z0-9]+(-[a-z0-9]+)*)\.tsx?)$'
+        matches: SendScreen.tsx
+        doesNotMatch: SendScreen.ts
+      ui:
+        pattern: '^([A-Z][A-Za-z0-9]*\.tsx|(use[A-Z][A-Za-z0-9]*|[a-z0-9]+(-[a-z0-9]+)*)\.tsx?)$'
+        matches: SendScreen.tsx
+        doesNotMatch: SendScreen.ts
+      extension:
+        pattern: '^([A-Z][A-Za-z0-9]*\.tsx|(use[A-Z][A-Za-z0-9]*|[a-z0-9]+(-[a-z0-9]+)*)\.tsx?)$'
+        matches: SendScreen.tsx
+        doesNotMatch: SendScreen.ts
+    unless:
+      - pattern: '\.(native|off)\.tsx?$'
+        matches: fast-crypto.native.ts
+        doesNotMatch: fast-crypto.ts
+      - pattern: '\.generated\.ts$'
+        matches: wordmark.generated.ts
+        doesNotMatch: wordmark.ts
+      - pattern: '^(_layout|\+not-found|\+html|\[[A-Za-z]+\])\.tsx$'
+        matches: '[id].tsx'
+        doesNotMatch: layout.tsx
+    exceptionsNote: Files named another way today.
+    exceptions:
+      - apps/extension/src/lib/SalmonAddress.ts -> salmon-address.ts
+      - apps/extension/src/lib/SolanaProvider.ts -> solana-provider.ts
+      - apps/extension/src/pages/home/homeStyles.ts -> home-styles.ts
+      - apps/extension/src/pages/home/powerupBodies.tsx -> powerup-bodies.tsx
+      - apps/extension/src/settings/panelRegistry.tsx -> panel-registry.tsx
+      - apps/extension/src/utils/sessionKeyCache.ts -> session-key-cache.ts
+      - apps/extension/src/utils/storageCompat.ts -> storage-compat.ts
+      - apps/mobile/src/analytics/appAnalytics.ts -> app-analytics.ts
+      - apps/mobile/src/components/Activity/activityRows.ts -> activity-rows.ts
+      - apps/mobile/src/components/BottomSheetContainer/sheetBodyStyles.ts -> sheet-body-styles.ts
+      - apps/mobile/src/components/Button/actionHandover.ts -> action-handover.ts
+      - apps/mobile/src/debug/forceWait.ts -> force-wait.ts
+      - apps/mobile/src/mwa/sessionOpen.ts -> session-open.ts
+      - apps/mobile/src/screens/home/homeStyles.ts -> home-styles.ts
+      - apps/mobile/src/security/biometricStore.ts -> biometric-store.ts
+      - apps/mobile/src/seed-vault/pendingSelection.ts -> pending-selection.ts
+      - apps/mobile/src/settings/panelRegistry.tsx -> panel-registry.tsx
+      - apps/mobile/src/theme/blockingScreenStyles.ts -> blocking-screen-styles.ts
+      - apps/mobile/src/utils/sinkAndFloat.ts -> sink-and-float.ts
+      - apps/mobile/utils/localAuthentication.ts -> local-authentication.ts
+      - apps/mobile/utils/secureStore.ts -> secure-store.ts
+      - packages/shared/src/api/services/exchangeRates.ts -> exchange-rates.ts
+      - packages/shared/src/blockchain/AccountWithoutSolanaFeatures.ts -> account-without-solana-features.ts
+      - packages/shared/src/blockchain/bitcoin/BitcoinAccount.ts -> bitcoin-account.ts
+      - packages/shared/src/blockchain/ethereum/EthereumAccount.ts -> ethereum-account.ts
+      - packages/shared/src/blockchain/portfolioTotals.ts -> portfolio-totals.ts
+      - packages/shared/src/blockchain/solana/SolanaAccount.ts -> solana-account.ts
+      - packages/shared/src/blockchain/solana/SolanaReadAccount.ts -> solana-read-account.ts
+      - packages/shared/src/blockchain/solana/WatchOnlySolanaAccount.ts -> watch-only-solana-account.ts
+      - packages/shared/src/crypto/fastCrypto.ts -> fast-crypto.ts
+      - packages/shared/src/kit/createBlockList.tsx -> create-block-list.tsx
+      - packages/shared/src/kit/createNetworkChoiceScreen.tsx -> create-network-choice-screen.tsx
+      - packages/shared/src/kit/createRequesterRow.tsx -> create-requester-row.tsx
+      - packages/shared/src/kit/createTokenListFoldRow.tsx -> create-token-list-fold-row.tsx
+      - packages/shared/src/kit/createTokenListPanel.tsx -> create-token-list-panel.tsx
+      - packages/shared/src/motion/actionHandover.ts -> action-handover.ts
+      - packages/shared/src/motion/screenSlide.ts -> screen-slide.ts
+      - packages/shared/src/motion/sinkFloat.ts -> sink-float.ts
+      - packages/shared/src/powerups/skr/skrBlocks.ts -> skr-blocks.ts
+      - packages/shared/src/powerups/skr/skrView.ts -> skr-view.ts
+      - packages/shared/src/settings/accountEdit.ts -> account-edit.ts
+      - packages/shared/src/theme/iconBubble.ts -> icon-bubble.ts
+      - packages/shared/src/theme/onboardingGrid.ts -> onboarding-grid.ts
+      - packages/shared/src/theme/withAlpha.ts -> with-alpha.ts
+      - packages/shared/src/utils/ContentLoader.ts -> content-loader.ts
+      - packages/shared/src/utils/accountAddPanelCopy.ts -> account-add-panel-copy.ts
+      - packages/shared/src/utils/activityRows.ts -> activity-rows.ts
+      - packages/shared/src/utils/appearanceOptions.ts -> appearance-options.ts
+      - packages/shared/src/utils/balanceCues.ts -> balance-cues.ts
+      - packages/shared/src/utils/currencyFormatting.ts -> currency-formatting.ts
+      - packages/shared/src/utils/networkDisplay.ts -> network-display.ts
+      - packages/shared/src/utils/overflowEdges.ts -> overflow-edges.ts
+      - packages/shared/src/utils/powerupBadgeTier.ts -> powerup-badge-tier.ts
+      - packages/shared/src/utils/powerupFacts.ts -> powerup-facts.ts
+      - packages/shared/src/utils/powerupSwitches.ts -> powerup-switches.ts
+      - packages/shared/src/utils/priceChartPath.ts -> price-chart-path.ts
+      - packages/shared/src/utils/recipientOptions.ts -> recipient-options.ts
+      - packages/shared/src/utils/scalingCore.ts -> scaling-core.ts
+      - packages/shared/src/utils/sendReceiptRows.ts -> send-receipt-rows.ts
+      - packages/shared/src/utils/sendRequestReview.ts -> send-request-review.ts
+      - packages/shared/src/utils/stakingBlocks.ts -> staking-blocks.ts
+      - packages/shared/src/utils/storeRelease.ts -> store-release.ts
+      - packages/shared/src/utils/tokenListFold.ts -> token-list-fold.ts
+      - packages/shared/src/utils/tokenRowDisplay.ts -> token-row-display.ts
+      - packages/shared/src/utils/transactionDeveloperRows.ts -> transaction-developer-rows.ts
+      - packages/shared/src/utils/transactionDisplay.ts -> transaction-display.ts
+      - packages/shared/src/utils/walletCards.ts -> wallet-cards.ts
+      - packages/ui/src/components/Button/actionHandover.ts -> action-handover.ts
+      - packages/ui/src/components/TransactionDetail/detailStyles.ts -> detail-styles.ts
+      - packages/ui/src/motion/screenSlide.ts -> screen-slide.ts
+      - packages/ui/src/motion/sinkAndFloat.ts -> sink-and-float.ts
+      - packages/ui/src/test/armApproval.ts -> arm-approval.ts
+      - packages/ui/src/test/renderInMode.tsx -> render-in-mode.tsx
+      - packages/ui/src/theme/cssVars.ts -> css-vars.ts
+      - packages/ui/src/utils/injectKeyframes.ts -> inject-keyframes.ts
+      - packages/ui/src/utils/visuallyHidden.ts -> visually-hidden.ts
