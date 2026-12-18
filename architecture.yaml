@@ -79,17 +79,160 @@ areas:
   extension:
     path: apps/extension/src
     purpose: the browser extension
+  mobile-routes:
+    path: apps/mobile/app
+    purpose: Expo Router screens, one file per route
+  mobile-hooks:
+    path: apps/mobile/hooks
+    purpose: hooks only the mobile app needs
+  mobile-utils:
+    path: apps/mobile/utils
+    purpose: wrappers around device features, each with its native twin
+  mobile-src:
+    path: apps/mobile/src
+    purpose: mobile components, contexts and native integrations
+  mobile-components:
+    path: apps/mobile/src/components
+    purpose: the React Native kit, one folder per component
+  mobile-contexts:
+    path: apps/mobile/src/contexts
+    purpose: React contexts only the mobile app needs
+  ui-components:
+    path: packages/ui/src/components
+    purpose: the DOM kit, one folder per component
+  extension-pages:
+    path: apps/extension/src/pages
+    purpose: the extension's screens
+  extension-entrypoints:
+    path: apps/extension/src/entrypoints
+    purpose: the pages and scripts the browser starts
+  shared-analytics:
+    path: packages/shared/src/analytics
+    purpose: usage events and their transport
   shared-api:
     path: packages/shared/src/api
     purpose: the backend client and its services
   shared-blockchain:
     path: packages/shared/src/blockchain
     purpose: per-chain accounts, reads and signing
+  shared-config:
+    path: packages/shared/src/config
+    purpose: environment and network configuration
+  shared-contexts:
+    path: packages/shared/src/contexts
+    purpose: React contexts both apps mount
+  shared-core:
+    path: packages/shared/src/core
+    purpose: confirmation, signing, broadcast and verification, the wallet's doors
+  shared-crypto:
+    path: packages/shared/src/crypto
+    purpose: key material and vault encryption
+  shared-factories:
+    path: packages/shared/src/factories
+    purpose: building accounts from secrets
+  shared-hooks:
+    path: packages/shared/src/hooks
+    purpose: screen logic written once, with the account and actions passed in
+  shared-kit:
+    path: packages/shared/src/kit
+    purpose: factories that build a screen for either platform
+  shared-locales:
+    path: packages/shared/src/locales
+    purpose: English and Spanish copy
+  shared-motion:
+    path: packages/shared/src/motion
+    purpose: motion constants and timing both platforms read
   shared-powerups:
     path: packages/shared/src/powerups
     purpose: the Powerups, reached only through their entry
+  shared-query:
+    path: packages/shared/src/query
+    purpose: the data-fetching cache client
+  shared-settings:
+    path: packages/shared/src/settings
+    purpose: the settings registry
+  shared-storage:
+    path: packages/shared/src/storage
+    purpose: persistence of the vault and the stash
+  shared-theme:
+    path: packages/shared/src/theme
+    purpose: the one source of design tokens
+  shared-types:
+    path: packages/shared/src/types
+    purpose: domain types and the twins' prop contracts
+  shared-utils:
+    path: packages/shared/src/utils
+    purpose: helpers and derivations with a test each
 
-outside: []
+outside:
+  - path: apps/extension/src/assets
+    reason: images the extension bundles
+  - path: apps/extension/src/components
+    reason: components only the extension draws
+  - path: apps/extension/src/i18n
+    reason: the extension's language setup
+  - path: apps/extension/src/lib
+    reason: the injected provider the page's dApps talk to
+  - path: apps/extension/src/polyfills
+    reason: runtime shims loaded before the app
+  - path: apps/extension/src/settings
+    reason: the extension's settings panel registry
+  - path: apps/extension/src/stubs
+    reason: empty modules the bundler swaps in for native ones
+  - path: apps/extension/src/utils
+    reason: helpers for browser-extension APIs
+  - path: apps/extension/src/wallet-standard
+    reason: the Wallet Standard registration dApps discover
+  - path: apps/mobile/app/(app)
+    reason: Expo Router group of the signed-in screens
+  - path: apps/mobile/app/(auth)
+    reason: Expo Router group of the onboarding screens
+  - path: apps/mobile/src/analytics
+    reason: the app's analytics wiring
+  - path: apps/mobile/src/debug
+    reason: development-only tools
+  - path: apps/mobile/src/i18n
+    reason: the app's language setup
+  - path: apps/mobile/src/mwa
+    reason: Mobile Wallet Adapter, the Android dApp connection
+  - path: apps/mobile/src/polyfills
+    reason: runtime shims loaded before the app
+  - path: apps/mobile/src/powerups
+    reason: the app's Powerups entry and its off twin
+  - path: apps/mobile/src/providers
+    reason: the app's composition root, which mounts the providers
+  - path: apps/mobile/src/screens
+    reason: screen bodies the routes render
+  - path: apps/mobile/src/security
+    reason: biometric unlock storage
+  - path: apps/mobile/src/seed-vault
+    reason: the Seed Vault bridge on Solana phones
+  - path: apps/mobile/src/settings
+    reason: the app's settings panel registry
+  - path: apps/mobile/src/theme
+    reason: native styles built from the shared tokens
+  - path: apps/mobile/src/updates
+    reason: the store and over-the-air update gates
+  - path: apps/mobile/src/utils
+    reason: helpers only the mobile app needs
+  - path: packages/assets/src/fonts
+    reason: font files and their index
+  - path: packages/assets/src/icons
+    reason: SVG icons, no code
+  - path: packages/assets/src/images
+    reason: image files and their index
+  - path: packages/ui/src/contexts
+    reason: the kit's own context
+  - path: packages/ui/src/hooks
+    reason: DOM-only hooks of the kit
+  - path: packages/ui/src/motion
+    reason: DOM animation helpers
+  - path: packages/ui/src/test
+    reason: the kit's test setup and helpers, which the app never loads
+  - path: packages/ui/src/theme
+    reason: CSS variables built from the shared tokens
+  - path: packages/ui/src/utils
+    reason: DOM helpers of the kit
 
 rules:
   - id: backend-calls

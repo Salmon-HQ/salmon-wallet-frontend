@@ -742,6 +742,9 @@ const blueprintTree = (root, { files, resolve, areas, outside, rules }) => {
       );
   }
   const areaPaths = Object.values(areas).map((area) => area.path);
+  // research R2: an area covers a folder under a root only by equalling it or sitting inside it,
+  // so an area that equals or holds the root covers nothing and every new folder is seen.
+  const coveredByArea = (folder) => areaPaths.some((area) => inside(area, folder));
   outside.forEach((item, n) => {
     const field = `outside[${n}]`;
     if (!isFolder(root, item.path))
@@ -756,19 +759,18 @@ const blueprintTree = (root, { files, resolve, areas, outside, rules }) => {
           'List only folders directly under a root.'
         )
       );
-    else if (areaPaths.some((folder) => inside(item.path, folder)))
+    else if (coveredByArea(item.path))
       errors.push(
-        bad(field, `${item.path} is inside an area.`, 'Delete the entry: the area covers it.')
+        bad(field, `${item.path} is covered by an area.`, 'Delete the entry: the area covers it.')
       );
   });
   for (const rel of roots) {
-    if (areaPaths.some((folder) => inside(rel, folder))) continue;
     for (const entry of readdirSync(path.join(root, rel), { withFileTypes: true })) {
       const folder = `${rel}/${entry.name}`;
       if (
         entry.isDirectory() &&
         !files.skip.folders.includes(entry.name) &&
-        !areaPaths.some((area) => inside(folder, area)) &&
+        !coveredByArea(folder) &&
         !outside.some((item) => item.path === folder)
       )
         errors.push(

@@ -11,9 +11,34 @@ This page is generated from `architecture.yaml` by `pnpm generate:architecture`.
 | `assets` | `packages/assets` | fonts and images both apps load |
 | `mobile` | `apps/mobile` | the Expo app |
 | `extension` | `apps/extension/src` | the browser extension |
+| `mobile-routes` | `apps/mobile/app` | Expo Router screens, one file per route |
+| `mobile-hooks` | `apps/mobile/hooks` | hooks only the mobile app needs |
+| `mobile-utils` | `apps/mobile/utils` | wrappers around device features, each with its native twin |
+| `mobile-src` | `apps/mobile/src` | mobile components, contexts and native integrations |
+| `mobile-components` | `apps/mobile/src/components` | the React Native kit, one folder per component |
+| `mobile-contexts` | `apps/mobile/src/contexts` | React contexts only the mobile app needs |
+| `ui-components` | `packages/ui/src/components` | the DOM kit, one folder per component |
+| `extension-pages` | `apps/extension/src/pages` | the extension's screens |
+| `extension-entrypoints` | `apps/extension/src/entrypoints` | the pages and scripts the browser starts |
+| `shared-analytics` | `packages/shared/src/analytics` | usage events and their transport |
 | `shared-api` | `packages/shared/src/api` | the backend client and its services |
 | `shared-blockchain` | `packages/shared/src/blockchain` | per-chain accounts, reads and signing |
+| `shared-config` | `packages/shared/src/config` | environment and network configuration |
+| `shared-contexts` | `packages/shared/src/contexts` | React contexts both apps mount |
+| `shared-core` | `packages/shared/src/core` | confirmation, signing, broadcast and verification, the wallet's doors |
+| `shared-crypto` | `packages/shared/src/crypto` | key material and vault encryption |
+| `shared-factories` | `packages/shared/src/factories` | building accounts from secrets |
+| `shared-hooks` | `packages/shared/src/hooks` | screen logic written once, with the account and actions passed in |
+| `shared-kit` | `packages/shared/src/kit` | factories that build a screen for either platform |
+| `shared-locales` | `packages/shared/src/locales` | English and Spanish copy |
+| `shared-motion` | `packages/shared/src/motion` | motion constants and timing both platforms read |
 | `shared-powerups` | `packages/shared/src/powerups` | the Powerups, reached only through their entry |
+| `shared-query` | `packages/shared/src/query` | the data-fetching cache client |
+| `shared-settings` | `packages/shared/src/settings` | the settings registry |
+| `shared-storage` | `packages/shared/src/storage` | persistence of the vault and the stash |
+| `shared-theme` | `packages/shared/src/theme` | the one source of design tokens |
+| `shared-types` | `packages/shared/src/types` | domain types and the twins' prop contracts |
+| `shared-utils` | `packages/shared/src/utils` | helpers and derivations with a test each |
 
 A file belongs to every area whose folder holds it.
 
@@ -21,6 +46,40 @@ A file belongs to every area whose folder holds it.
 
 | Folder | Reason |
 | --- | --- |
+| `apps/extension/src/assets` | images the extension bundles |
+| `apps/extension/src/components` | components only the extension draws |
+| `apps/extension/src/i18n` | the extension's language setup |
+| `apps/extension/src/lib` | the injected provider the page's dApps talk to |
+| `apps/extension/src/polyfills` | runtime shims loaded before the app |
+| `apps/extension/src/settings` | the extension's settings panel registry |
+| `apps/extension/src/stubs` | empty modules the bundler swaps in for native ones |
+| `apps/extension/src/utils` | helpers for browser-extension APIs |
+| `apps/extension/src/wallet-standard` | the Wallet Standard registration dApps discover |
+| `apps/mobile/app/(app)` | Expo Router group of the signed-in screens |
+| `apps/mobile/app/(auth)` | Expo Router group of the onboarding screens |
+| `apps/mobile/src/analytics` | the app's analytics wiring |
+| `apps/mobile/src/debug` | development-only tools |
+| `apps/mobile/src/i18n` | the app's language setup |
+| `apps/mobile/src/mwa` | Mobile Wallet Adapter, the Android dApp connection |
+| `apps/mobile/src/polyfills` | runtime shims loaded before the app |
+| `apps/mobile/src/powerups` | the app's Powerups entry and its off twin |
+| `apps/mobile/src/providers` | the app's composition root, which mounts the providers |
+| `apps/mobile/src/screens` | screen bodies the routes render |
+| `apps/mobile/src/security` | biometric unlock storage |
+| `apps/mobile/src/seed-vault` | the Seed Vault bridge on Solana phones |
+| `apps/mobile/src/settings` | the app's settings panel registry |
+| `apps/mobile/src/theme` | native styles built from the shared tokens |
+| `apps/mobile/src/updates` | the store and over-the-air update gates |
+| `apps/mobile/src/utils` | helpers only the mobile app needs |
+| `packages/assets/src/fonts` | font files and their index |
+| `packages/assets/src/icons` | SVG icons, no code |
+| `packages/assets/src/images` | image files and their index |
+| `packages/ui/src/contexts` | the kit's own context |
+| `packages/ui/src/hooks` | DOM-only hooks of the kit |
+| `packages/ui/src/motion` | DOM animation helpers |
+| `packages/ui/src/test` | the kit's test setup and helpers, which the app never loads |
+| `packages/ui/src/theme` | CSS variables built from the shared tokens |
+| `packages/ui/src/utils` | DOM helpers of the kit |
 
 No `imports` rule applies inside them, and a new folder under a root must join one of the two tables unless its name is listed under skipped folders below.
 
