@@ -2262,3 +2262,128 @@ test("the repository's own blueprint loads clean, its Powerup area holds manifes
   assert.equal(renderRules(blueprint), page);
   assert.equal(renderRules(loadBlueprint(root).blueprint), page);
 });
+
+// Story 2: each rule is taken by its id from the repository's architecture.yaml.
+
+const realRule = (id) => {
+  const rule = REAL.rules.find((item) => item.id === id);
+  assert.ok(rule, `${id} is not a rule of architecture.yaml`);
+  return rule;
+};
+
+/** Findings of `check` under rule `id` alone, on `files`, with the real rule added to the fixture. */
+const findingsOf = (id, files) => {
+  const rule = realRule(id);
+  return firstLines(check(repo(files, plus([rule])))).filter((line) =>
+    line.startsWith(`${rule.label}: `)
+  );
+};
+
+test('workspaces: an import across a banned workspace is a finding however the path is written', () => {
+  const files = {
+    'packages/ui/src/index.ts': EMPTY,
+    'packages/ui/src/x.ts': EMPTY,
+    'packages/shared/src/rel.ts': "import { x } from '../../ui/src/x';\n",
+    'packages/shared/src/pkg.ts': "import { y } from '@salmon/ui';\n",
+    'packages/shared/src/utils/mobile.ts':
+      "import { m } from '../../../../apps/mobile/src/screens/m';\n",
+    'packages/shared/src/utils/extension.ts':
+      "import { e } from '../../../../apps/extension/src/pages/e';\n",
+    'packages/shared/src/utils/assets.ts': "import { a } from '@salmon/assets';\n",
+    'packages/ui/src/utils/mobile.ts':
+      "import { m } from '../../../../apps/mobile/src/screens/m';\n",
+    'packages/ui/src/utils/extension.ts':
+      "import { e } from '../../../../apps/extension/src/pages/e';\n",
+    'packages/ui/src/utils/assets.ts': "import { a } from '@salmon/assets';\n",
+    'apps/mobile/src/screens/m.ts': EMPTY,
+    'apps/mobile/src/screens/ui.ts': "import { x } from '@salmon/ui';\n",
+    'apps/mobile/src/screens/extension.ts': "import { e } from '../../../extension/src/pages/e';\n",
+    'apps/extension/src/pages/e.ts': EMPTY,
+    'apps/extension/src/pages/mobile.ts': "import { m } from '../../../mobile/src/screens/m';\n",
+    'packages/assets/src/index.ts': EMPTY,
+    'packages/assets/src/fonts/shared.ts': "import { s } from '@salmon/shared';\n",
+    'packages/assets/src/fonts/ui.ts': "import { x } from '@salmon/ui';\n",
+    'packages/assets/src/fonts/mobile.ts':
+      "import { m } from '../../../../apps/mobile/src/screens/m';\n",
+    'packages/assets/src/fonts/extension.ts':
+      "import { e } from '../../../../apps/extension/src/pages/e';\n",
+    'packages/shared/src/index.ts': EMPTY,
+  };
+  const target = {
+    ui: 'packages/ui/src/index.ts',
+    mobile: 'apps/mobile/src/screens/m.ts',
+    extension: 'apps/extension/src/pages/e.ts',
+    assets: 'packages/assets/src/index.ts',
+  };
+  const edge = (file, to) => `workspace import: ${file} -> ${to}`;
+  assert.deepEqual(
+    findingsOf('workspaces', files).sort(),
+    [
+      edge('packages/shared/src/rel.ts', 'packages/ui/src/x.ts'),
+      edge('packages/shared/src/pkg.ts', target.ui),
+      edge('packages/shared/src/utils/mobile.ts', target.mobile),
+      edge('packages/shared/src/utils/extension.ts', target.extension),
+      edge('packages/shared/src/utils/assets.ts', target.assets),
+      edge('packages/ui/src/utils/mobile.ts', target.mobile),
+      edge('packages/ui/src/utils/extension.ts', target.extension),
+      edge('packages/ui/src/utils/assets.ts', target.assets),
+      edge('apps/mobile/src/screens/ui.ts', target.ui),
+      edge('apps/mobile/src/screens/extension.ts', target.extension),
+      edge('apps/extension/src/pages/mobile.ts', target.mobile),
+      edge('packages/assets/src/fonts/shared.ts', 'packages/shared/src/index.ts'),
+      edge('packages/assets/src/fonts/ui.ts', target.ui),
+      edge('packages/assets/src/fonts/mobile.ts', target.mobile),
+      edge('packages/assets/src/fonts/extension.ts', target.extension),
+    ].sort()
+  );
+});
+
+test('workspaces: imports in the allowed directions pass', () => {
+  const files = {
+    'packages/shared/src/index.ts': EMPTY,
+    'packages/ui/src/index.ts': "import { s } from '@salmon/shared';\n",
+    'packages/assets/src/index.ts': EMPTY,
+    'apps/mobile/src/screens/m.ts':
+      "import { s } from '@salmon/shared';\nimport { a } from '@salmon/assets';\n",
+    'apps/extension/src/pages/e.ts':
+      "import { x } from '@salmon/ui';\nimport { a } from '@salmon/assets';\n",
+  };
+  assert.deepEqual(findingsOf('workspaces', files), []);
+});
+
+test('entry-folders: a mobile file importing a route file is a finding; an entrypoint importing its own folder passes', () => {
+  const files = {
+    'apps/mobile/app/(app)/home.tsx': 'export const Home = 1;\n',
+    'apps/mobile/src/screens/a.tsx': "import { Home } from '../../app/(app)/home';\n",
+    'apps/extension/src/entrypoints/popup/main.tsx': "import { App } from './App';\n",
+    'apps/extension/src/entrypoints/popup/App.tsx': 'export const App = 1;\n',
+  };
+  assert.deepEqual(findingsOf('entry-folders', files), [
+    'entry folder import: apps/mobile/src/screens/a.tsx -> apps/mobile/app/(app)/home.tsx',
+  ]);
+});
+
+test('screen-network: fetch in a mobile route is a finding; the same in a shared hook passes', () => {
+  const files = {
+    'apps/mobile/app/(app)/home.tsx': 'const res = await fetch(url);\n',
+    'packages/shared/src/hooks/usePrice.ts': 'const res = await fetch(url);\n',
+  };
+  assert.deepEqual(findingsOf('screen-network', files), [
+    'network call in a screen: apps/mobile/app/(app)/home.tsx',
+  ]);
+});
+
+test('mobile-context-names: a context file named another way is a finding; a context and the index pass', () => {
+  const files = {
+    'apps/mobile/src/contexts/sendFlow.ts': EMPTY,
+    'apps/mobile/src/contexts/SendFlowContext.tsx': EMPTY,
+    'apps/mobile/src/contexts/index.ts': EMPTY,
+    'apps/mobile/src/contexts/placeholder.ts': null,
+  };
+  const found = findingsOf('mobile-context-names', files);
+  assert.equal(found.length, 1, found.join('\n'));
+  assert.ok(
+    found[0].startsWith('mobile context name: apps/mobile/src/contexts/sendFlow.ts'),
+    found[0]
+  );
+});

@@ -146,3 +146,76 @@ Not judged:
 Exceptions (0): Powerup ids written against a plain string today.
 
 None.
+
+### workspace import
+
+Shared imports no workspace; the kit imports neither app nor the assets; mobile imports neither the kit nor the extension; the extension imports nothing from mobile; the assets import nothing outside themselves. Judged by the file an import reaches, however the path is written.
+
+Fix: Move the code into packages/shared, or into the workspace that owns it.
+
+| Area | May not import |
+| --- | --- |
+| `shared` | `ui`, `assets`, `mobile`, `extension` |
+| `ui` | `assets`, `mobile`, `extension` |
+| `assets` | `shared`, `ui`, `mobile`, `extension` |
+| `mobile` | `ui`, `extension` |
+| `extension` | `mobile` |
+
+Any other area may be imported. An import whose file is itself inside a banned area is not judged by that ban.
+
+Exceptions (0): Imports across workspaces the rule forbids, today.
+
+None.
+
+### entry folder import
+
+Nothing imports the mobile route files or the extension's entrypoints from outside their own folder; the framework and the browser start them.
+
+Fix: Move what the importer needs out of the route or entrypoint into a component, hook or helper, and import that.
+
+| Area | May not import |
+| --- | --- |
+| `mobile` | `mobile-routes` |
+| `extension` | `extension-entrypoints` |
+
+Any other area may be imported. An import whose file is itself inside a banned area is not judged by that ban.
+
+Exceptions (0): Imports into the route or entrypoint folders today.
+
+None.
+
+### network call in a screen
+
+A screen or a screen component opens no network client; it reaches the network through a hook.
+
+Fix: Move the call into a service under packages/shared/src/api/services and reach it through a hook.
+
+A file breaks the rule when it matches any of:
+
+- `(?<![\w.])fetch\(`
+- `from ['"]axios['"]`
+- `\bapiClient\b`
+
+Only files in `mobile-routes`, `mobile-components`, `ui-components`, `extension-pages` are judged.
+
+Exceptions (0): Screens that open a network client today.
+
+None.
+
+### mobile context name
+
+Every file in `apps/mobile/src/contexts` is a context or a provider, named `<Name>Context.tsx` or `<Name>Provider.tsx`.
+
+Fix: Name the file <Name>Context.tsx or <Name>Provider.tsx, or move it out of contexts.
+
+A file name, with its extension, matches the pattern of the deepest area that holds it and has one.
+
+| Area | File names match | Matches | Does not match |
+| --- | --- | --- | --- |
+| `mobile-contexts` | `^[A-Z][A-Za-z0-9]*(Context\|Provider)\.tsx$` | `SendFlowContext.tsx` | `sendFlow.ts` |
+
+Not judged by the patterns: the names `index`.
+
+Exceptions (0): Mobile context files named another way today.
+
+None.

@@ -284,3 +284,89 @@ rules:
         why: The closed list of Powerup ids for analytics, guarded by its own test.
     exceptionsNote: Powerup ids written against a plain string today.
     exceptions: []
+
+  - id: workspaces
+    kind: imports
+    label: workspace import
+    statement: Shared imports no workspace; the kit imports neither app nor the assets; mobile imports neither the kit nor the extension; the extension imports nothing from mobile; the assets import nothing outside themselves. Judged by the file an import reaches, however the path is written.
+    fix: Move the code into packages/shared, or into the workspace that owns it.
+    bans:
+      - from: shared
+        to:
+          - ui
+          - mobile
+          - extension
+          - assets
+      - from: ui
+        to:
+          - mobile
+          - extension
+          - assets
+      - from: mobile
+        to:
+          - ui
+          - extension
+      - from: extension
+        to:
+          - mobile
+      - from: assets
+        to:
+          - shared
+          - ui
+          - mobile
+          - extension
+    exceptionsNote: Imports across workspaces the rule forbids, today.
+    exceptions: []
+
+  - id: entry-folders
+    kind: imports
+    label: entry folder import
+    statement: Nothing imports the mobile route files or the extension's entrypoints from outside their own folder; the framework and the browser start them.
+    fix: Move what the importer needs out of the route or entrypoint into a component, hook or helper, and import that.
+    bans:
+      - from: mobile
+        to:
+          - mobile-routes
+      - from: extension
+        to:
+          - extension-entrypoints
+    exceptionsNote: Imports into the route or entrypoint folders today.
+    exceptions: []
+
+  - id: screen-network
+    kind: text
+    label: network call in a screen
+    statement: A screen or a screen component opens no network client; it reaches the network through a hook.
+    fix: Move the call into a service under packages/shared/src/api/services and reach it through a hook.
+    match:
+      - pattern: '(?<![\w.])fetch\('
+        matches: 'const res = await fetch(url);'
+        doesNotMatch: 'query.refetch(); prefetch(x);'
+      - pattern: 'from [''"]axios[''"]'
+        matches: "import axios from 'axios';"
+        doesNotMatch: "import retry from 'axios-retry';"
+      - pattern: '\bapiClient\b'
+        matches: 'await apiClient.get(url);'
+        doesNotMatch: 'await myApiClients.get(url);'
+    within:
+      - mobile-routes
+      - mobile-components
+      - ui-components
+      - extension-pages
+    exceptionsNote: Screens that open a network client today.
+    exceptions: []
+
+  - id: mobile-context-names
+    kind: names
+    label: mobile context name
+    statement: Every file in `apps/mobile/src/contexts` is a context or a provider, named `<Name>Context.tsx` or `<Name>Provider.tsx`.
+    fix: Name the file <Name>Context.tsx or <Name>Provider.tsx, or move it out of contexts.
+    styles:
+      mobile-contexts:
+        pattern: '^[A-Z][A-Za-z0-9]*(Context|Provider)\.tsx$'
+        matches: SendFlowContext.tsx
+        doesNotMatch: sendFlow.ts
+    free:
+      - index
+    exceptionsNote: Mobile context files named another way today.
+    exceptions: []
