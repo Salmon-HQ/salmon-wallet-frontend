@@ -73,7 +73,6 @@ const BLUEPRINT = {
         '__mocks__',
         'fixtures',
         'test-utils',
-        'test',
         'node_modules',
         'dist',
         '.output',
@@ -84,6 +83,7 @@ const BLUEPRINT = {
       endings: ['.test.ts', '.test.tsx', '.spec.ts', '.spec.tsx', '.d.ts'],
     },
   },
+  resolve: { packages: {}, aliases: [] },
   areas: {},
   outside: [],
   rules: [

@@ -156,7 +156,7 @@ const skipShape = (skip, field) => {
     .map((entry) => cleanPathFinding(field, entry));
 };
 
-const TOP_KEYS = ['version', 'files', 'areas', 'outside', 'rules'];
+const TOP_KEYS = ['version', 'files', 'resolve', 'areas', 'outside', 'rules'];
 const COMMON_KEYS = ['id', 'kind', 'label', 'statement', 'fix', 'exceptionsNote', 'exceptions'];
 /** Per kind: the keys it adds that are required, then those that are optional. */
 const KIND_KEYS = {
@@ -641,7 +641,16 @@ const ruleShape = (rule, n, { ids, labels }, areas) => {
           `Use one of ${Object.keys(CUSTOM).join(', ')}.`
         )
       );
-    if ('areas' in rule) errors.push(...areaListShape(rule.areas, `${field}.areas`, areas));
+    const count = CUSTOM[rule.finder]?.areaCount;
+    if (count && !(Array.isArray(rule.areas) && rule.areas.length === count))
+      errors.push(
+        bad(
+          `${field}.areas`,
+          `does not name exactly ${count} area, which the ${rule.finder} finder reads.`,
+          'Name the one area whose folders hold the manifests.'
+        )
+      );
+    else if ('areas' in rule) errors.push(...areaListShape(rule.areas, `${field}.areas`, areas));
     if ('skip' in rule) errors.push(...skipShape(rule.skip, `${field}.skip`));
   }
   return errors;
@@ -651,7 +660,7 @@ const ruleShape = (rule, n, { ids, labels }, areas) => {
 const blueprintShape = (data) => {
   if (!isMapping(data))
     return [bad('file', 'is not a mapping.', `Write the keys ${TOP_KEYS.join(', ')}.`)];
-  const errors = keyFindings(data, 'file', TOP_KEYS, ['resolve'], (key) => key);
+  const errors = keyFindings(data, 'file', TOP_KEYS, [], (key) => key);
   if ('version' in data && data.version !== 1)
     errors.push(
       bad('version', 'is not 1, the only version this check reads.', 'Write version: 1.')
@@ -876,7 +885,7 @@ export const resolveModule = (
   return null;
 };
 
-const stringOf = (node) => (node && ts.isStringLiteral(node) ? node.text : null);
+const stringOf = (node) => (node && ts.isStringLiteralLike(node) ? node.text : null);
 
 /** Every import-like statement of a parsed file: `{ line, specifier, typeOnly, names }`. */
 const statementsOf = (sourceFile) => {
@@ -1319,7 +1328,6 @@ const powerupIdItems = (root, files, rule, { areas }) => {
   const dirs = (rule.areas ?? []).map((name) => areas[name].path);
   const owners = (rule.skip ?? []).map((item) => item.entry);
   const ids = powerupIdsIn(root, dirs);
-  if (!ids.length) return [];
   const folderNames = dirs.map((dir) => path.posix.basename(dir));
   const quoted = new RegExp(`['"](${ids.join('|')})['"]`);
   const byConfig = new Map();
@@ -1374,7 +1382,24 @@ const powerupIdItems = (root, files, rule, { areas }) => {
  * more than its key. `types: true` marks a finder that loads the type checker.
  */
 const CUSTOM = {
-  powerupIds: { types: true, find: powerupIdItems },
+  powerupIds: {
+    types: true,
+    areaCount: 1,
+    // Run with or without types: an area with no manifest would otherwise pass in silence.
+    validate: (root, rule, { areas }) => {
+      const [area] = rule.areas;
+      return powerupIdsIn(root, [areas[area].path]).length
+        ? []
+        : [
+            bad(
+              `rules.${rule.id}.areas`,
+              `${area} (${areas[area].path}) holds no folder with a manifest.ts that declares an id.`,
+              'Point areas at the area whose folders hold the Powerup manifests.'
+            ),
+          ];
+    },
+    find: powerupIdItems,
+  },
   // Each folder directly under the areas holds `<Folder>.tsx` and `index.ts`.
   componentFolders: {
     find: (root, files, rule, { areas, files: { skip } }) =>
@@ -1422,7 +1447,10 @@ export const check = (root, loaded = loadBlueprint(root), { types = true } = {})
   const files = sourceFiles(root, blueprint.files);
   let built;
   const model = () => (built ??= importModel(root, blueprint));
-  return blueprint.rules.flatMap((rule) => {
+  const ruleFindings = blueprint.rules.flatMap((rule) => {
+    const invalid =
+      (rule.kind === 'custom' && CUSTOM[rule.finder].validate?.(root, rule, blueprint)) || [];
+    if (invalid.length) return invalid;
     // Skipped (the commit hook leaves the type checker to CI), so its list is not called stale.
     if (!types && needsTypes(rule)) return [];
     const result =
@@ -1443,7 +1471,33 @@ export const check = (root, loaded = loadBlueprint(root), { types = true } = {})
       return item ? error.replace(item, detail.get(item)) : error;
     });
   });
+  return [...ruleFindings, ...unresolvedFindings(model(), blueprint)];
 };
+
+/** Whether a specifier names a repository path: relative, a package of `resolve`, or an alias. */
+const namesRepository = ({ resolve }, specifier) =>
+  ['.', '..'].includes(specifier) ||
+  specifier.startsWith('./') ||
+  specifier.startsWith('../') ||
+  Object.keys(resolve.packages).some(
+    (name) => specifier === name || specifier.startsWith(`${name}/`)
+  ) ||
+  resolve.aliases.some((alias) => specifier.startsWith(alias.prefix));
+
+/** A repository specifier that resolves to no file would escape every imports rule unseen. */
+const unresolvedFindings = (model, blueprint) =>
+  [
+    ...new Set(
+      model.statements
+        .filter((statement) => !statement.target && namesRepository(blueprint, statement.specifier))
+        .map((statement) => `${statement.file} -> ${statement.specifier}`)
+    ),
+  ]
+    .sort()
+    .map(
+      (item) =>
+        `unresolved import: ${item}\n  Fix the path, or add the folder it names to resolve in architecture.yaml.`
+    );
 
 /** Every rule by its label with its exception count, in blueprint order. */
 export const summaryLine = ({ rules }, { types = true } = {}) => {
@@ -1635,7 +1689,7 @@ const allowedEntries = (rule) => (rule.allowed ?? []).map((item) => item.entry);
  * Every list that takes code out of a rule's reach, as `[name, entries]`: the
  * skipped folders and endings, `outside`, and per rule (by id, which a
  * renamed label keeps) its `exceptions`, `allowed`, free names, `unless`
- * patterns, `valuesFree` areas and custom `skip` files.
+ * patterns, `valuesFree` areas, custom `skip` files and text `except` areas.
  */
 const exemptionLists = ({ files, outside, rules }) => [
   ['skipped folders', files?.skip?.folders ?? []],
@@ -1648,6 +1702,7 @@ const exemptionLists = ({ files, outside, rules }) => [
     [`${rule.id} unless`, (rule.unless ?? []).map((item) => item.pattern)],
     [`${rule.id} valuesFree`, rule.valuesFree ?? []],
     [`${rule.id} skip`, (rule.skip ?? []).map((item) => item.entry)],
+    [`${rule.id} except`, rule.except ?? []],
   ]),
 ];
 

@@ -24,7 +24,6 @@ files:
       - __mocks__
       - fixtures
       - test-utils
-      - test
       - node_modules
       - dist
       - .output
@@ -96,7 +95,7 @@ rules:
   - id: backend-calls
     kind: text
     label: backend call outside api
-    statement: The Salmon API client (`apiClient`) is used only in `packages/shared/src/api`, so every request to the backend is one service function away from its caller.
+    statement: The Salmon API client (`apiClient`) is used only in `packages/shared/src/api`, so every request to the backend is one service function away from its caller. A listed file is judged whole, so a second call added to it is not caught.
     fix: 'Use apiClient only under packages/shared/src/api: add a service function in api/services and call that.'
     match:
       - pattern: '\bapiClient\b'
@@ -112,7 +111,7 @@ rules:
   - id: network-calls
     kind: text
     label: network call
-    statement: '`fetch` and axios appear only in `packages/shared/src/api` and `packages/shared/src/blockchain`, so what leaves the device can be read in two folders.'
+    statement: '`fetch` and axios appear only in `packages/shared/src/api` and `packages/shared/src/blockchain`, so what leaves the device can be read in two folders. A listed file is judged whole, so a second call added to it is not caught.'
     fix: fetch and axios live under packages/shared/src/api and packages/shared/src/blockchain. Move the call there.
     match:
       - pattern: '(?<![\w.])fetch\('

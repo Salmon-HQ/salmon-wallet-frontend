@@ -7,6 +7,7 @@ import {
   mkdirSync,
   mkdtempSync,
   readFileSync,
+  readdirSync,
   rmSync,
   symlinkSync,
   writeFileSync,
@@ -51,7 +52,6 @@ const BLUEPRINT = {
         '__mocks__',
         'fixtures',
         'test-utils',
-        'test',
         'node_modules',
         'dist',
         '.output',
@@ -178,7 +178,7 @@ const texts = (list) =>
  * A repository with `blueprint` as its architecture.yaml; `files` adds to it, replaces a file, or
  * (with `null`) leaves one out. Unless `bare`, every root that holds an area or sits in one and
  * every outside folder exists, each area
- * holds a placeholder the rules read, and each file a rule names (custom `skip`, `entries`)
+ * holds a placeholder the rules read, a powerupIds area holds one manifest, and each file a rule names (custom `skip`, `entries`)
  * exists, so a valid blueprint passes its folder checks.
  */
 const repo = (files = {}, blueprint = BLUEPRINT, { bare = false } = {}) => {
@@ -203,6 +203,10 @@ const repo = (files = {}, blueprint = BLUEPRINT, { bare = false } = {}) => {
       all[`${home}/placeholder${ending}`] = 'export {};\n';
     }
     for (const rule of Array.isArray(blueprint.rules) ? blueprint.rules : []) {
+      const manifests = Array.isArray(rule?.areas) && areas[rule.areas[0]]?.path;
+      if (rule?.finder === 'powerupIds' && typeof manifests === 'string')
+        all[`${manifests}/scaffold/manifest.ts`] =
+          "export const scaffoldManifest = {\n  id: 'scaffold',\n} as const;\n";
       for (const item of Array.isArray(rule?.skip) ? rule.skip : [])
         if (typeof item?.entry === 'string') all[item.entry] = 'export {};\n';
       const entries = rule?.entries && typeof rule.entries === 'object' ? rule.entries : {};
@@ -228,6 +232,7 @@ const firstLines = (errors) => errors.map((error) => error.split('\n')[0]);
 
 test('apiClient and fetch inside the api folder are where they belong', () => {
   const files = {
+    'packages/shared/src/api/client.ts': EMPTY,
     'packages/shared/src/api/services/price.ts':
       "import { apiClient } from '../client';\nawait fetch(url);\n",
     'packages/shared/src/blockchain/bitcoin/relay.ts': 'await fetch(url);\n',
@@ -238,6 +243,7 @@ test('apiClient and fetch inside the api folder are where they belong', () => {
 
 test('apiClient outside the api folder is a finding', () => {
   const files = {
+    'packages/shared/src/api/client.ts': EMPTY,
     'packages/shared/src/hooks/usePrice.ts': "import { apiClient } from '../api/client';\n",
   };
   const errors = check(repo(files));
@@ -272,7 +278,6 @@ test("sources reads the blueprint's files: the mobile hooks and utils, not the s
       'apps/mobile/hooks/useX.ts': '',
       'apps/mobile/utils/x.native.ts': '',
       'packages/shared/src/test-utils/helper.ts': "import { apiClient } from '../api/client';\n",
-      'packages/ui/src/test/setup.ts': '',
     },
     BLUEPRINT,
     { bare: true }
@@ -476,6 +481,7 @@ const LAYERED = {
     extensions: ['.ts'],
     skip: { folders: ['__tests__', '__mocks__'], endings: ['.spec.ts'] },
   },
+  resolve: { packages: {}, aliases: [] },
   areas: {
     routes: { path: 'src/routes', purpose: 'wires paths and middlewares' },
     controllers: { path: 'src/controllers', purpose: 'translates HTTP input/output' },
@@ -920,6 +926,7 @@ test('format: a root inside an area is covered whole', () => {
   const blueprint = {
     version: 1,
     files: { roots: ['src/services'], extensions: ['.ts'], skip: { folders: [], endings: [] } },
+    resolve: { packages: {}, aliases: [] },
     areas: { services: { path: 'src/services', purpose: 'x' } },
     outside: [],
     rules: [ruleOf(copy(LAYERED), 'outbound')],
@@ -1157,6 +1164,7 @@ test('every other row of the validation table gives one finding naming its field
 const ORDER = {
   version: 1,
   files: LAYERED.files,
+  resolve: LAYERED.resolve,
   areas: {
     alpha: { path: 'src/alpha', purpose: 'comes first' },
     beta: { path: 'src/beta', purpose: 'comes second' },
@@ -2009,6 +2017,7 @@ test('importModel resolves each specifier to a repository file, or to nothing', 
       "// import { h } from './h';",
       "import React from 'react';",
       "import font from '@salmon/assets/src/fonts/x.ttf';",
+      'const t = require(`./h`);',
       '',
     ].join('\n'),
     'apps/extension/src/pages/p.tsx': "import { x } from '@/lib/x';\n",
@@ -2028,6 +2037,7 @@ test('importModel resolves each specifier to a repository file, or to nothing', 
     [7, './g', 'apps/mobile/src/g.ts', true],
     [9, 'react', null, false],
     [10, '@salmon/assets/src/fonts/x.ttf', 'packages/assets/src/fonts/x.ttf', false],
+    [11, './h', 'apps/mobile/src/h.ts', false],
   ]);
   assert.deepEqual(of('apps/extension/src/pages/p.tsx'), [
     [1, '@/lib/x', 'apps/extension/src/lib/x.ts', false],
@@ -2150,4 +2160,76 @@ test('CLI --grown-since: 0 on an equal copy, 1 naming <list>: <entry> for each n
   const unreadable = cli(dir, '--grown-since', path.join(dir, 'missing.yaml'));
   assert.equal(unreadable.status, 1);
   assert.match(unreadable.stderr, /cannot read the earlier blueprint/);
+});
+
+// Review fixes.
+
+test('format: a powerupIds rule names exactly one area', () => {
+  const none = copy();
+  delete ruleOf(none, 'powerup-ids').areas;
+  oneFinding(loadBlueprint(repo({}, none)).errors, 'architecture.yaml rules.powerup-ids.areas');
+  const two = withRule('powerup-ids', { areas: ['shared-powerups', 'shared-api'] });
+  oneFinding(loadBlueprint(repo({}, two)).errors, 'architecture.yaml rules.powerup-ids.areas');
+});
+
+test('powerupIds: an area that holds no manifest with an id is a finding naming the rule and the area, with or without types', () => {
+  const blueprint = withRule('powerup-ids', { areas: ['shared-api'] });
+  const root = repo({ 'packages/shared/src/api/scaffold/manifest.ts': null }, blueprint);
+  for (const types of [true, false]) {
+    const errors = check(root, loadBlueprint(root), { types });
+    assert.equal(errors.length, 1, errors.join('\n'));
+    assert.match(errors[0], /^architecture\.yaml rules\.powerup-ids\.areas: .*shared-api/);
+  }
+});
+
+test('a folder named test inside a root is judged', () => {
+  const root = repo({ 'apps/mobile/src/test/x.ts': 'await fetch(url);\n' });
+  assert.deepEqual(firstLines(check(root)), ['network call: apps/mobile/src/test/x.ts']);
+});
+
+test('format: resolve is required', () => {
+  const blueprint = copy();
+  delete blueprint.resolve;
+  oneFinding(loadBlueprint(repo({}, blueprint)).errors, 'architecture.yaml resolve');
+});
+
+test('a repository specifier that names no file is a finding; a third-party one is not', () => {
+  const root = repo({
+    'apps/mobile/src/a.ts':
+      "import x from './missing';\nimport y from '@salmon/shared/nowhere';\nimport z from '@/nowhere';\nimport React from 'react';\n",
+  });
+  assert.deepEqual(firstLines(check(root)), [
+    'unresolved import: apps/mobile/src/a.ts -> ./missing',
+    'unresolved import: apps/mobile/src/a.ts -> @/nowhere',
+    'unresolved import: apps/mobile/src/a.ts -> @salmon/shared/nowhere',
+  ]);
+});
+
+test('CLI --grown-since: an area added to a text rule except is a new exemption', () => {
+  const dir = repo();
+  const base = path.join(dir, 'base.yaml');
+  writeFileSync(base, dump(withRule('network-calls', { except: ['shared-api'] })));
+  const grew = cli(dir, '--grown-since', base);
+  assert.equal(grew.status, 1);
+  assert.ok(grew.stderr.includes('network-calls except: shared-blockchain'), grew.stderr);
+});
+
+test("the repository's own blueprint loads clean, its Powerup area holds manifests, and its page is fresh", () => {
+  const root = fileURLToPath(new URL('..', import.meta.url));
+  const loaded = loadBlueprint(root);
+  assert.deepEqual(loaded.errors, []);
+  const { blueprint } = loaded;
+  assert.ok(!blueprint.files.skip.folders.includes('test'));
+  const [area, ...more] = ruleOf(blueprint, 'powerup-ids').areas;
+  assert.deepEqual(more, []);
+  const dir = path.join(root, blueprint.areas[area].path);
+  const ids = readdirSync(dir)
+    .map((name) => path.join(dir, name, 'manifest.ts'))
+    .filter(existsSync)
+    .filter((file) => /^\s*id:\s*['"][^'"]+['"]/m.test(readFileSync(file, 'utf8')));
+  assert.ok(ids.length > 0);
+  assert.deepEqual(freshness(root, blueprint), []);
+  const page = readFileSync(path.join(root, PAGE), 'utf8');
+  assert.equal(renderRules(blueprint), page);
+  assert.equal(renderRules(loadBlueprint(root).blueprint), page);
 });

@@ -89,7 +89,7 @@ description: 'Task list for spec 048, the architecture blueprint in the wallet f
 - [ ] T028 [US1] Merge: the supervisor merges the pull request into `feat/048-architecture-blueprint`; then `git switch feat/048-architecture-blueprint && git pull --ff-only`. **Done when**: `gh pr view <n> --json state` prints `MERGED`.
 - [ ] T029 [US1] Tick every task of this phase and fill the Results line below with the measured totals. **Done when**: no box of Phase 1 is empty and the Results line holds the four unit totals, the architecture summary line, the six timings and the pull request number.
 
-**Results**: T017 timings, `node scripts/check-architecture.mjs` 1.99 s, 2.01 s, 2.00 s; `--no-types` 0.17 s, 0.17 s, 0.17 s.
+**Results**: T017 timings after the review fixes (the import model now runs on every check), `node scripts/check-architecture.mjs` 2.38 s, 2.26 s, 2.26 s; `--no-types` 0.46 s, 0.46 s, 0.46 s.
 
 ---
 

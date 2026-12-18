@@ -232,7 +232,7 @@ Package names: `@salmon/shared`, `@salmon/ui`, `@salmon/mobile`,
   Ethereum network (Linear DEV-228 decides whether that code goes); the
   check accepts only Ethereum code there. An address built by a function in
   `packages/shared/src/config/` (the Bitcoin relays) is read as its hosts.
-- Package boundaries (full list: `docs/ARCHITECTURE-RULES.md`) are lint errors:
+- Package boundaries are ESLint rules, which fail as errors:
   `packages/shared` imports no platform package outside a `*.native.*` file and
   nothing from `packages/ui` or an app; `packages/ui` imports no React Native.
 

@@ -30,7 +30,7 @@ Every rule reads each file under a root whose name ends with an extension, excep
 
 - Roots: `apps/extension/src`, `apps/mobile/app`, `apps/mobile/hooks`, `apps/mobile/src`, `apps/mobile/utils`, `packages/assets/src`, `packages/shared/src`, `packages/ui/src`
 - Extensions: `.ts`, `.tsx`
-- Skipped folders: `__tests__`, `__mocks__`, `fixtures`, `test-utils`, `test`, `node_modules`, `dist`, `.output`, `.expo`, `.maestro`, `.playwright`
+- Skipped folders: `__tests__`, `__mocks__`, `fixtures`, `test-utils`, `node_modules`, `dist`, `.output`, `.expo`, `.maestro`, `.playwright`
 - Skipped endings: `.test.ts`, `.test.tsx`, `.spec.ts`, `.spec.tsx`, `.d.ts`
 
 ## Rules
@@ -39,7 +39,7 @@ Each list is checked both ways: a new item fails, and an entry the code no longe
 
 ### backend call outside api
 
-The Salmon API client (`apiClient`) is used only in `packages/shared/src/api`, so every request to the backend is one service function away from its caller.
+The Salmon API client (`apiClient`) is used only in `packages/shared/src/api`, so every request to the backend is one service function away from its caller. A listed file is judged whole, so a second call added to it is not caught.
 
 Fix: Use apiClient only under packages/shared/src/api: add a service function in api/services and call that.
 
@@ -56,7 +56,7 @@ Exceptions (2): Files that call the backend client outside api today.
 
 ### network call
 
-`fetch` and axios appear only in `packages/shared/src/api` and `packages/shared/src/blockchain`, so what leaves the device can be read in two folders.
+`fetch` and axios appear only in `packages/shared/src/api` and `packages/shared/src/blockchain`, so what leaves the device can be read in two folders. A listed file is judged whole, so a second call added to it is not caught.
 
 Fix: fetch and axios live under packages/shared/src/api and packages/shared/src/blockchain. Move the call there.
 
