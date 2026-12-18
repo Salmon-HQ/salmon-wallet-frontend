@@ -2411,6 +2411,7 @@ const SPELLINGS = {
   axiosRequire: "const axios = require('axios');\n",
   axiosDynamic: "const axios = await import('axios');\n",
   xhr: 'const request = new XMLHttpRequest();\n',
+  xhrSpaced: 'const request = new  XMLHttpRequest();\n',
 };
 const SCREEN_AREAS = {
   'mobile-routes': 'apps/mobile/app/(app)',
@@ -2424,7 +2425,8 @@ test('screen-network: every network spelling and the backend client is a finding
   const files = {};
   for (const folder of Object.values(SCREEN_AREAS))
     for (const [name, text] of Object.entries(spellings)) files[`${folder}/${name}.ts`] = text;
-  files['apps/mobile/app/(app)/method.ts'] = 'query.refetch(); prefetch(x); store.fetch(url);\n';
+  files['apps/mobile/app/(app)/method.ts'] =
+    'query.refetch(); prefetch(x); store.fetch(url); $fetch(x);\n';
   const expected = Object.keys(files)
     .filter((file) => !file.endsWith('/method.ts'))
     .map((file) => `network call in a screen: ${file}`)
@@ -2437,8 +2439,9 @@ test('network-calls: every network spelling outside api and blockchain is a find
   for (const [name, text] of Object.entries(SPELLINGS))
     files[`packages/shared/src/utils/${name}.ts`] = text;
   files['packages/shared/src/utils/method.ts'] =
-    'query.refetch(); prefetch(x); store.fetch(url);\n';
+    'query.refetch(); prefetch(x); store.fetch(url); $fetch(x);\n';
   files['packages/shared/src/api/inside.ts'] = SPELLINGS.fetch;
+  files['packages/shared/src/blockchain/inside.ts'] = SPELLINGS.fetch;
   const expected = Object.keys(SPELLINGS)
     .map((name) => `network call: packages/shared/src/utils/${name}.ts`)
     .sort();
@@ -2522,4 +2525,27 @@ test('the page says what an outside folder is spared and what still judges it, a
     assert.ok(page.includes(limit), limit);
   for (const id of ['network-calls', 'screen-network'])
     assert.ok(realRule(id).statement.includes('`const g = fetch`'), id);
+});
+
+test('grownLists: a root removed from files.roots is named; equal roots and an added root pass', () => {
+  const head = copy();
+  head.files.roots = head.files.roots.filter((rel) => rel !== 'packages/ui/src');
+  assert.deepEqual(grownLists(copy(), head), ['roots removed: packages/ui/src']);
+  assert.deepEqual(grownLists(copy(), copy()), []);
+  assert.deepEqual(grownLists(head, copy()), []);
+});
+
+test('the page and the header state every limit of what the check reads', () => {
+  const page = renderRules(REAL);
+  assert.ok(!page.includes('(the tests)'));
+  for (const limit of [
+    'outside `apps/` and `packages/` is not read',
+    'a symlinked folder is not followed',
+  ])
+    assert.ok(page.includes(limit), limit);
+  for (const id of ['network-calls', 'screen-network'])
+    assert.ok(realRule(id).statement.includes('with a space before its parenthesis'), id);
+  const header = readFileSync(new URL('../architecture.yaml', import.meta.url), 'utf8');
+  for (const limit of ['outside apps/ and packages/', 'symlinked folder', 'space before'])
+    assert.ok(header.includes(limit), limit);
 });

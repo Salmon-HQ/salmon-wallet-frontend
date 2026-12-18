@@ -1700,7 +1700,7 @@ export const renderRules = (blueprint) => {
     ),
     'A folder here belongs to no area of its own, so a rule that names a narrower area does not reach it; the workspace area that holds it and the rules that name no area still judge its files. A folder listed directly under a workspace folder holds no root, so no rule reads it. A new folder under a root, or a new folder of a workspace that holds files the rules read, must join one of the two tables or `files.roots` unless its name is listed under skipped folders below.',
     '## Files the rules read',
-    'Every rule reads each file under a root whose name ends with an extension, except inside a skipped folder or with a skipped ending (the tests). Not read: files with other extensions, and files directly in a workspace folder (its configuration). In a file that is read, an `import()` or `require()` whose argument is not a literal string is not followed.',
+    `Every rule reads each file under a root whose name ends with an extension, except inside a skipped folder or with a skipped ending. Not read: files with other extensions, and files directly in a workspace folder (its configuration). A folder outside ${WORKSPACE_PARENTS.map((rel) => code(`${rel}/`)).join(' and ')} is not read unless it is a root, and a symlinked folder is not followed. In a file that is read, an ${code('import()')} or ${code('require()')} whose argument is not a literal string is not followed.`,
     bullets([
       `Roots: ${codes(files.roots)}`,
       `Extensions: ${codes(files.extensions)}`,
@@ -1764,11 +1764,18 @@ const exemptionLists = ({ files, outside, rules }) => [
  */
 export const grownLists = (base, head) => {
   const before = new Map(exemptionLists(base));
-  return exemptionLists(head).flatMap(([name, entries]) =>
-    entries
-      .filter((entry) => !(before.get(name) ?? []).includes(entry))
-      .map((entry) => `${name}: ${entry}`)
-  );
+  const roots = head.files?.roots ?? [];
+  return [
+    ...exemptionLists(head).flatMap(([name, entries]) =>
+      entries
+        .filter((entry) => !(before.get(name) ?? []).includes(entry))
+        .map((entry) => `${name}: ${entry}`)
+    ),
+    // A root taken out of files.roots takes its files out of every rule.
+    ...(base.files?.roots ?? [])
+      .filter((rel) => !roots.includes(rel))
+      .map((rel) => `roots removed: ${rel}`),
+  ];
 };
 
 /** `--grown-since <file>`: the lines to print and the exit code. */

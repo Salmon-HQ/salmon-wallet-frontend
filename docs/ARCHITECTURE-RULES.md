@@ -85,7 +85,7 @@ A folder here belongs to no area of its own, so a rule that names a narrower are
 
 ## Files the rules read
 
-Every rule reads each file under a root whose name ends with an extension, except inside a skipped folder or with a skipped ending (the tests). Not read: files with other extensions, and files directly in a workspace folder (its configuration). In a file that is read, an `import()` or `require()` whose argument is not a literal string is not followed.
+Every rule reads each file under a root whose name ends with an extension, except inside a skipped folder or with a skipped ending. Not read: files with other extensions, and files directly in a workspace folder (its configuration). A folder outside `apps/` and `packages/` is not read unless it is a root, and a symlinked folder is not followed. In a file that is read, an `import()` or `require()` whose argument is not a literal string is not followed.
 
 - Roots: `apps/extension/src`, `apps/mobile/app`, `apps/mobile/hooks`, `apps/mobile/src`, `apps/mobile/utils`, `packages/assets/src`, `packages/shared/src`, `packages/ui/src`
 - Extensions: `.ts`, `.tsx`
@@ -115,13 +115,13 @@ Exceptions (2): Files that call the backend client outside api today.
 
 ### network call
 
-`fetch`, axios and `XMLHttpRequest` appear only in `packages/shared/src/api` and `packages/shared/src/blockchain`, so what leaves the device can be read in two folders. A listed file is judged whole, so a second call added to it is not caught. A `fetch` reached through another name (`const g = fetch`) is not seen.
+`fetch`, axios and `XMLHttpRequest` appear only in `packages/shared/src/api` and `packages/shared/src/blockchain`, so what leaves the device can be read in two folders. A listed file is judged whole, so a second call added to it is not caught. A `fetch` reached through another name (`const g = fetch`) or written with a space before its parenthesis is not seen.
 
 Fix: fetch, axios and XMLHttpRequest live under packages/shared/src/api and packages/shared/src/blockchain. Move the call there.
 
 A file breaks the rule when it matches any of:
 
-- `(?<![\w.])(?:(?:window|globalThis|self)\.)?fetch\(`
+- `(?<![\w.$])(?:(?:window|globalThis|self)\.)?fetch\(`
 - `(?:from\s*|require\(\s*|import\(\s*)['"]axios['"]`
 - `\bnew\s+XMLHttpRequest\b`
 
@@ -187,13 +187,13 @@ None.
 
 ### network call in a screen
 
-A screen or a screen component opens no network client; it reaches the network through a hook. A `fetch` reached through another name (`const g = fetch`) is not seen.
+A screen or a screen component opens no network client; it reaches the network through a hook. A `fetch` reached through another name (`const g = fetch`) or written with a space before its parenthesis is not seen.
 
 Fix: Move the call into a service under packages/shared/src/api/services and reach it through a hook.
 
 A file breaks the rule when it matches any of:
 
-- `(?<![\w.])(?:(?:window|globalThis|self)\.)?fetch\(`
+- `(?<![\w.$])(?:(?:window|globalThis|self)\.)?fetch\(`
 - `(?:from\s*|require\(\s*|import\(\s*)['"]axios['"]`
 - `\bnew\s+XMLHttpRequest\b`
 - `\bapiClient\b`
