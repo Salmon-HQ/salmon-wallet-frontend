@@ -43,7 +43,8 @@ import { useReducedMotion, floatEntering } from '../../motion';
 import { ArrowDownIcon } from '../../icons';
 import { Card } from '../Card';
 import { KeyValueRow } from '../KeyValueRow';
-import { PrimaryButton, SecondaryButton } from '../Button';
+import { PrimaryButton } from '../PrimaryButton';
+import { SecondaryButton } from '../SecondaryButton';
 import { LoadingScreen } from '../LoadingScreen';
 import type { ExchangeReceiptScreenProps } from './types';
 

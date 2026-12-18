@@ -19,7 +19,7 @@ import {
 } from '@salmon/shared';
 import { Card } from '../Card';
 import { TextField } from '../TextInput';
-import { PrimaryButton } from '../Button';
+import { PrimaryButton } from '../PrimaryButton';
 import { QRScanner } from '../QRScanner';
 import type { QRScanResult } from '../QRScanner';
 import { RecipientInput } from '../RecipientInput';

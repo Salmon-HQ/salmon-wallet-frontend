@@ -25,7 +25,9 @@ import {
 
 import { secretClipboard } from '../../hooks/useSecretClipboard';
 import { useSemantic } from '../../theme/ThemeProvider';
-import { PrimaryButton, SecondaryButton, TextButton } from '../Button';
+import { PrimaryButton } from '../PrimaryButton';
+import { SecondaryButton } from '../SecondaryButton';
+import { TextButton } from '../TextButton';
 import { ConfirmDialog } from '../ConfirmDialog';
 import { RevealCover } from '../RevealCover';
 import { SeedWordGrid } from '../SeedWordGrid';

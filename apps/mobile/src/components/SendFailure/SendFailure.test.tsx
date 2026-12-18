@@ -10,13 +10,16 @@ jest.mock('@salmon/shared', () =>
     ...jest.requireActual('../../../test-utils/themeTokens'),
   })
 );
-jest.mock('../Button', () => {
+jest.mock('../PrimaryButton', () => {
   const React = require('react');
   const { Text } = require('react-native');
   const Button = ({ children, testID }: { children?: React.ReactNode; testID?: string }) =>
     React.createElement(Text, { testID }, children);
-  return { PrimaryButton: Button, SecondaryButton: Button };
+  return { PrimaryButton: Button };
 });
+jest.mock('../SecondaryButton', () => ({
+  SecondaryButton: jest.requireMock('../PrimaryButton').PrimaryButton,
+}));
 
 import { SendFailure } from './SendFailure';
 

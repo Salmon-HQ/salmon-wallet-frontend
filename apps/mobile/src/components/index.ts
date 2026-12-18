@@ -56,13 +56,14 @@ export { DataAttribution } from './DataAttribution';
 export type { DataAttributionProps } from './DataAttribution';
 export type { PowerupBadgeProps, PowerupTier } from './PowerupBadge';
 
-export { HoldToCopyButton, PrimaryButton, SecondaryButton, TextButton } from './Button';
-export type {
-  HoldToCopyButtonProps,
-  PrimaryButtonProps,
-  SecondaryButtonProps,
-  TextButtonProps,
-} from './Button';
+export { HoldToCopyButton } from './HoldToCopyButton';
+export { PrimaryButton } from './PrimaryButton';
+export { SecondaryButton } from './SecondaryButton';
+export { TextButton } from './TextButton';
+export type { HoldToCopyButtonProps } from './HoldToCopyButton';
+export type { PrimaryButtonProps } from './PrimaryButton';
+export type { SecondaryButtonProps } from './SecondaryButton';
+export type { TextButtonProps } from './TextButton';
 
 export {
   ContentCopySvgIcon,

@@ -17,7 +17,8 @@ import { useTranslation } from 'react-i18next';
 
 import { useSemantic } from '../../theme/ThemeProvider';
 import { BrandMark } from '../BrandMark';
-import { PrimaryButton, SecondaryButton } from '../Button';
+import { PrimaryButton } from '../PrimaryButton';
+import { SecondaryButton } from '../SecondaryButton';
 import { DerivedAccountsSheet } from '../DerivedAccountsSheet';
 import { OnboardingDescription, OnboardingLayout, OnboardingTitle } from '../OnboardingLayout';
 import { WaterColumn } from '../WaterColumn';

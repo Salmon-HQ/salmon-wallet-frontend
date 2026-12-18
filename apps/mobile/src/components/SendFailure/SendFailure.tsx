@@ -17,7 +17,8 @@ import { StyleSheet, Text, View } from 'react-native';
 import { fontFamilyNative, fontSize, ms, s, spacing, vs, type Semantic } from '@salmon/shared';
 
 import { useThemedStyles } from '../../theme/useThemedStyles';
-import { PrimaryButton, SecondaryButton } from '../Button';
+import { PrimaryButton } from '../PrimaryButton';
+import { SecondaryButton } from '../SecondaryButton';
 import type { SendFailureProps } from './types';
 
 export type { SendFailureProps };

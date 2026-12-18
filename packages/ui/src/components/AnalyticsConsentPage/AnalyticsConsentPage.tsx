@@ -22,7 +22,7 @@ import { Trans, useTranslation } from 'react-i18next';
 
 import { ChartBarIcon } from '../../icons';
 import { useSemantic } from '../../theme/ThemeProvider';
-import { PrimaryButton } from '../Button';
+import { PrimaryButton } from '../PrimaryButton';
 import { OnboardingLayout, OnboardingTitle } from '../OnboardingLayout';
 import { ScreenHeader } from '../ScreenHeader';
 import { WaterColumn } from '../WaterColumn';

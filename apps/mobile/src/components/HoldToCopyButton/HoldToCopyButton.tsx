@@ -20,9 +20,9 @@ import { AccessibilityInfo, Platform, StyleSheet, View } from 'react-native';
 import type { AccessibilityActionEvent } from 'react-native';
 
 import { useThemedStyles } from '../../theme/useThemedStyles';
-import { PrimaryButton } from './PrimaryButton';
-import { SecondaryButton } from './SecondaryButton';
-import type { PrimaryButtonProps } from './types';
+import { PrimaryButton } from '../PrimaryButton/PrimaryButton';
+import { SecondaryButton } from '../SecondaryButton/SecondaryButton';
+import type { PrimaryButtonProps } from '../PrimaryButton/types';
 
 /** How long the control must be held before it commits — same as the DOM. */
 const HOLD_MS = 500;

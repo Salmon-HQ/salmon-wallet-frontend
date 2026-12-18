@@ -27,7 +27,8 @@ import { useTranslation } from 'react-i18next';
 
 import { KeyIcon } from '../../icons';
 import { useSemantic } from '../../theme/ThemeProvider';
-import { PrimaryButton, SecondaryButton } from '../Button';
+import { PrimaryButton } from '../PrimaryButton';
+import { SecondaryButton } from '../SecondaryButton';
 import {
   OnboardingDescription,
   OnboardingLayout,

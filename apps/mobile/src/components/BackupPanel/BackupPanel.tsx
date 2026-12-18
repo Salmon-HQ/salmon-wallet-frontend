@@ -27,7 +27,9 @@ import {
   type Semantic,
 } from '@salmon/shared';
 import { SettingsScreenLayout } from '../SettingsScreenLayout';
-import { PrimaryButton, SecondaryButton, TextButton } from '../Button';
+import { PrimaryButton } from '../PrimaryButton';
+import { SecondaryButton } from '../SecondaryButton';
+import { TextButton } from '../TextButton';
 import { ConfirmSheet } from '../ConfirmSheet';
 import { RevealCover } from '../RevealCover';
 import { SeedWordGrid } from '../SeedWordGrid';

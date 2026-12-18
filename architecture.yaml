@@ -451,9 +451,7 @@ rules:
       - ui-components
       - mobile-components
     exceptionsNote: Component folders without their main file today.
-    exceptions:
-      - 'apps/mobile/src/components/Button: Button.tsx'
-      - 'packages/ui/src/components/Button: Button.tsx'
+    exceptions: []
 
   - id: public-entries
     kind: imports

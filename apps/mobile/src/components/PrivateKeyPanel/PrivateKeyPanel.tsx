@@ -33,7 +33,8 @@ import {
   type Semantic,
 } from '@salmon/shared';
 import { useThemedStyles } from '../../theme/useThemedStyles';
-import { PrimaryButton, SecondaryButton } from '../Button';
+import { PrimaryButton } from '../PrimaryButton';
+import { SecondaryButton } from '../SecondaryButton';
 import { Card } from '../Card';
 import { Chip } from '../Chip';
 import { ConfirmSheet } from '../ConfirmSheet';

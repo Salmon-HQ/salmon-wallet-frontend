@@ -1,7 +1,7 @@
 /**
  * TextButton - text-only button without background, on the DOM.
  *
- * The mobile twin is `apps/mobile/src/components/Button/TextButton.tsx`.
+ * The mobile twin is `apps/mobile/src/components/TextButton/TextButton.tsx`.
  * Used for tertiary actions or links. `text.accent` ink per DESIGN.md
  * §Buttons — a ghost control that reads as body copy is not a control.
  */

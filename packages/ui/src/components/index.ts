@@ -6,8 +6,12 @@
  */
 
 // Button components - Primary, Secondary, and Text action buttons
-export { PrimaryButton, SecondaryButton, TextButton } from './Button';
-export type { PrimaryButtonProps, SecondaryButtonProps, TextButtonProps } from './Button';
+export { PrimaryButton } from './PrimaryButton';
+export { SecondaryButton } from './SecondaryButton';
+export { TextButton } from './TextButton';
+export type { PrimaryButtonProps } from './PrimaryButton';
+export type { SecondaryButtonProps } from './SecondaryButton';
+export type { TextButtonProps } from './TextButton';
 
 // The blockchain marks — brand assets, hand-drawn on both platforms
 export { SolanaSvgIcon, BitcoinSvgIcon, EthereumSvgIcon } from './Icon';

@@ -34,7 +34,7 @@ import {
   type Semantic,
 } from '@salmon/shared';
 import { SettingsScreenLayout } from '../SettingsScreenLayout';
-import { PrimaryButton } from '../Button';
+import { PrimaryButton } from '../PrimaryButton';
 import { UnderlineTabs } from '../UnderlineTabs';
 import { useSemantic, useThemedStyles } from '../../theme/useThemedStyles';
 import { Spinner } from '../Spinner';

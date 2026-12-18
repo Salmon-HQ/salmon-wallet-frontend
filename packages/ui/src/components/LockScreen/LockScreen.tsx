@@ -57,7 +57,8 @@ import { useTranslation } from 'react-i18next';
 
 import { useSemantic } from '../../theme/ThemeProvider';
 import { FIELD_SHELL_CLASS, FIELD_SHELL_ERROR_CLASS } from '../../theme';
-import { PrimaryButton, TextButton } from '../Button';
+import { PrimaryButton } from '../PrimaryButton';
+import { TextButton } from '../TextButton';
 import { LoadingScreen } from '../LoadingScreen';
 import { OnboardingLayout, OnboardingTitle } from '../OnboardingLayout';
 import { ResetConfirm } from '../ResetConfirm';

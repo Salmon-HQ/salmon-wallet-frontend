@@ -18,7 +18,7 @@ import { spacing, useExplorerLink, useParentSheetHeight } from '@salmon/shared';
 import { useSemantic } from '../../theme/ThemeProvider';
 import { ArrowSquareOutIcon, CaretDownIcon, GlobeIcon, iconSize } from '../../icons';
 import { BottomSheetContainer, SheetTitle } from '../BottomSheetContainer';
-import { SecondaryButton } from '../Button';
+import { SecondaryButton } from '../SecondaryButton';
 import { IconBubble } from '../IconBubble';
 import { ListRow } from '../ListRow';
 import { WarningNotice } from '../WarningNotice';

@@ -75,7 +75,7 @@ import {
   spacing,
   type OnboardingLayoutPropsBase,
 } from '@salmon/shared';
-import { OnboardingActionContext } from '../Button/action-handover';
+import { OnboardingActionContext } from '../PrimaryButton/action-handover';
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 
 import { useSemantic } from '../../theme/ThemeProvider';

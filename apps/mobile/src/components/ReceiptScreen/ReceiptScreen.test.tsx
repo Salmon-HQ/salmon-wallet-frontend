@@ -59,7 +59,7 @@ jest.mock('../../../hooks/useTabChrome', () => ({
   }),
 }));
 
-jest.mock('../Button', () => {
+jest.mock('../PrimaryButton', () => {
   const { Text } = jest.requireActual('react-native');
   return {
     PrimaryButton: ({ children, testID, onPress, disabled }: Record<string, unknown>) => (
@@ -67,11 +67,21 @@ jest.mock('../Button', () => {
         {children as string}
       </Text>
     ),
+  };
+});
+jest.mock('../SecondaryButton', () => {
+  const { Text } = jest.requireActual('react-native');
+  return {
     SecondaryButton: ({ children, testID, onPress }: Record<string, unknown>) => (
       <Text testID={testID as string} onPress={onPress as () => void}>
         {children as string}
       </Text>
     ),
+  };
+});
+jest.mock('../TextButton', () => {
+  const { Text } = jest.requireActual('react-native');
+  return {
     TextButton: ({ children, testID, onPress }: Record<string, unknown>) => (
       <Text testID={testID as string} onPress={onPress as () => void}>
         {children as string}

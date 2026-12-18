@@ -132,7 +132,9 @@ import { fileURLToPath } from 'node:url';
 // and both `RequesterRow` twins shrank to the imports and the kit they hand
 // it, which now read the same (11 lines); one more line is `titleWraps` in
 // both `ListRow` twins. No logic is left in either twin.
-export const CROSS_PLATFORM_CLONE_LINES_MAX = 2277;
+// 2026-12-18: 2277 → 2278, owner's call. One folder per button turns the one
+// line that imported two buttons into two, the same on both sides.
+export const CROSS_PLATFORM_CLONE_LINES_MAX = 2278;
 
 /**
  * The ceiling for every clone that is not cross-platform, in lines (same
@@ -167,6 +169,7 @@ export const MOBILE_ONLY = {
   NetworkSelector: 'RN network switcher; the DOM side panel has no network-switch surface',
   UpdateRequiredScreen:
     'the store update gate; the browser store updates the extension itself, so the DOM has no screen to mirror',
+  HoldToCopyButton: 'press-and-hold copy; the DOM copies with a click and CopyTick',
 };
 
 /** DOM-only components, with the reason (spec 028 "DOM alternatives" or extension runtime). */
@@ -181,7 +184,7 @@ export const DOM_ONLY = {
   Hostname:
     'the unclipped counterparty hostname on dApp signing and trusted-app screens — extension-only surfaces',
   HoldToApproveButton:
-    'no mobile twin; mobile Button/HoldToCopyButton is a different control (copy, not approve)',
+    'no mobile twin; mobile HoldToCopyButton is a different control (copy, not approve)',
   AnalyticsConsentPage:
     'onboarding screens are routes on mobile (app/(auth)); components on the DOM',
   CreateWalletPage: 'onboarding screens are routes on mobile (app/(auth)); components on the DOM',

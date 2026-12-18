@@ -8,7 +8,8 @@ import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { spacing } from '@salmon/shared';
 
-import { PrimaryButton, SecondaryButton } from '../Button';
+import { PrimaryButton } from '../PrimaryButton';
+import { SecondaryButton } from '../SecondaryButton';
 import { HoldToApproveButton } from '../HoldToApproveButton';
 import type { ConfirmationButtonsProps } from './types';
 

@@ -19,7 +19,7 @@ jest.mock('@salmon/shared', () =>
   })
 );
 
-jest.mock('../Button', () => {
+jest.mock('../PrimaryButton', () => {
   const { Text: RNText } = require('react-native');
   return {
     PrimaryButton: ({
@@ -33,9 +33,19 @@ jest.mock('../Button', () => {
       loading?: boolean;
       disabled?: boolean;
     }) => <RNText testID={testID} style={style} accessibilityState={{ busy: loading, disabled }} />,
+  };
+});
+jest.mock('../SecondaryButton', () => {
+  const { Text: RNText } = require('react-native');
+  return {
     SecondaryButton: ({ style, testID }: { style?: object; testID?: string }) => (
       <RNText testID={testID} style={style} />
     ),
+  };
+});
+jest.mock('../HoldToCopyButton', () => {
+  const { Text: RNText } = require('react-native');
+  return {
     HoldToApproveButton: ({ testID, disabled }: { testID?: string; disabled?: boolean }) => (
       <RNText testID={testID} accessibilityState={{ disabled }} />
     ),

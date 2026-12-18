@@ -11,7 +11,8 @@ import { solanaPaySheetAction, fontFamily, fontSize, fontWeight, spacing } from 
 
 import { useSemantic } from '../../theme/ThemeProvider';
 import { BottomSheetContainer } from '../BottomSheetContainer';
-import { PrimaryButton, SecondaryButton } from '../Button';
+import { PrimaryButton } from '../PrimaryButton';
+import { SecondaryButton } from '../SecondaryButton';
 import { Spinner } from '../Spinner';
 import { RequesterRow } from '../TransactionConfirmation/RequesterRow';
 import { WarningNotice } from '../WarningNotice';

@@ -1,7 +1,7 @@
 /**
  * PrimaryButton - the screen's one committing action, on the DOM.
  *
- * The mobile twin is `apps/mobile/src/components/Button/PrimaryButton.tsx`.
+ * The mobile twin is `apps/mobile/src/components/PrimaryButton/PrimaryButton.tsx`.
  * A salmon fill carrying `accent.onFill` ink at 6.50:1 — the only legal ink
  * on a salmon fill. Disabled changes the whole object to `surface.crest` with
  * disabled ink rather than dimming the fill: the salmon is either alive or

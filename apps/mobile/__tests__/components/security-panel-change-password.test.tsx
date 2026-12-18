@@ -96,7 +96,7 @@ jest.mock('../../src/components/PasswordInput', () => {
     PasswordStrengthBar: () => <View />,
   };
 });
-jest.mock('../../src/components/Button', () => {
+jest.mock('../../src/components/PrimaryButton', () => {
   const { Text, TouchableOpacity } = jest.requireActual('react-native');
   return {
     PrimaryButton: (props: {
@@ -109,6 +109,11 @@ jest.mock('../../src/components/Button', () => {
         <Text>{props.children}</Text>
       </TouchableOpacity>
     ),
+  };
+});
+jest.mock('../../src/components/SecondaryButton', () => {
+  const { Text, TouchableOpacity } = jest.requireActual('react-native');
+  return {
     SecondaryButton: (props: {
       onPress: () => void;
       disabled?: boolean;
