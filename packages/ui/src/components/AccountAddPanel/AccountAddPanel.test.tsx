@@ -7,7 +7,7 @@ import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react
 import { DuplicateAccountError, VaultReadRefusedError } from '@salmon/shared';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { renderInMode } from '../../test/render-in-mode';
+import { renderInMode } from '../../../test/render-in-mode';
 import { AccountAddPanel } from './AccountAddPanel';
 
 const { mockAddAccount, mockResetSalmon, privateKeyImport, watchOnlyImport } = vi.hoisted(() => ({

@@ -303,7 +303,7 @@ export default [
     },
   },
   {
-    files: ['packages/ui/src/**/*.{ts,tsx}'],
+    files: ['packages/ui/src/**/*.{ts,tsx}', 'packages/ui/test/**/*.{ts,tsx}'],
     rules: {
       'no-restricted-imports': [
         'error',

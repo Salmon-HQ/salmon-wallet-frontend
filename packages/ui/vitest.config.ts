@@ -16,7 +16,7 @@ export default defineConfig({
       // adapter. RN ships Flow, which Vitest's transform cannot parse, and this
       // package never renders RN — so the module resolves to an empty stub and
       // a kit test can import the real tokens, contexts and contracts.
-      'react-native': fileURLToPath(new URL('./src/test/react-native-stub.ts', import.meta.url)),
+      'react-native': fileURLToPath(new URL('./test/react-native-stub.ts', import.meta.url)),
     },
   },
   test: {
@@ -29,7 +29,7 @@ export default defineConfig({
     // CI runners; the default 5s timeout flakes there while meaning nothing
     // locally.
     testTimeout: 20000,
-    setupFiles: ['./src/test/setup.ts'],
+    setupFiles: ['./test/setup.ts'],
     coverage: {
       provider: 'v8',
       reporter: ['text', 'json', 'html'],

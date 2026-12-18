@@ -25,7 +25,7 @@ vi.mock('../TransactionDetail', () => ({
 }));
 
 import { createSemantic } from '@salmon/shared';
-import { asRenderedColor, renderInMode } from '../../test/render-in-mode';
+import { asRenderedColor, renderInMode } from '../../../test/render-in-mode';
 import { ActivityPage } from './ActivityPage';
 
 const NOW_SECONDS = Math.floor(Date.now() / 1000);

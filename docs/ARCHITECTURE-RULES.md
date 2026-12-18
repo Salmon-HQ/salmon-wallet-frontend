@@ -78,9 +78,9 @@ A file belongs to every area whose folder holds it; an area marked "the files di
 | `packages/ui/src/contexts` | the kit's own context |
 | `packages/ui/src/hooks` | DOM-only hooks of the kit |
 | `packages/ui/src/motion` | DOM animation helpers |
-| `packages/ui/src/test` | the kit's test setup and helpers, which the app never loads |
 | `packages/ui/src/theme` | CSS variables built from the shared tokens |
 | `packages/ui/src/utils` | DOM helpers of the kit |
+| `packages/ui/test` | the kit's test setup and helpers, which the app never loads; no rule of this file reads them (ESLint does), and the setup reaches the storage module by path so a test's mock of the package still applies |
 
 A folder here belongs to no area of its own, so a rule that names a narrower area does not reach it; the workspace area that holds it and the rules that name no area still judge its files. A folder listed directly under a workspace folder holds no root, so no rule reads it. A new folder under a root, or a new folder of a workspace that holds files the rules read, must join one of the two tables or `files.roots` unless its name is listed under skipped folders below.
 
@@ -289,9 +289,8 @@ Fix: Give each component its own folder with <Folder>.tsx and index.ts, or renam
 
 Found by the script's `componentFolders` finder. It reads `ui-components`, `mobile-components`.
 
-Exceptions (3): Component folders without their main file today.
+Exceptions (2): Component folders without their main file today.
 
-- `apps/mobile/src/components/Activity: Activity.tsx`
 - `apps/mobile/src/components/Button: Button.tsx`
 - `packages/ui/src/components/Button: Button.tsx`
 
@@ -309,9 +308,9 @@ From outside an area, an import reaches only one of its entries:
 | `ui` | `packages/ui/src/index.ts`, `packages/ui/src/powerups.ts` |
 | `assets` | `packages/assets/src/index.ts`, `packages/assets/src/fonts/index.ts`, `packages/assets/src/images/index.ts` |
 
-Exceptions (1): Imports that reach inside another package today.
+Exceptions (0): Imports that reach inside another package today.
 
-- `packages/ui/src/test/setup.ts -> packages/shared/src/storage/storage.ts`
+None.
 
 ### file name
 

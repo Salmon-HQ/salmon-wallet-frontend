@@ -242,6 +242,7 @@ export type { SearchFieldPropsBase } from './search-field';
 
 // State Block
 export type { StateBlockTone, StateBlockPropsBase } from './state-block';
+export type { ActivityStatesPropsBase } from './activity-states';
 
 // Button
 export type {

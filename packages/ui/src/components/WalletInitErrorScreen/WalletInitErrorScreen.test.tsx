@@ -13,7 +13,7 @@ vi.mock('react-i18next', () => ({
 }));
 
 import { createSemantic } from '@salmon/shared';
-import { asRenderedColor, renderInMode } from '../../test/render-in-mode';
+import { asRenderedColor, renderInMode } from '../../../test/render-in-mode';
 import { WalletInitErrorScreen } from './WalletInitErrorScreen';
 
 describe('WalletInitErrorScreen', () => {

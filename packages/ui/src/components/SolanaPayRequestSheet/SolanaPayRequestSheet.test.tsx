@@ -5,7 +5,7 @@ import React from 'react';
 import { cleanup, fireEvent, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { renderInMode } from '../../test/render-in-mode';
+import { renderInMode } from '../../../test/render-in-mode';
 import { SolanaPayRequestSheet } from './SolanaPayRequestSheet';
 import type { SolanaPayRequestSheetProps } from './types';
 

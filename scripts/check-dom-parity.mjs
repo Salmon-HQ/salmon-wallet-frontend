@@ -144,7 +144,8 @@ export const SAME_SIDE_CLONE_LINES_MAX = 870;
 
 /** Twins whose folders are not named the same. mobile folder → DOM folder(s). */
 export const MAP = {
-  Activity: ['ActivityPage'],
+  ActivityStates: ['ActivityPage'],
+  TransactionItem: ['ActivityPage'],
   ConfirmSheet: ['ConfirmDialog'],
   Icon: ['Icon'],
   LockOverlay: ['LockScreen'],

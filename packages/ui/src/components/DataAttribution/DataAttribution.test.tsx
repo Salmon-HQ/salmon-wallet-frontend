@@ -11,7 +11,7 @@ vi.mock('@salmon/shared', async () => {
   return { ...actual, useDataAttribution: () => mockAttribution };
 });
 
-import { renderInMode } from '../../test/render-in-mode';
+import { renderInMode } from '../../../test/render-in-mode';
 import { DataAttribution } from './DataAttribution';
 
 afterEach(cleanup);

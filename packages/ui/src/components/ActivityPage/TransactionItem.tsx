@@ -1,7 +1,7 @@
 /**
  * TransactionItem — one row of the activity list, on the DOM.
  *
- * The mobile twin is `apps/mobile/src/components/Activity/TransactionItem.tsx`:
+ * The mobile twin is `apps/mobile/src/components/TransactionItem/TransactionItem.tsx`:
  * the kit's `ListRow` laid out as leading mark, title stack and amount column
  * — the row draws no box of its own. No protocol chip: the subtitle is the
  * counterparty (the address book's name when the book knows it, the short
