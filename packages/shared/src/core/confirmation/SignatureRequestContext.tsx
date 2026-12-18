@@ -30,8 +30,6 @@ import type { ReactNode } from 'react';
 import i18n from 'i18next';
 import isEqual from 'lodash-es/isEqual';
 import { SolanaOutcomeUnknownError } from '../../blockchain/solana/confirm';
-import { usePendingTransactionsOptional } from '../../contexts/PendingTransactionsContext';
-import { usePhraseBackup } from '../../contexts/PhraseBackupContext';
 import { signProposal as defaultSignProposal, type SignProposalFn } from '../signing';
 import { SolanaTransactionMismatchError } from '../verify';
 import type { SolanaBroadcaster } from '../broadcast';
@@ -198,19 +196,34 @@ export interface SignatureRequestProviderProps {
   account: SolanaBroadcaster | null;
   /** Test seam: the signing function. Defaults to core's. */
   signProposal?: SignProposalFn;
+  /** The pending banner a signed transaction is reported to; none by default. */
+  pendingTransactions?: {
+    trackPendingTransaction: (tx: {
+      signature: string;
+      kind: 'send';
+      networkId: AnyTransactionProposal['networkId'];
+      submittedAt: number;
+      summary?: string;
+      status?: 'confirmed';
+    }) => void;
+  } | null;
+  /** The recovery phrase check awaited before signing; none is due by default. */
+  requireBackup?: () => Promise<boolean>;
   children: ReactNode;
 }
+
+const NO_BACKUP_DUE = async () => true;
 
 export function SignatureRequestProvider({
   account,
   signProposal = defaultSignProposal,
+  pendingTransactions = null,
+  requireBackup = NO_BACKUP_DUE,
   children,
 }: SignatureRequestProviderProps) {
   const [pending, setPending] = useState<PendingSignatureRequest | null>(null);
   const [receipt, setReceipt] = useState<SignatureRequestReceipt | null>(null);
   const parkedRef = useRef<ParkedRequest | null>(null);
-  const pendingTransactions = usePendingTransactionsOptional();
-  const { requireBackup } = usePhraseBackup();
   const accountRef = useRef(account);
   useEffect(() => {
     accountRef.current = account;

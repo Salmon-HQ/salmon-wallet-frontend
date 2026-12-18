@@ -43,7 +43,7 @@ vi.mock('@salmon/shared', async () => ({
   getStashItem: (...args: unknown[]) => mockGetStashItem(...args),
   isKeyCacheValid: (cache: unknown) => cache != null,
   STASH_KEYS: { DERIVED_KEY: 'derived_key' },
-  SignatureRequestProvider: ({ children }: { children: React.ReactNode }) => children,
+  WalletSignatureRequestProvider: ({ children }: { children: React.ReactNode }) => children,
   isSignableSolanaAccount: () => false,
   getActiveSolanaApprovalAccount: () => null,
   colors: {

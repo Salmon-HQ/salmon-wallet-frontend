@@ -38,7 +38,7 @@ chains:
       - at: 'packages/shared/src/hooks/useSolanaPayTransactionRequest.ts#useSolanaPayTransactionRequest'
       - at: 'packages/shared/src/hooks/useTokenCatalog.ts#useTokenCatalog'
       - at: 'packages/shared/src/api/services/tokens.ts#getTokenList'
-  # requestReceived comes from React context: SignatureRequestProvider, which each app mounts, parks the proposal and, once the user confirms, calls signProposal with the door it recorded.
+  # requestReceived comes from React context: SignatureRequestProvider, which each app mounts through WalletSignatureRequestProvider, parks the proposal and, once the user confirms, calls signProposal with the door it recorded.
   - name: solana
     steps:
       - at: 'packages/shared/src/hooks/useSolanaPayTransactionRequest.ts#useSolanaPayRequest'

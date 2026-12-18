@@ -8,7 +8,8 @@
 import React from 'react';
 import { act, renderHook } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import { SignatureRequestProvider, useSignatureRequestContext } from './SignatureRequestContext';
+import { useSignatureRequestContext } from './SignatureRequestContext';
+import { WalletSignatureRequestProvider as SignatureRequestProvider } from '../../contexts/WalletSignatureRequestProvider';
 import { useRequestReceivedSignature } from './received';
 import { PhraseBackupContext, type PhraseBackupValue } from '../../contexts/PhraseBackupContext';
 import type { ReceivedTransactionProposal, TransactionProposal } from './types';

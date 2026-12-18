@@ -257,10 +257,9 @@ Flow: `shared-root` → `shared-kit` → `shared-hooks` / `shared-contexts` / `s
 
 Any other area may be imported. An import whose file is itself inside a banned area is not judged by that ban.
 
-Exceptions (2): Imports that go up a layer today.
+Exceptions (0): Imports that go up a layer today.
 
-- `packages/shared/src/core/confirmation/SignatureRequestContext.tsx -> packages/shared/src/contexts/PendingTransactionsContext.tsx`
-- `packages/shared/src/core/confirmation/SignatureRequestContext.tsx -> packages/shared/src/contexts/PhraseBackupContext.tsx`
+None.
 
 ### hook name
 
@@ -391,7 +390,7 @@ From outside an area, an import reaches only one of its entries:
 
 Only files in `shared` are judged.
 
-Exceptions (275): Imports that reach inside another shared folder today.
+Exceptions (273): Imports that reach inside another shared folder today.
 
 - `packages/shared/src/api/services/bitcoin.ts -> packages/shared/src/utils/decimals.ts`
 - `packages/shared/src/api/services/ethereum.ts -> packages/shared/src/utils/decimals.ts`
@@ -435,8 +434,6 @@ Exceptions (275): Imports that reach inside another shared folder today.
 - `packages/shared/src/core/broadcast/solana.ts -> packages/shared/src/blockchain/solana/transaction-request-checks.ts`
 - `packages/shared/src/core/broadcast/solana.ts -> packages/shared/src/blockchain/solana/transaction-request.ts`
 - `packages/shared/src/core/confirmation/SignatureRequestContext.tsx -> packages/shared/src/blockchain/solana/confirm.ts`
-- `packages/shared/src/core/confirmation/SignatureRequestContext.tsx -> packages/shared/src/contexts/PendingTransactionsContext.tsx`
-- `packages/shared/src/core/confirmation/SignatureRequestContext.tsx -> packages/shared/src/contexts/PhraseBackupContext.tsx`
 - `packages/shared/src/core/prepared-transactions.ts -> packages/shared/src/blockchain/solana/confirm.ts`
 - `packages/shared/src/core/verify/swap-effects.ts -> packages/shared/src/blockchain/solana/simulation.ts`
 - `packages/shared/src/factories/account-factory.ts -> packages/shared/src/utils/account-secret.ts`
@@ -686,7 +683,6 @@ Any other area may be imported. An import whose file is itself inside a banned a
 
 Each value name is judged at the file that declares it, through re-exports; a type-only name is not judged.
 
-Exceptions (2): Screens that reach below the hooks today.
+Exceptions (1): Screens that reach below the hooks today.
 
-- `apps/mobile/app/(app)/_layout.tsx -> packages/shared/src/core/confirmation/SignatureRequestContext.tsx`
 - `apps/mobile/app/(auth)/seed-vault.tsx -> packages/shared/src/blockchain/solana/seed-vault-signer.ts`

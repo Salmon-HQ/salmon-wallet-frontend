@@ -418,9 +418,7 @@ rules:
         - shared-utils
         - shared-locales
     exceptionsNote: Imports that go up a layer today.
-    exceptions:
-      - packages/shared/src/core/confirmation/SignatureRequestContext.tsx -> packages/shared/src/contexts/PendingTransactionsContext.tsx
-      - packages/shared/src/core/confirmation/SignatureRequestContext.tsx -> packages/shared/src/contexts/PhraseBackupContext.tsx
+    exceptions: []
 
   - id: hook-names
     kind: names
@@ -626,8 +624,6 @@ rules:
       - packages/shared/src/core/broadcast/solana.ts -> packages/shared/src/blockchain/solana/transaction-request-checks.ts
       - packages/shared/src/core/broadcast/solana.ts -> packages/shared/src/blockchain/solana/transaction-request.ts
       - packages/shared/src/core/confirmation/SignatureRequestContext.tsx -> packages/shared/src/blockchain/solana/confirm.ts
-      - packages/shared/src/core/confirmation/SignatureRequestContext.tsx -> packages/shared/src/contexts/PendingTransactionsContext.tsx
-      - packages/shared/src/core/confirmation/SignatureRequestContext.tsx -> packages/shared/src/contexts/PhraseBackupContext.tsx
       - packages/shared/src/core/prepared-transactions.ts -> packages/shared/src/blockchain/solana/confirm.ts
       - packages/shared/src/core/verify/swap-effects.ts -> packages/shared/src/blockchain/solana/simulation.ts
       - packages/shared/src/factories/account-factory.ts -> packages/shared/src/utils/account-secret.ts
@@ -901,5 +897,4 @@ rules:
           - shared-storage
     exceptionsNote: Screens that reach below the hooks today.
     exceptions:
-      - apps/mobile/app/(app)/_layout.tsx -> packages/shared/src/core/confirmation/SignatureRequestContext.tsx
       - apps/mobile/app/(auth)/seed-vault.tsx -> packages/shared/src/blockchain/solana/seed-vault-signer.ts
