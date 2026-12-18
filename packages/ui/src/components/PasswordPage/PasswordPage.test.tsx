@@ -9,6 +9,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   DuplicateAccountError,
   IncorrectPasswordError,
+  SeedVaultError,
   UnlockThrottledError,
   VaultReadRefusedError,
 } from '@salmon/shared';
@@ -144,6 +145,31 @@ describe('PasswordPage account setup errors', () => {
       expect(screen.getByText(SEED_KEY)).toBeTruthy();
     });
     expect(screen.queryByText(NETWORK_KEY)).toBeNull();
+  });
+
+  it('says the password is wrong when creating the account refuses it', async () => {
+    mockCreateAccount.mockRejectedValue(new IncorrectPasswordError());
+
+    renderPage();
+    await submitPassword();
+
+    await waitFor(() => {
+      expect(screen.getByText('wallet.create.invalid_password')).toBeTruthy();
+    });
+    expect(screen.queryByText(SEED_KEY)).toBeNull();
+  });
+
+  // The extension has no Seed Vault, so its reasons have no message here.
+  it('treats a Seed Vault failure as a seed-phrase error', async () => {
+    mockCreateAccount.mockRejectedValue(new SeedVaultError('revoked'));
+
+    renderPage();
+    await submitPassword();
+
+    await waitFor(() => {
+      expect(screen.getByText(SEED_KEY)).toBeTruthy();
+    });
+    expect(screen.queryByText('wallet.seedVault.errors.revoked')).toBeNull();
   });
 });
 
