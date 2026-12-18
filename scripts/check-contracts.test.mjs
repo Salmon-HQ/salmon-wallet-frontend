@@ -52,6 +52,54 @@ afterEach(() => {
 
 const NONE = { networkOf: {}, uncovered: [], notOffered: [] };
 
+/** `sources` reads the files of `architecture.yaml`: the repository's own, with one rule. */
+const BLUEPRINT = {
+  version: 1,
+  files: {
+    roots: [
+      'apps/extension/src',
+      'apps/mobile/app',
+      'apps/mobile/hooks',
+      'apps/mobile/src',
+      'apps/mobile/utils',
+      'packages/assets/src',
+      'packages/shared/src',
+      'packages/ui/src',
+    ],
+    extensions: ['.ts', '.tsx'],
+    skip: {
+      folders: [
+        '__tests__',
+        '__mocks__',
+        'fixtures',
+        'test-utils',
+        'node_modules',
+        'dist',
+        '.output',
+        '.expo',
+        '.maestro',
+        '.playwright',
+      ],
+      endings: ['.test.ts', '.test.tsx', '.spec.ts', '.spec.tsx', '.d.ts'],
+    },
+  },
+  resolve: { packages: {}, aliases: [] },
+  areas: {},
+  outside: [],
+  rules: [
+    {
+      id: 'console',
+      kind: 'text',
+      label: 'console',
+      statement: 'x',
+      fix: 'x',
+      match: [{ pattern: 'console\\.log\\(', matches: 'console.log(x);', doesNotMatch: 'x' }],
+      exceptionsNote: 'x',
+      exceptions: [],
+    },
+  ],
+};
+
 /**
  * One minimal valid repository. `files` adds to it or replaces a file; `contractFiles` maps a
  * path to a contract object (written as YAML with js-yaml's `dump`) or to raw text. When the
@@ -61,6 +109,7 @@ const repo = (files = {}, contractFiles = { [CONTRACT_PATH]: contract() }, lists
   const root = mkdtempSync(path.join(tmpdir(), 'contracts-'));
   roots.push(root);
   const all = {
+    'architecture.yaml': dump(BLUEPRINT),
     'packages/shared/src/powerups/manifest.ts':
       'export interface PowerupManifest {\n  id: string;\n  networks: readonly string[];\n}\n',
     'packages/shared/src/powerups/registry.ts':

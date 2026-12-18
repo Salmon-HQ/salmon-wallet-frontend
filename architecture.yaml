@@ -1,0 +1,143 @@
+# The repository's structural rules. pnpm check:architecture judges the code
+# against this file, and docs/ARCHITECTURE-RULES.md is generated from it
+# (pnpm generate:architecture). An exception list only shrinks: adding an
+# entry needs the owner's agreement in the pull request, and so does adding
+# an entry to a rule's `allowed` list or moving an exception there.
+version: 1
+
+files:
+  roots:
+    - apps/extension/src
+    - apps/mobile/app
+    - apps/mobile/hooks
+    - apps/mobile/src
+    - apps/mobile/utils
+    - packages/assets/src
+    - packages/shared/src
+    - packages/ui/src
+  extensions:
+    - .ts
+    - .tsx
+  skip:
+    folders:
+      - __tests__
+      - __mocks__
+      - fixtures
+      - test-utils
+      - node_modules
+      - dist
+      - .output
+      - .expo
+      - .maestro
+      - .playwright
+    endings:
+      - .test.ts
+      - .test.tsx
+      - .spec.ts
+      - .spec.tsx
+      - .d.ts
+
+# How an import names a repository file: a package name tries its folders in
+# order, and an alias applies to the files under `in`.
+resolve:
+  packages:
+    '@salmon/shared':
+      - packages/shared/src
+      - packages/shared
+    '@salmon/ui':
+      - packages/ui/src
+      - packages/ui
+    '@salmon/assets':
+      - packages/assets/src
+      - packages/assets
+    '@salmon/mobile':
+      - apps/mobile
+    '@salmon/extension':
+      - apps/extension/src
+      - apps/extension
+  aliases:
+    - prefix: '@/'
+      in: apps/mobile
+      to: apps/mobile
+    - prefix: '@/'
+      in: apps/extension
+      to: apps/extension/src
+
+areas:
+  shared:
+    path: packages/shared
+    purpose: logic both apps run; draws nothing
+  ui:
+    path: packages/ui
+    purpose: the extension's React DOM kit, one twin per mobile component
+  assets:
+    path: packages/assets
+    purpose: fonts and images both apps load
+  mobile:
+    path: apps/mobile
+    purpose: the Expo app
+  extension:
+    path: apps/extension/src
+    purpose: the browser extension
+  shared-api:
+    path: packages/shared/src/api
+    purpose: the backend client and its services
+  shared-blockchain:
+    path: packages/shared/src/blockchain
+    purpose: per-chain accounts, reads and signing
+  shared-powerups:
+    path: packages/shared/src/powerups
+    purpose: the Powerups, reached only through their entry
+
+outside: []
+
+rules:
+  - id: backend-calls
+    kind: text
+    label: backend call outside api
+    statement: The Salmon API client (`apiClient`) is used only in `packages/shared/src/api`, so every request to the backend is one service function away from its caller. A listed file is judged whole, so a second call added to it is not caught.
+    fix: 'Use apiClient only under packages/shared/src/api: add a service function in api/services and call that.'
+    match:
+      - pattern: '\bapiClient\b'
+        matches: 'await apiClient.get(url);'
+        doesNotMatch: 'await myApiClients.get(url);'
+    except:
+      - shared-api
+    exceptionsNote: Files that call the backend client outside api today.
+    exceptions:
+      - packages/shared/src/powerups/backend/api.ts
+      - packages/shared/src/powerups/swap/api.ts
+
+  - id: network-calls
+    kind: text
+    label: network call
+    statement: '`fetch` and axios appear only in `packages/shared/src/api` and `packages/shared/src/blockchain`, so what leaves the device can be read in two folders. A listed file is judged whole, so a second call added to it is not caught.'
+    fix: fetch and axios live under packages/shared/src/api and packages/shared/src/blockchain. Move the call there.
+    match:
+      - pattern: '(?<![\w.])fetch\('
+        matches: 'const res = await fetch(url);'
+        doesNotMatch: 'query.refetch(); prefetch(x);'
+      - pattern: 'from [''"]axios[''"]'
+        matches: "import axios from 'axios';"
+        doesNotMatch: "import retry from 'axios-retry';"
+    except:
+      - shared-api
+      - shared-blockchain
+    exceptionsNote: Files that open a network call outside api and blockchain today.
+    exceptions:
+      - apps/mobile/src/updates/useStoreUpdateGate.ts
+      - packages/shared/src/analytics/transport.ts
+
+  - id: powerup-ids
+    kind: custom
+    label: powerup id
+    statement: A Powerup id written outside its manifest is compared with or passed to a value typed `PowerupId` (or a union that holds it), never a plain `string`, so the compiler rejects a misspelt or renamed id.
+    fix: "Type the value it is compared with or passed to as PowerupId, or a union that holds it such as HomeSubTabKey (type-only import), or write '<id>' satisfies PowerupId."
+    finder: powerupIds
+    areas:
+      - shared-powerups
+    skip:
+      - entry: packages/shared/src/analytics/events.ts
+        why: The closed list of Powerup ids for analytics, guarded by its own test.
+    exceptionsNote: Powerup ids written against a plain string today.
+    exceptions: []

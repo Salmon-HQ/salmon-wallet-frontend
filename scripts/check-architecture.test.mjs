@@ -1,47 +1,252 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import {
+  appendFileSync,
+  copyFileSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  readdirSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterEach, test } from 'node:test';
 
+import { dump } from 'js-yaml';
+
 import * as architecture from './check-architecture.mjs';
 
-const { check } = architecture;
+// A namespace import, so a missing export fails its own tests rather than the whole file.
+const { check, freshness, grownLists, importModel, loadBlueprint, renderRules, summaryLine } =
+  architecture;
 
-const NO_DEBT = { apiClient: [], network: [] };
+const KEBAB = {
+  pattern: '^[a-z0-9]+(-[a-z0-9]+)*(\\.[a-z]+)?\\.tsx?$',
+  matches: 'account-factory.ts',
+  doesNotMatch: 'accountFactory.ts',
+};
 
-const roots = [];
+/** data-model.md "Full blueprint": Story 1's areas and rules, with every exception list empty. */
+const BLUEPRINT = {
+  version: 1,
+  files: {
+    roots: [
+      'apps/extension/src',
+      'apps/mobile/app',
+      'apps/mobile/hooks',
+      'apps/mobile/src',
+      'apps/mobile/utils',
+      'packages/assets/src',
+      'packages/shared/src',
+      'packages/ui/src',
+    ],
+    extensions: ['.ts', '.tsx'],
+    skip: {
+      folders: [
+        '__tests__',
+        '__mocks__',
+        'fixtures',
+        'test-utils',
+        'node_modules',
+        'dist',
+        '.output',
+        '.expo',
+        '.maestro',
+        '.playwright',
+      ],
+      endings: ['.test.ts', '.test.tsx', '.spec.ts', '.spec.tsx', '.d.ts'],
+    },
+  },
+  resolve: {
+    packages: {
+      '@salmon/shared': ['packages/shared/src', 'packages/shared'],
+      '@salmon/ui': ['packages/ui/src', 'packages/ui'],
+      '@salmon/assets': ['packages/assets/src', 'packages/assets'],
+      '@salmon/mobile': ['apps/mobile'],
+      '@salmon/extension': ['apps/extension/src', 'apps/extension'],
+    },
+    aliases: [
+      { prefix: '@/', in: 'apps/mobile', to: 'apps/mobile' },
+      { prefix: '@/', in: 'apps/extension', to: 'apps/extension/src' },
+    ],
+  },
+  areas: {
+    shared: { path: 'packages/shared', purpose: 'logic both apps run; draws nothing' },
+    ui: { path: 'packages/ui', purpose: "the extension's React DOM kit" },
+    assets: { path: 'packages/assets', purpose: 'fonts and images both apps load' },
+    mobile: { path: 'apps/mobile', purpose: 'the Expo app' },
+    extension: { path: 'apps/extension/src', purpose: 'the browser extension' },
+    'shared-api': { path: 'packages/shared/src/api', purpose: 'the backend client' },
+    'shared-blockchain': { path: 'packages/shared/src/blockchain', purpose: 'per-chain reads' },
+    'shared-powerups': { path: 'packages/shared/src/powerups', purpose: 'the Powerups' },
+  },
+  outside: [],
+  rules: [
+    {
+      id: 'backend-calls',
+      kind: 'text',
+      label: 'backend call outside api',
+      statement: 'The Salmon API client (`apiClient`) is used only in `packages/shared/src/api`.',
+      fix: 'Use apiClient only under packages/shared/src/api: add a service function in api/services and call that.',
+      match: [
+        {
+          pattern: '\\bapiClient\\b',
+          matches: 'await apiClient.get(url);',
+          doesNotMatch: 'await myApiClients.get(url);',
+        },
+      ],
+      except: ['shared-api'],
+      exceptionsNote: 'Files that call the backend client outside api today.',
+      exceptions: [],
+    },
+    {
+      id: 'network-calls',
+      kind: 'text',
+      label: 'network call',
+      statement: '`fetch` and axios appear only in api and blockchain.',
+      fix: 'fetch and axios live under packages/shared/src/api and packages/shared/src/blockchain. Move the call there.',
+      match: [
+        {
+          pattern: '(?<![\\w.])fetch\\(',
+          matches: 'const res = await fetch(url);',
+          doesNotMatch: 'query.refetch(); prefetch(x);',
+        },
+        {
+          pattern: 'from [\'"]axios[\'"]',
+          matches: "import axios from 'axios';",
+          doesNotMatch: "import retry from 'axios-retry';",
+        },
+      ],
+      except: ['shared-api', 'shared-blockchain'],
+      exceptionsNote: 'Files that open a network call outside api and blockchain today.',
+      exceptions: [],
+    },
+    {
+      id: 'powerup-ids',
+      kind: 'custom',
+      label: 'powerup id',
+      statement:
+        'A Powerup id written outside its manifest is compared with a value typed `PowerupId`.',
+      fix: "Type the value it is compared with or passed to as PowerupId, or a union that holds it such as HomeSubTabKey (type-only import), or write '<id>' satisfies PowerupId.",
+      finder: 'powerupIds',
+      areas: ['shared-powerups'],
+      skip: [
+        {
+          entry: 'packages/shared/src/analytics/events.ts',
+          why: 'The closed list of Powerup ids for analytics, guarded by its own test.',
+        },
+      ],
+      exceptionsNote: 'Powerup ids written against a plain string today.',
+      exceptions: [],
+    },
+  ],
+};
+
+const copy = (blueprint = BLUEPRINT) => JSON.parse(JSON.stringify(blueprint));
+const ruleOf = (blueprint, id) => blueprint.rules.find((rule) => rule.id === id);
+
+/** A copy of `base` with the fields of rule `id` replaced by `change`. */
+const withRule = (id, change, base = BLUEPRINT) => {
+  const blueprint = copy(base);
+  Object.assign(ruleOf(blueprint, id), change);
+  return blueprint;
+};
+
+/** A copy of `BLUEPRINT` with `rules` added after its own, and `areas` added to its areas. */
+const plus = (rules, areas = {}) => {
+  const blueprint = copy();
+  blueprint.rules.push(...copy(rules));
+  Object.assign(blueprint.areas, areas);
+  return blueprint;
+};
+
+const temps = [];
 afterEach(() => {
-  for (const dir of roots.splice(0)) rmSync(dir, { recursive: true, force: true });
+  for (const dir of temps.splice(0)) rmSync(dir, { recursive: true, force: true });
 });
 
-const repo = (files) => {
+const inside = (file, folder) => file === folder || file.startsWith(`${folder}/`);
+const texts = (list) =>
+  Array.isArray(list) ? list.filter((item) => typeof item === 'string') : [];
+
+/**
+ * A repository with `blueprint` as its architecture.yaml; `files` adds to it, replaces a file, or
+ * (with `null`) leaves one out. Unless `bare`, every root that holds an area or sits in one and
+ * every outside folder exists, each area
+ * holds a placeholder the rules read, a powerupIds area holds one manifest, and each file a rule names (custom `skip`, `entries`)
+ * exists, so a valid blueprint passes its folder checks.
+ */
+const repo = (files = {}, blueprint = BLUEPRINT, { bare = false } = {}) => {
   const root = mkdtempSync(path.join(tmpdir(), 'arch-'));
-  roots.push(root);
-  for (const [file, content] of Object.entries(files)) {
+  temps.push(root);
+  const all = { 'architecture.yaml': dump(blueprint) };
+  const folders = [];
+  if (!bare) {
+    const roots = texts(blueprint.files?.roots);
+    const ending = texts(blueprint.files?.extensions)[0] ?? '.ts';
+    const areas = blueprint.areas && typeof blueprint.areas === 'object' ? blueprint.areas : {};
+    const areaPaths = texts(Object.values(areas).map((area) => area?.path));
+    // Only roots an area holds or sits in, so a root the blueprint names wrongly stays missing.
+    folders.push(...roots.filter((rel) => areaPaths.some((p) => inside(rel, p) || inside(p, rel))));
+    if (Array.isArray(blueprint.outside))
+      folders.push(...texts(blueprint.outside.map((item) => item?.path)));
+    for (const area of Object.values(areas)) {
+      if (typeof area?.path !== 'string') continue;
+      const home = roots.some((rel) => inside(area.path, rel))
+        ? area.path
+        : (roots.find((rel) => inside(rel, area.path)) ?? area.path);
+      all[`${home}/placeholder${ending}`] = 'export {};\n';
+    }
+    for (const rule of Array.isArray(blueprint.rules) ? blueprint.rules : []) {
+      const manifests = Array.isArray(rule?.areas) && areas[rule.areas[0]]?.path;
+      if (rule?.finder === 'powerupIds' && typeof manifests === 'string')
+        all[`${manifests}/scaffold/manifest.ts`] =
+          "export const scaffoldManifest = {\n  id: 'scaffold',\n} as const;\n";
+      for (const item of Array.isArray(rule?.skip) ? rule.skip : [])
+        if (typeof item?.entry === 'string') all[item.entry] = 'export {};\n';
+      const entries = rule?.entries && typeof rule.entries === 'object' ? rule.entries : {};
+      for (const [area, list] of Object.entries(entries))
+        for (const file of texts(list))
+          if (typeof areas[area]?.path === 'string')
+            all[`${areas[area].path}/${file}`] = 'export {};\n';
+    }
+  }
+  Object.assign(all, files);
+  for (const folder of folders) mkdirSync(path.join(root, folder), { recursive: true });
+  for (const [file, content] of Object.entries(all)) {
+    if (content === null) continue;
     mkdirSync(path.join(root, path.dirname(file)), { recursive: true });
     writeFileSync(path.join(root, file), content);
   }
   return root;
 };
 
+const firstLines = (errors) => errors.map((error) => error.split('\n')[0]);
+
+// Today's 13 tests, on fixture blueprints, with their assertions.
+
 test('apiClient and fetch inside the api folder are where they belong', () => {
   const files = {
+    'packages/shared/src/api/client.ts': EMPTY,
     'packages/shared/src/api/services/price.ts':
       "import { apiClient } from '../client';\nawait fetch(url);\n",
     'packages/shared/src/blockchain/bitcoin/relay.ts': 'await fetch(url);\n',
     'packages/shared/src/hooks/usePrice.ts': "import { getPrice } from '../api/services/price';\n",
   };
-  assert.deepEqual(check(repo(files), NO_DEBT), []);
+  assert.deepEqual(check(repo(files)), []);
 });
 
 test('apiClient outside the api folder is a finding', () => {
   const files = {
+    'packages/shared/src/api/client.ts': EMPTY,
     'packages/shared/src/hooks/usePrice.ts': "import { apiClient } from '../api/client';\n",
   };
-  const errors = check(repo(files), NO_DEBT);
+  const errors = check(repo(files));
   assert.equal(errors.length, 1);
   assert.match(errors[0], /^backend call outside api: packages\/shared\/src\/hooks\/usePrice\.ts/);
 });
@@ -52,14 +257,10 @@ test('fetch or axios in an app or outside api and blockchain is a finding', () =
     'apps/mobile/app/(app)/index.tsx': "import axios from 'axios';\n",
     'packages/ui/src/components/List.tsx': 'const refetch = () => query.refetch();\nprefetch(x);\n',
   };
-  const errors = check(repo(files), NO_DEBT);
-  assert.deepEqual(
-    errors.map((e) => e.split('\n')[0]),
-    [
-      'network call: apps/mobile/app/(app)/index.tsx',
-      'network call: apps/mobile/src/updates/gate.ts',
-    ]
-  );
+  assert.deepEqual(firstLines(check(repo(files))), [
+    'network call: apps/mobile/app/(app)/index.tsx',
+    'network call: apps/mobile/src/updates/gate.ts',
+  ]);
 });
 
 test('tests and fixtures are not production code', () => {
@@ -68,15 +269,19 @@ test('tests and fixtures are not production code', () => {
     'packages/shared/src/hooks/__tests__/helper.ts':
       "import { apiClient } from '../../api/client';\n",
   };
-  assert.deepEqual(check(repo(files), NO_DEBT), []);
+  assert.deepEqual(check(repo(files)), []);
 });
 
-test('sources reads the mobile hooks and utils folders, and skips the shared test-utils', () => {
-  const root = repo({
-    'apps/mobile/hooks/useX.ts': '',
-    'apps/mobile/utils/x.native.ts': '',
-    'packages/shared/src/test-utils/helper.ts': "import { apiClient } from '../api/client';\n",
-  });
+test("sources reads the blueprint's files: the mobile hooks and utils, not the shared test-utils", () => {
+  const root = repo(
+    {
+      'apps/mobile/hooks/useX.ts': '',
+      'apps/mobile/utils/x.native.ts': '',
+      'packages/shared/src/test-utils/helper.ts': "import { apiClient } from '../api/client';\n",
+    },
+    BLUEPRINT,
+    { bare: true }
+  );
   assert.deepEqual(architecture.sources(root), [
     'apps/mobile/hooks/useX.ts',
     'apps/mobile/utils/x.native.ts',
@@ -85,17 +290,19 @@ test('sources reads the mobile hooks and utils folders, and skips the shared tes
 
 test('a listed file passes, and fails once it no longer breaks the rule', () => {
   const file = 'packages/shared/src/analytics/transport.ts';
-  assert.deepEqual(
-    check(repo({ [file]: 'await fetch(url);\n' }), { ...NO_DEBT, network: [file] }),
-    []
-  );
+  const listed = withRule('network-calls', { exceptions: [file] });
+  assert.deepEqual(check(repo({ [file]: 'await fetch(url);\n' }, listed)), []);
 
-  const [error] = check(repo({ [file]: 'export {};\n' }), { ...NO_DEBT, network: [file] });
-  assert.match(error, /is fixed\. Delete it from the list/);
+  const [error] = check(repo({ [file]: 'export {};\n' }, listed));
+  assert.match(error, /is fixed\. Delete it from the list in architecture\.yaml\./);
 });
 
 test('sources and againstList are shared, and the stale message names the given script', () => {
-  const root = repo({ 'packages/shared/src/a.ts': '', 'packages/shared/src/a.test.ts': '' });
+  const root = repo(
+    { 'packages/shared/src/a.ts': '', 'packages/shared/src/a.test.ts': '' },
+    BLUEPRINT,
+    { bare: true }
+  );
   assert.deepEqual(architecture.sources(root), ['packages/shared/src/a.ts']);
   const [error] = architecture.againstList(
     [],
@@ -108,6 +315,11 @@ test('sources and againstList are shared, and the stale message names the given 
     error,
     'label: "x" is fixed. Delete it from the list in scripts/check-contracts.mjs.'
   );
+});
+
+test('sources throws naming the blueprint finding when the blueprint is invalid', () => {
+  const root = repo({}, { ...copy(), version: 2 }, { bare: true });
+  assert.throws(() => architecture.sources(root), /architecture\.yaml version:/);
 });
 
 // A repository with the four manifests, the registry deriving `PowerupId`
@@ -126,28 +338,37 @@ const TSCONFIG = JSON.stringify({
   include: ['src'],
 });
 
-const powerupRepo = (files) =>
-  repo({
-    'packages/shared/tsconfig.json': TSCONFIG,
-    'apps/extension/tsconfig.json': TSCONFIG,
-    ...Object.fromEntries(
-      ['swap', 'payments', 'memo', 'skr'].map((id) => [
-        `packages/shared/src/powerups/${id}/manifest.ts`,
-        `export const ${id}Manifest = {\n  id: '${id}',\n  tier: 'core',\n} as const;\n`,
-      ])
-    ),
-    'packages/shared/src/powerups/registry.ts':
-      "import { memoManifest } from './memo/manifest';\nimport { paymentsManifest } from './payments/manifest';\nimport { skrManifest } from './skr/manifest';\nimport { swapManifest } from './swap/manifest';\nconst MANIFESTS = [swapManifest, paymentsManifest, memoManifest, skrManifest] as const;\nexport type PowerupId = (typeof MANIFESTS)[number]['id'];\n",
-    'packages/shared/src/powerups/index.ts':
-      "export type { PowerupId } from './registry';\nexport const POWERUPS_ENABLED = true;\n",
-    ...files,
-  });
+const manifests = (dir) =>
+  Object.fromEntries(
+    ['swap', 'payments', 'memo', 'skr'].map((id) => [
+      `${dir}/${id}/manifest.ts`,
+      `export const ${id}Manifest = {\n  id: '${id}',\n  tier: 'core',\n} as const;\n`,
+    ])
+  );
+
+const REGISTRY =
+  "import { memoManifest } from './memo/manifest';\nimport { paymentsManifest } from './payments/manifest';\nimport { skrManifest } from './skr/manifest';\nimport { swapManifest } from './swap/manifest';\nconst MANIFESTS = [swapManifest, paymentsManifest, memoManifest, skrManifest] as const;\nexport type PowerupId = (typeof MANIFESTS)[number]['id'];\n";
+const INDEX =
+  "export type { PowerupId } from './registry';\nexport const POWERUPS_ENABLED = true;\n";
+
+const powerupRepo = (files, blueprint = BLUEPRINT) =>
+  repo(
+    {
+      'packages/shared/tsconfig.json': TSCONFIG,
+      'apps/extension/tsconfig.json': TSCONFIG,
+      ...manifests('packages/shared/src/powerups'),
+      'packages/shared/src/powerups/registry.ts': REGISTRY,
+      'packages/shared/src/powerups/index.ts': INDEX,
+      ...files,
+    },
+    blueprint
+  );
 
 const IMPORTS_POWERUPS =
   "import { POWERUPS_ENABLED, type PowerupId } from '../../../../packages/shared/src/powerups';\nexport const on = POWERUPS_ENABLED;\n";
 
-const powerupFindings = (root, powerupIds = []) =>
-  check(root, { ...NO_DEBT, powerupIds }).map((e) => e.split('\n')[0]);
+const powerupFindings = (root) => firstLines(check(root));
+const listedIds = (powerupIds) => withRule('powerup-ids', { exceptions: powerupIds });
 
 test('a Powerup id compared with or passed to a string, in Powerup code, is a finding', () => {
   const root = powerupRepo({
@@ -172,19 +393,14 @@ export const focus = (openCatalogAt: (id: string) => void) => openCatalogAt('swa
 });
 
 test('without the type rule a Powerup id is not judged, and its list is not called stale', () => {
-  const root = powerupRepo({
+  const files = {
     'apps/extension/src/home/bodies.tsx': `${IMPORTS_POWERUPS}export const page = (id: string) => (id === 'payments' ? 1 : 0);\n`,
-  });
+  };
+  const root = powerupRepo(files);
   assert.equal(powerupFindings(root).length, 1);
-  assert.deepEqual(check(root, { ...NO_DEBT, powerupIds: [], types: false }), []);
-  assert.deepEqual(
-    check(root, {
-      ...NO_DEBT,
-      powerupIds: ['apps/extension/src/home/gone.tsx memo'],
-      types: false,
-    }),
-    []
-  );
+  assert.deepEqual(check(root, loadBlueprint(root), { types: false }), []);
+  const stale = powerupRepo(files, listedIds(['apps/extension/src/home/gone.tsx memo']));
+  assert.deepEqual(check(stale, loadBlueprint(stale), { types: false }), []);
 });
 
 test('a Powerup id against a value typed PowerupId, or a union that holds it, is not a finding', () => {
@@ -233,12 +449,12 @@ export const label: SwapLabel | null = null;
 
 test('a listed Powerup id passes, and fails once its file no longer writes it', () => {
   const file = 'apps/extension/src/home/bodies.tsx';
-  const listed = [`${file} payments`];
+  const listed = listedIds([`${file} payments`]);
   const written = `${IMPORTS_POWERUPS}export const page = (id: string) => (id === 'payments' ? 1 : 0);\n`;
-  assert.deepEqual(powerupFindings(powerupRepo({ [file]: written }), listed), []);
+  assert.deepEqual(powerupFindings(powerupRepo({ [file]: written }, listed)), []);
 
   const typed = `${IMPORTS_POWERUPS}export const page = (id: PowerupId) => (id === 'payments' ? 1 : 0);\n`;
-  const [error] = check(powerupRepo({ [file]: typed }), { ...NO_DEBT, powerupIds: listed });
+  const [error] = check(powerupRepo({ [file]: typed }, listed));
   assert.match(
     error,
     /^powerup id: "apps\/extension\/src\/home\/bodies\.tsx payments" is fixed\. Delete it/
@@ -247,9 +463,1778 @@ test('a listed Powerup id passes, and fails once its file no longer writes it', 
 
 test('the command runs when started through a symlink', () => {
   const dir = mkdtempSync(path.join(tmpdir(), 'arch-link-'));
-  roots.push(dir);
+  temps.push(dir);
   const link = path.join(dir, 'check-architecture.mjs');
   symlinkSync(fileURLToPath(new URL('check-architecture.mjs', import.meta.url)), link);
   const { stdout, stderr } = spawnSync(process.execPath, [link], { encoding: 'utf8' });
   assert.match(`${stdout}${stderr}`, /^architecture: /m);
+});
+
+// The backend's tests (../salmon-wallet-backend/scripts/check-architecture.test.mjs), ported to
+// TypeScript files and imports. The route finders have no counterpart here.
+
+/** The backend's layered blueprint, on `.ts` files, with every exception list empty. */
+const LAYERED = {
+  version: 1,
+  files: {
+    roots: ['src'],
+    extensions: ['.ts'],
+    skip: { folders: ['__tests__', '__mocks__'], endings: ['.spec.ts'] },
+  },
+  resolve: { packages: {}, aliases: [] },
+  areas: {
+    routes: { path: 'src/routes', purpose: 'wires paths and middlewares' },
+    controllers: { path: 'src/controllers', purpose: 'translates HTTP input/output' },
+    services: { path: 'src/services', purpose: 'owns business flow and orchestration' },
+    repositories: {
+      path: 'src/repositories',
+      purpose: 'talks to data sources or external providers',
+    },
+    infrastructure: {
+      path: 'src/infrastructure',
+      purpose: 'holds the shared technical clients for data sources and external providers',
+    },
+    resources: { path: 'src/resources', purpose: 'shapes public API payloads' },
+    constants: { path: 'src/constants', purpose: 'holds shared static data' },
+  },
+  outside: [],
+  rules: [
+    {
+      id: 'layers',
+      kind: 'imports',
+      label: 'layers',
+      statement:
+        'A file never imports a layer above its own, a resource or a constant never imports the flow, and a controller reaches data sources through a service.',
+      fix: 'A file never imports a layer above its own. Move the logic down, or pass the value in from the caller.',
+      flow: ['routes', 'controllers', 'services', ['repositories', 'infrastructure']],
+      bans: [
+        { from: 'controllers', to: ['repositories', 'infrastructure'] },
+        {
+          from: 'resources',
+          to: ['routes', 'controllers', 'services', 'repositories', 'infrastructure'],
+        },
+        {
+          from: 'constants',
+          to: ['routes', 'controllers', 'services', 'repositories', 'infrastructure', 'resources'],
+        },
+      ],
+      exceptionsNote: 'Imports that break the rule today.',
+      exceptions: [],
+    },
+    {
+      id: 'outbound',
+      kind: 'text',
+      label: 'outbound',
+      statement: 'A file that opens a network client also goes through `providerCall`.',
+      fix: 'This file opens a network client outside providerCall. Wrap the call in providerCall.',
+      match: [
+        {
+          pattern: 'from [\'"]axios[\'"]',
+          matches: "import http from 'axios';",
+          doesNotMatch: "import retry from 'axios-retry';",
+        },
+        {
+          pattern: '\\bfetch\\(',
+          matches: 'const response = await fetch(url);',
+          doesNotMatch: 'prefetch(url);',
+        },
+      ],
+      unless: [
+        {
+          pattern: '\\bproviderCall\\(',
+          matches: "providerCall('rates', () => http.get(url));",
+          doesNotMatch: 'const call = providerCalls[name];',
+        },
+      ],
+      exceptionsNote: 'Files that open a network client outside providerCall today.',
+      exceptions: [],
+    },
+    {
+      id: 'pairs',
+      kind: 'custom',
+      label: 'two-way pair',
+      statement: 'Controllers and services never import each other.',
+      fix: 'Move the code that makes the smaller direction down.',
+      finder: 'twoWayPairs',
+      areas: ['controllers', 'services'],
+      exceptionsNote: 'Pairs that import each other today.',
+      exceptions: [],
+    },
+  ],
+};
+
+const layered = (id, change) => withRule(id, change, LAYERED);
+const EMPTY = 'export {};\n';
+
+test('a repo that obeys the layered rules has no finding', () => {
+  assert.deepEqual(check(repo({}, LAYERED)), []);
+});
+
+test('a resource that imports a service is a layer finding', () => {
+  const files = {
+    'src/services/solana/price-service.ts': EMPTY,
+    'src/resources/solana/token-resource.ts':
+      "import { price } from '../../services/solana/price-service';\n",
+  };
+  const [error, ...rest] = check(repo(files, LAYERED));
+  assert.match(
+    error,
+    /^layers: src\/resources\/solana\/token-resource\.ts -> src\/services\/solana\/price-service\.ts/
+  );
+  assert.deepEqual(rest, []);
+});
+
+test('a service that imports a repository is the allowed direction', () => {
+  const files = {
+    'src/repositories/solana/price-repository.ts': EMPTY,
+    'src/services/solana/price-service.ts':
+      "import '../../repositories/solana/price-repository';\n",
+  };
+  assert.deepEqual(check(repo(files, LAYERED)), []);
+});
+
+test('a listed layer edge passes, and fails once the code no longer has it', () => {
+  const edge = 'src/controllers/a-controller.ts -> src/repositories/a-repository.ts';
+  const files = {
+    'src/repositories/a-repository.ts': EMPTY,
+    'src/controllers/a-controller.ts': "import '../repositories/a-repository';\n",
+  };
+  const listed = layered('layers', { exceptions: [edge] });
+  assert.deepEqual(check(repo(files, listed)), []);
+
+  const [error] = check(repo({}, listed));
+  assert.match(error, /is fixed\. Delete it from the list in architecture\.yaml\./);
+});
+
+test('a file that opens a client without providerCall is an outbound finding', () => {
+  const bare = {
+    'src/services/shared/rates-service.ts': "import http from 'axios';\nhttp.get(url);\n",
+  };
+  const [error] = check(repo(bare, LAYERED));
+  assert.match(error, /^outbound: src\/services\/shared\/rates-service\.ts/);
+
+  const wrapped = {
+    'src/services/shared/rates-service.ts':
+      "import http from 'axios';\nproviderCall('rates', () => http.get(url));\n",
+  };
+  assert.deepEqual(check(repo(wrapped, LAYERED)), []);
+});
+
+const DOOR = {
+  entry: 'src/resources/a-resource.ts -> src/services/a-service.ts',
+  why: 'The one file that loads related data on request.',
+};
+const DOOR_FILES = {
+  'src/services/a-service.ts': EMPTY,
+  'src/resources/a-resource.ts': "import '../services/a-service';\n",
+};
+
+test('an allowed entry passes, fails once the code no longer has it, and is not counted as left to fix', () => {
+  const allowed = layered('layers', { allowed: [DOOR], exceptions: ['a -> b'] });
+  assert.deepEqual(check(repo(DOOR_FILES, layered('layers', { allowed: [DOOR] }))), []);
+
+  const [error] = check(repo({}, layered('layers', { allowed: [DOOR] })));
+  assert.match(error, /is fixed\. Delete it from the list in architecture\.yaml\./);
+  assert.ok(summaryLine(allowed).includes('(1 layers,'));
+});
+
+test('the page lists what is allowed by design with its reason', () => {
+  assert.ok(!renderRules(LAYERED).includes('Allowed by design'));
+  const page = renderRules(layered('layers', { allowed: [DOOR] }));
+  assert.ok(page.includes('Allowed by design (1)'));
+  assert.ok(page.split('\n').some((line) => line.includes(DOOR.entry) && line.includes(DOOR.why)));
+});
+
+test('format: an allowed entry needs its reason, once, and outside the exceptions', () => {
+  const errorsOf = (change) => loadBlueprint(repo({}, layered('layers', change))).errors;
+  const start = 'architecture.yaml rules.layers.allowed';
+  assert.ok(errorsOf({ allowed: [{ entry: DOOR.entry }] })[0].startsWith(start));
+  assert.ok(errorsOf({ allowed: [DOOR.entry] })[0].startsWith(start));
+  assert.ok(errorsOf({ allowed: [DOOR, DOOR] })[0].startsWith(start));
+  assert.ok(errorsOf({ allowed: [DOOR], exceptions: [DOOR.entry] })[0].startsWith(start));
+  assert.ok(errorsOf({ allowed: [{ ...DOOR, why: 'one\ntwo' }] })[0].startsWith(start));
+  assert.ok(errorsOf({ allowed: [{ ...DOOR, why: ' ' }] })[0].startsWith(start));
+});
+
+const NAMES = {
+  id: 'names',
+  kind: 'names',
+  label: 'name',
+  statement: "A file's ending names its area.",
+  fix: 'Rename the file, or move it to the area its ending names.',
+  endings: { controllers: '-controller', services: '-service', resources: '-resource' },
+  every: ['controllers', 'resources'],
+  free: ['index', 'placeholder'],
+  exceptionsNote: 'Files named another way today.',
+  exceptions: [],
+};
+const withNames = (change = {}) => {
+  const blueprint = copy(LAYERED);
+  blueprint.rules.push({ ...NAMES, ...change });
+  return blueprint;
+};
+
+test('names: a file in an area where every file carries the ending, named another way, is a finding', () => {
+  const files = { 'src/controllers/solana/token.ts': EMPTY };
+  assert.deepEqual(check(repo(files, withNames())), [
+    `name: src/controllers/solana/token.ts\n  ${NAMES.fix}`,
+  ]);
+});
+
+test("names: a file that carries another area's ending is a finding", () => {
+  const files = { 'src/services/solana/token-controller.ts': EMPTY };
+  const [error, ...rest] = check(repo(files, withNames()));
+  assert.match(error, /^name: src\/services\/solana\/token-controller\.ts/);
+  assert.deepEqual(rest, []);
+});
+
+test('names: the ending in its area, a free name, and any other name where not every file carries one all pass', () => {
+  const files = {
+    'src/controllers/solana/token-controller.ts': EMPTY,
+    'src/controllers/index.ts': EMPTY,
+    'src/services/solana/token-service.ts': EMPTY,
+    'src/services/solana/page-size.ts': EMPTY,
+    'src/services/controller.ts': EMPTY,
+  };
+  assert.deepEqual(check(repo(files, withNames())), []);
+});
+
+test('names: a listed file passes, and fails once it is renamed', () => {
+  const listed = withNames({ exceptions: ['src/resources/content-urls.ts'] });
+  const files = { 'src/resources/content-urls.ts': EMPTY };
+  assert.deepEqual(check(repo(files, listed)), []);
+  assert.match(check(repo({}, listed))[0], /is fixed\. Delete it from the list/);
+});
+
+test('names format: endings and every name areas, and an ending is text that is not empty', () => {
+  const errorsOf = (change) => loadBlueprint(repo({}, withNames(change))).errors;
+  const starts = (errors, start) => assert.ok(errors[0]?.startsWith(start), errors.join('\n'));
+  starts(errorsOf({ endings: { nowhere: '-x' } }), 'architecture.yaml rules.names.endings');
+  starts(errorsOf({ endings: { services: '' } }), 'architecture.yaml rules.names.endings');
+  starts(errorsOf({ endings: { services: 7 } }), 'architecture.yaml rules.names.endings');
+  starts(errorsOf({ endings: {} }), 'architecture.yaml rules.names.endings');
+  starts(errorsOf({ every: ['routes'] }), 'architecture.yaml rules.names.every');
+  starts(errorsOf({ every: 'controllers' }), 'architecture.yaml rules.names.every');
+  starts(errorsOf({ free: [7] }), 'architecture.yaml rules.names.free');
+  starts(errorsOf({ free: [''] }), 'architecture.yaml rules.names.free');
+  starts(errorsOf({ free: ['index', 'index'] }), 'architecture.yaml rules.names.free');
+  starts(
+    errorsOf({ every: ['controllers', 'controllers'] }),
+    'architecture.yaml rules.names.every'
+  );
+  starts(errorsOf({ endings: null }), 'architecture.yaml rules.names.endings');
+  starts(
+    errorsOf({ endings: { services: ' -service' } }),
+    'architecture.yaml rules.names.endings.services'
+  );
+  starts(
+    errorsOf({ endings: { services: '-a`b' } }),
+    'architecture.yaml rules.names.endings.services'
+  );
+  starts(errorsOf({ sizes: 1 }), 'architecture.yaml rules.names');
+  const missing = withNames();
+  delete ruleOf(missing, 'names').endings;
+  starts(loadBlueprint(repo({}, missing)).errors, 'architecture.yaml rules.names');
+});
+
+test('names format: an ending another ending ends with is refused, the same ending twice included', () => {
+  const errorsOf = (endings) =>
+    loadBlueprint(repo({}, withNames({ endings, every: [] }))).errors.join('\n');
+  assert.match(
+    errorsOf({ services: '-service', resources: '-data-service' }),
+    /^architecture\.yaml rules\.names\.endings\.services: is also how the ending of resources ends/
+  );
+  assert.match(
+    errorsOf({ services: '-x', resources: '-x' }),
+    /rules\.names\.endings\.services:[^]*rules\.names\.endings\.resources:/
+  );
+});
+
+test('names: a free name still may not carry the ending of another area', () => {
+  const files = { 'src/services/a-controller.ts': EMPTY };
+  const [error] = check(repo(files, withNames({ free: ['index', 'placeholder', 'a-controller'] })));
+  assert.match(error, /^name: src\/services\/a-controller\.ts/);
+});
+
+test('names: the name is the file name without the longest extension the rules read', () => {
+  for (const extensions of [
+    ['.ts', '.d.ts'],
+    ['.d.ts', '.ts'],
+  ]) {
+    const blueprint = withNames();
+    blueprint.files.extensions = extensions;
+    const files = {
+      'src/controllers/a-controller.d.ts': EMPTY,
+      'src/controllers/b-controller.test.ts': EMPTY,
+    };
+    assert.deepEqual(check(repo(files, blueprint)), [
+      `name: src/controllers/b-controller.test.ts\n  ${NAMES.fix}`,
+    ]);
+  }
+});
+
+test('names: a file in an area nested in another belongs to both', () => {
+  const blueprint = withNames({ endings: { services: '-service', shared: '-shared' }, every: [] });
+  blueprint.areas.shared = { path: 'src/services/shared', purpose: 'x' };
+  const files = {
+    'src/services/shared/a-service.ts': EMPTY,
+    'src/services/b-shared.ts': EMPTY,
+  };
+  assert.deepEqual(check(repo(files, blueprint)), [
+    `name: src/services/b-shared.ts\n  ${NAMES.fix}`,
+  ]);
+});
+
+test('names: the page says which ending each area has and where every file carries it', () => {
+  const page = renderRules(withNames());
+  assert.ok(page.includes('| `controllers` | `-controller` | yes |'));
+  assert.ok(page.includes('| `services` | `-service` | no |'));
+  assert.ok(
+    page.includes('Names that need no ending where every file carries one: `index`, `placeholder`.')
+  );
+});
+
+/** Exactly one blueprint finding, starting `start`, with its fix on a second line. */
+const oneFinding = (errors, start, message) => {
+  assert.equal(errors.length, 1, `${message ?? start}:\n${errors.join('\n')}`);
+  assert.ok(errors[0].startsWith(start), `${message ?? start}: ${errors[0]}`);
+  assert.match(errors[0].split('\n')[1] ?? '', /^ {2}\S/, message ?? start);
+};
+
+const withArea = (name, area) => {
+  const blueprint = copy(LAYERED);
+  blueprint.areas[name] = area;
+  return blueprint;
+};
+
+test('FR-008 file missing: no architecture.yaml is a file finding', () => {
+  const root = repo({}, LAYERED);
+  rmSync(path.join(root, 'architecture.yaml'));
+  oneFinding(loadBlueprint(root).errors, 'architecture.yaml file:');
+});
+
+test('FR-008 not valid YAML: a file finding', () => {
+  const root = repo({}, LAYERED);
+  writeFileSync(path.join(root, 'architecture.yaml'), 'version: [1\n');
+  oneFinding(loadBlueprint(root).errors, 'architecture.yaml file:');
+});
+
+test('FR-008 version other than 1: a version finding', () => {
+  const root = repo({}, { ...copy(LAYERED), version: 2 });
+  oneFinding(loadBlueprint(root).errors, 'architecture.yaml version:');
+});
+
+test("FR-008 an area's path not a folder: an areas.<name>.path finding", () => {
+  const root = repo({}, withArea('ghost', { path: 'src/ghost', purpose: 'x' }));
+  rmSync(path.join(root, 'src/ghost'), { recursive: true, force: true });
+  oneFinding(loadBlueprint(root).errors, 'architecture.yaml areas.ghost.path:');
+});
+
+test("FR-008 an area's path holding no file the rules read: an areas.<name>.path finding", () => {
+  const root = repo(
+    { 'src/empty/__tests__/x.spec.ts': EMPTY, 'src/empty/placeholder.ts': null },
+    withArea('empty', { path: 'src/empty', purpose: 'x' })
+  );
+  oneFinding(loadBlueprint(root).errors, 'architecture.yaml areas.empty.path:');
+});
+
+test('FR-008 a duplicated exception entry: a rules.<id>.exceptions finding', () => {
+  const edge = 'src/controllers/a.ts -> src/repositories/b.ts';
+  const root = repo({}, layered('layers', { exceptions: [edge, edge] }));
+  oneFinding(loadBlueprint(root).errors, 'architecture.yaml rules.layers.exceptions:');
+});
+
+test('FR-008 a pattern that does not compile: a rules.<id>.match[<n>] finding', () => {
+  const match = [{ pattern: '(', matches: 'x', doesNotMatch: 'y' }];
+  const root = repo({}, layered('outbound', { match }));
+  oneFinding(loadBlueprint(root).errors, 'architecture.yaml rules.outbound.match[0]:');
+});
+
+test('FR-008 a pattern that is not text: a rules.<id>.match[<n>] finding', () => {
+  const match = [{ pattern: 5, matches: '5', doesNotMatch: 'x' }];
+  const root = repo({}, layered('outbound', { match }));
+  oneFinding(loadBlueprint(root).errors, 'architecture.yaml rules.outbound.match[0]:');
+});
+
+test('FR-008 an example the pattern does not hold: a rules.<id>.match[<n>] finding', () => {
+  const match = [{ pattern: 'axios', matches: 'fetch(url)', doesNotMatch: 'x' }];
+  const root = repo({}, layered('outbound', { match }));
+  oneFinding(loadBlueprint(root).errors, 'architecture.yaml rules.outbound.match[0]:');
+});
+
+test('FR-008 a folder under the root that is not covered: an outside finding', () => {
+  const root = repo({ 'src/extra/a.ts': EMPTY }, LAYERED);
+  oneFinding(loadBlueprint(root).errors, 'architecture.yaml outside:');
+});
+
+test('FR-008 an outside path not a folder (a stale entry): an outside[<n>] finding', () => {
+  const blueprint = { ...copy(LAYERED), outside: [{ path: 'src/gone', reason: 'x' }] };
+  const root = repo({}, blueprint);
+  rmSync(path.join(root, 'src/gone'), { recursive: true, force: true });
+  oneFinding(loadBlueprint(root).errors, 'architecture.yaml outside[0]:');
+});
+
+test('FR-008 a key the kind does not have (a misspelt key): a rules.<id> finding', () => {
+  const root = repo({}, layered('layers', { exceptionNote: 'x' }));
+  oneFinding(loadBlueprint(root).errors, 'architecture.yaml rules.layers:');
+});
+
+/** Every finding starts `start`, and there is at least one. */
+const allFindings = (errors, start) => {
+  assert.ok(errors.length > 0, `no finding starting ${start}`);
+  for (const error of errors) assert.ok(error.startsWith(start), error);
+};
+
+test('format: an empty flow is a rules.<id>.flow finding', () => {
+  const root = repo({}, layered('layers', { flow: [] }));
+  oneFinding(loadBlueprint(root).errors, 'architecture.yaml rules.layers.flow:');
+});
+
+test('format: an empty bans list is a rules.<id>.bans finding', () => {
+  const root = repo({}, layered('layers', { bans: [] }));
+  oneFinding(loadBlueprint(root).errors, 'architecture.yaml rules.layers.bans:');
+});
+
+test('format: an imports rule with none of flow, bans or entries is a rules.<id> finding', () => {
+  const blueprint = copy(LAYERED);
+  const layers = ruleOf(blueprint, 'layers');
+  delete layers.flow;
+  delete layers.bans;
+  oneFinding(loadBlueprint(repo({}, blueprint)).errors, 'architecture.yaml rules.layers');
+});
+
+test('format: an outside path not directly under a root is an outside[<n>] finding', () => {
+  const outside = [
+    { path: 'src/jobs', reason: 'x' },
+    { path: 'src/jobs/nested', reason: 'x' },
+  ];
+  const root = repo({}, { ...copy(LAYERED), outside });
+  allFindings(loadBlueprint(root).errors, 'architecture.yaml outside[1]:');
+});
+
+test('format: an outside path equal to an area is an outside[<n>] finding', () => {
+  const root = repo({}, { ...copy(LAYERED), outside: [{ path: 'src/services', reason: 'x' }] });
+  allFindings(loadBlueprint(root).errors, 'architecture.yaml outside[0]:');
+});
+
+test('format: a skipped folder under the root needs no outside entry', () => {
+  const root = repo({ 'src/__tests__/a.spec.ts': EMPTY }, LAYERED);
+  assert.deepEqual(loadBlueprint(root).errors, []);
+});
+
+test('format: a root inside an area is covered whole', () => {
+  const blueprint = {
+    version: 1,
+    files: { roots: ['src/services'], extensions: ['.ts'], skip: { folders: [], endings: [] } },
+    resolve: { packages: {}, aliases: [] },
+    areas: { services: { path: 'src/services', purpose: 'x' } },
+    outside: [],
+    rules: [ruleOf(copy(LAYERED), 'outbound')],
+  };
+  const root = repo({ 'src/services/a/b.ts': EMPTY }, blueprint);
+  assert.deepEqual(loadBlueprint(root).errors, []);
+});
+
+test('every other row of the validation table gives one finding naming its field', () => {
+  const layers = (blueprint) => ruleOf(blueprint, 'layers');
+  const outbound = (blueprint) => ruleOf(blueprint, 'outbound');
+  const cases = [
+    { row: 'top-level key unknown', change: (b) => (b.extra = 1), field: 'extra' },
+    { row: 'top-level key missing', change: (b) => delete b.outside, field: 'outside' },
+    {
+      row: 'roots not a non-empty list',
+      change: (b) => (b.files.roots = []),
+      field: 'files.roots',
+    },
+    {
+      row: 'skip.folders not a list of text',
+      change: (b) => (b.files.skip.folders = 'x'),
+      field: 'files.skip.folders',
+    },
+    { row: 'files key unknown', change: (b) => (b.files.extra = 1), field: 'files.' },
+    {
+      row: 'area not a mapping',
+      change: (b) => (b.areas.routes = 'src/routes'),
+      field: 'areas.routes',
+    },
+    {
+      row: 'two areas on one path',
+      change: (b) => (b.areas.routes2 = { path: 'src/routes', purpose: 'x' }),
+      field: 'areas.routes2',
+    },
+    {
+      row: 'outside item without reason',
+      change: (b) => (b.outside = [{ path: 'src/jobs' }]),
+      field: 'outside[0]',
+    },
+    {
+      row: 'outside path listed twice',
+      change: (b) =>
+        (b.outside = [
+          { path: 'src/jobs', reason: 'x' },
+          { path: 'src/jobs', reason: 'x' },
+        ]),
+      field: 'outside[1]',
+    },
+    { row: 'rules empty', change: (b) => (b.rules = []), field: 'rules' },
+    { row: 'id duplicated', change: (b) => b.rules.push(copy(layers(b))), field: 'rules' },
+    { row: 'kind unknown', change: (b) => (layers(b).kind = 'other'), field: 'rules.layers' },
+    { row: 'common field missing', change: (b) => delete layers(b).fix, field: 'rules.layers' },
+    { row: 'label not text', change: (b) => (layers(b).label = 5), field: 'rules.layers.label' },
+    {
+      row: 'flow name not an area',
+      change: (b) => layers(b).flow.push('ghost'),
+      field: 'rules.layers.flow',
+    },
+    {
+      row: 'flow name there twice',
+      change: (b) => layers(b).flow.push('services'),
+      field: 'rules.layers.flow',
+    },
+    {
+      row: 'ban with an extra key',
+      change: (b) => (layers(b).bans[0].extra = 1),
+      field: 'rules.layers.bans[0]',
+    },
+    {
+      row: 'ban from not an area',
+      change: (b) => (layers(b).bans[0].from = 'ghost'),
+      field: 'rules.layers.bans[0]',
+    },
+    {
+      row: 'ban to empty',
+      change: (b) => (layers(b).bans[0].to = []),
+      field: 'rules.layers.bans[0]',
+    },
+    {
+      row: 'ban from inside its own to',
+      change: (b) => layers(b).bans[0].to.push(layers(b).bans[0].from),
+      field: 'rules.layers.bans[0]',
+    },
+    {
+      row: 'finder not a finder of the script',
+      change: (b) => (ruleOf(b, 'pairs').finder = 'other'),
+      field: 'rules.pairs.finder',
+    },
+    {
+      row: 'a root that is not a folder',
+      change: (b) => (b.files.roots = ['src', 'nope']),
+      field: 'files.roots',
+    },
+    {
+      row: 'unless pattern does not compile',
+      change: (b) => (outbound(b).unless[0].pattern = '('),
+      field: 'rules.outbound.unless[0]',
+    },
+    {
+      row: 'pattern not a mapping of three strings',
+      change: (b) => delete outbound(b).match[0].matches,
+      field: 'rules.outbound.match[0]',
+    },
+    {
+      row: 'an example does not hold',
+      change: (b) => (outbound(b).match[0].doesNotMatch = outbound(b).match[0].matches),
+      field: 'rules.outbound.match[0]',
+    },
+    { row: 'match empty', change: (b) => (outbound(b).match = []), field: 'rules.outbound.match' },
+    {
+      row: 'unless not a list',
+      change: (b) => (outbound(b).unless = 'x'),
+      field: 'rules.outbound.unless',
+    },
+    {
+      row: 'an outside path inside an area',
+      change: (b) => {
+        b.areas.all = { path: 'src', purpose: 'x' };
+        b.outside = [{ path: 'src/jobs', reason: 'x' }];
+      },
+      field: 'outside[0]',
+    },
+    {
+      row: 'an extension that does not start with .',
+      change: (b) => (b.files.extensions = ['ts']),
+      field: 'files.extensions[0]',
+    },
+    {
+      row: 'an extension that holds a /',
+      change: (b) => (b.files.extensions = ['.t/s']),
+      field: 'files.extensions[0]',
+    },
+    {
+      row: 'a skipped ending that does not start with .',
+      change: (b) => (b.files.skip.endings = ['spec.ts']),
+      field: 'files.skip.endings[0]',
+    },
+    {
+      row: 'a skipped folder that holds a /',
+      change: (b) => (b.files.skip.folders = ['a/b']),
+      field: 'files.skip.folders[0]',
+    },
+    {
+      row: 'a skipped folder that is ..',
+      change: (b) => (b.files.skip.folders = ['..']),
+      field: 'files.skip.folders[0]',
+    },
+    { row: 'an absolute root', change: (b) => (b.files.roots = ['/src']), field: 'files.roots[0]' },
+    {
+      row: 'a root with a .. segment',
+      change: (b) => (b.files.roots = ['../src']),
+      field: 'files.roots[0]',
+    },
+    {
+      row: 'a root with a leading ./',
+      change: (b) => (b.files.roots = ['./src']),
+      field: 'files.roots[0]',
+    },
+    {
+      row: 'a root with a trailing /',
+      change: (b) => (b.files.roots = ['src/']),
+      field: 'files.roots[0]',
+    },
+    {
+      row: 'an area path not in its normalised form',
+      change: (b) => (b.areas.routes.path = 'src//routes'),
+      field: 'areas.routes.path',
+    },
+    {
+      row: 'an outside path with a .. segment',
+      change: (b) => (b.outside = [{ path: 'src/../src/jobs', reason: 'x' }]),
+      field: 'outside[0].path',
+    },
+    { row: 'label empty', change: (b) => (layers(b).label = ''), field: 'rules.layers.label' },
+    {
+      row: 'label repeated',
+      change: (b) => (outbound(b).label = 'layers'),
+      field: 'rules.outbound.label',
+    },
+    {
+      row: 'matches empty',
+      change: (b) => (outbound(b).match[0] = { pattern: '^$', matches: '', doesNotMatch: 'a' }),
+      field: 'rules.outbound.match[0]',
+    },
+    {
+      row: 'doesNotMatch empty',
+      change: (b) => (outbound(b).match[0].doesNotMatch = ''),
+      field: 'rules.outbound.match[0]',
+    },
+    {
+      row: 'purpose with a line break',
+      change: (b) => (b.areas.routes.purpose = 'wires\npaths'),
+      field: 'areas.routes.purpose',
+    },
+    {
+      row: 'reason with a line break',
+      change: (b) => (b.outside = [{ path: 'src/jobs', reason: 'two\nlines' }]),
+      field: 'outside[0].reason',
+    },
+    {
+      row: 'label with a line break',
+      change: (b) => (layers(b).label = 'lay\ners'),
+      field: 'rules.layers.label',
+    },
+    {
+      row: 'statement with a line break',
+      change: (b) => (layers(b).statement = 'one\ntwo'),
+      field: 'rules.layers.statement',
+    },
+    {
+      row: 'fix with a line break',
+      change: (b) => (layers(b).fix = 'one\ntwo'),
+      field: 'rules.layers.fix',
+    },
+    {
+      row: 'exceptionsNote with a line break',
+      change: (b) => (layers(b).exceptionsNote = 'one\ntwo'),
+      field: 'rules.layers.exceptionsNote',
+    },
+    {
+      row: 'an exception entry with a line break',
+      change: (b) => (layers(b).exceptions = ['src/a.ts\n-> src/b.ts']),
+      field: 'rules.layers.exceptions',
+    },
+  ];
+  for (const { row, change, field } of cases) {
+    const blueprint = copy(LAYERED);
+    change(blueprint);
+    oneFinding(loadBlueprint(repo({}, blueprint)).errors, `architecture.yaml ${field}`, row);
+  }
+});
+
+/** FR-005: a blueprint of two areas the script never names, under one rule. */
+const ORDER = {
+  version: 1,
+  files: LAYERED.files,
+  resolve: LAYERED.resolve,
+  areas: {
+    alpha: { path: 'src/alpha', purpose: 'comes first' },
+    beta: { path: 'src/beta', purpose: 'comes second' },
+  },
+  outside: [{ path: 'src/routes', reason: 'not judged here' }],
+  rules: [
+    {
+      id: 'order',
+      kind: 'imports',
+      label: 'order',
+      statement: 'beta never imports alpha.',
+      fix: 'Move the logic into alpha.',
+      flow: ['alpha', 'beta'],
+      exceptionsNote: 'Imports that break the rule today.',
+      exceptions: [],
+    },
+  ],
+};
+
+test('the clean line names every rule by its label with its exception count', () => {
+  assert.equal(
+    summaryLine(layered('layers', { exceptions: ['a -> b', 'c -> d'] })),
+    'architecture: no new finding (2 layers, 0 outbound and 0 two-way pair entries left to fix)'
+  );
+  assert.equal(summaryLine(ORDER), 'architecture: no new finding (0 order entries left to fix)');
+});
+
+test('FR-005: a flow of areas the script never names is judged under its own label', () => {
+  const back = { 'src/alpha/a.ts': EMPTY, 'src/beta/b.ts': "import '../alpha/a';\n" };
+  assert.deepEqual(check(repo(back, ORDER)), [
+    'order: src/beta/b.ts -> src/alpha/a.ts\n  Move the logic into alpha.',
+  ]);
+
+  const forward = { 'src/beta/y.ts': EMPTY, 'src/alpha/x.ts': "import '../beta/y';\n" };
+  assert.deepEqual(check(repo(forward, ORDER)), []);
+});
+
+test('a blueprint finding stops the check before any code is judged', () => {
+  const root = repo(DOOR_FILES, { ...copy(LAYERED), version: 2 });
+  const errors = check(root);
+  assert.equal(errors.length, 1);
+  assert.deepEqual(errors, loadBlueprint(root).errors);
+});
+
+test('a written ban adds a layer finding', () => {
+  const files = {
+    'src/infrastructure/i.ts': EMPTY,
+    'src/repositories/r.ts': "import '../infrastructure/i';\n",
+  };
+  assert.deepEqual(check(repo(files, LAYERED)), []);
+
+  const bans = [
+    ...ruleOf(LAYERED, 'layers').bans,
+    { from: 'repositories', to: ['infrastructure'] },
+  ];
+  const [error, ...rest] = check(repo(files, layered('layers', { bans })));
+  assert.match(error, /^layers: src\/repositories\/r\.ts -> src\/infrastructure\/i\.ts/);
+  assert.deepEqual(rest, []);
+});
+
+test('a nested area keeps every ban of the area that holds it', () => {
+  const blueprint = copy(LAYERED);
+  blueprint.areas.solanaServices = { path: 'src/services/solana', purpose: 'x' };
+  const files = {
+    'src/controllers/c.ts': EMPTY,
+    'src/services/solana/s.ts': "import '../../controllers/c';\n",
+  };
+  const [error, ...rest] = check(repo(files, blueprint));
+  assert.match(error, /^layers: src\/services\/solana\/s\.ts -> src\/controllers\/c\.ts/);
+  assert.deepEqual(rest, []);
+});
+
+test('a second imports rule and a second text rule report under their own labels', () => {
+  const blueprint = copy(LAYERED);
+  const common = { statement: 'x', fix: 'x', exceptionsNote: 'x', exceptions: [] };
+  blueprint.rules.push(
+    {
+      id: 'noConstants',
+      kind: 'imports',
+      label: 'constants',
+      ...common,
+      bans: [{ from: 'services', to: ['constants'] }],
+    },
+    {
+      id: 'noConsole',
+      kind: 'text',
+      label: 'console',
+      ...common,
+      match: [
+        {
+          pattern: 'console\\.log\\(',
+          matches: 'console.log(x);',
+          doesNotMatch: 'console.error(x);',
+        },
+      ],
+    }
+  );
+  const files = {
+    'src/constants/k.ts': EMPTY,
+    'src/services/k-service.ts': "import '../constants/k';\n",
+    'src/services/log-service.ts': "console.log('x');\n",
+  };
+  assert.deepEqual(firstLines(check(repo(files, blueprint))), [
+    'constants: src/services/k-service.ts -> src/constants/k.ts',
+    'console: src/services/log-service.ts',
+  ]);
+});
+
+test('twoWayPairs: two areas that import each other are one pair, under the rule label', () => {
+  const files = {
+    'src/controllers/c.ts': "import '../services/s';\n",
+    'src/services/s.ts': "import type { C } from '../controllers/c';\n",
+  };
+  const [pair, ...rest] = firstLines(check(repo(files, LAYERED))).filter((line) =>
+    line.startsWith('two-way pair')
+  );
+  assert.equal(pair, 'two-way pair: controllers <-> services');
+  assert.deepEqual(rest, []);
+});
+
+const PAGE = 'docs/ARCHITECTURE-RULES.md';
+const MISSING = `generated: ${PAGE} is missing.\n  Run pnpm generate:architecture and commit the result.`;
+const DIFFERS = `generated: ${PAGE} differs from what architecture.yaml renders.\n  Run pnpm generate:architecture and commit the result. Never edit a generated page by hand.`;
+
+test('the page is the same on every render, with no date and no machine path', () => {
+  const root = repo({}, LAYERED);
+  const page = renderRules(loadBlueprint(root).blueprint);
+  assert.equal(page, renderRules(LAYERED));
+  assert.ok(page.endsWith('\n'));
+  assert.doesNotMatch(page, /\d{4}-\d{2}-\d{2}/);
+  assert.ok(!page.includes(root));
+});
+
+test('the page has its sections in order and answers from the blueprint alone', () => {
+  const page = renderRules(LAYERED);
+  assert.deepEqual(
+    page.split('\n').filter((line) => line.startsWith('#')),
+    [
+      '# Architecture rules',
+      '## Areas',
+      '## Folders outside the areas',
+      '## Files the rules read',
+      '## Rules',
+      '### layers',
+      '### outbound',
+      '### two-way pair',
+    ]
+  );
+  assert.ok(page.includes('architecture.yaml'));
+  assert.ok(page.includes('pnpm generate:architecture'));
+  for (const rule of LAYERED.rules) assert.ok(page.includes(rule.statement), rule.id);
+  assert.ok(
+    page.includes('`routes` → `controllers` → `services` → `repositories` / `infrastructure`')
+  );
+  assert.ok(page.includes('Side areas, outside the flow: `resources`, `constants`.'));
+  assert.ok(page.includes('| Area | May not import |'));
+  const resources = page
+    .split('\n')
+    .find((line) => line.startsWith('| `resources` |') && line.includes('`routes`'));
+  assert.ok(resources?.includes('`services`'), 'the resources row bans services');
+  assert.ok(
+    page.includes(
+      'A step never imports an earlier step, and may import a later one unless the table below bans it.'
+    )
+  );
+  assert.ok(
+    page.includes(
+      'a new folder under a root must join one of the two tables unless its name is listed under skipped folders below.'
+    )
+  );
+  assert.ok(
+    page.includes(
+      '- Roots: `src`\n- Extensions: `.ts`\n- Skipped folders: `__tests__`, `__mocks__`\n- Skipped endings: `.spec.ts`'
+    )
+  );
+});
+
+test('the page shows an empty file list as none', () => {
+  const blueprint = copy(LAYERED);
+  blueprint.files.skip.endings = [];
+  assert.ok(renderRules(blueprint).includes('- Skipped endings: none'));
+});
+
+test('a | in blueprint text stays inside its table cell', () => {
+  const blueprint = copy(LAYERED);
+  blueprint.areas.routes.purpose = 'wires paths | middlewares';
+  const row = renderRules(blueprint)
+    .split('\n')
+    .find((line) => line.startsWith('| `routes` |'));
+  assert.equal(row, '| `routes` | `src/routes` | wires paths \\| middlewares |');
+});
+
+test('the page counts each exception list and lists its entries', () => {
+  const empty = renderRules(LAYERED);
+  assert.ok(empty.includes('Exceptions (0)'));
+  assert.ok(empty.includes('None.'));
+  const page = renderRules(layered('layers', { exceptions: ['src/a.ts -> src/b.ts'] }));
+  assert.ok(page.includes('Exceptions (1)'));
+  assert.ok(
+    page.split('\n').some((line) => line.startsWith('- ') && line.includes('src/a.ts -> src/b.ts'))
+  );
+});
+
+/** A repo whose page was written from its own blueprint. */
+const pagedRepo = (files = {}, blueprint = BLUEPRINT) => {
+  const dir = repo(files, blueprint);
+  mkdirSync(path.join(dir, 'docs'), { recursive: true });
+  writeFileSync(path.join(dir, PAGE), renderRules(loadBlueprint(dir).blueprint));
+  return dir;
+};
+
+test('freshness: a page written from the blueprint has no finding', () => {
+  const dir = pagedRepo();
+  assert.deepEqual(freshness(dir, loadBlueprint(dir).blueprint), []);
+});
+
+test('freshness: a missing page is a generated finding, and check does not judge it', () => {
+  const dir = pagedRepo();
+  rmSync(path.join(dir, PAGE));
+  assert.deepEqual(freshness(dir, loadBlueprint(dir).blueprint), [MISSING]);
+  assert.deepEqual(check(dir), []);
+});
+
+test('freshness: a blueprint changed without regenerating is a generated finding', () => {
+  const dir = pagedRepo();
+  const changed = copy();
+  changed.areas.shared.purpose = 'logic';
+  writeFileSync(path.join(dir, 'architecture.yaml'), dump(changed));
+  assert.deepEqual(freshness(dir, loadBlueprint(dir).blueprint), [DIFFERS]);
+});
+
+test('freshness: a hand edit of the page is a generated finding', () => {
+  const dir = pagedRepo();
+  appendFileSync(path.join(dir, PAGE), 'hand edit\n');
+  assert.deepEqual(freshness(dir, loadBlueprint(dir).blueprint), [DIFFERS]);
+});
+
+const SCRIPT = fileURLToPath(new URL('./check-architecture.mjs', import.meta.url));
+const NODE_MODULES = fileURLToPath(new URL('../node_modules', import.meta.url));
+
+/** A copy of the script inside the fixture, so the CLI judges the fixture as its root. */
+const cli = (dir, ...args) => {
+  mkdirSync(path.join(dir, 'scripts'), { recursive: true });
+  copyFileSync(SCRIPT, path.join(dir, 'scripts', 'check-architecture.mjs'));
+  if (!existsSync(path.join(dir, 'node_modules')))
+    symlinkSync(NODE_MODULES, path.join(dir, 'node_modules'));
+  return spawnSync(
+    process.execPath,
+    [path.join(dir, 'scripts', 'check-architecture.mjs'), ...args],
+    {
+      encoding: 'utf8',
+    }
+  );
+};
+
+test('CLI --write writes the page even while the code has a finding', () => {
+  const dir = repo({ 'apps/mobile/src/gate.ts': 'await fetch(url);\n' });
+  const { status, stdout } = cli(dir, '--write');
+  assert.equal(status, 0);
+  assert.ok(stdout.includes('architecture: wrote docs/ARCHITECTURE-RULES.md.'));
+  assert.equal(
+    readFileSync(path.join(dir, PAGE), 'utf8'),
+    renderRules(loadBlueprint(dir).blueprint)
+  );
+});
+
+test('CLI on a clean fixture with its page prints the summary line', () => {
+  const dir = pagedRepo();
+  const { status, stdout } = cli(dir);
+  assert.equal(status, 0);
+  assert.equal(stdout.trim(), summaryLine(BLUEPRINT));
+});
+
+const lists = ({
+  outside = [],
+  exceptions = [],
+  allowed,
+  free = [],
+  unless = [],
+  skip = [],
+} = {}) => ({
+  files: { skip: { folders: skip, endings: [] } },
+  outside: outside.map((item) => ({ path: item, reason: 'a reason' })),
+  rules: [
+    {
+      id: 'outbound',
+      label: 'outbound calls',
+      exceptions,
+      free,
+      unless: unless.map((pattern) => ({ pattern })),
+      ...(allowed && { allowed: allowed.map((entry) => ({ entry, why: 'a reason' })) }),
+    },
+  ],
+});
+
+test('grownLists: an entry added to any list of exemptions is named with its list', () => {
+  const base = lists({ outside: ['src/jobs'], exceptions: ['src/a.ts'], allowed: ['src/b.ts'] });
+  const head = lists({
+    skip: ['controllers'],
+    outside: ['src/jobs', 'src/extra'],
+    exceptions: ['src/a.ts', 'src/c.ts'],
+    allowed: ['src/b.ts', 'src/d.ts'],
+    free: ['helper'],
+    unless: ['.'],
+  });
+
+  assert.deepEqual(grownLists(base, head), [
+    'skipped folders: controllers',
+    'outside: src/extra',
+    'outbound exceptions: src/c.ts',
+    'outbound allowed: src/d.ts',
+    'outbound free: helper',
+    'outbound unless: .',
+  ]);
+});
+
+test('grownLists: the same lists, a shorter one, a renamed label, and an entry moved to allowed', () => {
+  const base = lists({ outside: ['src/jobs'], exceptions: ['src/a.ts', 'src/b.ts'] });
+  const renamed = lists({ outside: ['src/jobs'], exceptions: ['src/a.ts', 'src/b.ts'] });
+  renamed.rules[0].label = 'calls out';
+
+  assert.deepEqual(grownLists(base, base), []);
+  assert.deepEqual(grownLists(base, renamed), []);
+  assert.deepEqual(grownLists(base, lists({ exceptions: ['src/a.ts'] })), []);
+  assert.deepEqual(grownLists(base, lists({ exceptions: ['src/a.ts'], allowed: ['src/b.ts'] })), [
+    'outbound allowed: src/b.ts',
+  ]);
+});
+
+test('grownLists: a rule the base does not have brings every entry as new', () => {
+  assert.deepEqual(grownLists({ rules: [] }, lists({ exceptions: ['src/a.ts'] })), [
+    'outbound exceptions: src/a.ts',
+  ]);
+});
+
+// T004: one test per validation row the frontend adds (data-model.md "Validation rows the
+// frontend adds"), each giving one finding that names its field.
+
+const RULE = { statement: 'x', fix: 'Fix it.', exceptionsNote: 'x', exceptions: [] };
+const DOORS = { id: 'doors', kind: 'imports', label: 'door', ...RULE };
+const STYLED = {
+  id: 'names',
+  kind: 'names',
+  label: 'name',
+  ...RULE,
+  styles: { shared: KEBAB },
+  free: ['index', 'placeholder'],
+};
+const BAN_UI = { bans: [{ from: 'ui', to: ['mobile'] }] };
+
+const ROWS = [
+  { row: 'resolve not a mapping', change: (b) => (b.resolve = 'x'), field: 'resolve' },
+  {
+    row: 'resolve without aliases',
+    change: (b) => delete b.resolve.aliases,
+    field: 'resolve.aliases',
+  },
+  {
+    row: 'resolve with an unknown key',
+    change: (b) => (b.resolve.extra = 1),
+    field: 'resolve.extra',
+  },
+  {
+    row: 'a package with no folder',
+    change: (b) => (b.resolve.packages['@salmon/ui'] = []),
+    field: 'resolve.packages.@salmon/ui',
+  },
+  {
+    row: 'a package folder that is not a clean path',
+    change: (b) => (b.resolve.packages['@salmon/ui'] = ['packages/ui/src/', 'packages/ui']),
+    field: 'resolve.packages.@salmon/ui',
+  },
+  {
+    row: 'a package folder that is not a folder',
+    change: (b) => (b.resolve.packages['@salmon/ui'] = ['packages/ui/nowhere']),
+    field: 'resolve.packages.@salmon/ui',
+  },
+  {
+    row: 'an alias with a missing key',
+    change: (b) => delete b.resolve.aliases[0].to,
+    field: 'resolve.aliases[0]',
+  },
+  {
+    row: 'an alias with an empty prefix',
+    change: (b) => (b.resolve.aliases[0].prefix = ''),
+    field: 'resolve.aliases[0]',
+  },
+  {
+    row: 'an alias in that is not a folder',
+    change: (b) => (b.resolve.aliases[0].in = 'apps/nowhere'),
+    field: 'resolve.aliases[0].in',
+  },
+  {
+    row: 'an alias to that is not a folder',
+    change: (b) => (b.resolve.aliases[1].to = 'apps/extension/nowhere'),
+    field: 'resolve.aliases[1].to',
+  },
+  {
+    row: 'entries not a mapping',
+    change: (b) => b.rules.push({ ...DOORS, entries: 'x' }),
+    field: 'rules.doors.entries',
+  },
+  {
+    row: 'entries naming no area',
+    change: (b) => b.rules.push({ ...DOORS, entries: { ghost: ['index.ts'] } }),
+    field: 'rules.doors.entries.ghost',
+  },
+  {
+    row: 'entries with an empty list',
+    change: (b) => b.rules.push({ ...DOORS, entries: { shared: [] } }),
+    field: 'rules.doors.entries.shared',
+  },
+  {
+    row: 'an entry that is not a file the rules read',
+    change: (b) => b.rules.push({ ...DOORS, entries: { shared: ['src/index.test.ts'] } }),
+    field: 'rules.doors.entries.shared',
+  },
+  {
+    row: 'imports within naming no area',
+    change: (b) => b.rules.push({ ...DOORS, ...BAN_UI, within: ['ghost'] }),
+    field: 'rules.doors.within',
+  },
+  {
+    row: 'imports within naming an area twice',
+    change: (b) => b.rules.push({ ...DOORS, ...BAN_UI, within: ['ui', 'ui'] }),
+    field: 'rules.doors.within',
+  },
+  {
+    row: 'text except naming no area',
+    change: (b) => (ruleOf(b, 'network-calls').except = ['shared-api', 'ghost']),
+    field: 'rules.network-calls.except',
+  },
+  {
+    row: 'text within naming no area',
+    change: (b) => (ruleOf(b, 'backend-calls').within = ['ghost']),
+    field: 'rules.backend-calls.within',
+  },
+  {
+    row: 'text within and except naming the same area',
+    change: (b) => (ruleOf(b, 'backend-calls').within = ['shared-api']),
+    field: 'rules.backend-calls.except',
+  },
+  {
+    row: 'valuesFree without entries',
+    change: (b) => b.rules.push({ ...DOORS, ...BAN_UI, valuesFree: ['shared'] }),
+    field: 'rules.doors.valuesFree',
+  },
+  {
+    row: 'valuesFree naming an area entries does not',
+    change: (b) =>
+      b.rules.push({ ...DOORS, entries: { shared: ['src/index.ts'] }, valuesFree: ['ui'] }),
+    field: 'rules.doors.valuesFree',
+  },
+  {
+    row: 'custom areas naming no area',
+    change: (b) => (ruleOf(b, 'powerup-ids').areas = ['ghost']),
+    field: 'rules.powerup-ids.areas',
+  },
+  {
+    row: 'custom areas naming an area twice',
+    change: (b) => (ruleOf(b, 'powerup-ids').areas = ['shared-powerups', 'shared-powerups']),
+    field: 'rules.powerup-ids.areas',
+  },
+  {
+    row: 'trace other than values',
+    change: (b) => b.rules.push({ ...DOORS, ...BAN_UI, trace: 'names' }),
+    field: 'rules.doors.trace',
+  },
+  {
+    row: 'styles not a mapping',
+    change: (b) => b.rules.push({ ...STYLED, styles: 'x' }),
+    field: 'rules.names.styles',
+  },
+  {
+    row: 'styles naming no area',
+    change: (b) => b.rules.push({ ...STYLED, styles: { ghost: KEBAB } }),
+    field: 'rules.names.styles.ghost',
+  },
+  {
+    row: 'a style pattern that fails its examples',
+    change: (b) =>
+      b.rules.push({
+        ...STYLED,
+        styles: { shared: { pattern: '^a', matches: 'b', doesNotMatch: 'c' } },
+      }),
+    field: 'rules.names.styles.shared',
+  },
+  {
+    row: 'a names rule with neither endings nor styles',
+    change: (b) => {
+      const { styles, ...rule } = STYLED;
+      b.rules.push(rule);
+    },
+    field: 'rules.names',
+  },
+  {
+    row: 'a names unless pattern that does not compile',
+    change: (b) =>
+      b.rules.push({ ...STYLED, unless: [{ pattern: '(', matches: 'x', doesNotMatch: 'y' }] }),
+    field: 'rules.names.unless[0]',
+  },
+  {
+    row: 'skip not a list of { entry, why }',
+    change: (b) => (ruleOf(b, 'powerup-ids').skip = ['packages/shared/src/analytics/events.ts']),
+    field: 'rules.powerup-ids.skip',
+  },
+  {
+    row: 'a skip entry that is not a file the rules read',
+    change: (b) =>
+      (ruleOf(b, 'powerup-ids').skip = [
+        { entry: 'packages/shared/src/analytics/events.test.ts', why: 'x' },
+      ]),
+    field: 'rules.powerup-ids.skip',
+  },
+  {
+    row: 'a skip entry repeated',
+    change: (b) => ruleOf(b, 'powerup-ids').skip.push(copy(ruleOf(b, 'powerup-ids').skip[0])),
+    field: 'rules.powerup-ids.skip',
+  },
+  {
+    row: 'a finder the script does not have',
+    change: (b) => (ruleOf(b, 'powerup-ids').finder = 'other'),
+    field: 'rules.powerup-ids.finder',
+  },
+];
+
+for (const { row, change, field } of ROWS) {
+  test(`format: ${row} is one ${field} finding`, () => {
+    const blueprint = copy();
+    change(blueprint);
+    oneFinding(loadBlueprint(repo({}, blueprint)).errors, `architecture.yaml ${field}`, row);
+  });
+}
+
+test('format: the Story 1 blueprint with every new field set has no finding', () => {
+  const blueprint = plus(
+    [
+      { ...DOORS, entries: { shared: ['src/index.ts'] }, valuesFree: ['shared'], within: ['ui'] },
+      { ...DOORS, id: 'reach', label: 'reach', ...BAN_UI, trace: 'values' },
+      {
+        ...STYLED,
+        unless: [{ pattern: '\\.native\\.tsx?$', matches: 'a.native.ts', doesNotMatch: 'a.ts' }],
+      },
+    ],
+    {}
+  );
+  ruleOf(blueprint, 'backend-calls').within = ['shared'];
+  assert.deepEqual(loadBlueprint(repo({}, blueprint)).errors, []);
+});
+
+// T005: the new rule fields (data-model.md "New rule fields").
+
+const SHARED_A = {
+  'packages/shared/src/index.ts': "export * from './utils/a';\n",
+  'packages/shared/src/utils/a.ts': 'export const a = 1;\n',
+};
+
+test('imports entries: from outside an area, an import reaches only its listed files, however written', () => {
+  const blueprint = plus([{ ...DOORS, entries: { shared: ['src/index.ts'] } }]);
+  const files = {
+    ...SHARED_A,
+    'packages/shared/src/utils/b.ts': "import { a } from './a';\n",
+    'packages/ui/src/one.ts': "import { a } from '@salmon/shared';\n",
+    'packages/ui/src/two.ts': "import { a } from '@salmon/shared/utils/a';\n",
+    'apps/mobile/src/three.ts': "import { a } from '../../../packages/shared/src/utils/a';\n",
+  };
+  assert.deepEqual(firstLines(check(repo(files, blueprint))), [
+    'door: apps/mobile/src/three.ts -> packages/shared/src/utils/a.ts',
+    'door: packages/ui/src/two.ts -> packages/shared/src/utils/a.ts',
+  ]);
+});
+
+test('imports within: only files in the listed areas are judged', () => {
+  const blueprint = plus([
+    { ...DOORS, bans: [{ from: 'shared', to: ['ui'] }], within: ['shared-api'] },
+  ]);
+  const files = {
+    'packages/ui/src/kit.ts': 'export const k = 1;\n',
+    'packages/shared/src/api/a.ts': "import { k } from '@salmon/ui/kit';\n",
+    'packages/shared/src/utils/b.ts': "import { k } from '@salmon/ui/kit';\n",
+  };
+  assert.deepEqual(firstLines(check(repo(files, blueprint))), [
+    'door: packages/shared/src/api/a.ts -> packages/ui/src/kit.ts',
+  ]);
+});
+
+test('imports valuesFree: a value import into the area is not judged, a type-only one is', () => {
+  const blueprint = plus([
+    { ...DOORS, entries: { 'shared-api': ['index.ts'] }, valuesFree: ['shared-api'] },
+  ]);
+  const files = {
+    'packages/shared/src/api/client.ts': 'export const c = 1;\nexport type C = number;\n',
+    'packages/shared/src/utils/v.ts': "import { c } from '../api/client';\n",
+    'packages/shared/src/utils/t.ts': "import type { C } from '../api/client';\n",
+  };
+  assert.deepEqual(firstLines(check(repo(files, blueprint))), [
+    'door: packages/shared/src/utils/t.ts -> packages/shared/src/api/client.ts',
+  ]);
+});
+
+const TRACED = {
+  'packages/shared/src/api/client.ts':
+    'export const getRemote = () => 1;\nexport interface Thing {\n  id: string;\n}\n',
+  'packages/shared/src/api/index.ts': "export * from './client';\n",
+  'packages/shared/src/utils/index.ts':
+    "export { getRemote as getThing } from '../api';\nexport const local = 1;\n",
+  'packages/ui/src/a.ts': "import { getThing, local } from '@salmon/shared/utils';\n",
+  'packages/ui/src/b.ts':
+    "import { Thing } from '@salmon/shared/api';\nimport { type Thing as T2 } from '@salmon/shared/api';\n",
+  'packages/ui/src/c.ts': "import type { Thing } from '@salmon/shared/api';\n",
+};
+
+test('imports trace: values: a value name is judged where it is declared, through export * and export { x as y } from', () => {
+  const traced = plus([{ ...DOORS, bans: [{ from: 'ui', to: ['shared-api'] }], trace: 'values' }]);
+  assert.deepEqual(firstLines(check(repo(TRACED, traced))), [
+    'door: packages/ui/src/a.ts -> packages/shared/src/api/client.ts',
+  ]);
+  const untraced = plus([{ ...DOORS, bans: [{ from: 'ui', to: ['shared-api'] }] }]);
+  assert.deepEqual(firstLines(check(repo(TRACED, untraced))), [
+    'door: packages/ui/src/b.ts -> packages/shared/src/api/index.ts',
+    'door: packages/ui/src/c.ts -> packages/shared/src/api/index.ts',
+  ]);
+});
+
+test('importModel: declarers follows re-exports to the declaring file, and a type declares no value', () => {
+  const root = repo(TRACED);
+  const model = importModel(root, loadBlueprint(root).blueprint);
+  assert.deepEqual(model.declarers('packages/shared/src/utils/index.ts', 'getThing'), [
+    'packages/shared/src/api/client.ts',
+  ]);
+  assert.deepEqual(model.declarers('packages/shared/src/utils/index.ts', 'local'), [
+    'packages/shared/src/utils/index.ts',
+  ]);
+  assert.deepEqual(model.declarers('packages/shared/src/api/index.ts', 'Thing'), []);
+});
+
+test('a ban never judges an import whose file is inside the ban target', () => {
+  const blueprint = plus(
+    [{ ...DOORS, bans: [{ from: 'extension', to: ['extension-entrypoints'] }] }],
+    {
+      'extension-entrypoints': { path: 'apps/extension/src/entrypoints', purpose: 'x' },
+    }
+  );
+  const files = {
+    'apps/extension/src/entrypoints/popup/main.tsx': "import { App } from './App';\n",
+    'apps/extension/src/entrypoints/popup/App.tsx': 'export const App = 1;\n',
+    'apps/extension/src/pages/home.tsx': "import { App } from '../entrypoints/popup/App';\n",
+  };
+  assert.deepEqual(firstLines(check(repo(files, blueprint))), [
+    'door: apps/extension/src/pages/home.tsx -> apps/extension/src/entrypoints/popup/App.tsx',
+  ]);
+});
+
+const CONSOLE = {
+  id: 'console',
+  kind: 'text',
+  label: 'console',
+  ...RULE,
+  match: [
+    { pattern: 'console\\.log\\(', matches: 'console.log(x);', doesNotMatch: 'console.error(x);' },
+  ],
+};
+const LOGS = {
+  'packages/shared/src/api/a.ts': "console.log('a');\n",
+  'packages/shared/src/utils/b.ts': "console.log('b');\n",
+};
+
+test('text within: only files in the listed areas are judged', () => {
+  const blueprint = plus([{ ...CONSOLE, within: ['shared-api'] }]);
+  assert.deepEqual(firstLines(check(repo(LOGS, blueprint))), [
+    'console: packages/shared/src/api/a.ts',
+  ]);
+});
+
+test('text except: files in the listed areas are not judged', () => {
+  const blueprint = plus([{ ...CONSOLE, except: ['shared-api'] }]);
+  assert.deepEqual(firstLines(check(repo(LOGS, blueprint))), [
+    'console: packages/shared/src/utils/b.ts',
+  ]);
+});
+
+const HOOKS_STYLE = {
+  pattern: '^use[A-Z][A-Za-z0-9]*\\.tsx?$',
+  matches: 'useBalance.ts',
+  doesNotMatch: 'persistedStore.ts',
+};
+
+test('names styles: the deepest styled area wins, and the item carries the suggested name', () => {
+  const blueprint = plus([{ ...STYLED, styles: { shared: KEBAB, 'shared-hooks': HOOKS_STYLE } }], {
+    'shared-hooks': { path: 'packages/shared/src/hooks', purpose: 'x' },
+  });
+  const files = {
+    'packages/shared/src/utils/accountFactory.ts': EMPTY,
+    'packages/shared/src/utils/TokenList.tsx': EMPTY,
+    'packages/shared/src/utils/fine-name.ts': EMPTY,
+    'packages/shared/src/hooks/useBalance.ts': EMPTY,
+    'packages/shared/src/hooks/persistedStore.ts': EMPTY,
+    'packages/shared/src/index.ts': EMPTY,
+    'packages/ui/src/AnyName.tsx': EMPTY,
+  };
+  assert.deepEqual(firstLines(check(repo(files, blueprint))), [
+    'name: packages/shared/src/hooks/persistedStore.ts -> persisted-store.ts',
+    'name: packages/shared/src/utils/TokenList.tsx -> token-list.tsx',
+    'name: packages/shared/src/utils/accountFactory.ts -> account-factory.ts',
+  ]);
+});
+
+test('names unless: a base name that matches is not judged', () => {
+  const blueprint = plus([
+    {
+      ...STYLED,
+      unless: [{ pattern: '\\.native\\.tsx?$', matches: 'a.native.ts', doesNotMatch: 'a.ts' }],
+    },
+  ]);
+  const files = {
+    'packages/shared/src/utils/fastCrypto.native.ts': EMPTY,
+    'packages/shared/src/utils/fastCrypto.ts': EMPTY,
+  };
+  assert.deepEqual(firstLines(check(repo(files, blueprint))), [
+    'name: packages/shared/src/utils/fastCrypto.ts -> fast-crypto.ts',
+  ]);
+});
+
+test('the page renders entries, within, except, valuesFree, styles, unless and a custom rule', () => {
+  const blueprint = plus(
+    [
+      { ...DOORS, entries: { shared: ['src/index.ts'] }, valuesFree: ['shared'], within: ['ui'] },
+      {
+        ...STYLED,
+        unless: [{ pattern: '\\.native\\.tsx?$', matches: 'a.native.ts', doesNotMatch: 'a.ts' }],
+      },
+    ],
+    {}
+  );
+  const page = renderRules(blueprint);
+  assert.equal(page, renderRules(copy(blueprint)));
+  assert.ok(page.includes('| Area | Entries |'));
+  assert.ok(page.includes('| `shared` | `packages/shared/src/index.ts` |'));
+  assert.ok(page.includes('| Area | File names match | Matches | Does not match |'));
+  assert.ok(page.includes('`\\.native\\.tsx?$`'));
+  assert.ok(page.includes("Found by the script's `powerupIds` finder"));
+  assert.ok(page.includes('`packages/shared/src/analytics/events.ts`'));
+  for (const name of ['`shared-api`', '`ui`']) assert.ok(page.includes(name));
+  assert.ok(!page.includes('@salmon/'), 'resolve is not rendered');
+});
+
+// T006: the three custom finders.
+
+test('powerupIds reads its directory from areas and its closed-list owner from skip', () => {
+  const blueprint = withRule('powerup-ids', {
+    areas: ['shared-addons'],
+    skip: [{ entry: 'apps/extension/src/home/owner.tsx', why: 'A closed list with its own test.' }],
+  });
+  blueprint.areas['shared-addons'] = { path: 'packages/shared/src/addons', purpose: 'x' };
+  const imports =
+    "import { POWERUPS_ENABLED } from '../../../../packages/shared/src/addons';\nexport const on = POWERUPS_ENABLED;\n";
+  const written = `${imports}export const page = (id: string) => (id === 'payments' ? 1 : 0);\n`;
+  const root = repo(
+    {
+      'packages/shared/tsconfig.json': TSCONFIG,
+      'apps/extension/tsconfig.json': TSCONFIG,
+      ...manifests('packages/shared/src/addons'),
+      'packages/shared/src/addons/index.ts': 'export const POWERUPS_ENABLED = true;\n',
+      'apps/extension/src/home/owner.tsx': written,
+      'apps/extension/src/home/bodies.tsx': written,
+    },
+    blueprint
+  );
+  assert.deepEqual(powerupFindings(root), [
+    'powerup id: apps/extension/src/home/bodies.tsx payments (line 3)',
+  ]);
+});
+
+test('componentFolders reports the missing main file or index of each folder', () => {
+  const blueprint = plus(
+    [
+      {
+        id: 'folders',
+        kind: 'custom',
+        label: 'component folder',
+        ...RULE,
+        finder: 'componentFolders',
+        areas: ['ui-components'],
+      },
+    ],
+    { 'ui-components': { path: 'packages/ui/src/components', purpose: 'x' } }
+  );
+  const files = {
+    'packages/ui/src/components/Button/Button.tsx': EMPTY,
+    'packages/ui/src/components/Button/index.ts': EMPTY,
+    'packages/ui/src/components/Card/index.ts': EMPTY,
+    'packages/ui/src/components/Sheet/Sheet.tsx': EMPTY,
+    'packages/ui/src/components/__tests__/x.test.tsx': EMPTY,
+  };
+  assert.deepEqual(firstLines(check(repo(files, blueprint))), [
+    'component folder: packages/ui/src/components/Card: Card.tsx',
+    'component folder: packages/ui/src/components/Sheet: index.ts',
+  ]);
+});
+
+test('twoWayPairs reports each pair once with sorted names, type-only statements counted', () => {
+  const blueprint = plus(
+    [
+      {
+        id: 'pairs',
+        kind: 'custom',
+        label: 'two-way folder pair',
+        ...RULE,
+        finder: 'twoWayPairs',
+        areas: ['shared-utils', 'shared-types', 'shared-api'],
+      },
+    ],
+    {
+      'shared-utils': { path: 'packages/shared/src/utils', purpose: 'x' },
+      'shared-types': { path: 'packages/shared/src/types', purpose: 'x' },
+    }
+  );
+  const files = {
+    'packages/shared/src/utils/a.ts': "import type { T } from '../types/t';\nexport const a = 1;\n",
+    'packages/shared/src/types/t.ts': "import { a } from '../utils/a';\nexport type T = number;\n",
+    'packages/shared/src/api/x.ts': "import { a } from '../utils/a';\n",
+  };
+  assert.deepEqual(firstLines(check(repo(files, blueprint))), [
+    'two-way folder pair: shared-types <-> shared-utils',
+  ]);
+});
+
+// T007: the resolution table (data-model.md "Resolution").
+
+test('importModel resolves each specifier to a repository file, or to nothing', () => {
+  const root = repo({
+    'packages/shared/src/index.ts': EMPTY,
+    'packages/shared/src/utils/a.ts': EMPTY,
+    'apps/mobile/hooks/useC.ts': EMPTY,
+    'apps/mobile/src/solana.ts': EMPTY,
+    'apps/mobile/src/e.ts': EMPTY,
+    'apps/mobile/src/f.ts': EMPTY,
+    'apps/mobile/src/g.ts': 'export type G = number;\n',
+    'apps/mobile/src/h.ts': EMPTY,
+    'apps/extension/src/lib/x.ts': EMPTY,
+    'packages/assets/src/fonts/x.ttf': '',
+    'apps/mobile/src/n.txt': '',
+    'apps/mobile/src/screen.tsx': [
+      "import { a } from '../../../packages/shared/src/utils/a';",
+      "import { b } from '@salmon/shared';",
+      "import { c } from '@/hooks/useC';",
+      "import { d } from './solana.js';",
+      "const e = require('./e');",
+      "const f = await import('./f');",
+      "type G = import('./g').G;",
+      "// import { h } from './h';",
+      "import React from 'react';",
+      "import font from '@salmon/assets/src/fonts/x.ttf';",
+      'const t = require(`./h`);',
+      'type U = import(`./g`).G;',
+      "import raw from './n.txt?raw';",
+      '',
+    ].join('\n'),
+    'apps/extension/src/pages/p.tsx': "import { x } from '@/lib/x';\n",
+  });
+  const model = importModel(root, loadBlueprint(root).blueprint);
+  const of = (file) =>
+    model.statements
+      .filter((statement) => statement.file === file)
+      .map(({ line, specifier, target, typeOnly }) => [line, specifier, target, typeOnly]);
+  assert.deepEqual(of('apps/mobile/src/screen.tsx'), [
+    [1, '../../../packages/shared/src/utils/a', 'packages/shared/src/utils/a.ts', false],
+    [2, '@salmon/shared', 'packages/shared/src/index.ts', false],
+    [3, '@/hooks/useC', 'apps/mobile/hooks/useC.ts', false],
+    [4, './solana.js', 'apps/mobile/src/solana.ts', false],
+    [5, './e', 'apps/mobile/src/e.ts', false],
+    [6, './f', 'apps/mobile/src/f.ts', false],
+    [7, './g', 'apps/mobile/src/g.ts', true],
+    [9, 'react', null, false],
+    [10, '@salmon/assets/src/fonts/x.ttf', 'packages/assets/src/fonts/x.ttf', false],
+    [11, './h', 'apps/mobile/src/h.ts', false],
+    [12, './g', 'apps/mobile/src/g.ts', true],
+    [13, './n.txt?raw', 'apps/mobile/src/n.txt', false],
+  ]);
+  assert.deepEqual(of('apps/extension/src/pages/p.tsx'), [
+    [1, '@/lib/x', 'apps/extension/src/lib/x.ts', false],
+  ]);
+  assert.equal(model.resolve('apps/mobile/src/screen.tsx', './h'), 'apps/mobile/src/h.ts');
+});
+
+test('a commented import does not count', () => {
+  const blueprint = plus([{ ...DOORS, bans: [{ from: 'ui', to: ['mobile'] }] }]);
+  const files = {
+    'apps/mobile/src/m.ts': EMPTY,
+    'packages/ui/src/k.ts':
+      "// import { m } from '../../../apps/mobile/src/m';\n/* import '@salmon/mobile/src/m'; */\n",
+  };
+  assert.deepEqual(check(repo(files, blueprint)), []);
+});
+
+// T008: the page and the command line.
+
+test('two renders of the Story 1 blueprint are byte-identical', () => {
+  const root = repo();
+  assert.equal(renderRules(loadBlueprint(root).blueprint), renderRules(BLUEPRINT));
+  assert.equal(renderRules(BLUEPRINT), renderRules(copy()));
+});
+
+const namesPage = (stderr) => {
+  assert.ok(stderr.includes('docs/ARCHITECTURE-RULES.md'), stderr);
+  assert.ok(stderr.includes('pnpm generate:architecture'), stderr);
+};
+
+test('CLI: a stale page, a hand-edited page and a missing page each fail naming the page and the command', () => {
+  const stale = pagedRepo();
+  writeFileSync(
+    path.join(stale, 'architecture.yaml'),
+    dump(withRule('backend-calls', { fix: 'Other fix.' }))
+  );
+  const edited = pagedRepo();
+  appendFileSync(path.join(edited, PAGE), '\nx\n');
+  const missing = pagedRepo();
+  rmSync(path.join(missing, PAGE));
+  for (const dir of [stale, edited, missing]) {
+    const { status, stderr } = cli(dir);
+    assert.equal(status, 1);
+    namesPage(stderr);
+  }
+});
+
+test('CLI --write writes nothing while the blueprint has a finding', () => {
+  const dir = repo({}, { ...copy(), version: 2 });
+  const { status, stderr } = cli(dir, '--write');
+  assert.equal(status, 1);
+  assert.ok(stderr.trimEnd().endsWith('architecture: 1 finding(s), nothing written.'), stderr);
+  assert.ok(!existsSync(path.join(dir, PAGE)));
+});
+
+test('the clean summary line lists the rules by label, and --no-types ends with the skipped rule', () => {
+  const lists2 = withRule(
+    'network-calls',
+    { exceptions: ['apps/mobile/src/a.ts', 'apps/mobile/src/b.ts'] },
+    withRule('backend-calls', { exceptions: ['packages/ui/src/a.ts', 'packages/ui/src/b.ts'] })
+  );
+  assert.equal(
+    summaryLine(lists2),
+    'architecture: no new finding (2 backend call outside api, 2 network call and 0 powerup id entries left to fix)'
+  );
+  assert.equal(
+    summaryLine(lists2, { types: false }),
+    'architecture: no new finding (2 backend call outside api, 2 network call and 0 powerup id entries left to fix; the Powerup-id rule was skipped, CI runs it)'
+  );
+  const dir = pagedRepo();
+  const { status, stdout } = cli(dir, '--no-types');
+  assert.equal(status, 0);
+  assert.equal(stdout.trim(), summaryLine(BLUEPRINT, { types: false }));
+});
+
+const GROWN_BASE = () => plus([{ ...DOORS, entries: { shared: ['src/index.ts'] } }, { ...STYLED }]);
+const GROWN_HEAD = () => {
+  const head = GROWN_BASE();
+  ruleOf(head, 'doors').valuesFree = ['shared'];
+  ruleOf(head, 'names').unless = [
+    { pattern: '\\.native\\.tsx?$', matches: 'a.native.ts', doesNotMatch: 'a.ts' },
+  ];
+  return head;
+};
+
+test('grownLists: valuesFree, a custom skip entry and a names unless pattern are lists of exemptions', () => {
+  const base = GROWN_BASE();
+  ruleOf(base, 'powerup-ids').skip = [];
+  assert.deepEqual(grownLists(base, GROWN_HEAD()), [
+    'powerup-ids skip: packages/shared/src/analytics/events.ts',
+    'doors valuesFree: shared',
+    'names unless: \\.native\\.tsx?$',
+  ]);
+});
+
+test('CLI --grown-since: 0 on an equal copy, 1 naming <list>: <entry> for each new entry, 1 when it cannot tell', () => {
+  const dir = repo({}, GROWN_HEAD());
+  const base = path.join(dir, 'base.yaml');
+  writeFileSync(base, dump(GROWN_HEAD()));
+  const same = cli(dir, '--grown-since', base);
+  assert.equal(same.status, 0);
+  assert.ok(same.stdout.includes('architecture: no list of exemptions grew.'));
+
+  const earlier = GROWN_BASE();
+  ruleOf(earlier, 'powerup-ids').skip = [];
+  writeFileSync(base, dump(earlier));
+  const grew = cli(dir, '--grown-since', base);
+  assert.equal(grew.status, 1);
+  for (const line of [
+    'powerup-ids skip: packages/shared/src/analytics/events.ts',
+    'doors valuesFree: shared',
+    'names unless: \\.native\\.tsx?$',
+  ])
+    assert.ok(grew.stderr.includes(line), grew.stderr);
+
+  writeFileSync(base, 'rules: [unclosed');
+  assert.match(cli(dir, '--grown-since', base).stderr, /cannot read the earlier blueprint/);
+  writeFileSync(base, '- a list');
+  assert.match(cli(dir, '--grown-since', base).stderr, /not a mapping/);
+  const unreadable = cli(dir, '--grown-since', path.join(dir, 'missing.yaml'));
+  assert.equal(unreadable.status, 1);
+  assert.match(unreadable.stderr, /cannot read the earlier blueprint/);
+});
+
+// Review fixes.
+
+test('format: a powerupIds rule names exactly one area', () => {
+  const none = copy();
+  delete ruleOf(none, 'powerup-ids').areas;
+  oneFinding(loadBlueprint(repo({}, none)).errors, 'architecture.yaml rules.powerup-ids.areas');
+  const two = withRule('powerup-ids', { areas: ['shared-powerups', 'shared-api'] });
+  oneFinding(loadBlueprint(repo({}, two)).errors, 'architecture.yaml rules.powerup-ids.areas');
+});
+
+test('powerupIds: an area that holds no manifest with an id is a finding naming the rule and the area, with or without types', () => {
+  const blueprint = withRule('powerup-ids', { areas: ['shared-api'] });
+  const root = repo({ 'packages/shared/src/api/scaffold/manifest.ts': null }, blueprint);
+  for (const types of [true, false]) {
+    const errors = check(root, loadBlueprint(root), { types });
+    assert.equal(errors.length, 1, errors.join('\n'));
+    assert.match(errors[0], /^architecture\.yaml rules\.powerup-ids\.areas: .*shared-api/);
+  }
+});
+
+test('a folder named test inside a root is judged', () => {
+  const root = repo({ 'apps/mobile/src/test/x.ts': 'await fetch(url);\n' });
+  assert.deepEqual(firstLines(check(root)), ['network call: apps/mobile/src/test/x.ts']);
+});
+
+test('format: resolve is required', () => {
+  const blueprint = copy();
+  delete blueprint.resolve;
+  oneFinding(loadBlueprint(repo({}, blueprint)).errors, 'architecture.yaml resolve');
+});
+
+test('a repository specifier that names no file is a finding; a third-party one is not', () => {
+  const root = repo({
+    'apps/mobile/src/a.ts':
+      "import x from './missing';\nimport y from '@salmon/shared/nowhere';\nimport z from '@/nowhere';\nimport React from 'react';\n",
+  });
+  assert.deepEqual(firstLines(check(root)), [
+    'unresolved import: apps/mobile/src/a.ts -> ./missing',
+    'unresolved import: apps/mobile/src/a.ts -> @/nowhere',
+    'unresolved import: apps/mobile/src/a.ts -> @salmon/shared/nowhere',
+  ]);
+});
+
+test('CLI --grown-since: an area added to a text rule except is a new exemption', () => {
+  const dir = repo();
+  const base = path.join(dir, 'base.yaml');
+  writeFileSync(base, dump(withRule('network-calls', { except: ['shared-api'] })));
+  const grew = cli(dir, '--grown-since', base);
+  assert.equal(grew.status, 1);
+  assert.ok(grew.stderr.includes('network-calls except: shared-blockchain'), grew.stderr);
+});
+
+test("the repository's own blueprint loads clean, its Powerup area holds manifests, and its page is fresh", () => {
+  const root = fileURLToPath(new URL('..', import.meta.url));
+  const loaded = loadBlueprint(root);
+  assert.deepEqual(loaded.errors, []);
+  const { blueprint } = loaded;
+  assert.ok(!blueprint.files.skip.folders.includes('test'));
+  const [area, ...more] = ruleOf(blueprint, 'powerup-ids').areas;
+  assert.deepEqual(more, []);
+  const dir = path.join(root, blueprint.areas[area].path);
+  const ids = readdirSync(dir)
+    .map((name) => path.join(dir, name, 'manifest.ts'))
+    .filter(existsSync)
+    .filter((file) => /^\s*id:\s*['"][^'"]+['"]/m.test(readFileSync(file, 'utf8')));
+  assert.ok(ids.length > 0);
+  assert.deepEqual(freshness(root, blueprint), []);
+  const page = readFileSync(path.join(root, PAGE), 'utf8');
+  assert.equal(renderRules(blueprint), page);
+  assert.equal(renderRules(loadBlueprint(root).blueprint), page);
 });

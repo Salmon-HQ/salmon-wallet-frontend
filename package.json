@@ -41,6 +41,7 @@
     "check:dead-code": "knip",
     "check:single-kit": "node scripts/check-single-solana-kit.mjs",
     "check:architecture": "node scripts/check-architecture.mjs",
+    "generate:architecture": "node scripts/check-architecture.mjs --write",
     "check:architecture:test": "node --test scripts/check-architecture.test.mjs",
     "check:contracts": "node scripts/check-contracts.mjs",
     "check:contracts:test": "node --test scripts/check-contracts.test.mjs",
