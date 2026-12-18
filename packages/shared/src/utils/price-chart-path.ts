@@ -9,7 +9,7 @@
  * Mobile keeps its own copy of `buildLinePath` marked `'worklet'`: it runs on
  * the UI thread inside a Reanimated derived value every frame of the morph,
  * and a worklet may not call into ordinary JS. The two must stay identical —
- * `priceChartPath.test.ts` pins this one; mobile's test pins the twin.
+ * `price-chart-path.test.ts` pins this one; mobile's test pins the twin.
  */
 import type { PriceDataPoint } from '../types';
 

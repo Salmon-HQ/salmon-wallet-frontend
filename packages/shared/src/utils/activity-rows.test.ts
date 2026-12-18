@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { groupByDay, matchesFilter } from './activityRows';
+import { groupByDay, matchesFilter } from './activity-rows';
 import type { Transaction } from '../types';
 
 const tx = (id: string, timestamp: number, type = 'send'): Transaction =>

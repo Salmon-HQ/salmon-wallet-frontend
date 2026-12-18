@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { accountAddMethods } from './accountAddPanelCopy';
+import { accountAddMethods } from './account-add-panel-copy';
 
 const icons = {
   derive: 'tree',

@@ -10,7 +10,7 @@
  */
 import type { SolanaNetworkId } from '../types/blockchain';
 import type { PowerupIconName } from '../types/ui/powerup-icon';
-import type { DeviceCapability } from '../utils/powerupSwitches';
+import type { DeviceCapability } from '../utils/powerup-switches';
 
 /** Origin only: who wrote it. It never decides the disclosure (spec 029 §4). */
 export type PowerupTier = 'core' | 'community';

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { groupWalletFamilies } from './walletCards';
+import { groupWalletFamilies } from './wallet-cards';
 
 const w = (id: string, derivedFrom?: string) => ({ id, name: `Wallet ${id}`, derivedFrom });
 

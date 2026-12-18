@@ -8,7 +8,7 @@ import {
   foldTokenList,
   normalizeTokenListPreference,
   type TokenListPreference,
-} from './tokenListFold';
+} from './token-list-fold';
 
 type Row = { address: string; usdBalance?: number | null };
 

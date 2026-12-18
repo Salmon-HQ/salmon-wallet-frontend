@@ -20,7 +20,7 @@ import { MIRROR_NETWORK_IDS, getMainnetSibling } from './network';
 import { getAccountMnemonic } from './account-secret';
 
 const isNativeSol = (mint: string | undefined): boolean => !mint || mint === SOL_CONSTANTS.ADDRESS;
-import { NETWORK_DISPLAY } from './networkDisplay';
+import { NETWORK_DISPLAY } from './network-display';
 import type { Account } from '../types/account';
 import { fetchAndMergeNetworkConfigs } from '../blockchain/network-configs';
 
@@ -55,8 +55,8 @@ const SCAN_NETWORK_CANDIDATES: readonly string[] = [
   'ethereum-mainnet',
 ] as const;
 
-export { NETWORK_DISPLAY } from './networkDisplay';
-export type { NetworkDisplayInfo } from './networkDisplay';
+export { NETWORK_DISPLAY } from './network-display';
+export type { NetworkDisplayInfo } from './network-display';
 
 // ============================================================================
 // Types

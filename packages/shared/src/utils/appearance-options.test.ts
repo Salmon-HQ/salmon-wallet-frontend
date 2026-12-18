@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { appearanceRows } from './appearanceOptions';
+import { appearanceRows } from './appearance-options';
 
 describe('appearanceRows', () => {
   const glyphs = { circleHalf: 'half', sun: 'sun', moon: 'moon' };

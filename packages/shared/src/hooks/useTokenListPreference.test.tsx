@@ -10,8 +10,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { Token } from '../types/ui';
 import type { CurrencyCode } from '../types/currency';
-import { formatFiatValue } from '../utils/currencyFormatting';
-import type { TokenListPreference } from '../utils/tokenListFold';
+import { formatFiatValue } from '../utils/currency-formatting';
+import type { TokenListPreference } from '../utils/token-list-fold';
 
 let preference: TokenListPreference = { maxCount: null, minValue: null };
 let currency: { code: CurrencyCode; rate: number } = { code: 'usd', rate: 1 };

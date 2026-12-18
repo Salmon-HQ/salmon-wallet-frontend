@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { hiddenValue, showPercentage } from './formatting';
-import { tokenRowDisplay } from './tokenRowDisplay';
+import { tokenRowDisplay } from './token-row-display';
 
 const formatValue = (value: number) => `$${value.toFixed(2)}`;
 const sol = {

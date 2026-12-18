@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 
-import { isBelowVersion, isUpdateRequired, parseVersion, readMinimumVersion } from './storeRelease';
+import {
+  isBelowVersion,
+  isUpdateRequired,
+  parseVersion,
+  readMinimumVersion,
+} from './store-release';
 
 describe('parseVersion', () => {
   it.each([

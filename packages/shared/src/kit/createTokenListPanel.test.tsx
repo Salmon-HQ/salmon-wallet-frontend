@@ -8,7 +8,7 @@ import React from 'react';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import type { TokenListPreference } from '../utils/tokenListFold';
+import type { TokenListPreference } from '../utils/token-list-fold';
 
 let preference: TokenListPreference = { maxCount: null, minValue: null };
 const setTokenListPreference = vi.fn(async () => {});

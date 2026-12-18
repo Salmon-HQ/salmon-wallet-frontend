@@ -4,7 +4,7 @@
  * the ink is resolved at render from `chain.hintInk[blockchain]`.
  */
 import type { BlockchainBalance } from '../types/ui/balance-card';
-import { NETWORK_DISPLAY } from './networkDisplay';
+import { NETWORK_DISPLAY } from './network-display';
 
 export interface BalanceCue {
   /** The page the cue leads to. */

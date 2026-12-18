@@ -28,7 +28,7 @@ vi.mock('../storage', () => ({
 
 import { saveBitcoinChoice, useUserConfig } from './useUserConfig';
 import type { UserConfig } from '../types/account';
-import { DEFAULT_TOKEN_LIST_PREFERENCE } from '../utils/tokenListFold';
+import { DEFAULT_TOKEN_LIST_PREFERENCE } from '../utils/token-list-fold';
 
 const account = {
   network: { environment: 'solana-mainnet' as const, blockchain: 'solana' },

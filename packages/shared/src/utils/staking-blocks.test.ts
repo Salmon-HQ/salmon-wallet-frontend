@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { stakeAccountsBlocks, stakingSectionBlocks } from './stakingBlocks';
+import { stakeAccountsBlocks, stakingSectionBlocks } from './staking-blocks';
 import type { Token } from '../types/ui';
 
 const t = (key: string) => key;

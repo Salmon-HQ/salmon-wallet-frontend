@@ -29,7 +29,7 @@ jest.mock('@salmon/shared', () =>
     },
     resolveMotionMs: (ms: number, reduced: boolean) => (reduced ? 0 : ms),
     // The curve math is real: bounds and resampling are what the path is made of.
-    ...jest.requireActual('@salmon/shared/src/utils/priceChartPath'),
+    ...jest.requireActual('@salmon/shared/src/utils/price-chart-path'),
   })
 );
 

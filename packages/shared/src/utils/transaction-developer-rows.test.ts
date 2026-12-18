@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import { buildTransactionDeveloperSections } from './transactionDeveloperRows';
+import { buildTransactionDeveloperSections } from './transaction-developer-rows';
 import type { Transaction } from '../types';
 
 const t = vi.fn((key: string, optionsOrDefault?: string | Record<string, unknown>) => {

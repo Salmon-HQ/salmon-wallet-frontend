@@ -19,7 +19,7 @@
  *   says and must open regardless.
  *
  * The store links the screen opens are constants here, never read from the
- * file — see `storeRelease.ts` in packages/shared for why.
+ * file — see `store-release.ts` in packages/shared for why.
  */
 
 import Constants from 'expo-constants';

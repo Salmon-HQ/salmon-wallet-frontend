@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { allowlistForDevice, parsePowerupSwitches, toPowerupAllowlist } from './powerupSwitches';
+import { allowlistForDevice, parsePowerupSwitches, toPowerupAllowlist } from './powerup-switches';
 
 describe('parsePowerupSwitches — fail closed', () => {
   it('reads a well-formed list, keeping a reason only on a disabled entry', () => {

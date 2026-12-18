@@ -38,7 +38,7 @@ import {
   formatFiatChange,
   formatFiatPrecise,
   getCurrencySymbol,
-} from '../utils/currencyFormatting';
+} from '../utils/currency-formatting';
 
 // ============================================================================
 // Types

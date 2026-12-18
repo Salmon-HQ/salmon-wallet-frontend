@@ -334,7 +334,7 @@ Not judged by the patterns: the names none.
 
 Not judged at all: a file name matching `\.(native|off)\.tsx?$`, `\.generated\.ts$`, `^(_layout|\+not-found|\+html|\[[A-Za-z]+\])\.tsx$`.
 
-Exceptions (69): Files named another way today.
+Exceptions (46): Files named another way today.
 
 - `apps/extension/src/lib/SalmonAddress.ts -> salmon-address.ts`
 - `apps/extension/src/lib/SolanaProvider.ts -> solana-provider.ts`
@@ -373,29 +373,6 @@ Exceptions (69): Files named another way today.
 - `packages/shared/src/theme/iconBubble.ts -> icon-bubble.ts`
 - `packages/shared/src/theme/onboardingGrid.ts -> onboarding-grid.ts`
 - `packages/shared/src/theme/withAlpha.ts -> with-alpha.ts`
-- `packages/shared/src/utils/ContentLoader.ts -> content-loader.ts`
-- `packages/shared/src/utils/accountAddPanelCopy.ts -> account-add-panel-copy.ts`
-- `packages/shared/src/utils/activityRows.ts -> activity-rows.ts`
-- `packages/shared/src/utils/appearanceOptions.ts -> appearance-options.ts`
-- `packages/shared/src/utils/balanceCues.ts -> balance-cues.ts`
-- `packages/shared/src/utils/currencyFormatting.ts -> currency-formatting.ts`
-- `packages/shared/src/utils/networkDisplay.ts -> network-display.ts`
-- `packages/shared/src/utils/overflowEdges.ts -> overflow-edges.ts`
-- `packages/shared/src/utils/powerupBadgeTier.ts -> powerup-badge-tier.ts`
-- `packages/shared/src/utils/powerupFacts.ts -> powerup-facts.ts`
-- `packages/shared/src/utils/powerupSwitches.ts -> powerup-switches.ts`
-- `packages/shared/src/utils/priceChartPath.ts -> price-chart-path.ts`
-- `packages/shared/src/utils/recipientOptions.ts -> recipient-options.ts`
-- `packages/shared/src/utils/scalingCore.ts -> scaling-core.ts`
-- `packages/shared/src/utils/sendReceiptRows.ts -> send-receipt-rows.ts`
-- `packages/shared/src/utils/sendRequestReview.ts -> send-request-review.ts`
-- `packages/shared/src/utils/stakingBlocks.ts -> staking-blocks.ts`
-- `packages/shared/src/utils/storeRelease.ts -> store-release.ts`
-- `packages/shared/src/utils/tokenListFold.ts -> token-list-fold.ts`
-- `packages/shared/src/utils/tokenRowDisplay.ts -> token-row-display.ts`
-- `packages/shared/src/utils/transactionDeveloperRows.ts -> transaction-developer-rows.ts`
-- `packages/shared/src/utils/transactionDisplay.ts -> transaction-display.ts`
-- `packages/shared/src/utils/walletCards.ts -> wallet-cards.ts`
 - `packages/ui/src/components/Button/actionHandover.ts -> action-handover.ts`
 - `packages/ui/src/components/TransactionDetail/detailStyles.ts -> detail-styles.ts`
 - `packages/ui/src/motion/screenSlide.ts -> screen-slide.ts`

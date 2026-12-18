@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { createScalers, DESIGN_HEIGHT, DESIGN_WIDTH } from './scalingCore';
+import { createScalers, DESIGN_HEIGHT, DESIGN_WIDTH } from './scaling-core';
 
 describe('createScalers', () => {
   it('is the identity on the design device', () => {

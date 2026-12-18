@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { SendRequest } from '../types/ui/send-sheet';
-import { isSendRequestUnderfunded, sendRequestReviewRows } from './sendRequestReview';
+import { isSendRequestUnderfunded, sendRequestReviewRows } from './send-request-review';
 
 const token = { address: 'usdc', symbol: 'USDC', name: 'USD Coin', decimals: 6, uiAmount: 1 };
 const request = (fields: {

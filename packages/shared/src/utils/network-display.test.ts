@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { readNetworkId } from './networkDisplay';
+import { readNetworkId } from './network-display';
 
 describe('readNetworkId', () => {
   it('reads the chain and the environment', () => {

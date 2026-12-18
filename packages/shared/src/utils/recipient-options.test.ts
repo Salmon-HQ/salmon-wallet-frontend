@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { MAX_RECENTS, recipientOptions } from './recipientOptions';
+import { MAX_RECENTS, recipientOptions } from './recipient-options';
 
 const send = (destination: string) =>
   ({ type: 'send', outputs: [{ destination }] }) as unknown as Parameters<

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { RESAMPLE_POINTS, buildLinePath, getDataBounds, resampleYs } from './priceChartPath';
+import { RESAMPLE_POINTS, buildLinePath, getDataBounds, resampleYs } from './price-chart-path';
 
 const HEIGHT = 200;
 const WIDTH = 300;

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createSemantic } from '../theme';
-import { powerupBadgeTier } from './powerupBadgeTier';
+import { powerupBadgeTier } from './powerup-badge-tier';
 
 describe('powerupBadgeTier', () => {
   const semantic = createSemantic('dark');

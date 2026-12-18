@@ -10,7 +10,7 @@ import {
   transactionTypeDisplayFor,
   withPlatformGlyphs,
   transactionVerbKey,
-} from './transactionDisplay';
+} from './transaction-display';
 
 const amount = (
   symbol: string,

@@ -5,7 +5,7 @@
  * All accept a USD amount + currency code + exchange rate and produce
  * locale-appropriate strings.
  *
- * @module utils/currencyFormatting
+ * @module utils/currency-formatting
  */
 
 import round from 'lodash-es/round';

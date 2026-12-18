@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { overflowEdges } from './overflowEdges';
+import { overflowEdges } from './overflow-edges';
 
 describe('overflowEdges', () => {
   it('fades only toward hidden content', () => {
