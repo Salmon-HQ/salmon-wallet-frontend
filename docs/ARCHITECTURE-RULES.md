@@ -686,11 +686,10 @@ Any other area may be imported. An import whose file is itself inside a banned a
 
 Each value name is judged at the file that declares it, through re-exports; a type-only name is not judged.
 
-Exceptions (24): Screens that reach below the hooks today.
+Exceptions (22): Screens that reach below the hooks today.
 
 - `apps/extension/src/pages/dapp/DAppSignInApprovalPage.tsx -> packages/shared/src/blockchain/solana/sign-in.ts`
 - `apps/mobile/app/(app)/_layout.tsx -> packages/shared/src/core/confirmation/SignatureRequestContext.tsx`
-- `apps/mobile/app/(auth)/create.tsx -> packages/shared/src/crypto/mnemonic.ts`
 - `apps/mobile/app/(auth)/create.tsx -> packages/shared/src/storage/stash.ts`
 - `apps/mobile/app/(auth)/create.tsx -> packages/shared/src/storage/types.ts`
 - `apps/mobile/app/(auth)/password.tsx -> packages/shared/src/api/client.ts`
@@ -705,7 +704,6 @@ Exceptions (24): Screens that reach below the hooks today.
 - `apps/mobile/src/components/PasswordInput/PasswordStrengthBar.tsx -> packages/shared/src/crypto/password.ts`
 - `apps/mobile/src/components/TransactionConfirmation/ConfirmationHost.tsx -> packages/shared/src/core/confirmation/receipt.ts`
 - `apps/mobile/src/components/TransactionConfirmation/ConfirmationHost.tsx -> packages/shared/src/core/confirmation/useSignatureRequestHost.ts`
-- `packages/ui/src/components/CreateWalletPage/CreateWalletPage.tsx -> packages/shared/src/crypto/mnemonic.ts`
 - `packages/ui/src/components/PasswordInput/PasswordStrengthBar.tsx -> packages/shared/src/crypto/password.ts`
 - `packages/ui/src/components/PasswordPage/PasswordPage.tsx -> packages/shared/src/api/client.ts`
 - `packages/ui/src/components/PasswordPage/PasswordPage.tsx -> packages/shared/src/crypto/encryption.ts`

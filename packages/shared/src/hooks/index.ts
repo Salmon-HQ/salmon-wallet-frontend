@@ -265,6 +265,7 @@ export type { PhraseBackupStep, UsePhraseBackupSheetResult } from './usePhraseBa
 export type { PasswordConfirmState, UsePasswordConfirmParams } from './usePasswordConfirm';
 export { useNftsGrid } from './useNftsGrid';
 export type { NftSpamNotice, UseNftsGridParams } from './useNftsGrid';
+export { useNewRecoveryPhrase } from './useNewRecoveryPhrase';
 export { useRecoveryPhraseEntry } from './useRecoveryPhraseEntry';
 export { useSetupPasswordForm } from './useSetupPasswordForm';
 export type { UseSetupPasswordFormParams } from './useSetupPasswordForm';

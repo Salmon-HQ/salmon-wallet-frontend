@@ -30,7 +30,6 @@ jest.mock('../../hooks/useSecretClipboard', () => ({
 jest.mock('@salmon/shared', () =>
   require('../../test-utils/sharedWith').sharedWith({
     ...jest.requireActual('../../test-utils/themeTokens'),
-    generateMnemonic: () => PHRASE,
     generateValidationPositions: () => [1, 2, 3],
     validateMnemonicWords: () => ({ isValid: false, results: [] }),
     setStashItem: jest.fn(),
@@ -39,6 +38,12 @@ jest.mock('@salmon/shared', () =>
     STASH_KEYS: { PENDING_MNEMONIC: 'pending-mnemonic' },
   })
 );
+
+// Where the phrase hook takes its generator from.
+jest.mock('../../../../packages/shared/src/crypto/mnemonic', () => ({
+  ...jest.requireActual('../../../../packages/shared/src/crypto/mnemonic'),
+  generateMnemonic: () => PHRASE,
+}));
 
 jest.mock('../../src/icons', () => ({
   CheckCircleIcon: () => null,
