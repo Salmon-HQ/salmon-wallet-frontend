@@ -79,6 +79,9 @@ const POWERUP_DOORS = [
       '**/utils/storage-compat.*',
       '**/blockchain/*/*-account',
       '**/blockchain/*/*-account.*',
+      // The rates shown when the backend fails: one object every screen reads.
+      '**/api/services/exchange-rates',
+      '**/api/services/exchange-rates.*',
       '@solana/transaction-confirmation',
     ],
     message:
@@ -93,11 +96,11 @@ const POWERUP_DOORS = [
     message: 'A Powerup proposes through useRequestSignature(); the apps mount the provider.',
   },
   {
-    // The same doors by name through a barrel (hooks, core, the
+    // The same doors by name through a barrel (hooks, core, api, the
     // package root, a relative parent), should one ever re-export
     // them (spec 043).
     regex:
-      '(^|/)(hooks|core|confirmation)(/index(\\.[cm]?[jt]sx?)?)?$|^@salmon/shared$|^\\.\\.(/\\.\\.)*(/index(\\.[cm]?[jt]sx?)?)?$',
+      '(^|/)(hooks|core|confirmation|api|services)(/index(\\.[cm]?[jt]sx?)?)?$|^@salmon/shared$|^\\.\\.(/\\.\\.)*(/index(\\.[cm]?[jt]sx?)?)?$',
     importNames: [
       'useRequestReceivedSignature',
       'ReceivedSignatureContext',
@@ -111,6 +114,7 @@ const POWERUP_DOORS = [
       'useNewRecoveryPhrase',
       'usePendingPhrase',
       'useCreateWallet',
+      'FALLBACK_RATES',
     ],
     message:
       'A Powerup never signs bytes it did not declare: propose through requestSignature() from core/confirmation (spec 043).',

@@ -90,7 +90,7 @@ Every rule reads each file under a root whose name ends with an extension, excep
 
 - Roots: `apps/extension/src`, `apps/mobile/app`, `apps/mobile/hooks`, `apps/mobile/src`, `apps/mobile/utils`, `packages/assets/src`, `packages/shared/src`, `packages/ui/src`
 - Extensions: `.ts`, `.tsx`
-- Skipped folders: `__tests__`, `__mocks__`, `fixtures`, `test-utils`, `node_modules`, `dist`, `.output`, `.expo`, `.maestro`, `.playwright`
+- Skipped folders: `__tests__`, `fixtures`, `test-utils`, `node_modules`, `dist`, `.expo`, `.maestro`, `.playwright`
 - Skipped endings: `.test.ts`, `.test.tsx`, `.spec.ts`, `.spec.tsx`, `.d.ts`
 
 ## Rules
@@ -134,7 +134,7 @@ None.
 
 ### powerup id
 
-A Powerup id written outside its manifest is compared with or passed to a value typed `PowerupId` (or a union that holds it), never a plain `string`, so the compiler rejects a misspelt or renamed id.
+In code outside the Powerups folder (`packages/shared/src/powerups`) that imports Powerup code, a Powerup id is compared with or passed to a value typed `PowerupId` (or a union that holds it), never a plain `string`, so the compiler rejects a misspelt or renamed id. Files inside the Powerups folder are not judged: the finder reads the ids from the manifests there.
 
 Fix: Type the value it is compared with or passed to as PowerupId, or a union that holds it such as HomeSubTabKey (type-only import), or write '<id>' satisfies PowerupId.
 
