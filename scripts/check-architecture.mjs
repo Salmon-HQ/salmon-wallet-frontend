@@ -855,9 +855,11 @@ export const resolveModule = (
   root,
   { files, resolve },
   from,
-  specifier,
+  written,
   fileAt = (rel) => isFile(root, rel)
 ) => {
+  // A bundler suffix (`./x.svg?raw`) names the same file.
+  const specifier = written.replace(/[?#].*$/, '');
   const bases = [];
   if (specifier.startsWith('.')) bases.push(path.posix.join(path.posix.dirname(from), specifier));
   else {
@@ -939,7 +941,7 @@ const statementsOf = (sourceFile) => {
     if (
       ts.isImportTypeNode(node) &&
       ts.isLiteralTypeNode(node.argument) &&
-      ts.isStringLiteral(node.argument.literal)
+      ts.isStringLiteralLike(node.argument.literal)
     )
       add(node, node.argument.literal.text, [{ name: '*', typeOnly: true }]);
     else if (
