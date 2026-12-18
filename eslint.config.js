@@ -45,33 +45,53 @@ const POWERUP_DOORS = [
       '**/core/signing/**',
       '**/core/broadcast',
       '**/core/broadcast/**',
+      '**/core/prepared-transactions',
+      '**/core/prepared-transactions.*',
       // Core's received-transaction door and the flow that uses it
       // sign bytes no declaration describes (spec 043).
       '**/core/confirmation/received',
+      '**/core/confirmation/received.*',
       '**/hooks/useSolanaPayTransactionRequest',
+      '**/hooks/useSolanaPayTransactionRequest.*',
+      '**/hooks/useNftBurn',
+      '**/hooks/useNftBurn.*',
+      '**/hooks/useNftTransfer',
+      '**/hooks/useNftTransfer.*',
       '**/SolanaPayRequestSheet',
       '**/SolanaPayRequestSheet/**',
       '**/crypto',
       '**/crypto/**',
       '**/storage',
       '**/storage/**',
-      '**/blockchain/*/*Account',
-      '**/blockchain/*/*Account.*',
+      '**/utils/session-key-cache',
+      '**/utils/session-key-cache.*',
+      '**/utils/storage-compat',
+      '**/utils/storage-compat.*',
+      '**/blockchain/*/*-account',
+      '**/blockchain/*/*-account.*',
+      // The rates shown when the backend fails: one object every screen reads.
+      '**/api/services/exchange-rates',
+      '**/api/services/exchange-rates.*',
       '@solana/transaction-confirmation',
     ],
     message:
       'A Powerup never signs, stores or broadcasts: propose through requestSignature() from core/confirmation (spec 027 §2).',
   },
   {
-    // The same doors by name through a barrel (hooks, core, the
+    // The same doors by name through a barrel (hooks, core, api, the
     // package root, a relative parent), should one ever re-export
     // them (spec 043).
-    regex: '(^|/)(hooks|core|confirmation)(/index)?$|^@salmon/shared$|^\\.\\.(/\\.\\.)*(/index)?$',
+    regex:
+      '(^|/)(hooks|core|confirmation|api|services)(/index(\\.[cm]?[jt]sx?)?)?$|^@salmon/shared$|^\\.\\.(/\\.\\.)*(/index(\\.[cm]?[jt]sx?)?)?$',
     importNames: [
       'useRequestReceivedSignature',
       'ReceivedSignatureContext',
       'useSolanaPayTransactionRequest',
       'useSolanaPayRequest',
+      'signAndSendPreparedSolanaTransactions',
+      'useNftBurn',
+      'useNftTransfer',
+      'FALLBACK_RATES',
     ],
     message:
       'A Powerup never signs bytes it did not declare: propose through requestSignature() from core/confirmation (spec 043).',
@@ -303,7 +323,7 @@ export default [
     },
   },
   {
-    files: ['packages/ui/src/**/*.{ts,tsx}'],
+    files: ['packages/ui/src/**/*.{ts,tsx}', 'packages/ui/test/**/*.{ts,tsx}'],
     rules: {
       'no-restricted-imports': [
         'error',
@@ -402,8 +422,11 @@ export default [
   //
   // A Powerup's screens live outside `powerups/`: each app's Powerups entry
   // registers them (mobile `src/powerups/index.ts`, the kit `src/powerups.ts`,
-  // the extension `pages/home/powerupBodies.tsx`), so they are listed here.
-  powerupBoundary(['**/powerups/**/*.{ts,tsx}', 'apps/extension/src/pages/home/powerupBodies.tsx']),
+  // the extension `pages/home/powerup-bodies.tsx`), so they are listed here.
+  powerupBoundary([
+    '**/powerups/**/*.{ts,tsx}',
+    'apps/extension/src/pages/home/powerup-bodies.tsx',
+  ]),
   powerupBoundary(['packages/shared/src/**/powerups/**/*.{ts,tsx}'], SHARED_OWNERSHIP, [
     '**/*.native.{ts,tsx}',
   ]),

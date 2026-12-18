@@ -11,7 +11,7 @@ import { useTranslation } from 'react-i18next';
 import { fontFamily, fontSize, spacing } from '@salmon/shared';
 
 import { useSemantic } from '../../theme/ThemeProvider';
-import { PrimaryButton } from '../Button';
+import { PrimaryButton } from '../PrimaryButton';
 import { Card } from '../Card';
 import { InputAddress } from '../InputAddress';
 import { SettingsPanelContent } from '../SettingsPanelContent';

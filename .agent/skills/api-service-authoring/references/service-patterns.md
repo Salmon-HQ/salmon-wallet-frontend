@@ -192,7 +192,7 @@ After creating a service, export it from:
 
 ## Real examples
 
-- Simple with SmartCache: `services/exchangeRates.ts`
+- Simple with SmartCache: `services/exchange-rates.ts`
 - Promise-based cache: `services/network.ts`
 - With DI adapters: `services/solana.ts`, `services/bitcoin.ts`
 - With rate limiting: `services/balance.ts` (chunked price fetches)

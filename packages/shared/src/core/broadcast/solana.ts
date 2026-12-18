@@ -26,7 +26,7 @@ import {
   sendExpectingOutcome,
   SolanaOutcomeUnknownError,
 } from '../../blockchain/solana/confirm';
-import type { SolanaRpc, SolanaRpcSubscriptions } from '../../blockchain/solana/networks';
+import type { SolanaRpc, SolanaRpcSubscriptions } from '../../blockchain';
 import { TransactionRequestError } from '../../blockchain/solana/transaction-request';
 import { assertReceivedTransactionSignable } from '../../blockchain/solana/transaction-request-checks';
 import {

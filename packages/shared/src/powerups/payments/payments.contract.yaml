@@ -8,12 +8,12 @@ backendRoutes:
   - 'GET /v1/solana-{env}/account/{address}/balance'
   - 'POST /v1/events'
 handoffs:
-  # useBalance's fetchSolanaBalance calls getBalance() on the account it is given; every Solana account is a SolanaReadAccount, which SolanaAccount.ts extends.
+  # useBalance's fetchSolanaBalance calls getBalance() on the account it is given; every Solana account is a SolanaReadAccount, which solana-account.ts extends.
   - from: 'packages/shared/src/hooks/useBalance.ts#fetchSolanaBalance'
-    at: 'packages/shared/src/blockchain/solana/SolanaReadAccount.ts#SolanaReadAccount.getBalance'
-    via: packages/shared/src/blockchain/solana/SolanaAccount.ts
+    at: 'packages/shared/src/blockchain/solana/solana-read-account.ts#SolanaReadAccount.getBalance'
+    via: packages/shared/src/blockchain/solana/solana-account.ts
   # getBalance calls the balance fetcher the account was built with; solanaApiFunctions in solana.ts hands it fetchSolanaAccountBalance.
-  - from: 'packages/shared/src/blockchain/solana/SolanaReadAccount.ts#SolanaReadAccount.fetchSolanaBalance'
+  - from: 'packages/shared/src/blockchain/solana/solana-read-account.ts#SolanaReadAccount.fetchSolanaBalance'
     at: 'packages/shared/src/api/services/solana.ts#fetchSolanaAccountBalance'
     via: packages/shared/src/api/services/solana.ts
 networkNode:

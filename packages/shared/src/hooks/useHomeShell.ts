@@ -17,15 +17,17 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { getBlockchainFromNetworkId } from '../config/blockchains';
-import type { BlockchainType, PowerupDisabledReason } from '../types/blockchain';
-import type { CoinInfo } from '../types/price';
-import type { Token } from '../types/ui';
-import type { BlockchainBalance, BlockchainId } from '../types/ui/balance-card';
+import type { BlockchainType } from '../config';
+import type { PowerupDisabledReason } from '../types';
+import type { CoinInfo } from '../types';
+import type { Token } from '../types';
+import type { BlockchainId } from '../theme';
+import type { BlockchainBalance } from '../types';
 import { useHomeTabOrder } from './useHomeTabOrder';
 // Type-only: erased before any bundler runs, so a Powerups-off build still
 // reaches no manifest. The ids themselves arrive at runtime as
 // `allPowerupKeys`, read by the app through the aliased Powerups entry.
-import type { PowerupId } from '../powerups/registry';
+import type { PowerupId } from '../powerups';
 
 /**
  * The in-page sub-tabs. NFTs only exist on Solana — see `nftsOffered` — and

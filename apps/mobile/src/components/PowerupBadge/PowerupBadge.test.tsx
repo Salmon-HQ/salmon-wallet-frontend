@@ -9,7 +9,7 @@ import { render, screen } from '@testing-library/react-native';
 jest.mock('@salmon/shared', () =>
   require('../../../test-utils/sharedWith').sharedWith({
     ...jest.requireActual('../../../test-utils/themeTokens'),
-    powerupBadgeTier: jest.requireActual('@salmon/shared/src/utils/powerupBadgeTier')
+    powerupBadgeTier: jest.requireActual('@salmon/shared/src/utils/powerup-badge-tier')
       .powerupBadgeTier,
   })
 );

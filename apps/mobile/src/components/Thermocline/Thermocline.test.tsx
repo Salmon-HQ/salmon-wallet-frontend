@@ -23,7 +23,7 @@ jest.mock('@salmon/shared', () =>
 import { Thermocline } from './Thermocline';
 
 // The tab bar's geometry: `componentSizes.tabBarRadius` (the control radius,
-// 12 — a control, not a pill; pinned in shared's `controlRadius.test.ts`).
+// 12 — a control, not a pill; pinned in shared's `control-radius.test.ts`).
 const GEOMETRY = { borderRadius: 12 };
 
 describe('Thermocline', () => {

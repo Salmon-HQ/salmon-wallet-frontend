@@ -9,7 +9,7 @@ vi.mock('../api/services/powerups', () => ({ getPowerupAvailability: vi.fn() }))
 import { focusManager } from '@tanstack/react-query';
 import { getPowerupAvailability } from '../api/services/powerups';
 import { resetNetworkPowerupsCache, useNetworkPowerups } from './useNetworkPowerups';
-import { EMPTY_POWERUP_ALLOWLIST } from '../utils/powerupSwitches';
+import { EMPTY_POWERUP_ALLOWLIST } from '../utils/powerup-switches';
 
 const availability = vi.mocked(getPowerupAvailability);
 

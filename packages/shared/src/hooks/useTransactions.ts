@@ -29,11 +29,11 @@
 
 import { useCallback, useEffect, useMemo } from 'react';
 import { useInfiniteQuery, useQueryClient } from '@tanstack/react-query';
-import type { BlockchainAccount, NetworkId } from '../types/blockchain';
-import type { Transaction, TransactionItem } from '../types/transaction';
+import type { BlockchainAccount, NetworkId } from '../types';
+import type { Transaction, TransactionItem } from '../types';
 import { isSolanaAccount, getBlockchainFromNetworkId } from '../utils/account';
 import { transformSolanaTransaction, transformMultichainTransaction } from '../utils/transactions';
-import { queryKeys } from '../query/keys';
+import { queryKeys } from '../query';
 
 /**
  * Options for the useTransactions hook

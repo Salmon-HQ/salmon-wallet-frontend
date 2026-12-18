@@ -44,7 +44,8 @@ import {
   VaultIcon,
   iconSize,
 } from '../../icons';
-import { PrimaryButton, SecondaryButton } from '../Button';
+import { PrimaryButton } from '../PrimaryButton';
+import { SecondaryButton } from '../SecondaryButton';
 import { Card } from '../Card';
 import { ConfirmDialog } from '../ConfirmDialog';
 import { DerivedAccountCard, DerivedAccountCardSkeleton } from '../DerivedAccountCard';
@@ -54,7 +55,7 @@ import { ReservedSlot } from '../OnboardingLayout';
 import { PasswordInput } from '../PasswordInput';
 import { VaultRefusedDialog } from '../ResetConfirm';
 import { SectionLabel } from '../SectionLabel';
-import { SeedPhraseEntry } from '../SeedPhrase';
+import { SeedPhraseEntry } from '../SeedPhraseEntry';
 import { SettingsPanelContent } from '../SettingsPanelContent';
 import { TextInput } from '../TextInput';
 import { WarningNotice } from '../WarningNotice';

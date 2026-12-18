@@ -1,4 +1,4 @@
-import type { DetectedERC20Token } from '../api/services/ethereum';
+import type { DetectedERC20Token } from '../api';
 
 /**
  * The loose token shape the search filter reads — anything with a name and a

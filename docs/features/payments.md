@@ -25,8 +25,8 @@ flowchart TD
   a1(["Browser extension"])
   n1["payments Powerup, packages/shared/src/powerups/payments/"]
   n2["packages/shared/src/hooks/useBalance.ts#fetchSolanaBalance"]
-  n3["packages/shared/src/blockchain/solana/SolanaReadAccount.ts#SolanaReadAccount.getBalance"]
-  n4["packages/shared/src/blockchain/solana/SolanaReadAccount.ts#SolanaReadAccount.fetchSolanaBalance"]
+  n3["packages/shared/src/blockchain/solana/solana-read-account.ts#SolanaReadAccount.getBalance"]
+  n4["packages/shared/src/blockchain/solana/solana-read-account.ts#SolanaReadAccount.fetchSolanaBalance"]
   n5["packages/shared/src/api/services/solana.ts#fetchSolanaAccountBalance"]
   subgraph g0["Salmon backend"]
     u0{{"GET /v1/solana-{env}/account/{address}/balance"}}
@@ -44,7 +44,7 @@ flowchart TD
   a0 --> n1
   a1 --> n1
   n1 --> n2
-  n2 -.->|"handed over at run time, wired in packages/shared/src/blockchain/solana/SolanaAccount.ts"| n3
+  n2 -.->|"handed over at run time, wired in packages/shared/src/blockchain/solana/solana-account.ts"| n3
   n3 --> n4
   n4 -.->|"handed over at run time, wired in packages/shared/src/api/services/solana.ts"| n5
   n5 --> u0
@@ -72,8 +72,8 @@ flowchart TD
 | Backend routes | `GET /v1/solana-{env}/account/{address}/balance`, `POST /v1/events` | check |
 | Node reads | `getSignaturesForAddress`, `getTransaction` | check |
 | Why it reads the node | Each request has its own reference key. While an unpaid request is open on screen, every 5 seconds the wallet asks the Solana node which transactions mention its key, then reads the matching transactions, oldest first and at most 60 per round, to confirm that at least the requested amount arrived and who paid (a payment in several parts is not recognised); each round goes on from the last transaction the one before ruled out, and when the list is longer than one round can walk (10,000 entries) the next rounds go on down it from where that one stopped, so transactions that only mention the key delay a payment by the rounds it takes to read through them and do not hide it; a round is skipped while the previous answer is still on its way. When the payments screen opens, it checks every unpaid request once from the beginning, one after another, leaving out those that expired more than 7 days ago. A payment that arrives after the request's deadline still counts and is shown as paid after it expired. | reviewer |
-| Hand-off | `packages/shared/src/hooks/useBalance.ts#fetchSolanaBalance` → `packages/shared/src/blockchain/solana/SolanaReadAccount.ts#SolanaReadAccount.getBalance`, wired in `packages/shared/src/blockchain/solana/SolanaAccount.ts` | check |
-| Hand-off | `packages/shared/src/blockchain/solana/SolanaReadAccount.ts#SolanaReadAccount.fetchSolanaBalance` → `packages/shared/src/api/services/solana.ts#fetchSolanaAccountBalance`, wired in `packages/shared/src/api/services/solana.ts` | check |
+| Hand-off | `packages/shared/src/hooks/useBalance.ts#fetchSolanaBalance` → `packages/shared/src/blockchain/solana/solana-read-account.ts#SolanaReadAccount.getBalance`, wired in `packages/shared/src/blockchain/solana/solana-account.ts` | check |
+| Hand-off | `packages/shared/src/blockchain/solana/solana-read-account.ts#SolanaReadAccount.fetchSolanaBalance` → `packages/shared/src/api/services/solana.ts#fetchSolanaAccountBalance`, wired in `packages/shared/src/api/services/solana.ts` | check |
 | Hand-offs as calls made at run time | each hand-off: the first symbol calls the second while the app runs | reviewer |
 
 `check` means `pnpm check:contracts` proves the value against the code, or reads it from the code (the manifest); `reviewer` means a person confirms it.

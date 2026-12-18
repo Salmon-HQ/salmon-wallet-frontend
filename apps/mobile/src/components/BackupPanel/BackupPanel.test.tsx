@@ -92,15 +92,18 @@ jest.mock('../SettingsScreenLayout', () => {
   };
 });
 
-jest.mock('../Button', () => {
+jest.mock('../PrimaryButton', () => {
   const { Text: RNText, TouchableOpacity: RNTouchable } = require('react-native');
   const Button = ({ children, onPress, disabled, testID }: Record<string, any>) => (
     <RNTouchable onPress={onPress} disabled={disabled} testID={testID}>
       <RNText>{children}</RNText>
     </RNTouchable>
   );
-  return { PrimaryButton: Button, SecondaryButton: Button };
+  return { PrimaryButton: Button };
 });
+jest.mock('../SecondaryButton', () => ({
+  SecondaryButton: jest.requireMock('../PrimaryButton').PrimaryButton,
+}));
 
 // Stand-in for the real sheet: it only has to prove the panel routes the
 // reveal through a password check before showing anything.

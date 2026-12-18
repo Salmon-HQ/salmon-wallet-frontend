@@ -37,7 +37,7 @@ import {
   WarningNotice,
 } from '../../src/components';
 import { VaultIcon } from '../../src/icons';
-import { setPendingSeedVaultSelection } from '../../src/seed-vault/pendingSelection';
+import { setPendingSeedVaultSelection } from '../../src/seed-vault/pending-selection';
 import { useSeedVaultAccess } from '../../src/seed-vault/useSeedVaultAccess';
 import { useSemantic } from '../../src/theme/useThemedStyles';
 

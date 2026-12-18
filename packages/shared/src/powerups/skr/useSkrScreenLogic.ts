@@ -12,8 +12,8 @@ import { useSkrStake } from '../../hooks/useStaking';
 import type { PriceChartPeriod } from '../../types';
 import { formatPercentage } from '../../utils/formatting';
 import { PERIOD_TO_DAYS } from '../../utils/price-constants';
-import type { SkrMarket, SkrScreenInput } from './skrBlocks';
-import { skrView, type SkrView } from './skrView';
+import type { SkrMarket, SkrScreenInput } from './skr-blocks';
+import { skrView, type SkrView } from './skr-view';
 
 export interface UseSkrScreenLogicParams {
   publicKey: string;

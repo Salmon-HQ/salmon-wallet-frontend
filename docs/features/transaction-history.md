@@ -24,10 +24,10 @@ flowchart TD
   a0(["Mobile app"])
   a1(["Browser extension"])
   n1["packages/shared/src/hooks/useTransactions.ts#useTransactions"]
-  n2["packages/shared/src/blockchain/solana/SolanaReadAccount.ts#SolanaReadAccount.getRecentTransactions"]
+  n2["packages/shared/src/blockchain/solana/solana-read-account.ts#SolanaReadAccount.getRecentTransactions"]
   n3["packages/shared/src/blockchain/solana/transactions.ts#getRecentTransactions"]
   n4["packages/shared/src/api/services/solana.ts#getSolanaTransactions"]
-  n5["packages/shared/src/blockchain/bitcoin/BitcoinAccount.ts#BitcoinAccount.getRecentTransactions"]
+  n5["packages/shared/src/blockchain/bitcoin/bitcoin-account.ts#BitcoinAccount.getRecentTransactions"]
   n6["packages/shared/src/api/services/bitcoin.ts#fetchBitcoinAccountRecentTransactions"]
   n7["packages/shared/src/hooks/useAccountActivity.ts#useAccountActivity"]
   subgraph g0["Salmon backend"]
@@ -44,7 +44,7 @@ flowchart TD
   f1[/"#quot;Failed to load transactions#quot; in place of the list, with #quot;Tap to retry#quot;. On Solana, a failure other than a dropped connection is also written to the app log."/]
   a0 --> n1
   a1 --> n1
-  n1 -.->|"handed over at run time, wired in packages/shared/src/blockchain/solana/SolanaAccount.ts"| n2
+  n1 -.->|"handed over at run time, wired in packages/shared/src/blockchain/solana/solana-account.ts"| n2
   n2 --> n3
   n3 -.->|"handed over at run time, wired in packages/shared/src/api/services/solana.ts"| n4
   n1 -.->|"handed over at run time, wired in packages/shared/src/blockchain/bitcoin/factory.ts"| n5
@@ -66,17 +66,17 @@ flowchart TD
 | Kind | flow | check |
 | Owner | Luca | reviewer |
 | Networks | `solana-mainnet`, `solana-devnet`, `bitcoin-mainnet`, `bitcoin-testnet` | check |
-| Steps, solana | `packages/shared/src/hooks/useTransactions.ts#useTransactions` → `packages/shared/src/blockchain/solana/SolanaReadAccount.ts#SolanaReadAccount.getRecentTransactions` → `packages/shared/src/blockchain/solana/transactions.ts#getRecentTransactions` → `packages/shared/src/api/services/solana.ts#getSolanaTransactions` | check |
-| Steps, bitcoin | `packages/shared/src/hooks/useTransactions.ts#useTransactions` → `packages/shared/src/blockchain/bitcoin/BitcoinAccount.ts#BitcoinAccount.getRecentTransactions` → `packages/shared/src/api/services/bitcoin.ts#fetchBitcoinAccountRecentTransactions` | check |
+| Steps, solana | `packages/shared/src/hooks/useTransactions.ts#useTransactions` → `packages/shared/src/blockchain/solana/solana-read-account.ts#SolanaReadAccount.getRecentTransactions` → `packages/shared/src/blockchain/solana/transactions.ts#getRecentTransactions` → `packages/shared/src/api/services/solana.ts#getSolanaTransactions` | check |
+| Steps, bitcoin | `packages/shared/src/hooks/useTransactions.ts#useTransactions` → `packages/shared/src/blockchain/bitcoin/bitcoin-account.ts#BitcoinAccount.getRecentTransactions` → `packages/shared/src/api/services/bitcoin.ts#fetchBitcoinAccountRecentTransactions` | check |
 | Order of the steps as the flow | as listed in Steps | reviewer |
 | Backend routes | `GET /v1/solana-{env}/account/{address}/transactions`, `GET /v1/bitcoin-{env}/account/{address}/transactions` | check |
 | Node reads | `logsNotifications` | check |
 | Walk also starts at | `packages/shared/src/hooks/useAccountActivity.ts#useAccountActivity` | check |
 | Why it reads the node | On Solana, Home keeps one subscription open with the node for every transaction that mentions the address; each notification refreshes the history. | reviewer |
-| Hand-off | `packages/shared/src/hooks/useTransactions.ts#useTransactions` → `packages/shared/src/blockchain/solana/SolanaReadAccount.ts#SolanaReadAccount.getRecentTransactions`, wired in `packages/shared/src/blockchain/solana/SolanaAccount.ts` | check |
+| Hand-off | `packages/shared/src/hooks/useTransactions.ts#useTransactions` → `packages/shared/src/blockchain/solana/solana-read-account.ts#SolanaReadAccount.getRecentTransactions`, wired in `packages/shared/src/blockchain/solana/solana-account.ts` | check |
 | Hand-off | `packages/shared/src/blockchain/solana/transactions.ts#getRecentTransactions` → `packages/shared/src/api/services/solana.ts#getSolanaTransactions`, wired in `packages/shared/src/api/services/solana.ts` | check |
-| Hand-off | `packages/shared/src/hooks/useTransactions.ts#useTransactions` → `packages/shared/src/blockchain/bitcoin/BitcoinAccount.ts#BitcoinAccount.getRecentTransactions`, wired in `packages/shared/src/blockchain/bitcoin/factory.ts` | check |
-| Hand-off | `packages/shared/src/blockchain/bitcoin/BitcoinAccount.ts#BitcoinAccount.getRecentTransactions` → `packages/shared/src/api/services/bitcoin.ts#fetchBitcoinAccountRecentTransactions`, wired in `packages/shared/src/api/services/bitcoin.ts` | check |
+| Hand-off | `packages/shared/src/hooks/useTransactions.ts#useTransactions` → `packages/shared/src/blockchain/bitcoin/bitcoin-account.ts#BitcoinAccount.getRecentTransactions`, wired in `packages/shared/src/blockchain/bitcoin/factory.ts` | check |
+| Hand-off | `packages/shared/src/blockchain/bitcoin/bitcoin-account.ts#BitcoinAccount.getRecentTransactions` → `packages/shared/src/api/services/bitcoin.ts#fetchBitcoinAccountRecentTransactions`, wired in `packages/shared/src/api/services/bitcoin.ts` | check |
 | Hand-offs as calls made at run time | each hand-off: the first symbol calls the second while the app runs | reviewer |
 | Not offered | An Ethereum history path exists in the code, but the backend offers no Ethereum network and serves no Ethereum history route. | reviewer |
 

@@ -27,11 +27,12 @@ import {
 } from '@salmon/shared';
 
 import { ArrowDownIcon } from '../../icons';
-import { floatEntering } from '../../utils/sinkAndFloat';
+import { floatEntering } from '../../utils/sink-and-float';
 import { useSemantic, useThemedStyles } from '../../theme/useThemedStyles';
 import { Card } from '../Card';
 import { KeyValueRow } from '../KeyValueRow';
-import { PrimaryButton, SecondaryButton } from '../Button';
+import { PrimaryButton } from '../PrimaryButton';
+import { SecondaryButton } from '../SecondaryButton';
 import { LoadingScreen } from '../LoadingScreen';
 import { TokenLogo } from '../TokenLogo';
 import { useTabChrome } from '../../../hooks/useTabChrome';

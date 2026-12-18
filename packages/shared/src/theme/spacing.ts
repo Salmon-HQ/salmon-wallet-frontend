@@ -117,7 +117,7 @@ export const borderRadius = {
    * 12px — alias of `r3`, kept because ~15 call sites across both apps import
    * it by this name. It used to be 14; it was never a distinct step, only the
    * legacy scale's separate value for "button". Pinned by
-   * `controlRadius.test.ts`.
+   * `control-radius.test.ts`.
    */
   button: radiusScale.r3,
   /** 16px @deprecated use `r4` */
@@ -311,7 +311,7 @@ export const componentSizes = {
   /**
    * The tab bar's corner radius. Product-owner decision: the bar is a control,
    * not a pill — it sits on the control radius (was 28). Pinned by
-   * `controlRadius.test.ts`.
+   * `control-radius.test.ts`.
    */
   tabBarRadius: borderRadius.lg,
   /** Scroll content bottom padding to clear tab bar */

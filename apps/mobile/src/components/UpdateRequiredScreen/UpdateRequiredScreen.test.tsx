@@ -28,7 +28,7 @@ jest.mock('../../theme/useThemedStyles', () => ({
     stylesFor(jest.requireActual('@salmon/shared/src/theme/semantic').createSemantic('dark')),
 }));
 
-jest.mock('../Button', () => {
+jest.mock('../PrimaryButton', () => {
   const ReactActual = require('react');
   const { Pressable, Text } = require('react-native');
   return {

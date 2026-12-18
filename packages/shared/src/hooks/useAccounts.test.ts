@@ -145,7 +145,9 @@ vi.mock('../api/services/network', () => ({
     ]),
 }));
 
-vi.mock('./useAvailableNetworks', () => ({
+import { fetchAndMergeNetworkConfigs } from '../blockchain/network-configs';
+
+vi.mock('../blockchain/network-configs', () => ({
   fetchAndMergeNetworkConfigs: vi.fn().mockResolvedValue(true),
 }));
 
@@ -2107,5 +2109,11 @@ describe('restoreAccount', () => {
     expect(account.secret.kind === 'mnemonic' && account.secret.mnemonic).toBe(MNEMONIC);
     expect(JSON.stringify(account)).not.toContain('abandon');
     expect({ ...account.secret }).not.toHaveProperty('mnemonic');
+  });
+});
+
+describe('the network-config stub', () => {
+  it('replaces the merge, so no test here rewrites the network tables', () => {
+    expect(vi.isMockFunction(fetchAndMergeNetworkConfigs)).toBe(true);
   });
 });

@@ -2,7 +2,9 @@ import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { View, StyleSheet } from 'react-native';
 import { spacing, vs } from '@salmon/shared';
-import { HoldToApproveButton, PrimaryButton, SecondaryButton } from '../Button';
+import { HoldToApproveButton } from '../HoldToCopyButton';
+import { PrimaryButton } from '../PrimaryButton';
+import { SecondaryButton } from '../SecondaryButton';
 import type { ConfirmationButtonsProps } from './types';
 
 /**

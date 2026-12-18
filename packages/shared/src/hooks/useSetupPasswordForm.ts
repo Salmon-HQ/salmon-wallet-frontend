@@ -10,7 +10,7 @@
  */
 import { useCallback, useState } from 'react';
 import { PASSWORD_CONSTRAINTS, getPasswordIssue, validatePassword } from '../crypto/password';
-import { YIELD_TO_PAINT_MS } from '../theme/durations';
+import { YIELD_TO_PAINT_MS } from '../theme';
 import { passwordCheckErrorKey } from '../utils/unlock-throttle';
 
 export interface UseSetupPasswordFormParams {

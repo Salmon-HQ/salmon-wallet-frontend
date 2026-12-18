@@ -56,13 +56,14 @@ export { DataAttribution } from './DataAttribution';
 export type { DataAttributionProps } from './DataAttribution';
 export type { PowerupBadgeProps, PowerupTier } from './PowerupBadge';
 
-export { HoldToCopyButton, PrimaryButton, SecondaryButton, TextButton } from './Button';
-export type {
-  HoldToCopyButtonProps,
-  PrimaryButtonProps,
-  SecondaryButtonProps,
-  TextButtonProps,
-} from './Button';
+export { HoldToCopyButton } from './HoldToCopyButton';
+export { PrimaryButton } from './PrimaryButton';
+export { SecondaryButton } from './SecondaryButton';
+export { TextButton } from './TextButton';
+export type { HoldToCopyButtonProps } from './HoldToCopyButton';
+export type { PrimaryButtonProps } from './PrimaryButton';
+export type { SecondaryButtonProps } from './SecondaryButton';
+export type { TextButtonProps } from './TextButton';
 
 export {
   ContentCopySvgIcon,
@@ -115,17 +116,10 @@ export type { QRCodeProps } from './QRCode';
 export { QRScanner } from './QRScanner';
 export type { QRScannerProps, QRScanResult } from './QRScanner';
 
-export {
-  useAddressValidation,
-  type BlockchainType,
-  type ValidationState,
-  type ValidationCallbackResult,
-  type UseAddressValidationResult,
-  type UseAddressValidationParams,
-} from './InputAddress';
-
-export { SeedWordGrid, SeedWordInput, SeedPhraseEntry } from './SeedPhrase';
-export type { SeedPhraseEntryProps } from './SeedPhrase';
+export { SeedWordGrid } from './SeedWordGrid';
+export { SeedWordInput } from './SeedWordInput';
+export { SeedPhraseEntry } from './SeedPhraseEntry';
+export type { SeedPhraseEntryProps } from './SeedPhraseEntry';
 
 export { DerivedAccountCard } from './DerivedAccountCard';
 export type { DerivedAccountCardProps } from './DerivedAccountCard';
@@ -260,17 +254,15 @@ export type { NftsTabProps } from './NftsTab';
 // Transaction
 // ---------------------------------------------------------------------------
 
+export { TransactionItem } from './TransactionItem';
 export {
-  ACTIVITY_FILTER_KEYS,
-  GROUP_LABEL_KEYS,
-  groupByDay,
-  matchesFilter,
-  TransactionItem,
   EmptyState as ActivityEmptyState,
   ErrorState as ActivityErrorState,
   TransactionListSkeleton,
-} from './Activity';
-export type { ActivityFilter, ActivityGroup, ActivityRow } from './Activity';
+} from './ActivityStates';
+// The Activity list's two pure decisions live in shared; the DOM page draws the same list.
+export { ACTIVITY_FILTER_KEYS, GROUP_LABEL_KEYS, groupByDay, matchesFilter } from '@salmon/shared';
+export type { ActivityFilter, ActivityGroup, ActivityRow } from '@salmon/shared';
 export type {
   TransactionItemProps,
   Transaction,
@@ -278,7 +270,7 @@ export type {
   TransactionStatus,
   TransactionTokenAmount,
   TransactionFee,
-} from './Activity';
+} from './TransactionItem';
 
 // The transaction-display things Activity and the detail share — filed by what they are.
 export { AddressCopyRow } from './AddressCopyRow';
@@ -305,8 +297,10 @@ export type {
 
 // The send flow is four screens under `app/(app)/send` (spec 018); what is
 // left here are the pieces those screens share.
-export { RecipientInput, SendFailure } from './Send';
-export type { RecipientInputProps, SendFailureProps } from './Send';
+export { RecipientInput } from './RecipientInput';
+export type { RecipientInputProps } from './RecipientInput';
+export { SendFailure } from './SendFailure';
+export type { SendFailureProps } from './SendFailure';
 // The token picker: Send's, and any Powerup's that picks a token.
 export { TokenPickerSheet } from './TokenPickerSheet';
 export type { TokenPickerSheetProps } from './TokenPickerSheet';

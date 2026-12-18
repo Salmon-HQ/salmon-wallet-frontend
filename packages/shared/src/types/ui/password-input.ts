@@ -1,4 +1,4 @@
-import type { PasswordStrength } from '../../crypto/password';
+import type { PasswordStrength } from '../../crypto';
 import type { Testable } from './testable';
 
 /**

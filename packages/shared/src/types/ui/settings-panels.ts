@@ -9,7 +9,8 @@
  */
 import type { ReactNode } from 'react';
 
-import type { UseAddressBookFormResult } from '../../hooks/useAddressBookForm';
+import type { AddressInput } from '../address';
+import type { ValidationCallbackResult } from '../validation';
 
 import type {
   AddressBookAddBaseProps,
@@ -23,6 +24,27 @@ import type {
   TrustedAppsSelectorBaseProps,
 } from '../settings';
 import type { Testable } from './testable';
+
+export interface UseAddressBookFormResult {
+  /** Current label value */
+  label: string;
+  setLabel: (v: string) => void;
+  /** Current raw address/domain value (what the user sees in the input) */
+  address: string;
+  setAddress: (v: string) => void;
+  /** Whether the address has been validated */
+  isAddressValid: boolean;
+  /** Resolved on-chain address (may differ from `address` when a domain is entered) */
+  resolvedAddress: string | null;
+  /** Whether the current input is a domain */
+  isDomain: boolean;
+  /** Whether the form can be submitted */
+  canSave: boolean;
+  /** Pass this to InputAddress `onValidation` */
+  handleValidation: (result: ValidationCallbackResult) => void;
+  /** Build the AddressInput payload from current form state */
+  buildInput: () => AddressInput;
+}
 
 // ---------------------------------------------------------------------------
 // The selectors and the address book, under the kit's naming

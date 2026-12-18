@@ -13,7 +13,7 @@ import { useTranslation } from 'react-i18next';
 import { fontFamilyNative, fontSize, useAccountNameDraft, type Semantic } from '@salmon/shared';
 import { SettingsScreenLayout } from '../SettingsScreenLayout';
 import { TextField } from '../TextInput';
-import { PrimaryButton } from '../Button';
+import { PrimaryButton } from '../PrimaryButton';
 import { useThemedStyles } from '../../theme/useThemedStyles';
 import type { AccountNamePanelProps } from './types';
 

@@ -112,7 +112,7 @@ import { useDeveloperMode, useUnverifiedTokens } from '../../../src/contexts/Dev
 import { useTaskChrome } from '../../../src/contexts/TaskChromeContext';
 import { useDeviceCapabilities } from '../../../src/seed-vault/useDeviceCapabilities';
 import { BitcoinColumn } from '../../../src/screens/home/BitcoinColumn';
-import { TOP_FADE_SCROLL_RANGE, stylesFor } from '../../../src/screens/home/homeStyles';
+import { TOP_FADE_SCROLL_RANGE, stylesFor } from '../../../src/screens/home/home-styles';
 import { useHomeBitcoinMarket } from '../../../src/screens/home/useHomeBitcoinMarket';
 import { useSemantic, useThemedStyles } from '../../../src/theme/useThemedStyles';
 import {
@@ -120,7 +120,7 @@ import {
   floatEntering,
   sinkExiting,
   useCoverFloat,
-} from '../../../src/utils/sinkAndFloat';
+} from '../../../src/utils/sink-and-float';
 import { useTabChrome } from '../../../hooks/useTabChrome';
 
 /** The in-page sub-tabs — the shell's key, kept under its old local name. */

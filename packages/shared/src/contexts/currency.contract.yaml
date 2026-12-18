@@ -11,7 +11,7 @@ chains:
   - name: app
     steps:
       - at: 'packages/shared/src/contexts/CurrencyContext.tsx#CurrencyProvider'
-      - at: 'packages/shared/src/api/services/exchangeRates.ts#getExchangeRates'
+      - at: 'packages/shared/src/api/services/exchange-rates.ts#getExchangeRates'
 backendRoutes:
   - 'GET /v1/exchange-rates'
 networkNode: none

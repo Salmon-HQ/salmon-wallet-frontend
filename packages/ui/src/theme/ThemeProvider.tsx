@@ -29,7 +29,7 @@ import {
   motionEasing,
 } from '@salmon/shared';
 
-import { applySemanticCssVars } from './cssVars';
+import { applySemanticCssVars } from './css-vars';
 import { FIELD_SHELL_CLASS, FIELD_SHELL_ERROR_CLASS, focusRing, focusRingNone } from './index';
 
 /** `view-transition-name` of the one row that travels to a new position. */

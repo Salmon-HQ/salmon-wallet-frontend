@@ -23,7 +23,7 @@ export {
   useSystemScheme,
   useThemeMode,
 } from './theme/ThemeProvider';
-export { applySemanticCssVars, semanticToCssVars } from './theme/cssVars';
+export { applySemanticCssVars, semanticToCssVars } from './theme/css-vars';
 
 // Motion — the DOM expression of the shared vocabulary
 export {
@@ -41,8 +41,8 @@ export { TaskChromeProvider, useTaskChrome } from './contexts/TaskChromeContext'
 export type { TaskChromeContextValue } from './contexts/TaskChromeContext';
 
 // Utilities
-export { visuallyHidden } from './utils/visuallyHidden';
-export { injectKeyframes } from './utils/injectKeyframes';
+export { visuallyHidden } from './utils/visually-hidden';
+export { injectKeyframes } from './utils/inject-keyframes';
 export { usePressed } from './utils/usePressed';
 
 export {

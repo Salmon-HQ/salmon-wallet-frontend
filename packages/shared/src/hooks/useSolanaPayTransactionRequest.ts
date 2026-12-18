@@ -22,7 +22,7 @@ import {
   type TransactionRequestRefusal,
 } from '../blockchain/solana/transaction-request';
 import { prepareMerchantTransaction } from '../blockchain/solana/transaction-request-checks';
-import type { SolanaAccount } from '../blockchain/solana/SolanaAccount';
+import type { SolanaAccount } from '../blockchain';
 import { SolanaOutcomeUnknownError } from '../blockchain/solana/confirm';
 import { useRequestReceivedSignature } from '../core/confirmation/received';
 import {
@@ -36,14 +36,11 @@ import {
 import { dappTransactionDisplay, dappTransactionGate } from '../utils/dapp-transaction-display';
 import { formatBaseUnits } from '../utils/formatting';
 import { isSignableSolanaAccount } from '../utils/account';
-import type { BlockchainAccount } from '../types/blockchain';
-import type { TransactionEffects } from '../blockchain/solana/simulation-types';
-import type { SolanaNetworkId } from '../types/blockchain';
-import type { DAppSignAndSendTransactionRequest } from '../types/dapp-approval';
-import type {
-  SolanaPayRequestPropsBase,
-  SolanaPayRequestSheetPropsBase,
-} from '../types/ui/solana-pay-request-sheet';
+import type { BlockchainAccount } from '../types';
+import type { TransactionEffects } from '../blockchain';
+import type { SolanaNetworkId } from '../types';
+import type { DAppSignAndSendTransactionRequest } from '../types';
+import type { SolanaPayRequestPropsBase, SolanaPayRequestSheetPropsBase } from '../types';
 import { useAccountsContext } from '../contexts/AccountsContext';
 import { applySymbols } from './useSolanaTransactionApproval';
 import { useTokenCatalog, verifiedSymbolsByMint } from './useTokenCatalog';

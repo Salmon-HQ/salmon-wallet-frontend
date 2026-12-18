@@ -9,7 +9,7 @@ import { cleanup, fireEvent, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { UseAddressBookFormResult } from '@salmon/shared';
 
-import { renderInMode } from '../../test/renderInMode';
+import { renderInMode } from '../../../test/render-in-mode';
 import { AddressForm } from './AddressForm';
 
 vi.mock('../InputAddress', () => ({

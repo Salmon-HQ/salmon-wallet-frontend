@@ -8,7 +8,7 @@ import {
   type DerivedKeyCache,
 } from './encryption';
 import { getStashItem, setStashItem, STASH_KEYS } from '../storage';
-import type { SecretVault } from '../utils/account-secret';
+import type { SecretVault } from '../utils';
 
 /**
  * Thrown when `encryptMnemonics` is called without a password and without

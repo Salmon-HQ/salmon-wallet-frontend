@@ -26,7 +26,7 @@ import {
 } from '@salmon/shared';
 import { useThemedStyles } from '../../theme/useThemedStyles';
 import { useTaskChromeClaim } from '../../contexts/TaskChromeContext';
-import { FLOAT_DELAY_MS, floatEntering, sinkExiting } from '../../utils/sinkAndFloat';
+import { FLOAT_DELAY_MS, floatEntering, sinkExiting } from '../../utils/sink-and-float';
 import { DepthBackground } from '../DepthBackground';
 import { LoadingScreen } from '../LoadingScreen';
 import { ReceiptScreen } from '../ReceiptScreen';

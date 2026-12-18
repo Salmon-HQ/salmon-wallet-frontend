@@ -29,10 +29,10 @@ import { useAmountShortcuts, type UseAmountShortcutsResult } from '../../hooks/u
 import { useBalance } from '../../hooks/useBalance';
 import { useFiatLine } from '../../hooks/useFiatLine';
 import { useTokenCatalog } from '../../hooks/useTokenCatalog';
-import { searchTokens } from '../../api/services/tokens';
-import type { NetworkId, SolanaNetworkId } from '../../types/blockchain';
-import type { CatalogToken, TokenMetadata } from '../../types/token';
-import type { SendToken } from '../../types/ui/send-sheet';
+import { searchTokens } from '../../api';
+import type { NetworkId, SolanaNetworkId } from '../../types';
+import type { CatalogToken, TokenMetadata } from '../../types';
+import type { SendToken } from '../../types';
 import { SOL_CONSTANTS } from '../../utils/balance';
 import { formatTokenAmount } from '../../utils/formatting';
 import { getSolShortfall } from '../../utils/sol-fees';

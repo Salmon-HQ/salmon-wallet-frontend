@@ -23,8 +23,8 @@ flowchart TD
   a1(["Browser extension"])
   n1["swap Powerup, packages/shared/src/powerups/swap/"]
   n2["packages/shared/src/hooks/useBalance.ts#fetchSolanaBalance"]
-  n3["packages/shared/src/blockchain/solana/SolanaReadAccount.ts#SolanaReadAccount.getBalance"]
-  n4["packages/shared/src/blockchain/solana/SolanaReadAccount.ts#SolanaReadAccount.fetchSolanaBalance"]
+  n3["packages/shared/src/blockchain/solana/solana-read-account.ts#SolanaReadAccount.getBalance"]
+  n4["packages/shared/src/blockchain/solana/solana-read-account.ts#SolanaReadAccount.fetchSolanaBalance"]
   n5["packages/shared/src/api/services/solana.ts#fetchSolanaAccountBalance"]
   subgraph g0["Salmon backend"]
     u0{{"GET /v1/solana-{env}/account/{address}/balance"}}
@@ -51,7 +51,7 @@ flowchart TD
   a0 --> n1
   a1 --> n1
   n1 --> n2
-  n2 -.->|"handed over at run time, wired in packages/shared/src/blockchain/solana/SolanaAccount.ts"| n3
+  n2 -.->|"handed over at run time, wired in packages/shared/src/blockchain/solana/solana-account.ts"| n3
   n3 --> n4
   n4 -.->|"handed over at run time, wired in packages/shared/src/api/services/solana.ts"| n5
   n5 --> u0
@@ -88,8 +88,8 @@ flowchart TD
 | Backend routes | `GET /v1/solana-{env}/account/{address}/balance`, `GET /v1/solana-{env}/ft/search`, `GET /v1/solana-{env}/ft/swap/build`, `GET /v1/solana-{env}/ft/verified`, `POST /v1/events` | check |
 | Node reads | `getMultipleAccounts` | check |
 | Why it reads the node | Before the user signs, the wallet reads the two token mints from the Solana node to learn their decimals, because neither the token lists nor the build may change how amounts are scaled. | reviewer |
-| Hand-off | `packages/shared/src/hooks/useBalance.ts#fetchSolanaBalance` → `packages/shared/src/blockchain/solana/SolanaReadAccount.ts#SolanaReadAccount.getBalance`, wired in `packages/shared/src/blockchain/solana/SolanaAccount.ts` | check |
-| Hand-off | `packages/shared/src/blockchain/solana/SolanaReadAccount.ts#SolanaReadAccount.fetchSolanaBalance` → `packages/shared/src/api/services/solana.ts#fetchSolanaAccountBalance`, wired in `packages/shared/src/api/services/solana.ts` | check |
+| Hand-off | `packages/shared/src/hooks/useBalance.ts#fetchSolanaBalance` → `packages/shared/src/blockchain/solana/solana-read-account.ts#SolanaReadAccount.getBalance`, wired in `packages/shared/src/blockchain/solana/solana-account.ts` | check |
+| Hand-off | `packages/shared/src/blockchain/solana/solana-read-account.ts#SolanaReadAccount.fetchSolanaBalance` → `packages/shared/src/api/services/solana.ts#fetchSolanaAccountBalance`, wired in `packages/shared/src/api/services/solana.ts` | check |
 | Hand-offs as calls made at run time | each hand-off: the first symbol calls the second while the app runs | reviewer |
 
 `check` means `pnpm check:contracts` proves the value against the code, or reads it from the code (the manifest); `reviewer` means a person confirms it.

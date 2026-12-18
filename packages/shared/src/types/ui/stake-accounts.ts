@@ -1,5 +1,12 @@
-import type { StakeAccountCard } from '../../utils/staking';
+import type { FactsCardRow } from './facts-card';
 import type { Testable } from './testable';
+
+/** One stake account as the detail screen's facts card (spec 038). */
+export interface StakeAccountCard {
+  key: string;
+  title: string;
+  rows: FactsCardRow[];
+}
 
 /**
  * The stake accounts detail (spec 038): a facts card per stake account, or

@@ -25,7 +25,7 @@ import {
 } from '@salmon/shared';
 
 import { AmountEntryCard } from '../AmountEntryCard';
-import { PrimaryButton } from '../Button';
+import { PrimaryButton } from '../PrimaryButton';
 import { Card } from '../Card';
 import { ChipGroup } from '../Chip';
 import { KeyValueRow } from '../KeyValueRow';

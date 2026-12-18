@@ -10,7 +10,7 @@
 import { useCallback, useMemo, useState } from 'react';
 
 import { parseSolanaPublicKey, type PublicKeyErrorReason } from '../crypto/public-key';
-import type { Account } from '../types/account';
+import type { Account } from '../types';
 import { collectSolanaAddresses } from '../utils/account';
 
 /** Networks an address can be watched on. Solana only, for now. */

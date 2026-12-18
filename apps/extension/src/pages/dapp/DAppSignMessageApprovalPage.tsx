@@ -8,8 +8,8 @@ import {
   type BlockchainAccount,
   type DAppSignMessageRequest,
   type DAppSignOffchainMessageRequest,
+  isSignableSolanaAccount,
 } from '@salmon/shared';
-import { isSignableSolanaAccount } from '@salmon/shared/utils/account';
 import { useDAppApproval } from './useDAppApproval';
 
 interface Props {

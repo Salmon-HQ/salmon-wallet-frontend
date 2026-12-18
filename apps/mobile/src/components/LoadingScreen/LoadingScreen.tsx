@@ -89,7 +89,7 @@ import { CRESTS, CREST_RASTER, MARK_SIZE } from './constants';
 import { CrestArc, crestBox } from './CrestArc';
 import { stylesFor } from './styles';
 import { curve, timing } from '../../utils/motion';
-import { FLOAT_DELAY_MS, SINK_FLOAT_TRAVEL, useCoverFloat } from '../../utils/sinkAndFloat';
+import { FLOAT_DELAY_MS, SINK_FLOAT_TRAVEL, useCoverFloat } from '../../utils/sink-and-float';
 import { useTaskChrome } from '../../contexts/TaskChromeContext';
 import { DepthBackground } from '../DepthBackground';
 import { ScalesBackground } from '../ScalesBackground';

@@ -21,9 +21,6 @@ vi.mock('@salmon/shared', async () => ({
   approveSolanaTransactionRequest: (...args: unknown[]) => mockApproveTransactionRequest(...args),
   getDAppTransactionRequestSummary: (method: string) => mockGetSummary(method),
   useSolanaTransactionApproval: (params: unknown) => mockUseApproval(params),
-}));
-
-vi.mock('@salmon/shared/utils/account', () => ({
   isSolanaAccount: () => true,
   isSignableSolanaAccount: () => true,
 }));

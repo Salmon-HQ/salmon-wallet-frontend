@@ -22,16 +22,15 @@ import {
   usePrivateKeyPanelLogic,
   type AccountKeyInfo,
   type IconGlyphProps,
-} from '@salmon/shared';
-import {
   buildNetworkListFromAccount,
   getAccountKeysForNetwork,
-} from '@salmon/shared/utils/account';
+} from '@salmon/shared';
 
 import { secretClipboard } from '../../hooks/useSecretClipboard';
 import { useSemantic } from '../../theme/ThemeProvider';
 import { GlobeIcon, iconSize } from '../../icons';
-import { PrimaryButton, SecondaryButton } from '../Button';
+import { PrimaryButton } from '../PrimaryButton';
+import { SecondaryButton } from '../SecondaryButton';
 import { Card } from '../Card';
 import { Chip } from '../Chip';
 import { ConfirmDialog } from '../ConfirmDialog';

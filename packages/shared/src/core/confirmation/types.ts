@@ -8,7 +8,7 @@
  * Every string here is already in the user's language — the Powerup resolves
  * its own copy, core only lays it out.
  */
-import type { SolanaNetworkId } from '../../types/blockchain';
+import type { SolanaNetworkId } from '../../types';
 import type { DeclaredTransactionEffects } from '../verify';
 
 /** One side of the exchange graphic: the token being sent or received. */

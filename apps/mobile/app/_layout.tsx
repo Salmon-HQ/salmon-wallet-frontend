@@ -29,10 +29,10 @@ import { useMandatoryUpdate } from '../src/updates/useMandatoryUpdate';
 import { STORE_URLS, useStoreUpdateGate } from '../src/updates/useStoreUpdateGate';
 import { WalletInitErrorScreen } from '../src/components/WalletInitErrorScreen';
 import { UpdateRequiredScreen } from '../src/components/UpdateRequiredScreen';
-import { DEBUG_FORCE_WAIT, DEBUG_FORCE_WAIT_PROPS } from '../src/debug/forceWait';
+import { DEBUG_FORCE_WAIT, DEBUG_FORCE_WAIT_PROPS } from '../src/debug/force-wait';
 import { PendingActivityBanner } from '../src/components/PendingActivityBanner';
 import { useSemantic } from '../src/theme/useThemedStyles';
-import { noteAppLeft, trackColdOpen } from '../src/analytics/appAnalytics';
+import { noteAppLeft, trackColdOpen } from '../src/analytics/app-analytics';
 import { useSecretClipboardResume } from '../hooks/useSecretClipboard';
 import { useAppSwitcherProtection } from '../hooks/useSecretScreen';
 import {
@@ -402,7 +402,7 @@ function RootLayoutNav({ updateRequired }: { updateRequired: boolean }) {
                   />
                 </Stack>
                 <PendingActivity />
-                {/* Wait preview. Off by default; see src/debug/forceWait.ts. */}
+                {/* Wait preview. Off by default; see src/debug/force-wait.ts. */}
                 {DEBUG_FORCE_WAIT && <WaitPreview />}
               </View>
             </KeyboardProvider>

@@ -8,8 +8,8 @@
  * and nothing else: a row for something that does not exist is a promise,
  * not a product — and in a public repo it is also an announcement.
  */
-import type { PowerupDisabledReason } from '../types/blockchain';
-import type { PowerupsCatalogEntry } from '../types/ui/index';
+import type { PowerupDisabledReason } from '../types';
+import type { PowerupsCatalogEntry } from '../types';
 import { describeDisclosure } from './disclosure';
 import { POWERUPS, isPowerupOnNetwork } from './registry';
 

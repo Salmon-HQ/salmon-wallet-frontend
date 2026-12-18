@@ -7,7 +7,7 @@ import { cleanup, fireEvent, screen } from '@testing-library/react';
 import type { UsePhraseBackupSheetResult } from '@salmon/shared';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { renderInMode } from '../../test/renderInMode';
+import { renderInMode } from '../../../test/render-in-mode';
 import { PhraseBackupSheet } from './PhraseBackupSheet';
 
 vi.mock('react-i18next', () => ({

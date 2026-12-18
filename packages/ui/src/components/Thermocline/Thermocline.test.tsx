@@ -6,7 +6,7 @@ import { cleanup, screen } from '@testing-library/react';
 import { createSemantic } from '@salmon/shared';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { asRenderedColor, renderInMode } from '../../test/renderInMode';
+import { asRenderedColor, renderInMode } from '../../../test/render-in-mode';
 import { Thermocline } from './Thermocline';
 
 let reducedTransparency = false;

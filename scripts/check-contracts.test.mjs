@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import {
   appendFileSync,
+  existsSync,
   mkdirSync,
   mkdtempSync,
   readFileSync,
@@ -52,6 +53,54 @@ afterEach(() => {
 
 const NONE = { networkOf: {}, uncovered: [], notOffered: [] };
 
+/** `sources` reads the files of `architecture.yaml`: the repository's own, with one rule. */
+const BLUEPRINT = {
+  version: 1,
+  files: {
+    roots: [
+      'apps/extension/src',
+      'apps/mobile/app',
+      'apps/mobile/hooks',
+      'apps/mobile/src',
+      'apps/mobile/utils',
+      'packages/assets/src',
+      'packages/shared/src',
+      'packages/ui/src',
+    ],
+    extensions: ['.ts', '.tsx'],
+    skip: {
+      folders: [
+        '__tests__',
+        '__mocks__',
+        'fixtures',
+        'test-utils',
+        'node_modules',
+        'dist',
+        '.output',
+        '.expo',
+        '.maestro',
+        '.playwright',
+      ],
+      endings: ['.test.ts', '.test.tsx', '.spec.ts', '.spec.tsx', '.d.ts'],
+    },
+  },
+  resolve: { packages: {}, aliases: [] },
+  areas: {},
+  outside: [],
+  rules: [
+    {
+      id: 'console',
+      kind: 'text',
+      label: 'console',
+      statement: 'x',
+      fix: 'x',
+      match: [{ pattern: 'console\\.log\\(', matches: 'console.log(x);', doesNotMatch: 'x' }],
+      exceptionsNote: 'x',
+      exceptions: [],
+    },
+  ],
+};
+
 /**
  * One minimal valid repository. `files` adds to it or replaces a file; `contractFiles` maps a
  * path to a contract object (written as YAML with js-yaml's `dump`) or to raw text. When the
@@ -61,6 +110,7 @@ const repo = (files = {}, contractFiles = { [CONTRACT_PATH]: contract() }, lists
   const root = mkdtempSync(path.join(tmpdir(), 'contracts-'));
   roots.push(root);
   const all = {
+    'architecture.yaml': dump(BLUEPRINT),
     'packages/shared/src/powerups/manifest.ts':
       'export interface PowerupManifest {\n  id: string;\n  networks: readonly string[];\n}\n',
     'packages/shared/src/powerups/registry.ts':
@@ -911,7 +961,7 @@ test('the components an app mounts for a Powerup are walked; a file importing on
   };
   const extension = {
     ...helper,
-    'apps/extension/src/pages/home/powerupBodies.tsx':
+    'apps/extension/src/pages/home/powerup-bodies.tsx':
       "import { DemoPage } from './DemoPage';\nexport function renderPowerupBody(id: string) {\n  if (id === 'demo' && DemoPage) return <DemoPage />;\n  return null;\n}\n",
     'apps/extension/src/pages/home/DemoPage.tsx':
       "import { zz } from '../../../../mobile/src/zz';\nexport const DemoPage = () => zz();\n",
@@ -1996,4 +2046,9 @@ test('the real tree passes', () => {
   assert.ok(!errors.join('\n').includes(root));
   for (const [file, text] of generatedFiles(root))
     assert.equal(contracts.looksSecret(text), false, file);
+});
+
+test('every file the Powerup mounts are read from exists', () => {
+  const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+  for (const file of contracts.MOUNTS) assert.ok(existsSync(path.join(repoRoot, file)), file);
 });

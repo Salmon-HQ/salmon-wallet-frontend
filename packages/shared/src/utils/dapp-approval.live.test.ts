@@ -43,7 +43,9 @@ import { getTransferSolInstruction } from '@solana-program/system';
 
 import { approveSolanaTransactionRequest, previewSolanaApprovalEffects } from './dapp-approval';
 
-vi.mock('../hooks/useAvailableNetworks', () => ({
+import { fetchAndMergeNetworkConfigs } from '../blockchain/network-configs';
+
+vi.mock('../blockchain/network-configs', () => ({
   fetchAndMergeNetworkConfigs: vi.fn().mockResolvedValue(true),
 }));
 
@@ -165,4 +167,10 @@ live('v1 transaction through the approval path (live devnet)', () => {
     const storedWire = new Uint8Array(Buffer.from(stored!.transaction[0], 'base64'));
     expect(storedWire.subarray(0, messageBytes.length)).toEqual(messageBytes);
   }, 120_000);
+});
+
+describe('the network-config stub', () => {
+  it('replaces the merge, so no test here rewrites the network tables', () => {
+    expect(vi.isMockFunction(fetchAndMergeNetworkConfigs)).toBe(true);
+  });
 });

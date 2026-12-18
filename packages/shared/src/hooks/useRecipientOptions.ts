@@ -4,9 +4,9 @@
  */
 import { useCallback, useMemo } from 'react';
 
-import { recipientOptions, type RecipientOptions } from '../utils/recipientOptions';
-import type { Transaction } from '../types/transaction';
-import type { SendContact, SendOwnWallet, SendRecipient } from '../types/ui/send-sheet';
+import { recipientOptions, type RecipientOptions } from '../utils/recipient-options';
+import type { Transaction } from '../types';
+import type { SendContact, SendOwnWallet, SendRecipient } from '../types';
 
 export interface UseRecipientOptionsParams {
   transactions: readonly Pick<Transaction, 'type' | 'outputs'>[];

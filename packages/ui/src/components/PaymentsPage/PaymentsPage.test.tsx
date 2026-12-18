@@ -93,7 +93,7 @@ vi.mock('../QRCode', () => ({
   QRCode: ({ value }: { value: string }) => <div data-testid="qr" data-value={value} />,
 }));
 
-import { renderInMode } from '../../test/renderInMode';
+import { renderInMode } from '../../../test/render-in-mode';
 import { PaymentsPage } from './PaymentsPage';
 
 afterEach(() => {

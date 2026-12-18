@@ -1,4 +1,4 @@
-import type { Semantic } from '../../theme/semantic';
+import type { Semantic } from '../../theme';
 import type { PowerupIconName } from './powerup-icon';
 import type { Testable } from './testable';
 

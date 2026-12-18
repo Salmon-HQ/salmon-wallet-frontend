@@ -1,5 +1,5 @@
 import type { KeyValueRowPropsBase } from './key-value-row';
-import type { ExchangeSide } from '../../core/confirmation/types';
+import type { ExchangeSide } from '../../core';
 
 export interface ReceiptScreenAction {
   label: string;

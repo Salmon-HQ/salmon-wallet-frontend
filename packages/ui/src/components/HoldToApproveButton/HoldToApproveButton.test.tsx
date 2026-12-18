@@ -12,7 +12,7 @@ vi.mock('@salmon/shared', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@salmon/shared')>()),
 }));
 
-vi.mock('../Button', () => ({
+vi.mock('../PrimaryButton', () => ({
   PrimaryButton: ({
     onPress,
     disabled,

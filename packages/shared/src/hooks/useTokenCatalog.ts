@@ -8,11 +8,11 @@
 
 import { useCallback } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { queryKeys } from '../query/keys';
-import { getTokenList } from '../api/services';
-import type { CatalogToken } from '../types/token';
-import type { SolanaNetworkId } from '../types/blockchain';
-import type { TokenMetadata } from '../types/token';
+import { queryKeys } from '../query';
+import { getTokenList } from '../api';
+import type { CatalogToken } from '../types';
+import type { SolanaNetworkId } from '../types';
+import type { TokenMetadata } from '../types';
 
 /** A catalogue entry in the shape the pickers read; Solana mainnet by default. */
 function toCatalogToken(token: TokenMetadata): CatalogToken {

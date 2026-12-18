@@ -7,7 +7,7 @@
  * values the rest of the app reads exist here; every Powerup module import
  * is dead behind `POWERUPS_ENABLED`.
  */
-import type { PowerupsCatalogEntry } from '../types/ui/index';
+import type { PowerupsCatalogEntry } from '../types';
 import type { PowerupEntry } from './manifest';
 // Type-only, so it is erased before the bundler sees it: the off build still
 // never reaches the registry or a manifest.

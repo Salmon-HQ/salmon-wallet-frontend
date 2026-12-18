@@ -7,12 +7,12 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import React from 'react';
 import { QueryClient, QueryClientProvider, useQuery } from '@tanstack/react-query';
 
-vi.mock('../blockchain/solana/prepared-transactions', () => ({
+vi.mock('../core/prepared-transactions', () => ({
   signAndSendPreparedSolanaTransactions: vi.fn().mockResolvedValue(['burn-sig']),
 }));
 
 import { useNftBurn } from './useNftBurn';
-import { signAndSendPreparedSolanaTransactions } from '../blockchain/solana/prepared-transactions';
+import { signAndSendPreparedSolanaTransactions } from '../core/prepared-transactions';
 import { queryKeys } from '../query/keys';
 import { SolanaOutcomeUnknownError } from '../blockchain/solana/confirm';
 import {

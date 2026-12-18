@@ -14,7 +14,7 @@ chains:
     steps:
       - at: 'packages/shared/src/hooks/useSendFlowState.ts#useSendFlowState'
       - at: 'packages/shared/src/hooks/useSendTransaction.ts#useSendTransaction'
-      - at: 'packages/shared/src/blockchain/solana/SolanaAccount.ts#SolanaAccount.transfer'
+      - at: 'packages/shared/src/blockchain/solana/solana-account.ts#SolanaAccount.transfer'
         handoff:
           via: packages/shared/src/blockchain/solana/factory.ts
       - at: 'packages/shared/src/blockchain/solana/transfer.ts#createTransfer'
@@ -22,34 +22,34 @@ chains:
     steps:
       - at: 'packages/shared/src/hooks/useSendFlowState.ts#useSendFlowState'
       - at: 'packages/shared/src/hooks/useSendTransaction.ts#useSendTransaction'
-      - at: 'packages/shared/src/blockchain/bitcoin/BitcoinAccount.ts#BitcoinAccount.transfer'
+      - at: 'packages/shared/src/blockchain/bitcoin/bitcoin-account.ts#BitcoinAccount.transfer'
         handoff:
           via: packages/shared/src/blockchain/bitcoin/factory.ts
-      - at: 'packages/shared/src/blockchain/bitcoin/BitcoinAccount.ts#BitcoinAccount.broadcast'
+      - at: 'packages/shared/src/blockchain/bitcoin/bitcoin-account.ts#BitcoinAccount.broadcast'
       - at: 'packages/shared/src/api/services/bitcoin.ts#broadcastTransaction'
         handoff:
           via: packages/shared/src/api/services/bitcoin.ts
       - at: 'packages/shared/src/api/services/bitcoin.ts#postToRelay'
 handoffs:
   - from: 'packages/shared/src/hooks/useSendTransaction.ts#useSendTransaction'
-    at: 'packages/shared/src/blockchain/solana/SolanaAccount.ts#SolanaAccount.estimateTransferFee'
+    at: 'packages/shared/src/blockchain/solana/solana-account.ts#SolanaAccount.estimateTransferFee'
     via: packages/shared/src/blockchain/solana/factory.ts
   - from: 'packages/shared/src/hooks/useSendTransaction.ts#useSendTransaction'
-    at: 'packages/shared/src/blockchain/solana/SolanaReadAccount.ts#SolanaReadAccount.requiresMemo'
-    via: packages/shared/src/blockchain/solana/SolanaAccount.ts
+    at: 'packages/shared/src/blockchain/solana/solana-read-account.ts#SolanaReadAccount.requiresMemo'
+    via: packages/shared/src/blockchain/solana/solana-account.ts
   - from: 'packages/shared/src/hooks/useRecipientWarning.ts#useRecipientWarning'
-    at: 'packages/shared/src/blockchain/solana/SolanaReadAccount.ts#SolanaReadAccount.validateDestinationAccount'
-    via: packages/shared/src/blockchain/solana/SolanaAccount.ts
+    at: 'packages/shared/src/blockchain/solana/solana-read-account.ts#SolanaReadAccount.validateDestinationAccount'
+    via: packages/shared/src/blockchain/solana/solana-account.ts
   - from: 'packages/shared/src/hooks/useAddressValidation.ts#useAddressValidation'
-    at: 'packages/shared/src/blockchain/solana/SolanaReadAccount.ts#SolanaReadAccount.validateDestinationAccount'
-    via: packages/shared/src/blockchain/solana/SolanaAccount.ts
+    at: 'packages/shared/src/blockchain/solana/solana-read-account.ts#SolanaReadAccount.validateDestinationAccount'
+    via: packages/shared/src/blockchain/solana/solana-account.ts
   - from: 'packages/shared/src/hooks/useSendTransaction.ts#useSendTransaction'
-    at: 'packages/shared/src/blockchain/bitcoin/BitcoinAccount.ts#BitcoinAccount.estimateTransferFee'
+    at: 'packages/shared/src/blockchain/bitcoin/bitcoin-account.ts#BitcoinAccount.estimateTransferFee'
     via: packages/shared/src/blockchain/bitcoin/factory.ts
-  - from: 'packages/shared/src/blockchain/bitcoin/BitcoinAccount.ts#BitcoinAccount.getUtxos'
+  - from: 'packages/shared/src/blockchain/bitcoin/bitcoin-account.ts#BitcoinAccount.getUtxos'
     at: 'packages/shared/src/api/services/bitcoin.ts#fetchUtxos'
     via: packages/shared/src/api/services/bitcoin.ts
-  - from: 'packages/shared/src/blockchain/bitcoin/BitcoinAccount.ts#BitcoinAccount.transfer'
+  - from: 'packages/shared/src/blockchain/bitcoin/bitcoin-account.ts#BitcoinAccount.transfer'
     at: 'packages/shared/src/api/services/bitcoin.ts#fetchTransactionHex'
     via: packages/shared/src/api/services/bitcoin.ts
 backendRoutes:
