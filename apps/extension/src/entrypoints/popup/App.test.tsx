@@ -91,11 +91,11 @@ vi.mock('@salmon/ui', () => ({
   useSecretClipboardResume: () => mockUseSecretClipboardResume(),
 }));
 
-vi.mock('../../utils/sessionKeyCache', () => ({
+vi.mock('../../utils/session-key-cache', () => ({
   clearSessionKey: () => mockClearSessionKey(),
 }));
 
-vi.mock('../../utils/storageCompat', () => ({
+vi.mock('../../utils/storage-compat', () => ({
   sessionArea: {
     get: vi.fn(() => Promise.resolve({})),
     set: vi.fn(() => Promise.resolve()),

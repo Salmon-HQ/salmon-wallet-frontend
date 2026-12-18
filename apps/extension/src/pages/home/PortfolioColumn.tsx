@@ -22,7 +22,7 @@ import {
   WarningNotice,
 } from '../../components';
 
-import { scrollColumnStyle } from './homeStyles';
+import { scrollColumnStyle } from './home-styles';
 import { BitcoinColumn } from './BitcoinColumn';
 import type { HomeBitcoinMarketData } from './useHomeMarketData';
 

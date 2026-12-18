@@ -960,7 +960,7 @@ test('the components an app mounts for a Powerup are walked; a file importing on
   };
   const extension = {
     ...helper,
-    'apps/extension/src/pages/home/powerupBodies.tsx':
+    'apps/extension/src/pages/home/powerup-bodies.tsx':
       "import { DemoPage } from './DemoPage';\nexport function renderPowerupBody(id: string) {\n  if (id === 'demo' && DemoPage) return <DemoPage />;\n  return null;\n}\n",
     'apps/extension/src/pages/home/DemoPage.tsx':
       "import { zz } from '../../../../mobile/src/zz';\nexport const DemoPage = () => zz();\n",

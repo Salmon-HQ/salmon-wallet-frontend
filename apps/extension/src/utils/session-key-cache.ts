@@ -1,4 +1,4 @@
-import { sessionArea } from './storageCompat';
+import { sessionArea } from './storage-compat';
 
 const SESSION_KEY_STORAGE_KEY = 'salmon_session_key';
 

@@ -2,8 +2,8 @@ import EventEmitter from 'eventemitter3';
 import bs58 from 'bs58';
 import { getBase58Decoder, getTransactionDecoder, getTransactionEncoder } from '@solana/kit';
 import type { Address, SignatureBytes } from '@solana/kit';
-import { toSalmonAddress } from './SalmonAddress';
-import type { SalmonAddress } from './SalmonAddress';
+import { toSalmonAddress } from './salmon-address';
+import type { SalmonAddress } from './salmon-address';
 
 // ============================================================================
 // Type Definitions

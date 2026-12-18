@@ -100,7 +100,7 @@ describe('powerups boundary', () => {
     ['packages/ui/src/components/MemoPage/MemoPage.tsx', "import { SolanaPayRequest } from '..';"],
     ['packages/ui/src/powerups.ts', "import { SolanaPayRequest } from './components';"],
     [
-      'apps/extension/src/pages/home/powerupBodies.tsx',
+      'apps/extension/src/pages/home/powerup-bodies.tsx',
       "import { SolanaPayRequest } from '@salmon/ui';",
     ],
   ])('fails in %s on %s', async (file, code) => {

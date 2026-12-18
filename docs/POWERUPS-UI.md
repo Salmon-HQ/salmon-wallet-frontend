@@ -53,7 +53,7 @@ style prop nor wraps the block to change its look. Every block accepts
   `t(manifest.usageKey)`, in the header's subtitle voice: how to use the
   Powerup (which control does what), never what it is — the catalogue's
   description and About already say that. Home draws it (mobile
-  `PowerupTabBody`, extension `powerupBodies.tsx`); the Powerup's root
+  `PowerupTabBody`, extension `powerup-bodies.tsx`); the Powerup's root
   starts under it. Portfolio and NFTs carry none (owner, 2026-09-16).
 - **Fixed:** the row is `PortfolioSubTabs` over `UnderlineTabs`; the label is
   `t(manifest.nameKey)`; the underline, the type, the carousel when the row
@@ -370,7 +370,7 @@ const shortcuts = useAmountShortcuts({ balance, decimals, setAmount, maxLabel: t
 |          |                                                                                                                                                                                                              |
 | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | Mobile   | A sheet the tab raises itself (`PaymentsHistorySheet`: the same rows under `SheetTitle` + subtitle, at the ask sheet's height) — the catalogue's split: sheet on mobile, page on the DOM (owner, 2026-09-17) |
-| DOM      | `apps/extension/src/pages/home/powerupBodies.tsx` → `renderPowerupScreen(id, screen, ctx)`; Home mounts it as the `powerupScreen` page of its stack, pushed with `SlideStack`, back returns to Home          |
+| DOM      | `apps/extension/src/pages/home/powerup-bodies.tsx` → `renderPowerupScreen(id, screen, ctx)`; Home mounts it as the `powerupScreen` page of its stack, pushed with `SlideStack`, back returns to Home         |
 | Contract | `PaymentsHistoryPropsBase`: `publicKey`, `networkId`, `onBack` (the sheet's close on mobile). The DOM tab opens it through `onOpenScreen(screen)`; the mobile tab flips its own sheet                        |
 
 - **When:** a list or a detail the user visits and leaves, not something

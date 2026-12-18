@@ -1,7 +1,7 @@
 import { useEffect, useRef, type MutableRefObject } from 'react';
 import { browser } from 'wxt/browser';
 import { isOwnStoredAccountsWrite, STORAGE_KEYS } from '@salmon/shared';
-import { sessionArea } from '../../utils/storageCompat';
+import { sessionArea } from '../../utils/storage-compat';
 
 /** Written to session storage when a window locks; every other window reads it. */
 const LOCK_SIGNAL_KEY = 'salmon_lock_signal';

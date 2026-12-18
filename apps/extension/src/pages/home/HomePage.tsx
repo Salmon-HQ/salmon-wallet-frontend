@@ -84,7 +84,7 @@ import {
 import type { PowerupId } from '@salmon/shared/powerups';
 
 import { PlaceholderPage } from './PlaceholderPage';
-import { renderPowerupBody, renderPowerupScreen } from './powerupBodies';
+import { renderPowerupBody, renderPowerupScreen } from './powerup-bodies';
 import { PortfolioColumn } from './PortfolioColumn';
 import {
   TOP_FADE_SCROLL_RANGE,
@@ -99,7 +99,7 @@ import {
   balanceBlockStyle,
   screenStyle,
   topSeamFadeStyle,
-} from './homeStyles';
+} from './home-styles';
 import { PAGE_DEPTH, type PageView } from './pages';
 import { useHomeMarketData } from './useHomeMarketData';
 import { useHomeNftFlow } from './useHomeNftFlow';
@@ -1047,7 +1047,7 @@ export function HomePage({ onAddAccount: _onAddAccount }: HomePageProps) {
                     style={tabGutterStyle}
                   />
                 ) : (
-                  // Which surface this id draws is `powerupBodies.tsx`'s, the
+                  // Which surface this id draws is `powerup-bodies.tsx`'s, the
                   // DOM's counterpart to mobile's `getPowerupTab` — Home
                   // decides whether a Powerup is mounted, not which.
                   renderPowerupBody(effectiveSubTab, {
