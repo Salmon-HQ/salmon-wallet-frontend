@@ -1,7 +1,7 @@
 /**
  * The screen slide on the DOM — one keyframe pair and one clock for every
  * stack that pushes and pops a screen (`SlideStack`, `SettingsPanelStack`).
- * The numbers are `@salmon/shared`'s (`motion/screenSlide`), so the side
+ * The numbers are `@salmon/shared`'s (`motion/screen-slide`), so the side
  * panel's push cannot drift from mobile's.
  */
 import { SCREEN_POP_MS, SCREEN_PUSH_MS, motionEasing } from '@salmon/shared';

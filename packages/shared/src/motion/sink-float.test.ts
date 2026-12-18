@@ -15,7 +15,7 @@ import {
   SINK_FLOAT_STAGGER_MS,
   SINK_FLOAT_TRAVEL,
   SINK_OUT_MS,
-} from './sinkFloat';
+} from './sink-float';
 
 describe('the sink and the float', () => {
   it('derives its clock from the motion vocabulary, minting nothing new', () => {

@@ -13,7 +13,7 @@ vi.mock('../client', async () => {
 });
 
 import type { apiClient as apiClientType } from '../client';
-import type { getExchangeRates as getExchangeRatesType } from './exchangeRates';
+import type { getExchangeRates as getExchangeRatesType } from './exchange-rates';
 
 let apiClient: typeof apiClientType;
 let getExchangeRates: typeof getExchangeRatesType;
@@ -52,7 +52,7 @@ describe('exchange rates service', () => {
     vi.clearAllMocks();
     vi.resetModules();
     ({ apiClient } = await import('../client'));
-    ({ getExchangeRates } = await import('./exchangeRates'));
+    ({ getExchangeRates } = await import('./exchange-rates'));
     mockApiClientGet = vi.mocked(apiClient.get);
   });
 

@@ -30,7 +30,7 @@ jest.mock('react-native-reanimated', () => ({
 jest.mock('@salmon/shared', () =>
   require('../../test-utils/sharedWith').sharedWith({
     ...jest.requireActual('@salmon/shared/src/theme/durations'),
-    ...jest.requireActual('@salmon/shared/src/motion/sinkFloat'),
+    ...jest.requireActual('@salmon/shared/src/motion/sink-float'),
   })
 );
 

@@ -354,7 +354,7 @@ The mark is sized by the onboarding grid, never by the screen — a vector has n
 
 ### The onboarding grid
 
-**Shipped.** Every screen in the create, recover and unlock flows composes on one slot grid: `chrome`, `mark`, `title`, `description`, `body`, `assist`, `secondary`, `action`. Reserved heights live once, in `packages/shared/src/theme/onboardingGrid.ts`, and both platforms read them. Every slot occupies its reserved height whether or not it is filled, so revealing an element cannot move anything else.
+**Shipped.** Every screen in the create, recover and unlock flows composes on one slot grid: `chrome`, `mark`, `title`, `description`, `body`, `assist`, `secondary`, `action`. Reserved heights live once, in `packages/shared/src/theme/onboarding-grid.ts`, and both platforms read them. Every slot occupies its reserved height whether or not it is filled, so revealing an element cannot move anything else.
 
 **Families, not one grid.** The first pass put all sixteen screens on a single table, which was read too literally (_"la idea era que el salmón esté en el mismo lugar según el tipo de screen"_). The invariant is **within a family**:
 

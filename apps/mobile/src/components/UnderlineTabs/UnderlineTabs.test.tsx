@@ -14,7 +14,7 @@ jest.mock('@salmon/shared', () =>
     ...jest.requireActual('@salmon/shared/src/theme/typography'),
     ...jest.requireActual('@salmon/shared/src/theme/durations'),
     semantic: jest.requireActual('@salmon/shared/src/theme/semantic').semantic,
-    withAlpha: jest.requireActual('@salmon/shared/src/theme/withAlpha').withAlpha,
+    withAlpha: jest.requireActual('@salmon/shared/src/theme/with-alpha').withAlpha,
     s: (value: number) => value,
     vs: (value: number) => value,
   })

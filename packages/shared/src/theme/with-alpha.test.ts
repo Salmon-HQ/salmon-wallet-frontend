@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { withAlpha } from './withAlpha';
+import { withAlpha } from './with-alpha';
 
 describe('withAlpha', () => {
   it('rewrites a 6-digit hex at the given alpha', () => {

@@ -5,7 +5,7 @@
  *
  * Services re-exported from this barrel:
  * - Price Service (./price)
- * - Exchange Rates Service (./exchangeRates)
+ * - Exchange Rates Service (./exchange-rates)
  * - Token Service (./tokens)
  * - NFT Burn Service (./nft-burn)
  * - Bitcoin Service (./bitcoin)
@@ -34,7 +34,7 @@ export {
 // Exchange Rates Service
 // ============================================================================
 
-export { getExchangeRates } from './exchangeRates';
+export { getExchangeRates } from './exchange-rates';
 
 // ============================================================================
 // Token Service

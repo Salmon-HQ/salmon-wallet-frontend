@@ -3,7 +3,7 @@
  *
  * "Choose your networks" on the DOM: the shared step drawn with the DOM kit,
  * in the flow's water. The step's own decisions are tested once, in
- * `packages/shared/src/kit/createNetworkChoiceScreen.test.tsx`.
+ * `packages/shared/src/kit/create-network-choice-screen.test.tsx`.
  */
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';

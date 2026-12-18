@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { KitBlock } from '../../types/ui/block-list';
-import { skrBlocks, type SkrScreenInput } from './skrBlocks';
-import type { SkrView } from './skrView';
+import { skrBlocks, type SkrScreenInput } from './skr-blocks';
+import type { SkrView } from './skr-view';
 
 const t = (key: string, options?: Record<string, unknown>) =>
   options ? `${key}:${JSON.stringify(options)}` : key;

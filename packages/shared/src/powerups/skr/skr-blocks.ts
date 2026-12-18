@@ -7,7 +7,7 @@ import type { KitBlock } from '../../types/ui/block-list';
 import type { PillTone } from '../../types/ui/pill';
 import type { PriceChartPropsBase } from '../../types/ui/price-chart';
 import { formatLargeNumber, formatPercent } from '../../utils/formatting';
-import type { SkrView } from './skrView';
+import type { SkrView } from './skr-view';
 
 type Translate = (key: string, options?: Record<string, unknown>) => string;
 

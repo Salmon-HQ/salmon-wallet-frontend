@@ -28,7 +28,7 @@ vi.mock('react-i18next', async () => {
 import {
   createNetworkChoiceScreen,
   type NetworkChoiceScreenKit,
-} from './createNetworkChoiceScreen';
+} from './create-network-choice-screen';
 
 // Plain stand-ins for the platform parts: the step's decisions are what is
 // under test, not how each platform draws a row.

@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { ACCOUNT_EDIT_SECTIONS, buildAccountEditActions } from './accountEdit';
+import { ACCOUNT_EDIT_SECTIONS, buildAccountEditActions } from './account-edit';
 
 describe('buildAccountEditActions', () => {
   it('maps each ACCOUNT_EDIT_SECTIONS action to its matching handler', () => {

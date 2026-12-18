@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { skrView } from './skrView';
+import { skrView } from './skr-view';
 import type { SkrStakeResponse } from '../../api/services/staking';
 
 const t = (key: string, options?: Record<string, unknown>) =>

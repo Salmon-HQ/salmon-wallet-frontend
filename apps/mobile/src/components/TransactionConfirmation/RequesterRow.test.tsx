@@ -9,7 +9,7 @@ jest.mock('@salmon/shared', () =>
   require('../../../test-utils/sharedWith').sharedWith({
     ...jest.requireActual('../../../test-utils/themeTokens'),
     ...jest.requireActual('@salmon/shared/src/types/ui/transaction-confirmation'),
-    ...jest.requireActual('@salmon/shared/src/kit/createRequesterRow'),
+    ...jest.requireActual('@salmon/shared/src/kit/create-requester-row'),
   })
 );
 

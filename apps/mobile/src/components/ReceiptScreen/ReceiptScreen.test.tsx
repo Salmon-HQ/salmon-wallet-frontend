@@ -27,8 +27,8 @@ jest.mock('expo-haptics', () => ({
 jest.mock('@salmon/shared', () =>
   require('../../../test-utils/sharedWith').sharedWith({
     ...jest.requireActual('../../../test-utils/themeTokens'),
-    ...jest.requireActual('@salmon/shared/src/theme/onboardingGrid'),
-    ...jest.requireActual('@salmon/shared/src/motion/sinkFloat'),
+    ...jest.requireActual('@salmon/shared/src/theme/onboarding-grid'),
+    ...jest.requireActual('@salmon/shared/src/motion/sink-float'),
     useWaitGate: (active: boolean) => active,
     useWaitExit: (showWait: boolean) => ({ held: showWait, onExited: () => {} }),
   })

@@ -5,7 +5,7 @@
  *
  * The verb and every number it spends are DESIGN.md's, §The sink and the float
  * — the transition verb; the constants themselves live once in
- * `@salmon/shared` (`motion/sinkFloat`) so this and the Reanimated expression
+ * `@salmon/shared` (`motion/sink-float`) so this and the Reanimated expression
  * in `apps/mobile` cannot drift apart.
  *
  * **The outgoing half, which the DOM does not give away.** React unmounts the

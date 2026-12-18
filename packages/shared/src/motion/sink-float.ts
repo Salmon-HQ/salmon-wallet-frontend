@@ -49,7 +49,7 @@
  * No new duration tokens are minted here: the verb spends the vocabulary in
  * `motionMs` that it found.
  *
- * @module motion/sinkFloat
+ * @module motion/sink-float
  */
 
 import { motionMs } from '../theme/durations';

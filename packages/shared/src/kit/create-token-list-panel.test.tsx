@@ -35,7 +35,7 @@ vi.mock('react-i18next', async () => {
   return { useTranslation: () => ({ t: i18next.t.bind(i18next) }) };
 });
 
-import { createTokenListPanel, type TokenListPanelKit } from './createTokenListPanel';
+import { createTokenListPanel, type TokenListPanelKit } from './create-token-list-panel';
 
 // Plain stand-ins for the platform parts: the screen's decisions are what is
 // under test, not how each platform draws a row.

@@ -6,15 +6,15 @@ import { act, renderHook, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import React from 'react';
 
-vi.mock('../api/services/exchangeRates', async () => {
-  const actual = await vi.importActual<typeof import('../api/services/exchangeRates')>(
-    '../api/services/exchangeRates'
+vi.mock('../api/services/exchange-rates', async () => {
+  const actual = await vi.importActual<typeof import('../api/services/exchange-rates')>(
+    '../api/services/exchange-rates'
   );
 
   return { ...actual, getExchangeRates: vi.fn() };
 });
 
-import { getExchangeRates, FALLBACK_RATES } from '../api/services/exchangeRates';
+import { getExchangeRates, FALLBACK_RATES } from '../api/services/exchange-rates';
 import { CurrencyProvider, useCurrencyContext } from './CurrencyContext';
 import { AccountsContext, type AccountsContextValue } from './AccountsContext';
 import {

@@ -32,7 +32,7 @@ import {
   resolveOnboardingBands,
   resolveOnboardingGrid,
   type OnboardingGrid,
-} from './onboardingGrid';
+} from './onboarding-grid';
 import { componentSizes, spacing } from './spacing';
 
 const reserved = (g: OnboardingGrid) => [

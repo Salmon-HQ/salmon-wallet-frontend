@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import type { OnboardingVariant } from '../../theme/onboardingGrid';
+import type { OnboardingVariant } from '../../theme/onboarding-grid';
 import type { Testable } from './testable';
 
 /**
@@ -11,7 +11,7 @@ import type { Testable } from './testable';
  * the band empty rather than collapsing it — that is the whole point of the
  * grid, and it is why these are slot props rather than `children`.
  *
- * Reserved heights live in `theme/onboardingGrid`; both implementations read
+ * Reserved heights live in `theme/onboarding-grid`; both implementations read
  * that one table rather than re-deriving spacing per screen.
  */
 export interface OnboardingLayoutPropsBase extends Testable {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { iconBubbleLook } from './iconBubble';
+import { iconBubbleLook } from './icon-bubble';
 import { semantic } from './semantic';
 import { borderRadius } from './spacing';
 

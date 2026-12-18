@@ -16,12 +16,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 // change shows up here.
 vi.mock('@salmon/shared', async () => ({
   ...(await vi.importActual('../../../../shared/src/theme/durations')),
-  ...(await vi.importActual('../../../../shared/src/motion/sinkFloat')),
+  ...(await vi.importActual('../../../../shared/src/motion/sink-float')),
 }));
 
 const { reducedMotion } = await import('../../../../shared/src/theme/durations');
 const { FLOAT_DELAY_MS, FLOAT_ENTER_SCALE, SINK_EXIT_SCALE, SINK_OUT_MS } =
-  await import('../../../../shared/src/motion/sinkFloat');
+  await import('../../../../shared/src/motion/sink-float');
 const { SinkFloat } = await import('./SinkFloat');
 
 function stubMatchMedia(matches: boolean) {

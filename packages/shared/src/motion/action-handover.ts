@@ -6,7 +6,7 @@
  * Each platform's `OnboardingLayout` marks its action slot with an
  * `OnboardingActionContext` that its `PrimaryButton` reads.
  *
- * @module motion/actionHandover
+ * @module motion/action-handover
  */
 
 // ponytail: one module-level slot — onboarding shows one action at a time.

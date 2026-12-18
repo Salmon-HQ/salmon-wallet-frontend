@@ -22,7 +22,7 @@ flowchart TD
   a0(["Mobile app"])
   a1(["Browser extension"])
   n1["packages/shared/src/contexts/CurrencyContext.tsx#CurrencyProvider"]
-  n2["packages/shared/src/api/services/exchangeRates.ts#getExchangeRates"]
+  n2["packages/shared/src/api/services/exchange-rates.ts#getExchangeRates"]
   subgraph g0["Salmon backend"]
     u0{{"GET /v1/exchange-rates"}}
   end
@@ -45,7 +45,7 @@ flowchart TD
 | Kind | flow | check |
 | Owner | Luca | reviewer |
 | Networks | every network | check |
-| Steps, app | `packages/shared/src/contexts/CurrencyContext.tsx#CurrencyProvider` → `packages/shared/src/api/services/exchangeRates.ts#getExchangeRates` | check |
+| Steps, app | `packages/shared/src/contexts/CurrencyContext.tsx#CurrencyProvider` → `packages/shared/src/api/services/exchange-rates.ts#getExchangeRates` | check |
 | Order of the steps as the flow | as listed in Steps | reviewer |
 | Backend routes | `GET /v1/exchange-rates` | check |
 | Node reads | none | check |

@@ -334,7 +334,7 @@ Not judged by the patterns: the names none.
 
 Not judged at all: a file name matching `\.(native|off)\.tsx?$`, `\.generated\.ts$`, `^(_layout|\+not-found|\+html|\[[A-Za-z]+\])\.tsx$`.
 
-Exceptions (46): Files named another way today.
+Exceptions (30): Files named another way today.
 
 - `apps/extension/src/lib/SalmonAddress.ts -> salmon-address.ts`
 - `apps/extension/src/lib/SolanaProvider.ts -> solana-provider.ts`
@@ -357,22 +357,6 @@ Exceptions (46): Files named another way today.
 - `apps/mobile/src/utils/sinkAndFloat.ts -> sink-and-float.ts`
 - `apps/mobile/utils/localAuthentication.ts -> local-authentication.ts`
 - `apps/mobile/utils/secureStore.ts -> secure-store.ts`
-- `packages/shared/src/api/services/exchangeRates.ts -> exchange-rates.ts`
-- `packages/shared/src/crypto/fastCrypto.ts -> fast-crypto.ts`
-- `packages/shared/src/kit/createBlockList.tsx -> create-block-list.tsx`
-- `packages/shared/src/kit/createNetworkChoiceScreen.tsx -> create-network-choice-screen.tsx`
-- `packages/shared/src/kit/createRequesterRow.tsx -> create-requester-row.tsx`
-- `packages/shared/src/kit/createTokenListFoldRow.tsx -> create-token-list-fold-row.tsx`
-- `packages/shared/src/kit/createTokenListPanel.tsx -> create-token-list-panel.tsx`
-- `packages/shared/src/motion/actionHandover.ts -> action-handover.ts`
-- `packages/shared/src/motion/screenSlide.ts -> screen-slide.ts`
-- `packages/shared/src/motion/sinkFloat.ts -> sink-float.ts`
-- `packages/shared/src/powerups/skr/skrBlocks.ts -> skr-blocks.ts`
-- `packages/shared/src/powerups/skr/skrView.ts -> skr-view.ts`
-- `packages/shared/src/settings/accountEdit.ts -> account-edit.ts`
-- `packages/shared/src/theme/iconBubble.ts -> icon-bubble.ts`
-- `packages/shared/src/theme/onboardingGrid.ts -> onboarding-grid.ts`
-- `packages/shared/src/theme/withAlpha.ts -> with-alpha.ts`
 - `packages/ui/src/components/Button/actionHandover.ts -> action-handover.ts`
 - `packages/ui/src/components/TransactionDetail/detailStyles.ts -> detail-styles.ts`
 - `packages/ui/src/motion/screenSlide.ts -> screen-slide.ts`

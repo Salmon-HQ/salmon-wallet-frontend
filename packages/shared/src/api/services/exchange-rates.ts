@@ -5,7 +5,7 @@
  * Implements a 15-minute in-memory cache. On failure, falls back to USD-only
  * so the app degrades gracefully.
  *
- * @module api/services/exchangeRates
+ * @module api/services/exchange-rates
  */
 
 import { apiClient } from '../client';
