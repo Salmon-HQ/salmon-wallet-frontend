@@ -19,7 +19,7 @@ import {
   parseTransactionRequestLink,
   type TransactionRequestLink,
 } from '../blockchain/solana/transaction-request';
-import type { BlockchainType } from '../types/blockchain';
+import type { BlockchainType } from '../config/blockchains';
 
 const VALIDATORS: Record<BlockchainType, (address: string) => boolean> = {
   solana: (address) => isAddress(address),

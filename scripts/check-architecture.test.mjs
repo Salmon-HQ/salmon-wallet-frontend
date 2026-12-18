@@ -2281,9 +2281,10 @@ const realRule = (id) => {
   return rule;
 };
 
-/** Findings of `check` under rule `id` alone, on `files`, with the real rule added to the fixture. */
+/** Findings of `check` under rule `id` alone, on `files`, with the real rule and none of its lists added to the fixture. */
 const findingsOf = (id, files) => {
   const rule = { ...realRule(id), exceptions: [] };
+  delete rule.allowed;
   const blueprint = copy();
   const at = blueprint.rules.findIndex((item) => item.id === id);
   if (at === -1) blueprint.rules.push(copy(rule));
@@ -2908,4 +2909,114 @@ test('file-names: a .tsx context or provider named in any case gets the fix, nev
     line.startsWith('file name: packages/shared/src/contexts/fooContext.tsx')
   );
   assert.equal(error.split('\n')[1], `  ${realRule('file-names').fix}`);
+});
+
+// Story 8: no two shared folders import each other.
+
+test('shared-pairs: two shared folders importing each other are one pair with sorted names; a one-way import passes', () => {
+  const files = {
+    'packages/shared/src/utils/a.ts': "import { t } from '../types/t';\nexport const a = t;\n",
+    'packages/shared/src/types/t.ts': "import { a } from '../utils/a';\nexport const t = a;\n",
+    'packages/shared/src/api/x.ts': "import { a } from '../utils/a';\nexport const x = a;\n",
+  };
+  assert.deepEqual(findingsOf('shared-pairs', files), [
+    'two-way folder pair: shared-types <-> shared-utils',
+  ]);
+});
+
+test('shared-pairs: a pair made only by type-only statements is a finding', () => {
+  const files = {
+    'packages/shared/src/core/c.ts': "import type { T } from '../types/t';\nexport type C = T;\n",
+    'packages/shared/src/types/t.ts': "import type { C } from '../core/c';\nexport type T = C;\n",
+  };
+  assert.deepEqual(findingsOf('shared-pairs', files), [
+    'two-way folder pair: shared-core <-> shared-types',
+  ]);
+});
+
+const SHARED_FOLDERS = SHARED_STEPS.flat();
+
+test('shared-pairs: every shared folder is judged, each with its neighbour in a ring', () => {
+  const files = {};
+  const expected = [];
+  SHARED_FOLDERS.forEach((name, n) => {
+    const before = SHARED_FOLDERS.at(n - 1);
+    const after = SHARED_FOLDERS[(n + 1) % SHARED_FOLDERS.length];
+    files[`packages/shared/src/${name}/p.ts`] =
+      `import '../${before}/p';\nimport '../${after}/p';\n`;
+    expected.push(
+      `two-way folder pair: ${[`shared-${name}`, `shared-${after}`].sort().join(' <-> ')}`
+    );
+  });
+  assert.equal(SHARED_FOLDERS.length, 19);
+  assert.deepEqual(findingsOf('shared-pairs', files), expected.sort());
+});
+
+/** Findings of the real `shared-pairs` rule, with its own lists, on `files`. */
+const pairsWithLists = (files) => {
+  const blueprint = copy();
+  blueprint.rules.push(copy(realRule('shared-pairs')));
+  return check(repo(files, blueprint)).filter((error) => error.startsWith('two-way folder pair: '));
+};
+
+const ALLOWED_VALUE =
+  "two-way folder pair: shared-core <-> shared-types is allowed while every import between the two is a type: packages/shared/src/core/c.ts:1 imports a value. Import a type only, or move the pair to the owner's list.";
+
+test('shared-pairs: a value import between the folders of an allowed pair is a finding naming the pair, file and line', () => {
+  const files = {
+    'packages/shared/src/core/c.ts': "import { t } from '../types/t';\nexport const c = t;\n",
+    'packages/shared/src/types/t.ts':
+      "import type { C } from '../core/c';\nexport const t = 1;\nexport type T = C;\n",
+  };
+  const lines = firstLines(pairsWithLists(files));
+  assert.ok(lines.includes(ALLOWED_VALUE), lines.join('\n'));
+  assert.ok(
+    !lines.some((line) => line.startsWith('two-way folder pair: shared-core <-> shared-types\n'))
+  );
+});
+
+test('shared-pairs: a type-only import between the folders of an allowed pair passes, export-from included', () => {
+  const files = {
+    'packages/shared/src/core/c.ts':
+      "import { type T } from '../types/t';\nexport type { U } from '../types/t';\nexport type C = T;\n",
+    'packages/shared/src/types/t.ts':
+      "import type { C } from '../core/c';\nexport type T = C;\nexport type U = 1;\n",
+  };
+  assert.deepEqual(
+    firstLines(pairsWithLists(files)).filter((line) =>
+      line.includes('shared-core <-> shared-types')
+    ),
+    []
+  );
+});
+
+test('shared-pairs: a debt pair stays silent whatever it imports', () => {
+  const files = {
+    'packages/shared/src/utils/u.ts': "import { b } from '../blockchain/b';\nexport const u = b;\n",
+    'packages/shared/src/blockchain/b.ts':
+      "import { u } from '../utils/u';\nexport const b = 1;\nexport const v = u;\n",
+  };
+  assert.deepEqual(
+    firstLines(pairsWithLists(files)).filter((line) =>
+      line.includes('shared-blockchain <-> shared-utils')
+    ),
+    []
+  );
+});
+
+test('shared-pairs: the repository passes its own rule', () => {
+  const root = fileURLToPath(new URL('..', import.meta.url));
+  assert.deepEqual(
+    check(root, loadBlueprint(root), { types: false }).filter((error) =>
+      error.startsWith('two-way folder pair: ')
+    ),
+    []
+  );
+});
+
+test('shared-pairs: every folder area of packages/shared is one of the rule areas', () => {
+  const folders = Object.keys(REAL.areas).filter(
+    (name) => name.startsWith('shared-') && !REAL.areas[name].filesOnly
+  );
+  assert.deepEqual([...realRule('shared-pairs').areas].sort(), folders.sort());
 });

@@ -13,7 +13,7 @@
 
 // Re-export all tokens from colors
 export { colors, gradients, getScalesColorForBlockchain, isOpaqueColor } from './colors';
-export type { Colors, Gradients } from './colors';
+export type { BlockchainId, Colors, Gradients } from './colors';
 
 // Primitive ramps and the semantic layer built on them. Additive: `colors`
 // above remains the token source most components read today, and moves over
@@ -31,6 +31,7 @@ export { semantic, createSemantic } from './semantic';
 // `'transparent'`, which is black at alpha 0 and tints the ramp on its way out).
 export { withAlpha } from './with-alpha';
 export { iconBubbleLook } from './icon-bubble';
+export type { IconBubbleRadius, IconBubbleShape, IconBubbleTone } from './icon-bubble';
 export type { Semantic, ThemeMode } from './semantic';
 
 // Brand geometry — the mark as path data every platform can draw.

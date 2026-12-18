@@ -9,7 +9,7 @@ import type {
   StakeAccountsResponse,
 } from '../api/services/staking';
 import type { Token } from '../types/ui';
-import type { FactsCardRow } from '../types/ui/facts-card';
+import type { StakeAccountCard } from '../types/ui/stake-accounts';
 import { getShortAddress } from './address';
 import { formatTokenAmountSignificant } from './formatting';
 
@@ -91,13 +91,6 @@ export function stakingSummary({
   }
   const stakedUsd = tokens.reduce((sum, t) => sum + (t.usdBalance ?? 0), 0);
   return { tokens, stakedUsd, unpriced: tokens.some((t) => t.usdBalance === null) };
-}
-
-/** One stake account as the detail screen's facts card (spec 038). */
-export interface StakeAccountCard {
-  key: string;
-  title: string;
-  rows: FactsCardRow[];
 }
 
 type Translate = (key: string, options?: Record<string, unknown>) => string;

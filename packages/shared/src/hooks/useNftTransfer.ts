@@ -13,11 +13,11 @@
 import { useState, useCallback } from 'react';
 import type { BlockchainAccount } from '../types/blockchain';
 import { isSignableAccount } from '../utils/account';
-import type { NftData, SolanaNftData } from '../utils/nft';
+import type { NftData, SolanaNftData } from '../types/nft';
 import { useInvalidateAfterTx, useSettleUntilChanged } from '../query/invalidation';
 import { trackEvent } from '../analytics';
 import { createNftTransferTransaction } from '../api/services/nft-transfer';
-import { signAndSendPreparedSolanaTransactions } from '../blockchain/solana/prepared-transactions';
+import { signAndSendPreparedSolanaTransactions } from '../core/prepared-transactions';
 import type { SolanaAccount } from '../blockchain/solana';
 import type { SolanaNetworkId } from '../types/blockchain';
 import { classifyTransactionError } from '../utils/transaction-errors';

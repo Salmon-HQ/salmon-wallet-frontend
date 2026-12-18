@@ -18,7 +18,8 @@ import { createEthereumAccount, ETHEREUM_NETWORKS } from '../blockchain/ethereum
 import { bitcoinApiFunctions } from '../api/services/bitcoin';
 import { solanaApiFunctions } from '../api/services/solana';
 import { ethereumApiFunctions } from '../api/services/ethereum';
-import type { BlockchainAccount, BlockchainType } from '../types/blockchain';
+import type { BlockchainType } from '../config/blockchains';
+import type { BlockchainAccount } from '../types/blockchain';
 import type { Account, AccountSecret } from '../types/account';
 import type { AccountKeyInfo } from '../types/settings';
 import { getBlockchainFromNetworkId } from '../config/blockchains';

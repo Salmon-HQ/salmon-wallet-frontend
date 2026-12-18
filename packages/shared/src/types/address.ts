@@ -4,7 +4,7 @@
  * @module types/address
  */
 
-import type { BlockchainType } from './blockchain';
+import type { BlockchainType } from '../config/blockchains';
 
 // ============================================================================
 // Network

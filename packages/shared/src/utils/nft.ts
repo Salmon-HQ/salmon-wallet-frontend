@@ -1,72 +1,12 @@
-import type { NftAttribute, Nft } from '../types/nft';
+import type {
+  BitcoinNftData,
+  Nft,
+  NftAttribute,
+  NftBlockchain,
+  NftData,
+  SolanaNftData,
+} from '../types/nft';
 import { normalizeIpfsUrl } from './url';
-
-// ============================================================================
-// NFT Data Types (shared between packages)
-// ============================================================================
-
-/**
- * Blockchain type for NFTs
- */
-export type NftBlockchain = 'solana' | 'bitcoin';
-
-/**
- * Base NFT data structure shared across all blockchains
- */
-export interface NftDataBase {
-  mint: string;
-  name: string;
-  image?: string;
-  collectionName?: string;
-  description?: string;
-  attributes?: NftAttribute[];
-  blockchain: NftBlockchain;
-  blacklisted?: boolean;
-  /** Server-emitted spam score (count of triggered heuristics, 0 = clean). */
-  spamScore?: number;
-  /** Server-emitted heuristic codes that fired. */
-  spamReasons?: string[];
-}
-
-/**
- * Solana-specific NFT fields
- */
-export interface SolanaNftData extends NftDataBase {
-  blockchain: 'solana';
-  compressed?: boolean;
-  tokenStandard?: string;
-  collectionKey?: string;
-  collectionVerified?: boolean;
-  symbol?: string;
-  updateAuthority?: string;
-  royaltyBps?: number;
-  /** The issuer froze the holder's token: it can be neither sent nor burned. */
-  frozen?: boolean;
-}
-
-/**
- * Bitcoin Ordinal-specific fields
- */
-export interface BitcoinNftData extends NftDataBase {
-  blockchain: 'bitcoin';
-  inscriptionId: string;
-  inscriptionNumber: number;
-  contentType: string;
-  satRarity?: string;
-  sat?: number;
-  genesisTransaction?: string;
-  genesisHeight?: number;
-}
-
-/**
- * Union type for all blockchain NFT types
- */
-export type NftData = SolanaNftData | BitcoinNftData;
-
-/**
- * Simplified NFT data for components that don't need blockchain-specific fields
- */
-export type NftDataSimple = Pick<NftDataBase, 'mint' | 'name' | 'image' | 'collectionName'>;
 
 /**
  * Check if content type is displayable as an image

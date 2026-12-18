@@ -1,8 +1,8 @@
 import { address } from '@solana/kit';
 import type { Address, Commitment } from '@solana/kit';
 import { fetchMaybeAddressLookupTable } from '@solana-program/address-lookup-table';
-import { signAndSendSolanaTransaction } from '../../core/broadcast/solana';
-import { SolanaOutcomeUnknownError } from './confirm';
+import { signAndSendSolanaTransaction } from './broadcast/solana';
+import { SolanaOutcomeUnknownError } from '../blockchain/solana/confirm';
 import {
   assertSolanaTransactionMatches,
   bubblegumAssets,
@@ -12,11 +12,11 @@ import {
   NFT_TRANSACTION_INSTRUCTIONS,
   NFT_TRANSACTION_PROGRAMS,
   SolanaTransactionMismatchError,
-} from '../../core/verify';
-import type { NftActionExpectation, SolanaTransactionExpectation } from '../../core/verify';
-import type { PreparedNftTransaction, PreparedNftTransactionResponse } from '../../types/nft';
-import type { SolanaAccount } from './solana-account';
-import type { SolanaRpc } from './networks';
+} from './verify';
+import type { NftActionExpectation, SolanaTransactionExpectation } from './verify';
+import type { PreparedNftTransaction, PreparedNftTransactionResponse } from '../types/nft';
+import type { SolanaAccount } from '../blockchain/solana/solana-account';
+import type { SolanaRpc } from '../blockchain/solana/networks';
 
 export interface SignAndSendPreparedSolanaTransactionsOptions {
   commitment?: Commitment;

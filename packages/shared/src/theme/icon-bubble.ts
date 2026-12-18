@@ -1,6 +1,21 @@
-import type { IconBubbleRadius, IconBubbleShape, IconBubbleTone } from '../types/ui/icon-bubble';
 import type { Semantic } from './semantic';
 import { borderRadius } from './spacing';
+
+/** `rounded` takes a card corner (see `IconBubbleRadius`); `circle` is the pill. */
+export type IconBubbleShape = 'circle' | 'rounded';
+
+/**
+ * The two card corners a rounded bubble can take, named as `Card` names them:
+ * `lg` = 12, `xl` = 16. Ignored when `shape` is `circle`.
+ */
+export type IconBubbleRadius = 'lg' | 'xl';
+
+/**
+ * The seven grounds a bubble can take. Each one also decides the ink drawn on
+ * it, so a call site never picks a colour — it picks a role.
+ */
+export type IconBubbleTone =
+  'ink' | 'accent' | 'accent-tint' | 'surface' | 'success-tint' | 'outline' | 'ghost';
 
 /** The two card corners a rounded bubble can take — `Card`'s own two steps. */
 const RADII: Record<IconBubbleRadius, number> = {

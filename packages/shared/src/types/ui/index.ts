@@ -26,7 +26,7 @@ export type {
   TokenListItemPropsBase,
   TokenListPropsBase,
 } from './token-list';
-export type { StakeAccountsBodyPropsBase } from './stake-accounts';
+export type { StakeAccountCard, StakeAccountsBodyPropsBase } from './stake-accounts';
 export type { SkrScreenPropsBase } from './skr-screen';
 export type { BlockListPropsBase, KitBlock, KitCardPropsBase, KitRowPropsBase } from './block-list';
 export type { PillPropsBase, PillTone } from './pill';
@@ -82,7 +82,6 @@ export type {
   TransactionMarkPropsBase,
   AddressTruncate,
 } from './transaction-history';
-export { truncatedAddress } from './transaction-history';
 
 // Wallet Init Error Screen
 export type { WalletInitErrorScreenPropsBase } from './wallet-init-error-screen';
@@ -92,7 +91,6 @@ export type { InputAddressPropsBase } from './input-address';
 
 // Balance Card
 export type {
-  BlockchainId,
   BlockchainNetworkInfo,
   BlockchainBalance,
   BalanceCardPropsBase,
@@ -215,14 +213,7 @@ export { CARD_GLOW, CARD_PADDINGS, CARD_RADII, cardTonesFor } from './card';
 export type { ListRowPadding, ListRowEmphasis, ListRowPropsBase } from './list-row';
 
 // Icon Bubble
-export type {
-  IconBubbleSize,
-  IconBubbleShape,
-  IconBubbleRadius,
-  IconBubbleTone,
-  IconGlyphProps,
-  IconBubblePropsBase,
-} from './icon-bubble';
+export type { IconBubbleSize, IconGlyphProps, IconBubblePropsBase } from './icon-bubble';
 
 // Key Value Row
 export type { KeyValueTone, KeyValueRowPropsBase } from './key-value-row';

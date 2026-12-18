@@ -4,7 +4,7 @@
  */
 import type { KitBlock } from '../types/ui/block-list';
 import type { Token } from '../types/ui';
-import type { StakeAccountCard } from './staking';
+import type { StakeAccountCard } from '../types/ui/stake-accounts';
 
 type Translate = (key: string) => string;
 
