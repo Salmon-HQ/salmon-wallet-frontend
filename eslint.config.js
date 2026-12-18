@@ -57,6 +57,14 @@ const POWERUP_DOORS = [
       '**/hooks/useNftBurn.*',
       '**/hooks/useNftTransfer',
       '**/hooks/useNftTransfer.*',
+      // The wallet-setup hooks: the new recovery phrase, the phrase kept
+      // between setup screens, and the account created from it.
+      '**/hooks/useNewRecoveryPhrase',
+      '**/hooks/useNewRecoveryPhrase.*',
+      '**/hooks/usePendingPhrase',
+      '**/hooks/usePendingPhrase.*',
+      '**/hooks/useCreateWallet',
+      '**/hooks/useCreateWallet.*',
       '**/SolanaPayRequestSheet',
       '**/SolanaPayRequestSheet/**',
       '**/crypto',
@@ -88,6 +96,9 @@ const POWERUP_DOORS = [
       'signAndSendPreparedSolanaTransactions',
       'useNftBurn',
       'useNftTransfer',
+      'useNewRecoveryPhrase',
+      'usePendingPhrase',
+      'useCreateWallet',
     ],
     message:
       'A Powerup never signs bytes it did not declare: propose through requestSignature() from core/confirmation (spec 043).',
