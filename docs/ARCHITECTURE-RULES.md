@@ -219,7 +219,7 @@ A file name, with its extension, matches the pattern of the deepest area that ho
 
 Not judged by the patterns: the names `index`.
 
-Not judged at all: a file name matching `\.(native|off)\.tsx?$`.
+Not judged at all: a file name matching `\.(native|off)\.tsx?$`, `\.web\.tsx?$`.
 
 Exceptions (0): Mobile context files named another way today.
 

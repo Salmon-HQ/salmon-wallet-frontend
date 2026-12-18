@@ -388,6 +388,9 @@ rules:
       - pattern: '\.(native|off)\.tsx?$'
         matches: SendFlowContext.native.tsx
         doesNotMatch: SendFlowContext.tsx
+      - pattern: '\.web\.tsx?$'
+        matches: SendFlowContext.web.tsx
+        doesNotMatch: SendFlowContext.tsx
     exceptionsNote: Mobile context files named another way today.
     exceptions: []
 
