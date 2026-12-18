@@ -1868,11 +1868,13 @@ const resolveChanges = (before, after) => {
     ...Object.keys(before.packages ?? {}),
     ...Object.keys(after.packages ?? {}),
   ]);
-  const alias = (item) => `${item?.prefix} in ${item?.in} -> ${item?.to}`;
-  const was = (before.aliases ?? []).map(alias);
-  const now = (after.aliases ?? []).map(alias);
-  const added = now.filter((item) => !was.includes(item));
-  const removed = was.filter((item) => !now.includes(item));
+  // Compared field by field; the joined text is only how a change is shown.
+  const key = (item) => JSON.stringify([item?.prefix, item?.in, item?.to]);
+  const shown = (item) => `${item?.prefix} in ${item?.in} -> ${item?.to}`;
+  const was = before.aliases ?? [];
+  const now = after.aliases ?? [];
+  const added = now.filter((item) => !was.some((other) => key(other) === key(item)));
+  const removed = was.filter((item) => !now.some((other) => key(other) === key(item)));
   return [
     ...[...names]
       .filter((name) => judging(before.packages?.[name]) !== judging(after.packages?.[name]))
@@ -1884,9 +1886,11 @@ const resolveChanges = (before, after) => {
             : 'changed';
         return `resolve: package ${name} ${change}`;
       }),
-    ...added.map((item) => `resolve: alias added ${item}`),
-    ...removed.map((item) => `resolve: alias removed ${item}`),
-    ...(!added.length && !removed.length && was.join('\n') !== now.join('\n')
+    ...added.map((item) => `resolve: alias added ${shown(item)}`),
+    ...removed.map((item) => `resolve: alias removed ${shown(item)}`),
+    ...(!added.length &&
+    !removed.length &&
+    JSON.stringify(was.map(key)) !== JSON.stringify(now.map(key))
       ? ['resolve: aliases reordered']
       : []),
   ];

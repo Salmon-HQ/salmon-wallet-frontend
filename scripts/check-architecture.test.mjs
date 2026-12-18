@@ -2861,6 +2861,17 @@ test('grownLists: a changed package remap, an added or removed alias are named u
   );
 });
 
+test('grownLists: two aliases whose fields join to the same text are told apart', () => {
+  const base = realCopy();
+  base.resolve.aliases = [{ prefix: '@/ in a', in: 'b', to: 'c' }];
+  const head = realCopy();
+  head.resolve.aliases = [{ prefix: '@/', in: 'a in b', to: 'c' }];
+  assert.deepEqual(grownLists(base, head), [
+    'resolve: alias added @/ in a in b -> c',
+    'resolve: alias removed @/ in a in b -> c',
+  ]);
+});
+
 // Story 4: one file-naming style per workspace.
 
 test('file-names: in shared a camelCase file, a PascalCase file that is no context or provider, and a hook without use are findings with the kebab name', () => {
