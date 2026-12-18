@@ -46,13 +46,13 @@ A file belongs to every area whose folder holds it.
 
 | Folder | Reason |
 | --- | --- |
-| `apps/extension/src/assets` | images the extension bundles |
+| `apps/extension/src/assets` | the font-face declarations the extension loads |
 | `apps/extension/src/components` | components only the extension draws |
 | `apps/extension/src/i18n` | the extension's language setup |
 | `apps/extension/src/lib` | the injected provider the page's dApps talk to |
 | `apps/extension/src/polyfills` | runtime shims loaded before the app |
 | `apps/extension/src/settings` | the extension's settings panel registry |
-| `apps/extension/src/stubs` | empty modules the bundler swaps in for native ones |
+| `apps/extension/src/stubs` | web stand-ins the bundler swaps in for native modules |
 | `apps/extension/src/utils` | helpers for browser-extension APIs |
 | `apps/extension/src/wallet-standard` | the Wallet Standard registration dApps discover |
 | `apps/mobile/app/(app)` | Expo Router group of the signed-in screens |

@@ -166,7 +166,7 @@ areas:
 
 outside:
   - path: apps/extension/src/assets
-    reason: images the extension bundles
+    reason: the font-face declarations the extension loads
   - path: apps/extension/src/components
     reason: components only the extension draws
   - path: apps/extension/src/i18n
@@ -178,7 +178,7 @@ outside:
   - path: apps/extension/src/settings
     reason: the extension's settings panel registry
   - path: apps/extension/src/stubs
-    reason: empty modules the bundler swaps in for native ones
+    reason: web stand-ins the bundler swaps in for native modules
   - path: apps/extension/src/utils
     reason: helpers for browser-extension APIs
   - path: apps/extension/src/wallet-standard
