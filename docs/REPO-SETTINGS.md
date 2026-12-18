@@ -20,7 +20,11 @@ merge instead of reporting on it:
   `clean-context review verdict` (`.github/workflows/pr-rules.yml`), which run
   only on pull requests whose base is not `main`. A job that its own condition
   skips, such as the first one on a pull request labelled
-  `blueprint-exception`, counts as passed.
+  `blueprint-exception`, counts as passed. While the label stays on, the
+  first check is skipped on every later push too, so the owner adds the label
+  last, or reads the blueprint diff again before merging. Make the two checks
+  required only after `pr-rules.yml` with both jobs has landed on `staging`:
+  a pull request from a branch without the jobs never reports them.
 - **Restrict who can push**: the one maintainer who merges. Merging a pull
   request is a push, so nobody else can merge.
 - **Do not allow bypassing the above settings**: ON, so the rules hold for

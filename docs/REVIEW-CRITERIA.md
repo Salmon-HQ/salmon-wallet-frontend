@@ -40,4 +40,4 @@ Accepted: none
 
 `Verdict:` is one of three: `no must-fix`, `must-fix found and fixed`, or `not run` followed by the reason. `Accepted:` lists each finding left as it is, with its reason.
 
-The check `clean-context review verdict` in `.github/workflows/pr-rules.yml` fails a pull request whose base is not `main` when its description lacks the heading or a filled `Verdict:` line under it. It shows on the pull request; it stops a merge only where the repository's required checks list it (`docs/REPO-SETTINGS.md`).
+The check `clean-context review verdict` in `.github/workflows/pr-rules.yml` runs on every pull request whose base is not `main` and whose author is not a bot. It fails when the description, outside HTML comments and code fences, lacks the heading or a `Verdict:` line under it that starts with one of the three values above. It shows on the pull request; it stops a merge only where the repository's required checks list it (`docs/REPO-SETTINGS.md`).

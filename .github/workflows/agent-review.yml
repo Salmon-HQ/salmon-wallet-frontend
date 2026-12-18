@@ -1,6 +1,7 @@
 # A second reader on every pull request: a model that did not write the change
 # and never sees the conversation that produced it. It reads the diff against
-# the rules in AGENTS.md and leaves inline comments. It is advisory — the
+# docs/REVIEW-CRITERIA.md and the rules in AGENTS.md, both from the base
+# commit, and leaves inline comments. It is advisory — the
 # required checks in ci.yml are what block a merge, and a maintainer decides
 # what to do with each comment.
 #

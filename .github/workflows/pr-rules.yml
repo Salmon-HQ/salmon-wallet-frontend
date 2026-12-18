@@ -54,17 +54,20 @@ jobs:
         env:
           BODY: ${{ github.event.pull_request.body }}
         run: |
-          # Without the template's comments and line-end carriage returns, the
-          # section needs a 'Verdict:' line before the next heading; an empty
-          # value or a placeholder in angle brackets is no verdict.
+          # Without the template's comments and line-end carriage returns, and
+          # outside code fences, the section needs a 'Verdict:' line before the
+          # next heading holding one of the three values the criteria allow.
+          # LC_ALL=C keeps the match to ASCII bytes on any runner.
           shown="$(perl -0pe 's/<!--.*?-->//gs; s/\r//g' <<<"$BODY")"
-          if ! awk '
+          if ! LC_ALL=C awk '
+            /^ ? ? ?(```|~~~)/ { fenced = !fenced; next }
+            fenced { next }
             found && /^## / { exit }
-            found && /^Verdict:[[:space:]]*[^[:space:]<]/ { ok = 1 }
-            /^## Clean-context review[[:space:]]*$/ { found = 1 }
+            found && /^Verdict:[ \t]*(no must-fix|must-fix found and fixed|not run[ \t]*[[:graph:]])/ { ok = 1 }
+            /^## Clean-context review[ \t]*$/ { found = 1 }
             END { exit !ok }
           ' <<<"$shown"; then
-            echo "::error::The description needs a '## Clean-context review' section with a filled 'Verdict:' line. See docs/REVIEW-CRITERIA.md."
+            echo "::error::The description needs a '## Clean-context review' section with a 'Verdict:' line that reads no must-fix, must-fix found and fixed, or not run followed by the reason. See docs/REVIEW-CRITERIA.md."
             exit 1
           fi
 
@@ -86,8 +89,10 @@ jobs:
 
   # A list in architecture.yaml that takes code out of a rule's reach (a
   # rule's `exceptions`, `allowed`, `free`, `unless`, `valuesFree`, `skip` or
-  # `except`, `outside`, the skipped folders and endings) only gains an entry by the
-  # owner's decision: the label `blueprint-exception` says it was agreed
+  # `except`, `outside`, the skipped folders and endings) only gains an entry,
+  # and an existing rule only changes how it judges (a removed rule, root or
+  # extension, a moved area, a changed pattern, ban or step), by the owner's
+  # decision: the label `blueprint-exception` says it was agreed
   # (specs/048-architecture-blueprint/exceptions-policy.md, "The label"). The
   # release PR into main carries entries already agreed on staging.
   blueprint-lists:
@@ -115,16 +120,20 @@ jobs:
           cache: pnpm
 
       # The check imports js-yaml and TypeScript; no package's install script
-      # runs.
+      # and no pnpmfile hook runs.
       - name: Install
-        run: pnpm install --frozen-lockfile --ignore-scripts
+        run: pnpm install --frozen-lockfile --ignore-scripts --ignore-pnpmfile
 
       # A base branch without architecture.yaml (one from before the
       # blueprint) passes with a notice: every list in the PR is new, and the
-      # owner reviews the whole blueprint in that PR. A missing base commit
-      # still fails, because the assignment below stops the step.
+      # owner reviews the whole blueprint in that PR. HEAD must be the merge
+      # commit, so its first parent is the base branch; anything else fails.
       - name: No list has an entry the base branch lacks
         run: |
+          if ! git rev-parse -q --verify 'HEAD^2' >/dev/null; then
+            echo "::error::HEAD is not the merge commit of the pull request, so the base branch's architecture.yaml cannot be read from its first parent."
+            exit 1
+          fi
           in_base="$(git ls-tree --name-only HEAD^1 -- architecture.yaml)"
           if [ -z "$in_base" ]; then
             echo "::notice::The base branch has no architecture.yaml: the blueprint is new in this pull request, so no list can have grown."
