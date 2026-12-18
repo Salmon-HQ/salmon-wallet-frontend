@@ -45,6 +45,7 @@ const POWERUP_DOORS = [
       '**/core/signing/**',
       '**/core/broadcast',
       '**/core/broadcast/**',
+      '**/core/prepared-transactions',
       // Core's received-transaction door and the flow that uses it
       // sign bytes no declaration describes (spec 043).
       '**/core/confirmation/received',
@@ -55,6 +56,8 @@ const POWERUP_DOORS = [
       '**/crypto/**',
       '**/storage',
       '**/storage/**',
+      '**/utils/session-key-cache',
+      '**/utils/storage-compat',
       '**/blockchain/*/*-account',
       '**/blockchain/*/*-account.*',
       '@solana/transaction-confirmation',
@@ -72,6 +75,7 @@ const POWERUP_DOORS = [
       'ReceivedSignatureContext',
       'useSolanaPayTransactionRequest',
       'useSolanaPayRequest',
+      'signAndSendPreparedSolanaTransactions',
     ],
     message:
       'A Powerup never signs bytes it did not declare: propose through requestSignature() from core/confirmation (spec 043).',
