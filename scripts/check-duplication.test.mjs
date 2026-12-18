@@ -46,28 +46,60 @@ test('a statement of any other kind makes the block code', () => {
   }
 });
 
+test('code after a comment opener inside a string, and a name between two statements, stay code', () => {
+  assert.equal(withoutImports("const s = '/*'; run(); /* x */"), "const s = '/*'; run(); /* x */");
+  assert.equal(withoutImports("export { a }\nfoo\nexport { b } from 'x'"), 'export { a }\nfoo');
+});
+
 const OLD_COPY = [
   'export function Sheet({ visible }) {',
   '  const { t } = useTranslation();',
   '  return visible;',
 ].join('\n');
+const before = `import { A, B } from '../Button';\n\n${OLD_COPY}\n}`;
+const after = `import { A } from '../A';\nimport { B } from '../B';\n\n${OLD_COPY}\n}`;
+const block = `import { B } from '../B';\n\n${OLD_COPY}`;
+const file = (path, head, base) => ({ path, head, base });
 
 test('an old copy with an import line added above it is not a new copy', () => {
-  const base = `import { A, B } from '../Button';\n\n${OLD_COPY}\n}`;
-  const block = `import { B } from '../B';\n\n${OLD_COPY}`;
-  assert.equal(isNewCopy(block, [base, base]), false);
+  assert.equal(
+    isNewCopy(block, [file('a.tsx', after, before), file('b.tsx', after, before)]),
+    false
+  );
 });
 
 test('code one of the two files lacked at the base is a new copy', () => {
-  const base = `import { A } from '../A';\n\n${OLD_COPY}\n}`;
-  const block = `import { B } from '../B';\n\n${OLD_COPY}`;
-  assert.equal(isNewCopy(block, [base, "import { A } from '../A';"]), true);
-  assert.equal(isNewCopy(block, [base, null]), true);
+  const lacked = "import { A } from '../A';";
+  assert.equal(
+    isNewCopy(block, [file('a.tsx', after, before), file('b.tsx', after, lacked)]),
+    true
+  );
+  assert.equal(isNewCopy(block, [file('a.tsx', after, before), file('b.tsx', after, null)]), true);
+});
+
+test('a second copy inside one file is a new copy', () => {
+  const twice = `${after}\n${OLD_COPY}\n}`;
+  assert.equal(
+    isNewCopy(block, [file('a.tsx', twice, before), file('a.tsx', twice, before)]),
+    true
+  );
+  assert.equal(
+    isNewCopy(block, [file('a.tsx', twice, before), file('b.tsx', after, before)]),
+    true
+  );
+});
+
+test('code is matched whole, not inside a longer name', () => {
+  const code = 'run(a);\nstop(b);';
+  const longer = 'prerun(a);\nstop(b);';
+  assert.equal(isNewCopy(code, [file('a.ts', code, code), file('b.ts', code, longer)]), true);
+  assert.equal(isNewCopy(code, [file('a.ts', code, code), file('b.ts', code, code)]), false);
 });
 
 test('a block of import lines alone is not a new copy, even in new files', () => {
+  const imports = "import { B } from '../B';\nimport { C } from '../C';";
   assert.equal(
-    isNewCopy("import { B } from '../B';\nimport { C } from '../C';", [null, null]),
+    isNewCopy(imports, [file('a.tsx', imports, null), file('b.tsx', imports, null)]),
     false
   );
 });

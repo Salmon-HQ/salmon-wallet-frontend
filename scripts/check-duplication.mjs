@@ -18,65 +18,78 @@
  *        DUP_BASE_REF=origin/main node scripts/check-duplication.mjs
  */
 import { spawnSync } from 'node:child_process';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, realpathSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
-const STATEMENT = /(?:import|export)\s+(?:type\s+)?(?:[\w$*\s,{}]+?\s+from\s+)?['"][^'"\n]+['"];?/g;
+const BINDING = String.raw`(?:[\w$]+|\*(?:\s+as\s+[\w$]+)?|\{[^{}'"]*\})`;
+const STATEMENT = new RegExp(
+  String.raw`(?:import|export)\s+(?:type\s+)?(?:${BINDING}(?:\s*,\s*${BINDING})?\s*from\s*)?['"][^'"\n]+['"];?`,
+  'g'
+);
 
-/** `text` (whole lines) without its comments and its import and re-export statements. */
+/** `text` (whole lines) without its comment lines and its import and re-export statements. */
 export function withoutImports(text) {
   return (
     text
-      .replace(/\/\*[\s\S]*?\*\//g, '')
-      .replace(/^\s*\/\/.*$/gm, '')
+      // Only a comment that opens its line: one opened after code may sit in a string.
+      .replace(/^[ \t]*\/\*[\s\S]*?\*\/[ \t]*$/gm, '')
+      .replace(/^[ \t]*\/\/.*$/gm, '')
       // A block may begin in the tail of a multi-line statement and end in the head of one.
-      .replace(/^[\w$\s,]*\}\s*from\s+['"][^'"\n]+['"];?/, '')
+      .replace(/^[\w$\s,]*\}\s*from\s*['"][^'"\n]+['"];?/, '')
       .replace(STATEMENT, '')
       .replace(/(?:import|export)\s+(?:type\s+)?\{[\w$\s,]*$/, '')
       .trim()
   );
 }
 
-const squeezed = (text) => text.replace(/\s+/g, ' ');
+const squeezed = (text) => ` ${withoutImports(text).replace(/\s+/g, ' ')} `;
+const times = (text, wanted) => text.split(wanted).length - 1;
 
 /**
- * Whether a block jscpd calls new is a copy the base lacks: it holds code
- * besides imports, and that code is not already in both files at the base
- * (an import line added above an old copy moves its edges, and jscpd then
- * reports the old copy as a new one).
+ * Whether a block jscpd calls new is a copy the base lacks. It is not when
+ * it holds no code besides imports, nor when each of its files held its code at the base
+ * as often as now: an import line added
+ * above an old copy moves its edges, and jscpd then reports the old copy as
+ * a new one.
+ *
+ * `files` are the block's two files, each `{ head, base }` with `base`
+ * null for a file the base lacks.
  */
-export function isNewCopy(blockText, baseTexts) {
-  const code = withoutImports(blockText);
-  if (code === '') return false;
-  const wanted = squeezed(code);
-  return !baseTexts.every(
-    (text) => text != null && squeezed(withoutImports(text)).includes(wanted)
+export function isNewCopy(blockText, files) {
+  if (withoutImports(blockText) === '') return false;
+  const wanted = squeezed(blockText);
+  return !files.every(
+    ({ head, base }) =>
+      base != null &&
+      times(squeezed(base), wanted) >= 1 &&
+      times(squeezed(base), wanted) >= times(squeezed(head), wanted)
   );
 }
 
 const repoPath = (file) => ['packages', 'apps'].map((root) => `${root}/${file}`).find(existsSync);
 
-/** The two files of a jscpd block and the text it covers in the first. */
+/** A jscpd block's text in its first file, and its two files at the head and at the base. */
 function readBlock(block, base) {
   const ranges = [...block.matchAll(/^ (?:-| ) (\S+) \[(\d+):\d+ - (\d+):(\d+)\]/gm)];
   const paths = ranges.map(([, file]) => repoPath(file));
   if (ranges.length !== 2 || paths.includes(undefined)) return null;
+  const files = paths.map((path) => {
+    const shown = spawnSync('git', ['show', `${base}:${path}`], { encoding: 'utf8' });
+    return {
+      path,
+      head: readFileSync(path, 'utf8'),
+      base: shown.status === 0 ? shown.stdout : null,
+    };
+  });
   const [, , from, to, toColumn] = ranges[0];
-  const lines = readFileSync(paths[0], 'utf8')
-    .split('\n')
-    .slice(Number(from) - 1, Number(to));
+  const lines = files[0].head.split('\n').slice(Number(from) - 1, Number(to));
   // The first line is kept whole so its import statement reads as one; the
   // last ends where the copy ends.
   lines[lines.length - 1] = lines[lines.length - 1].slice(0, Number(toColumn));
-  const blockText = lines.join('\n');
-  const baseTexts = paths.map((path) => {
-    const shown = spawnSync('git', ['show', `${base}:${path}`], { encoding: 'utf8' });
-    return shown.status === 0 ? shown.stdout : null;
-  });
-  return { blockText, baseTexts };
+  return { blockText: lines.join('\n'), files };
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) main();
+if (process.argv[1] && realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) main();
 
 function main() {
   const base = process.env.DUP_BASE_REF || 'origin/staging';
@@ -110,11 +123,12 @@ function main() {
   const fresh = blocks.filter((block) => {
     if (!block.includes('[NEW]')) return false;
     const read = readBlock(block, base);
-    return read == null || isNewCopy(read.blockText, read.baseTexts);
+    return read == null || isNewCopy(read.blockText, read.files);
   });
   const total = stdout.match(/Found \d+ clones[^\n]*/)?.[0] ?? '';
 
-  if (status === 0 || (fresh.length === 0 && stdout.includes('[NEW]'))) {
+  // jscpd prints its total last: without it the run was cut short, and blocks may be missing.
+  if (status === 0 || (fresh.length === 0 && stdout.includes('[NEW]') && total !== '')) {
     console.log(`duplication: no new copy against ${base}. ${total}`);
   } else if (fresh.length > 0) {
     console.error(fresh.map((block) => block.trimEnd()).join('\n\n'));
