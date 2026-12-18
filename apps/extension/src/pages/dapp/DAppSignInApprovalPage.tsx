@@ -1,9 +1,9 @@
-import React, { useCallback, useMemo } from 'react';
+import React, { useCallback } from 'react';
 import { DAppSignInApprovalView } from '@salmon/ui';
 import {
   approveSolanaSignIn,
-  prepareSignInMessage,
   useDAppMetadata,
+  useSignInMessage,
   type BlockchainAccount,
   type DAppSignInRequest,
   type TrustedApp,
@@ -23,7 +23,7 @@ interface Props {
 /**
  * Approval page for native `solana:signIn` (SIWS). The SIWS message previewed
  * and signed here is built by the WALLET from the real `origin` — see
- * `prepareSignInMessage` / `approveSolanaSignIn` in `@salmon/shared`.
+ * `useSignInMessage` / `approveSolanaSignIn` in `@salmon/shared`.
  */
 export function DAppSignInApprovalPage({
   origin,
@@ -44,16 +44,7 @@ export function DAppSignInApprovalPage({
 
   const input = request.params?.input;
 
-  // Same builder the signing path uses, so the preview is exactly what gets
-  // signed. null when the request is structurally invalid (view blocks approval).
-  const prepared = useMemo(() => {
-    if (!account || !isSignableSolanaAccount(account)) return null;
-    try {
-      return prepareSignInMessage(input ?? {}, origin, account.getReceiveAddress());
-    } catch {
-      return null;
-    }
-  }, [account, input, origin]);
+  const prepared = useSignInMessage(input, origin, account);
 
   const handleApprove = useCallback(
     () =>

@@ -375,3 +375,6 @@ export { useHeldSheetSize } from './useHeldSheetSize';
 // The confirmation window's state, controls and receipt, read by both hosts
 export { useSignatureRequestHost } from './useSignatureRequestHost';
 export type { SignatureRequestHost } from './useSignatureRequestHost';
+
+// The Sign-In With Solana message an approval previews, built as it is signed
+export { useSignInMessage } from './useSignInMessage';

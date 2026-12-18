@@ -901,6 +901,5 @@ rules:
           - shared-storage
     exceptionsNote: Screens that reach below the hooks today.
     exceptions:
-      - apps/extension/src/pages/dapp/DAppSignInApprovalPage.tsx -> packages/shared/src/blockchain/solana/sign-in.ts
       - apps/mobile/app/(app)/_layout.tsx -> packages/shared/src/core/confirmation/SignatureRequestContext.tsx
       - apps/mobile/app/(auth)/seed-vault.tsx -> packages/shared/src/blockchain/solana/seed-vault-signer.ts

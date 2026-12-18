@@ -15,9 +15,18 @@ vi.mock('@salmon/shared', async () => ({
   // The real analytics client: the test reads what leaves the window.
   ...(await vi.importActual<object>('@salmon/shared/analytics')),
   useDAppMetadata: (origin: string) => mockUseDAppMetadata(origin),
-  prepareSignInMessage: (...args: unknown[]) => mockPrepareSignInMessage(...args),
+  ...(await vi.importActual<object>('../../../../../packages/shared/src/hooks/useSignInMessage')),
   approveSolanaSignIn: (...args: unknown[]) => mockApproveSolanaSignIn(...args),
   isSolanaAccount: () => true,
+  isSignableSolanaAccount: () => true,
+}));
+// The preview is built inside the package: its builder and the account check stand in by file.
+vi.mock('../../../../../packages/shared/src/blockchain/solana/sign-in', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  prepareSignInMessage: (...args: unknown[]) => mockPrepareSignInMessage(...args),
+}));
+vi.mock('../../../../../packages/shared/src/utils/account', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
   isSignableSolanaAccount: () => true,
 }));
 
