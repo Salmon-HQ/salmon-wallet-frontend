@@ -98,6 +98,7 @@ jobs:
         env:
           DUP_BASE_REF: origin/staging
         run: |
+          node --test scripts/check-duplication.test.mjs
           git fetch --no-tags --depth=1 origin staging
           pnpm check:duplicates
 
