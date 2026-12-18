@@ -35,7 +35,7 @@ Los mapas dentro del script (`MAP`, `MOBILE_ONLY`, `DOM_ONLY`, `SCREENS`, `MOBIL
 
 ## `packages/shared`
 
-Es el núcleo. Capas, de abajo hacia arriba (las reglas que el check aplica hoy están en `docs/ARCHITECTURE-RULES.md`):
+Es el núcleo. Qué carpeta puede importar a cuál lo decide la regla `shared-layers` de `architecture.yaml`, y su orden de capas está en `docs/ARCHITECTURE-RULES.md`, generado de ese archivo; esta lista describe las carpetas, no ese orden:
 
 - `api/` — el contrato con el backend (`../salmon-wallet-backend`): cliente, configuración de entorno, servicios.
 - `blockchain/` — lógica por cadena (`solana` sobre `@solana/kit`, `bitcoin`, `ethereum` como andamiaje futuro). Firma en el cliente. Solana envía al RPC que el backend nombra en `/v1/networks` cuando es https y, en todo build que no sea local (staging y TestFlight incluidos), uno de los hosts compilados (Triton `*.rpcpool.com` y los clústeres públicos de Solana); si no, usa el endpoint compilado (`blockchain/network-configs.ts`). Bitcoin publica el hex firmado directamente a los relays públicos (`config/bitcoin-relays.ts`), nunca a nuestro backend.
