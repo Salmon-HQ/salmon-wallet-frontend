@@ -3,7 +3,7 @@
  * Used by both mobile and extension settings components
  */
 
-import { neutral } from '../theme/palette';
+import { neutral } from '../theme';
 
 /**
  * Available settings screens that can be navigated to

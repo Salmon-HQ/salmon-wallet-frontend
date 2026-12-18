@@ -20,7 +20,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { createBurnTransaction } from '../api';
 import { getDefaultExplorer, getTransactionUrl } from '../config';
 import type { Blockchain, NetworkEnvironment } from '../config';
-import { useInvalidateAfterTx, useSettleAfterTx } from '../query/invalidation';
+import { useInvalidateAfterTx, useSettleAfterTx } from '../query';
 import type { SolanaAccount } from '../blockchain/solana/solana-account';
 import type { BlockchainAccount, SolanaNetworkId } from '../types';
 import type { PreparedNftTransactionResponse } from '../types';

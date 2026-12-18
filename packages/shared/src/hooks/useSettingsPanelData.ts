@@ -18,7 +18,7 @@ import { useAddressBookNetworkAdapter } from './useAddressBookNetworkAdapter';
 import { useAddressbook } from './useAddressbook';
 import { useAvailableNetworks } from './useAvailableNetworks';
 import { useUserConfig } from './useUserConfig';
-import { toAddressBookItems } from '../settings/items';
+import { toAddressBookItems } from '../settings';
 import type { NetworkId } from '../types';
 import type { AddressBookItem } from '../types';
 import type { Account } from '../types';

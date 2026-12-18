@@ -31,7 +31,7 @@ import { isSolanaAccount, isBitcoinAccount, isEthereumAccount } from '../utils/a
 import { resolveUiAmount } from '../utils/decimals';
 import { isMainnetNetworkId } from '../utils/network';
 import { getBlockchainFromNetworkId } from '../config/blockchains';
-import { queryKeys } from '../query/keys';
+import { queryKeys } from '../query';
 
 import { type WalletBalance, type TokenBalanceWithPrice, SOL_CONSTANTS } from '../utils/balance';
 import { getStorageItem, setStorageItem, STORAGE_KEYS } from '../storage';

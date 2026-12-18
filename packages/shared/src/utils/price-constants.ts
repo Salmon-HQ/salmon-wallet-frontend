@@ -1,4 +1,4 @@
-import type { BlockchainId } from '../theme/colors';
+import type { BlockchainId } from '../theme';
 import type { PriceChartPeriod } from '../types';
 import type { CoinInfo } from '../types';
 import type { MarketData } from '../types';

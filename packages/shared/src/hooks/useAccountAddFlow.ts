@@ -31,7 +31,7 @@ import {
   importWatchOnlyAccount,
   importSeedVaultAccount,
 } from '../factories';
-import { trackEvent } from '../analytics/client';
+import { trackEvent } from '../analytics';
 import { getAccountMnemonic } from '../utils/account-secret';
 import { generateAccountId } from '../utils/account';
 import { getRandomAvatar } from '../utils/avatar';

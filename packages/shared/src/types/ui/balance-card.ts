@@ -1,4 +1,4 @@
-import type { BlockchainId } from '../../theme/colors';
+import type { BlockchainId } from '../../theme';
 import type { NetworkInfo } from '../ui';
 
 /**

@@ -29,7 +29,7 @@ import type { BlockchainType } from '../config';
 import type { BlockchainAccount } from '../types';
 import type { SendTransactionParams, FeeEstimateResult, SendTransactionStatus } from '../types';
 import { isSignableAccount } from '../utils/account';
-import { useSettleUntilChanged } from '../query/invalidation';
+import { useSettleUntilChanged } from '../query';
 import { usePendingTransactionsOptional } from '../contexts/PendingTransactionsContext';
 import { trackEvent, trackFirstTime } from '../analytics';
 import { STORAGE_KEYS } from '../storage';

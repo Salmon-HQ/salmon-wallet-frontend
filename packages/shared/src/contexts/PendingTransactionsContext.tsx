@@ -55,7 +55,7 @@ import {
   type SignatureOutcome,
   type SignatureOutcomeLookup,
 } from '../blockchain/solana/signature-status';
-import { useSettleAfterTx } from '../query/invalidation';
+import { useSettleAfterTx } from '../query';
 import { getStorageItem, setStorageItem, isStorageInitialized, STORAGE_KEYS } from '../storage';
 
 /** What the user was doing. Drives the banner's label, not its behaviour. */

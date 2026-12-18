@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
-import { queryKeys } from '../query/keys';
-import { getAnalytics } from '../analytics/client';
+import { queryKeys } from '../query';
+import { getAnalytics } from '../analytics';
 import { getDappMetadata } from '../api';
 import type { DappMetadata } from '../types';
 

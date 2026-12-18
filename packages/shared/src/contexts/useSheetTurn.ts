@@ -16,7 +16,7 @@
  * yield — in a loop.
  */
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { SHEET_EXIT_MS } from '../theme/durations';
+import { SHEET_EXIT_MS } from '../theme';
 import type { SheetParentHandle, SheetTurn, SheetTurnMotion } from '../types';
 import { useSheetParent } from './SheetHeightContext';
 

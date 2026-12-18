@@ -8,8 +8,8 @@
  * Glyphs are names: each platform maps a name to its own
  * icon component; ink is resolved here from the active tokens.
  */
-import { chainMarks } from '../theme/brand';
-import type { Semantic } from '../theme/semantic';
+import { chainMarks } from '../theme';
+import type { Semantic } from '../theme';
 import type { Transaction, TransactionAction, TransactionType } from '../types';
 import { getShortAddress } from './address';
 import { getTransactionDescription } from './transactions';

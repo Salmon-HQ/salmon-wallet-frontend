@@ -1,6 +1,6 @@
 import type { ComponentType, ReactNode } from 'react';
 
-import type { IconBubbleRadius, IconBubbleShape, IconBubbleTone } from '../../theme/icon-bubble';
+import type { IconBubbleRadius, IconBubbleShape, IconBubbleTone } from '../../theme';
 import type { Testable } from './testable';
 
 /**

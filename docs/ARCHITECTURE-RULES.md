@@ -393,7 +393,7 @@ From outside an area, an import reaches only one of its entries:
 
 Only files in `shared` are judged.
 
-Exceptions (362): Imports that reach inside another shared folder today.
+Exceptions (311): Imports that reach inside another shared folder today.
 
 - `packages/shared/src/api/services/bitcoin.ts -> packages/shared/src/utils/decimals.ts`
 - `packages/shared/src/api/services/ethereum.ts -> packages/shared/src/utils/decimals.ts`
@@ -430,12 +430,8 @@ Exceptions (362): Imports that reach inside another shared folder today.
 - `packages/shared/src/contexts/DeveloperModeContext.tsx -> packages/shared/src/utils/network.ts`
 - `packages/shared/src/contexts/DeveloperModeContext.tsx -> packages/shared/src/utils/token-list-fold.ts`
 - `packages/shared/src/contexts/PendingTransactionsContext.tsx -> packages/shared/src/blockchain/solana/signature-status.ts`
-- `packages/shared/src/contexts/PendingTransactionsContext.tsx -> packages/shared/src/query/invalidation.ts`
 - `packages/shared/src/contexts/PhraseBackupContext.tsx -> packages/shared/src/hooks/useAccountsMutationHelpers.ts`
 - `packages/shared/src/contexts/PhraseBackupContext.tsx -> packages/shared/src/utils/account-secret.ts`
-- `packages/shared/src/contexts/ThemeContext.tsx -> packages/shared/src/theme/semantic.ts`
-- `packages/shared/src/contexts/ThemeContext.tsx -> packages/shared/src/theme/shadows.ts`
-- `packages/shared/src/contexts/useSheetTurn.ts -> packages/shared/src/theme/durations.ts`
 - `packages/shared/src/core/broadcast/solana.ts -> packages/shared/src/blockchain/solana/confirm.ts`
 - `packages/shared/src/core/broadcast/solana.ts -> packages/shared/src/blockchain/solana/networks.ts`
 - `packages/shared/src/core/broadcast/solana.ts -> packages/shared/src/blockchain/solana/signing.ts`
@@ -454,9 +450,7 @@ Exceptions (362): Imports that reach inside another shared folder today.
 - `packages/shared/src/factories/account-factory.ts -> packages/shared/src/utils/account.ts`
 - `packages/shared/src/factories/account-factory.ts -> packages/shared/src/utils/avatar.ts`
 - `packages/shared/src/hooks/index.ts -> packages/shared/src/contexts/CurrencyContext.tsx`
-- `packages/shared/src/hooks/useAccountActivity.ts -> packages/shared/src/query/invalidation.ts`
 - `packages/shared/src/hooks/useAccountActivity.ts -> packages/shared/src/utils/account.ts`
-- `packages/shared/src/hooks/useAccountAddFlow.ts -> packages/shared/src/analytics/client.ts`
 - `packages/shared/src/hooks/useAccountAddFlow.ts -> packages/shared/src/blockchain/solana/seed-vault-signer.ts`
 - `packages/shared/src/hooks/useAccountAddFlow.ts -> packages/shared/src/contexts/AccountsContext.tsx`
 - `packages/shared/src/hooks/useAccountAddFlow.ts -> packages/shared/src/contexts/DeveloperModeContext.tsx`
@@ -503,14 +497,12 @@ Exceptions (362): Imports that reach inside another shared folder today.
 - `packages/shared/src/hooks/useAvailableNetworks.ts -> packages/shared/src/blockchain/network-configs.ts`
 - `packages/shared/src/hooks/useAvailableNetworks.ts -> packages/shared/src/blockchain/solana/networks.ts`
 - `packages/shared/src/hooks/useAvailableNetworks.ts -> packages/shared/src/utils/network.ts`
-- `packages/shared/src/hooks/useAvatarNfts.ts -> packages/shared/src/query/keys.ts`
 - `packages/shared/src/hooks/useAvatarNfts.ts -> packages/shared/src/utils/account.ts`
 - `packages/shared/src/hooks/useBackupPanelLogic.ts -> packages/shared/src/utils/account-secret.ts`
 - `packages/shared/src/hooks/useBalance.ts -> packages/shared/src/blockchain/bitcoin/index.ts`
 - `packages/shared/src/hooks/useBalance.ts -> packages/shared/src/blockchain/ethereum/index.ts`
 - `packages/shared/src/hooks/useBalance.ts -> packages/shared/src/blockchain/solana/index.ts`
 - `packages/shared/src/hooks/useBalance.ts -> packages/shared/src/config/blockchains.ts`
-- `packages/shared/src/hooks/useBalance.ts -> packages/shared/src/query/keys.ts`
 - `packages/shared/src/hooks/useBalance.ts -> packages/shared/src/utils/account.ts`
 - `packages/shared/src/hooks/useBalance.ts -> packages/shared/src/utils/balance.ts`
 - `packages/shared/src/hooks/useBalance.ts -> packages/shared/src/utils/decimals.ts`
@@ -518,12 +510,7 @@ Exceptions (362): Imports that reach inside another shared folder today.
 - `packages/shared/src/hooks/useChangePassword.ts -> packages/shared/src/crypto/password.ts`
 - `packages/shared/src/hooks/useChangePassword.ts -> packages/shared/src/utils/unlock-throttle.ts`
 - `packages/shared/src/hooks/useCheckDerivables.ts -> packages/shared/src/contexts/AccountsContext.tsx`
-- `packages/shared/src/hooks/useCoinMarketData.ts -> packages/shared/src/query/keys.ts`
 - `packages/shared/src/hooks/useCoinMarketData.ts -> packages/shared/src/utils/network.ts`
-- `packages/shared/src/hooks/useCopyFeedback.ts -> packages/shared/src/theme/durations.ts`
-- `packages/shared/src/hooks/useDAppMetadata.ts -> packages/shared/src/analytics/client.ts`
-- `packages/shared/src/hooks/useDAppMetadata.ts -> packages/shared/src/query/keys.ts`
-- `packages/shared/src/hooks/useDeferredFeeEstimate.ts -> packages/shared/src/theme/durations.ts`
 - `packages/shared/src/hooks/useDerivedAccountsScan.ts -> packages/shared/src/contexts/AccountsContext.tsx`
 - `packages/shared/src/hooks/useDerivedAccountsScan.ts -> packages/shared/src/utils/account-secret.ts`
 - `packages/shared/src/hooks/useDerivedAccountsScan.ts -> packages/shared/src/utils/derived-accounts.ts`
@@ -538,7 +525,6 @@ Exceptions (362): Imports that reach inside another shared folder today.
 - `packages/shared/src/hooks/useHomePowerups.ts -> packages/shared/src/powerups/registry.ts`
 - `packages/shared/src/hooks/useHomePowerups.ts -> packages/shared/src/utils/powerup-switches.ts`
 - `packages/shared/src/hooks/useHomeShell.ts -> packages/shared/src/powerups/registry.ts`
-- `packages/shared/src/hooks/useHomeShell.ts -> packages/shared/src/theme/colors.ts`
 - `packages/shared/src/hooks/useImportPrivateKey.ts -> packages/shared/src/crypto/private-key.ts`
 - `packages/shared/src/hooks/useImportPrivateKey.ts -> packages/shared/src/utils/account.ts`
 - `packages/shared/src/hooks/useImportWatchOnly.ts -> packages/shared/src/crypto/public-key.ts`
@@ -551,17 +537,14 @@ Exceptions (362): Imports that reach inside another shared folder today.
 - `packages/shared/src/hooks/useNftBurn.ts -> packages/shared/src/blockchain/solana/solana-account.ts`
 - `packages/shared/src/hooks/useNftBurn.ts -> packages/shared/src/contexts/PendingTransactionsContext.tsx`
 - `packages/shared/src/hooks/useNftBurn.ts -> packages/shared/src/core/prepared-transactions.ts`
-- `packages/shared/src/hooks/useNftBurn.ts -> packages/shared/src/query/invalidation.ts`
 - `packages/shared/src/hooks/useNftBurn.ts -> packages/shared/src/utils/transaction-errors.ts`
 - `packages/shared/src/hooks/useNftFlowState.ts -> packages/shared/src/blockchain/solana/solana-account.ts`
 - `packages/shared/src/hooks/useNftFlowState.ts -> packages/shared/src/contexts/PhraseBackupContext.tsx`
-- `packages/shared/src/hooks/useNftFlowState.ts -> packages/shared/src/query/invalidation.ts`
 - `packages/shared/src/hooks/useNftFlowState.ts -> packages/shared/src/utils/transaction-errors.ts`
 - `packages/shared/src/hooks/useNftTransfer.ts -> packages/shared/src/blockchain/solana/confirm.ts`
 - `packages/shared/src/hooks/useNftTransfer.ts -> packages/shared/src/blockchain/solana/index.ts`
 - `packages/shared/src/hooks/useNftTransfer.ts -> packages/shared/src/contexts/PendingTransactionsContext.tsx`
 - `packages/shared/src/hooks/useNftTransfer.ts -> packages/shared/src/core/prepared-transactions.ts`
-- `packages/shared/src/hooks/useNftTransfer.ts -> packages/shared/src/query/invalidation.ts`
 - `packages/shared/src/hooks/useNftTransfer.ts -> packages/shared/src/utils/account.ts`
 - `packages/shared/src/hooks/useNftTransfer.ts -> packages/shared/src/utils/transaction-errors.ts`
 - `packages/shared/src/hooks/useNftsGrid.ts -> packages/shared/src/contexts/AccountsContext.tsx`
@@ -573,7 +556,6 @@ Exceptions (362): Imports that reach inside another shared folder today.
 - `packages/shared/src/hooks/usePhraseBackupSheet.ts -> packages/shared/src/utils/account-secret.ts`
 - `packages/shared/src/hooks/usePhraseBackupSheet.ts -> packages/shared/src/utils/phrase-quiz.ts`
 - `packages/shared/src/hooks/usePowerupState.ts -> packages/shared/src/utils/persisted-store.ts`
-- `packages/shared/src/hooks/usePrefetchBalances.ts -> packages/shared/src/query/keys.ts`
 - `packages/shared/src/hooks/useRecipientOptions.ts -> packages/shared/src/utils/recipient-options.ts`
 - `packages/shared/src/hooks/useRecipientWarning.ts -> packages/shared/src/utils/validation.ts`
 - `packages/shared/src/hooks/useRecoveryPhraseEntry.ts -> packages/shared/src/crypto/mnemonic.ts`
@@ -588,15 +570,10 @@ Exceptions (362): Imports that reach inside another shared folder today.
 - `packages/shared/src/hooks/useSendFlowState.ts -> packages/shared/src/utils/decimals.ts`
 - `packages/shared/src/hooks/useSendTransaction.ts -> packages/shared/src/blockchain/solana/confirm.ts`
 - `packages/shared/src/hooks/useSendTransaction.ts -> packages/shared/src/contexts/PendingTransactionsContext.tsx`
-- `packages/shared/src/hooks/useSendTransaction.ts -> packages/shared/src/query/invalidation.ts`
 - `packages/shared/src/hooks/useSendTransaction.ts -> packages/shared/src/utils/account.ts`
 - `packages/shared/src/hooks/useSendTransaction.ts -> packages/shared/src/utils/transaction-errors.ts`
-- `packages/shared/src/hooks/useSettingsPanelData.ts -> packages/shared/src/settings/items.ts`
 - `packages/shared/src/hooks/useSetupPasswordForm.ts -> packages/shared/src/crypto/password.ts`
-- `packages/shared/src/hooks/useSetupPasswordForm.ts -> packages/shared/src/theme/durations.ts`
 - `packages/shared/src/hooks/useSetupPasswordForm.ts -> packages/shared/src/utils/unlock-throttle.ts`
-- `packages/shared/src/hooks/useSolanaNfts.ts -> packages/shared/src/query/invalidation.ts`
-- `packages/shared/src/hooks/useSolanaNfts.ts -> packages/shared/src/query/keys.ts`
 - `packages/shared/src/hooks/useSolanaPayTransactionRequest.ts -> packages/shared/src/blockchain/solana/confirm.ts`
 - `packages/shared/src/hooks/useSolanaPayTransactionRequest.ts -> packages/shared/src/blockchain/solana/simulation-types.ts`
 - `packages/shared/src/hooks/useSolanaPayTransactionRequest.ts -> packages/shared/src/blockchain/solana/solana-account.ts`
@@ -612,9 +589,7 @@ Exceptions (362): Imports that reach inside another shared folder today.
 - `packages/shared/src/hooks/useSolanaTransactionApproval.ts -> packages/shared/src/blockchain/solana/index.ts`
 - `packages/shared/src/hooks/useSolanaTransactionApproval.ts -> packages/shared/src/utils/dapp-approval.ts`
 - `packages/shared/src/hooks/useSolanaTransactionApproval.ts -> packages/shared/src/utils/formatting.ts`
-- `packages/shared/src/hooks/useStaking.ts -> packages/shared/src/query/keys.ts`
 - `packages/shared/src/hooks/useStaking.ts -> packages/shared/src/utils/staking.ts`
-- `packages/shared/src/hooks/useTokenCatalog.ts -> packages/shared/src/query/keys.ts`
 - `packages/shared/src/hooks/useTokenListPreference.ts -> packages/shared/src/contexts/CurrencyContext.tsx`
 - `packages/shared/src/hooks/useTokenListPreference.ts -> packages/shared/src/contexts/DeveloperModeContext.tsx`
 - `packages/shared/src/hooks/useTokenListPreference.ts -> packages/shared/src/utils/currency-formatting.ts`
@@ -624,14 +599,11 @@ Exceptions (362): Imports that reach inside another shared folder today.
 - `packages/shared/src/hooks/useTokenSelectList.ts -> packages/shared/src/utils/formatting.ts`
 - `packages/shared/src/hooks/useTotalNote.ts -> packages/shared/src/contexts/CurrencyContext.tsx`
 - `packages/shared/src/hooks/useTransactionItemDerived.ts -> packages/shared/src/utils/transaction-display.ts`
-- `packages/shared/src/hooks/useTransactions.ts -> packages/shared/src/query/keys.ts`
 - `packages/shared/src/hooks/useTransactions.ts -> packages/shared/src/utils/account.ts`
 - `packages/shared/src/hooks/useTransactions.ts -> packages/shared/src/utils/transactions.ts`
 - `packages/shared/src/hooks/useUnlockThrottle.ts -> packages/shared/src/utils/unlock-throttle.ts`
 - `packages/shared/src/hooks/useUserConfig.ts -> packages/shared/src/utils/network.ts`
 - `packages/shared/src/hooks/useUserConfig.ts -> packages/shared/src/utils/token-list-fold.ts`
-- `packages/shared/src/hooks/useWaitGate.ts -> packages/shared/src/theme/durations.ts`
-- `packages/shared/src/hooks/useWalletTotals.ts -> packages/shared/src/query/keys.ts`
 - `packages/shared/src/hooks/useWalletTotals.ts -> packages/shared/src/utils/staking.ts`
 - `packages/shared/src/hooks/useWalletsScreen.ts -> packages/shared/src/utils/account-secret.ts`
 - `packages/shared/src/hooks/useWalletsScreen.ts -> packages/shared/src/utils/wallet-cards.ts`
@@ -639,13 +611,6 @@ Exceptions (362): Imports that reach inside another shared folder today.
 - `packages/shared/src/kit/create-token-list-fold-row.tsx -> packages/shared/src/hooks/useTokenListPreference.ts`
 - `packages/shared/src/kit/create-token-list-panel.tsx -> packages/shared/src/contexts/DeveloperModeContext.tsx`
 - `packages/shared/src/kit/create-token-list-panel.tsx -> packages/shared/src/hooks/useTokenListPreference.ts`
-- `packages/shared/src/motion/crest.ts -> packages/shared/src/theme/semantic.ts`
-- `packages/shared/src/motion/screen-slide.ts -> packages/shared/src/theme/durations.ts`
-- `packages/shared/src/motion/sink-float.ts -> packages/shared/src/theme/durations.ts`
-- `packages/shared/src/motion/useFocusModePhase.ts -> packages/shared/src/theme/durations.ts`
-- `packages/shared/src/motion/useSettledSubTab.ts -> packages/shared/src/theme/durations.ts`
-- `packages/shared/src/motion/wavefront.ts -> packages/shared/src/theme/durations.ts`
-- `packages/shared/src/motion/wavefront.ts -> packages/shared/src/theme/spacing.ts`
 - `packages/shared/src/powerups/backend/proposal.ts -> packages/shared/src/core/confirmation/types.ts`
 - `packages/shared/src/powerups/backend/proposal.ts -> packages/shared/src/core/verify/index.ts`
 - `packages/shared/src/powerups/manifest.ts -> packages/shared/src/utils/powerup-switches.ts`
@@ -664,7 +629,6 @@ Exceptions (362): Imports that reach inside another shared folder today.
 - `packages/shared/src/powerups/payments/usePaymentsScreenLogic.ts -> packages/shared/src/hooks/useCopyFeedback.ts`
 - `packages/shared/src/powerups/payments/usePaymentsScreenLogic.ts -> packages/shared/src/hooks/useFiatLine.ts`
 - `packages/shared/src/powerups/payments/usePaymentsScreenLogic.ts -> packages/shared/src/hooks/usePowerupState.ts`
-- `packages/shared/src/powerups/payments/usePaymentsScreenLogic.ts -> packages/shared/src/theme/spacing.ts`
 - `packages/shared/src/powerups/payments/usePaymentsScreenLogic.ts -> packages/shared/src/utils/account.ts`
 - `packages/shared/src/powerups/payments/usePaymentsScreenLogic.ts -> packages/shared/src/utils/address.ts`
 - `packages/shared/src/powerups/payments/usePaymentsScreenLogic.ts -> packages/shared/src/utils/clipboard.ts`
@@ -702,22 +666,12 @@ Exceptions (362): Imports that reach inside another shared folder today.
 - `packages/shared/src/types/blockchain.ts -> packages/shared/src/blockchain/ethereum/index.ts`
 - `packages/shared/src/types/blockchain.ts -> packages/shared/src/blockchain/solana/index.ts`
 - `packages/shared/src/types/dapp-approval.ts -> packages/shared/src/blockchain/solana/sign-in.ts`
-- `packages/shared/src/types/settings.ts -> packages/shared/src/theme/palette.ts`
-- `packages/shared/src/types/ui/balance-card.ts -> packages/shared/src/theme/colors.ts`
-- `packages/shared/src/types/ui/card.ts -> packages/shared/src/theme/semantic.ts`
-- `packages/shared/src/types/ui/card.ts -> packages/shared/src/theme/spacing.ts`
 - `packages/shared/src/types/ui/dapp-approval.ts -> packages/shared/src/blockchain/solana/simulation.ts`
-- `packages/shared/src/types/ui/icon-bubble.ts -> packages/shared/src/theme/icon-bubble.ts`
-- `packages/shared/src/types/ui/key-value-row.ts -> packages/shared/src/theme/semantic.ts`
-- `packages/shared/src/types/ui/onboarding-layout.ts -> packages/shared/src/theme/onboarding-grid.ts`
 - `packages/shared/src/types/ui/password-input.ts -> packages/shared/src/crypto/password.ts`
 - `packages/shared/src/types/ui/pending-activity-banner.ts -> packages/shared/src/blockchain/solana/signature-status.ts`
-- `packages/shared/src/types/ui/pill.ts -> packages/shared/src/theme/semantic.ts`
 - `packages/shared/src/types/ui/receipt-screen.ts -> packages/shared/src/core/confirmation/types.ts`
 - `packages/shared/src/types/ui/send-sheet.ts -> packages/shared/src/blockchain/solana/transfer-request.ts`
 - `packages/shared/src/types/ui/solana-pay-request-sheet.ts -> packages/shared/src/blockchain/solana/transaction-request.ts`
-- `packages/shared/src/types/ui/stat-tile.ts -> packages/shared/src/theme/semantic.ts`
-- `packages/shared/src/types/ui/stat-tile.ts -> packages/shared/src/theme/typography.ts`
 - `packages/shared/src/types/ui/transaction-confirmation.ts -> packages/shared/src/core/confirmation/types.ts`
 - `packages/shared/src/utils/account.ts -> packages/shared/src/blockchain/bitcoin/index.ts`
 - `packages/shared/src/utils/account.ts -> packages/shared/src/blockchain/ethereum/index.ts`
@@ -744,9 +698,6 @@ Exceptions (362): Imports that reach inside another shared folder today.
 - `packages/shared/src/utils/mwa-sign.ts -> packages/shared/src/blockchain/solana/sign-in.ts`
 - `packages/shared/src/utils/mwa-sign.ts -> packages/shared/src/blockchain/solana/solana-account.ts`
 - `packages/shared/src/utils/network.ts -> packages/shared/src/config/blockchains.ts`
-- `packages/shared/src/utils/network.ts -> packages/shared/src/theme/colors.ts`
-- `packages/shared/src/utils/powerup-badge-tier.ts -> packages/shared/src/theme/semantic.ts`
-- `packages/shared/src/utils/price-constants.ts -> packages/shared/src/theme/colors.ts`
 - `packages/shared/src/utils/scan-payload.ts -> packages/shared/src/blockchain/bitcoin/bitcoin-account.ts`
 - `packages/shared/src/utils/scan-payload.ts -> packages/shared/src/blockchain/ethereum/ethereum-account.ts`
 - `packages/shared/src/utils/scan-payload.ts -> packages/shared/src/blockchain/solana/transaction-request.ts`
@@ -755,5 +706,3 @@ Exceptions (362): Imports that reach inside another shared folder today.
 - `packages/shared/src/utils/stored-clash.ts -> packages/shared/src/blockchain/solana/factory.ts`
 - `packages/shared/src/utils/stored-clash.ts -> packages/shared/src/config/blockchains.ts`
 - `packages/shared/src/utils/stored-clash.ts -> packages/shared/src/crypto/mnemonic.ts`
-- `packages/shared/src/utils/transaction-display.ts -> packages/shared/src/theme/brand.ts`
-- `packages/shared/src/utils/transaction-display.ts -> packages/shared/src/theme/semantic.ts`

@@ -16,7 +16,7 @@ import type { SolanaAccount } from '../blockchain/solana/solana-account';
 import { SolanaOutcomeUnknownError } from '../blockchain/solana/confirm';
 import { signAndSendPreparedSolanaTransactions } from '../core/prepared-transactions';
 import { usePendingTransactionsOptional } from '../contexts/PendingTransactionsContext';
-import { useSettleUntilChanged } from '../query/invalidation';
+import { useSettleUntilChanged } from '../query';
 import { classifyTransactionError } from '../utils/transaction-errors';
 
 type PreparedBurn = Parameters<typeof signAndSendPreparedSolanaTransactions>[1];

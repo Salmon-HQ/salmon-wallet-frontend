@@ -21,7 +21,7 @@ import type { BlockchainType } from '../config';
 import type { PowerupDisabledReason } from '../types';
 import type { CoinInfo } from '../types';
 import type { Token } from '../types';
-import type { BlockchainId } from '../theme/colors';
+import type { BlockchainId } from '../theme';
 import type { BlockchainBalance } from '../types';
 import { useHomeTabOrder } from './useHomeTabOrder';
 // Type-only: erased before any bundler runs, so a Powerups-off build still

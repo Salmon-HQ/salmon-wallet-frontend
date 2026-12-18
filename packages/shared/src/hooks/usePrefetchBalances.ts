@@ -22,7 +22,7 @@
 import { useEffect } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 
-import { queryKeys } from '../query/keys';
+import { queryKeys } from '../query';
 import type { Account } from '../types';
 import type { NetworkId } from '../types';
 import { fetchBalanceForAccount } from './useBalance';

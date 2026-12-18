@@ -36,7 +36,7 @@ import type {
   PaymentsFormView,
 } from '../../types';
 import { isSignableAccount } from '../../utils/account';
-import { componentSizes } from '../../theme/spacing';
+import { componentSizes } from '../../theme';
 import { copyToClipboard } from '../../utils/clipboard';
 import {
   DEFAULT_EXPIRY,

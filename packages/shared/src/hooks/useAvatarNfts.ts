@@ -15,7 +15,7 @@ import type { Account } from '../types';
 import type { NftAvatarItem } from '../types';
 import type { Nft } from '../types';
 import { isSolanaAccount } from '../utils/account';
-import { queryKeys } from '../query/keys';
+import { queryKeys } from '../query';
 
 // ============================================================================
 // Types

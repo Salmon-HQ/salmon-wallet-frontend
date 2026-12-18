@@ -10,8 +10,8 @@
  */
 
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { queryKeys } from '../query/keys';
-import { withoutHeldBackNfts } from '../query/invalidation';
+import { queryKeys } from '../query';
+import { withoutHeldBackNfts } from '../query';
 import { getSolanaNfts, type SolanaNftPageWalk } from '../api';
 import type { Nft } from '../types';
 import type { NetworkId } from '../types';

@@ -14,7 +14,7 @@ import { useState, useCallback } from 'react';
 import type { BlockchainAccount } from '../types';
 import { isSignableAccount } from '../utils/account';
 import type { NftData, SolanaNftData } from '../types';
-import { useInvalidateAfterTx, useSettleUntilChanged } from '../query/invalidation';
+import { useInvalidateAfterTx, useSettleUntilChanged } from '../query';
 import { trackEvent } from '../analytics';
 import { createNftTransferTransaction } from '../api';
 import { signAndSendPreparedSolanaTransactions } from '../core/prepared-transactions';
