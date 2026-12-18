@@ -19,6 +19,12 @@
  * through the blueprint's `resolve` table. Only the `powerupIds` finder loads
  * the type checker (about 2 s), and `--no-types` skips it for the commit hook.
  *
+ * The `twoWayPairs` finder honours an `allowed` pair only while every import
+ * between its two areas, both ways, is type-only; a value import there is a
+ * finding. An `exceptions` pair stays silent whatever it imports. It sees
+ * direct pairs only (a ring of three areas passes) and only the areas its rule
+ * names (`shared-pairs` has a test that every shared folder area is named).
+ *
  * ponytail: a `text` rule judges a whole file, so a file with one wrapped
  * call and one bare call passes. Judge each call site if that ever hides a
  * real one.
@@ -1506,17 +1512,23 @@ const CUSTOM = {
         })
         .sort(),
   },
-  // Two of the areas that import each other, every statement counted.
+  // Two of the areas that import each other, every statement counted. An
+  // allowed pair holds only while every statement between the two is
+  // type-only; each value statement between them is its own item.
   twoWayPairs: {
     find: (root, files, rule, { areas }, model) => {
       const names = rule.areas ?? [];
       const edges = new Set();
+      const values = [];
       for (const statement of model().statements) {
         if (!statement.target) continue;
         const from = deepestArea(areas, names, statement.file);
         const to = deepestArea(areas, names, statement.target);
-        if (from && to && from !== to) edges.add(`${from} ${to}`);
+        if (!from || !to || from === to) continue;
+        edges.add(`${from} ${to}`);
+        if (!statement.typeOnly) values.push({ pair: [from, to].sort().join(' <-> '), statement });
       }
+      const allowed = new Set(allowedEntries(rule));
       return [
         ...new Set(
           [...edges]
@@ -1524,6 +1536,12 @@ const CUSTOM = {
             .filter(([from, to]) => edges.has(`${to} ${from}`))
             .map((pair) => pair.sort().join(' <-> '))
         ),
+        ...values
+          .filter(({ pair }) => allowed.has(pair))
+          .map(
+            ({ pair, statement }) =>
+              `${pair} is allowed while every import between the two is a type: ${statement.file}:${statement.line} imports a value. Import a type only, or move the pair to the owner's list.`
+          ),
       ].sort();
     },
   },

@@ -21,6 +21,8 @@ The first one that fits wins.
 | It imports a type only                                                                | it names a type and runs nothing from the other folder                 |
 | It is a closed list with a test of its own                                            | the analytics event list                                               |
 
+For a pair of folders, "It imports a type only" means every import between the two folders, in both directions, is a type; the check enforces it, and a value import between them is a finding.
+
 ## Never decided by the implementer
 
 These stay as debt and go to the owner, without exception:

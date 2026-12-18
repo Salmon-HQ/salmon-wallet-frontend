@@ -522,7 +522,7 @@ rules:
   - id: shared-pairs
     kind: custom
     label: two-way folder pair
-    statement: Two folders of packages/shared never import each other, so a reader can tell which one is lower.
+    statement: Two folders of packages/shared never import each other, so a reader can tell which one is lower. A pair in the allowed list stays allowed while every import between the two, in both directions, is a type; a value import between them is a finding. The rule sees direct pairs only, so a ring of three folders passes it, and it judges only the folder areas it names.
     fix: Move the code that makes the smaller direction to the lower folder.
     finder: twoWayPairs
     areas:
@@ -548,15 +548,13 @@ rules:
     exceptionsNote: Folder pairs that import each other today.
     exceptions:
       - shared-api <-> shared-utils
+      - shared-blockchain <-> shared-types
       - shared-blockchain <-> shared-utils
       - shared-contexts <-> shared-hooks
       - shared-crypto <-> shared-storage
       - shared-crypto <-> shared-utils
       - shared-factories <-> shared-utils
+      - shared-hooks <-> shared-powerups
     allowed:
-      - entry: shared-blockchain <-> shared-types
-        why: It imports a type only. The account union in types names the account classes of blockchain.
       - entry: shared-core <-> shared-types
-        why: It imports a type only. The confirmation types name a network id, and the screen contracts name confirmation rows.
-      - entry: shared-hooks <-> shared-powerups
-        why: It imports a type only. The Powerup id and entry types belong to the Powerups.
+        why: It imports a type only. The confirmation types name a network id and core/prepared-transactions.ts names the NFT step types of types/nft; the screen contracts in types name confirmation rows and exchange sides.

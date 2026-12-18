@@ -340,23 +340,23 @@ None.
 
 ### two-way folder pair
 
-Two folders of packages/shared never import each other, so a reader can tell which one is lower.
+Two folders of packages/shared never import each other, so a reader can tell which one is lower. A pair in the allowed list stays allowed while every import between the two, in both directions, is a type; a value import between them is a finding. The rule sees direct pairs only, so a ring of three folders passes it, and it judges only the folder areas it names.
 
 Fix: Move the code that makes the smaller direction to the lower folder.
 
 Found by the script's `twoWayPairs` finder. It reads `shared-analytics`, `shared-api`, `shared-blockchain`, `shared-config`, `shared-contexts`, `shared-core`, `shared-crypto`, `shared-factories`, `shared-hooks`, `shared-kit`, `shared-locales`, `shared-motion`, `shared-powerups`, `shared-query`, `shared-settings`, `shared-storage`, `shared-theme`, `shared-types`, `shared-utils`.
 
-Exceptions (6): Folder pairs that import each other today.
+Exceptions (8): Folder pairs that import each other today.
 
 - `shared-api <-> shared-utils`
+- `shared-blockchain <-> shared-types`
 - `shared-blockchain <-> shared-utils`
 - `shared-contexts <-> shared-hooks`
 - `shared-crypto <-> shared-storage`
 - `shared-crypto <-> shared-utils`
 - `shared-factories <-> shared-utils`
+- `shared-hooks <-> shared-powerups`
 
-Allowed by design (3): the rule's finder reports these and they stay.
+Allowed by design (1): the rule's finder reports these and they stay.
 
-- `shared-blockchain <-> shared-types`: It imports a type only. The account union in types names the account classes of blockchain.
-- `shared-core <-> shared-types`: It imports a type only. The confirmation types name a network id, and the screen contracts name confirmation rows.
-- `shared-hooks <-> shared-powerups`: It imports a type only. The Powerup id and entry types belong to the Powerups.
+- `shared-core <-> shared-types`: It imports a type only. The confirmation types name a network id and core/prepared-transactions.ts names the NFT step types of types/nft; the screen contracts in types name confirmation rows and exchange sides.
