@@ -2281,9 +2281,10 @@ const realRule = (id) => {
   return rule;
 };
 
-/** Findings of `check` under rule `id` alone, on `files`, with the real rule added to the fixture. */
+/** Findings of `check` under rule `id` alone, on `files`, with the real rule and none of its lists added to the fixture. */
 const findingsOf = (id, files) => {
   const rule = { ...realRule(id), exceptions: [] };
+  delete rule.allowed;
   const blueprint = copy();
   const at = blueprint.rules.findIndex((item) => item.id === id);
   if (at === -1) blueprint.rules.push(copy(rule));

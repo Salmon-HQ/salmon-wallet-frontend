@@ -548,11 +548,15 @@ rules:
     exceptionsNote: Folder pairs that import each other today.
     exceptions:
       - shared-api <-> shared-utils
-      - shared-blockchain <-> shared-types
       - shared-blockchain <-> shared-utils
       - shared-contexts <-> shared-hooks
-      - shared-core <-> shared-types
       - shared-crypto <-> shared-storage
       - shared-crypto <-> shared-utils
       - shared-factories <-> shared-utils
-      - shared-hooks <-> shared-powerups
+    allowed:
+      - entry: shared-blockchain <-> shared-types
+        why: It imports a type only. The account union in types names the account classes of blockchain.
+      - entry: shared-core <-> shared-types
+        why: It imports a type only. The confirmation types name a network id, and the screen contracts name confirmation rows.
+      - entry: shared-hooks <-> shared-powerups
+        why: It imports a type only. The Powerup id and entry types belong to the Powerups.
