@@ -4,7 +4,7 @@
  * @module types/token
  */
 
-import type { BlockchainType } from './blockchain';
+import type { BlockchainType } from '../config/blockchains';
 
 // ============================================================================
 // Token metadata (from API / token lists)

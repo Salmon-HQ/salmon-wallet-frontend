@@ -7,7 +7,7 @@
  */
 
 import { getBlockchainFromNetworkId } from '../config/blockchains';
-import type { BlockchainType } from '../types/blockchain';
+import type { BlockchainType } from '../config/blockchains';
 import type { BlockchainBalance, BlockchainId } from '../types/ui/balance-card';
 import { NETWORK_DISPLAY } from './network-display';
 

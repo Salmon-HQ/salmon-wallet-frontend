@@ -551,7 +551,6 @@ rules:
       - shared-blockchain <-> shared-core
       - shared-blockchain <-> shared-types
       - shared-blockchain <-> shared-utils
-      - shared-config <-> shared-types
       - shared-contexts <-> shared-hooks
       - shared-core <-> shared-types
       - shared-crypto <-> shared-storage
