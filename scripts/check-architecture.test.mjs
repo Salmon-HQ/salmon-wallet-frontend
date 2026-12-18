@@ -1540,6 +1540,11 @@ const BAN_UI = { bans: [{ from: 'ui', to: ['mobile'] }] };
 const ROWS = [
   { row: 'resolve not a mapping', change: (b) => (b.resolve = 'x'), field: 'resolve' },
   {
+    row: 'area filesOnly not true',
+    change: (b) => (b.areas['shared-api'].filesOnly = 'yes'),
+    field: 'areas.shared-api.filesOnly',
+  },
+  {
     row: 'resolve without aliases',
     change: (b) => delete b.resolve.aliases,
     field: 'resolve.aliases',
@@ -2552,7 +2557,10 @@ test('the page and the header state every limit of what the check reads', () => 
 
 // Story 3: each rule is taken by its id from the repository's architecture.yaml.
 
-/** research.md R3, top first; written here so a step or an area dropped from the rule fails. */
+/**
+ * research.md R3, top first, under the files directly in packages/shared/src (the root barrel);
+ * written here so a step or an area dropped from the rule fails.
+ */
 const SHARED_STEPS = [
   ['kit'],
   ['hooks', 'contexts', 'powerups'],
@@ -2683,5 +2691,23 @@ test('public-entries: a deep import into another package is a finding however it
     'deep import: apps/extension/src/pages/deep.ts -> packages/ui/src/utils/dom.ts',
     'deep import: packages/ui/src/components/Card/Card.tsx -> packages/shared/src/utils/account.ts',
     'deep import: packages/ui/src/components/Card/index.ts -> packages/shared/src/utils/account.ts',
+  ]);
+});
+
+test('shared-layers: a folder importing the root barrel is a finding, whatever its step; the barrel re-exporting every folder passes', () => {
+  const files = {
+    'packages/shared/src/index.ts':
+      "export * from './hooks/useAccounts';\nexport * from './utils/y';\nexport * from './kit/k';\n",
+    'packages/shared/src/hooks/useAccounts.ts': 'export const useAccounts = 1;\n',
+    'packages/shared/src/utils/y.ts': 'export const y = 1;\n',
+    'packages/shared/src/kit/k.ts': 'export const k = 1;\n',
+    'packages/shared/src/utils/x.ts': "import { useAccounts } from '../index';\n",
+    'packages/shared/src/hooks/useX.ts': "import { y } from '..';\n",
+    'packages/shared/src/kit/z.ts': "import type { k } from '../index';\n",
+  };
+  assert.deepEqual(findingsOf('shared-layers', files), [
+    'shared layer: packages/shared/src/hooks/useX.ts -> packages/shared/src/index.ts',
+    'shared layer: packages/shared/src/kit/z.ts -> packages/shared/src/index.ts',
+    'shared layer: packages/shared/src/utils/x.ts -> packages/shared/src/index.ts',
   ]);
 });

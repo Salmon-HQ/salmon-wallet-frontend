@@ -112,6 +112,10 @@ areas:
   extension-entrypoints:
     path: apps/extension/src/entrypoints
     purpose: the pages and scripts the browser starts
+  shared-root:
+    path: packages/shared/src
+    filesOnly: true
+    purpose: the package's root barrel, which re-exports every folder, and the files beside it
   shared-analytics:
     path: packages/shared/src/analytics
     purpose: usage events and their transport
@@ -390,9 +394,10 @@ rules:
   - id: shared-layers
     kind: imports
     label: shared layer
-    statement: Inside packages/shared a folder never imports a folder above it; folders listed together import each other freely.
+    statement: Inside packages/shared a folder never imports a folder above it, and no folder imports the root barrel (`packages/shared/src/index.ts`), which re-exports them all; folders listed together import each other freely.
     fix: Move the code down to the folder that owns it, or pass the value in from the caller.
     flow:
+      - shared-root
       - shared-kit
       - - shared-hooks
         - shared-contexts

@@ -8,7 +8,7 @@ Three things, as on the backend: the blueprint (input, written by a person or an
 version: 1
 files:    roots[], extensions[], skip: { folders[], endings[] }
 resolve:  packages: { <name>: [folder, ...] }, aliases: [{ prefix, in, to }]       (new, optional)
-areas:    <name>: { path, purpose }
+areas:    <name>: { path, purpose, filesOnly? }                                    (filesOnly new: the area holds only the files directly in its folder)
 outside:  - { path, reason }
 rules:    - id, kind, label, statement, fix, exceptionsNote, exceptions[], allowed?[{ entry, why }]
             kind imports: flow?, bans?, entries?, within?, valuesFree?, trace?       (entries, within, valuesFree, trace new)
