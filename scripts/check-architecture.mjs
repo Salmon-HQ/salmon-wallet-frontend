@@ -33,8 +33,9 @@
  *
  * `--grown-since <file>` compares the blueprint with an earlier copy and
  * fails when a list of exemptions has an entry the copy lacks, a rule, root or
- * extension is removed, an area the copy has moves or gains filesOnly, or a
- * rule the copy has judges differently (any field but its prose, examples and
+ * extension is removed, an area the copy has moves or gains filesOnly, the
+ * `resolve` block changes (what an import points at), or a rule the copy has
+ * judges differently (any field but its prose, examples and
  * the lists above). Adding a rule, area, root or extension passes.
  */
 import {
@@ -1848,6 +1849,7 @@ export const grownLists = (base, head) => {
     ...Object.entries(base.areas ?? {})
       .filter(([name, area]) => head.areas?.[name] && head.areas[name].path !== area?.path)
       .map(([name]) => `areas changed: ${name} path`),
+    ...resolveChanges(base.resolve ?? {}, head.resolve ?? {}),
     // How an existing rule judges is the owner's decision, tightening included.
     ...(base.rules ?? []).flatMap((rule) => {
       const after = (head.rules ?? []).find((other) => other.id === rule.id);
@@ -1857,6 +1859,36 @@ export const grownLists = (base, head) => {
         .filter((field) => judging(rule[field]) !== judging(after[field]))
         .map((field) => `${rule.id} changed: ${field}`);
     }),
+  ];
+};
+
+/** What decides the file an import reaches: each package's folders, and the aliases in order. */
+const resolveChanges = (before, after) => {
+  const names = new Set([
+    ...Object.keys(before.packages ?? {}),
+    ...Object.keys(after.packages ?? {}),
+  ]);
+  const alias = (item) => `${item?.prefix} in ${item?.in} -> ${item?.to}`;
+  const was = (before.aliases ?? []).map(alias);
+  const now = (after.aliases ?? []).map(alias);
+  const added = now.filter((item) => !was.includes(item));
+  const removed = was.filter((item) => !now.includes(item));
+  return [
+    ...[...names]
+      .filter((name) => judging(before.packages?.[name]) !== judging(after.packages?.[name]))
+      .map((name) => {
+        const change = !before.packages?.[name]
+          ? 'added'
+          : !after.packages?.[name]
+            ? 'removed'
+            : 'changed';
+        return `resolve: package ${name} ${change}`;
+      }),
+    ...added.map((item) => `resolve: alias added ${item}`),
+    ...removed.map((item) => `resolve: alias removed ${item}`),
+    ...(!added.length && !removed.length && was.join('\n') !== now.join('\n')
+      ? ['resolve: aliases reordered']
+      : []),
   ];
 };
 

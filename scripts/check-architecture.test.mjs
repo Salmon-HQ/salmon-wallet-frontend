@@ -2831,6 +2831,36 @@ test('grownLists: an added rule, area, root or extension, a prose edit, an examp
   );
 });
 
+test('grownLists: a changed package remap, an added or removed alias are named under resolve; an equal resolve passes', () => {
+  assert.deepEqual(
+    grownAfter((b) => b.resolve.packages['@salmon/shared'].reverse()),
+    ['resolve: package @salmon/shared changed']
+  );
+  assert.deepEqual(
+    grownAfter((b) => (b.resolve.packages['@salmon/extra'] = ['packages/shared/src'])),
+    ['resolve: package @salmon/extra added']
+  );
+  assert.deepEqual(
+    grownAfter((b) =>
+      b.resolve.aliases.push({ prefix: '~/', in: 'apps/mobile', to: 'apps/mobile/src' })
+    ),
+    ['resolve: alias added ~/ in apps/mobile -> apps/mobile/src']
+  );
+  assert.deepEqual(
+    grownAfter((b) => b.resolve.aliases.pop()),
+    ['resolve: alias removed @/ in apps/extension -> apps/extension/src']
+  );
+  // The first alias whose folder holds the importer wins, so the order judges too.
+  assert.deepEqual(
+    grownAfter((b) => b.resolve.aliases.reverse()),
+    ['resolve: aliases reordered']
+  );
+  assert.deepEqual(
+    grownAfter((b) => (b.resolve = JSON.parse(JSON.stringify(b.resolve)))),
+    []
+  );
+});
+
 // Story 4: one file-naming style per workspace.
 
 test('file-names: in shared a camelCase file, a PascalCase file that is no context or provider, and a hook without use are findings with the kebab name', () => {

@@ -106,7 +106,8 @@ jobs:
   # rule's `exceptions`, `allowed`, `free`, `unless`, `valuesFree`, `skip` or
   # `except`, `outside`, the skipped folders and endings) only gains an entry,
   # and an existing rule only changes how it judges (a removed rule, root or
-  # extension, a moved area, a changed pattern, ban or step), by the owner's
+  # extension, a moved area, a changed pattern, ban or step, or a changed
+  # package remap or alias in `resolve`), by the owner's
   # decision: the label `blueprint-exception` says it was agreed
   # (specs/048-architecture-blueprint/exceptions-policy.md, "The label"). So
   # does a change to what the check runs: its script, this workflow, or the
