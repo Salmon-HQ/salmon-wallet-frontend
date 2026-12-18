@@ -253,17 +253,15 @@ export type { NftsTabProps } from './NftsTab';
 // Transaction
 // ---------------------------------------------------------------------------
 
+export { TransactionItem } from './TransactionItem';
 export {
-  ACTIVITY_FILTER_KEYS,
-  GROUP_LABEL_KEYS,
-  groupByDay,
-  matchesFilter,
-  TransactionItem,
   EmptyState as ActivityEmptyState,
   ErrorState as ActivityErrorState,
   TransactionListSkeleton,
-} from './Activity';
-export type { ActivityFilter, ActivityGroup, ActivityRow } from './Activity';
+} from './ActivityStates';
+// The Activity list's two pure decisions live in shared; the DOM page draws the same list.
+export { ACTIVITY_FILTER_KEYS, GROUP_LABEL_KEYS, groupByDay, matchesFilter } from '@salmon/shared';
+export type { ActivityFilter, ActivityGroup, ActivityRow } from '@salmon/shared';
 export type {
   TransactionItemProps,
   Transaction,
@@ -271,7 +269,7 @@ export type {
   TransactionStatus,
   TransactionTokenAmount,
   TransactionFee,
-} from './Activity';
+} from './TransactionItem';
 
 // The transaction-display things Activity and the detail share — filed by what they are.
 export { AddressCopyRow } from './AddressCopyRow';

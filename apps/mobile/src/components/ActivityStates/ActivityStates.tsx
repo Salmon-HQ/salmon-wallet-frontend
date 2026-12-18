@@ -11,8 +11,11 @@ import React from 'react';
 import { View, StyleSheet } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { spacing, vs } from '@salmon/shared';
+import type { ActivityStatesPropsBase } from '@salmon/shared';
 import { SkeletonRow } from '../SkeletonRow';
 import { StateBlock } from '../StateBlock';
+
+type StatesProps = ActivityStatesPropsBase;
 
 /** The kit row's leading mark size (`transactionTypes.LEADING_SIZE`). */
 const SKELETON_LEADING_SIZE = 40;
@@ -23,7 +26,7 @@ const SKELETON_TRAILING_WIDTH = 90;
  * Skeleton loader for the transaction list — the kit row's shape: leading
  * mark, verb, counterparty, amount column.
  */
-export const TransactionListSkeleton: React.FC<{ count?: number }> = ({ count = 5 }) => (
+export const TransactionListSkeleton: React.FC<StatesProps['skeleton']> = ({ count = 5 }) => (
   <View style={styles.skeletonList}>
     <SkeletonRow
       leadingSize={SKELETON_LEADING_SIZE}
@@ -40,7 +43,7 @@ export const TransactionListSkeleton: React.FC<{ count?: number }> = ({ count = 
  * here" is a lie under an active filter — the history is there, this slice of
  * it is not.
  */
-export const EmptyState: React.FC<{ subtitle?: string }> = ({ subtitle }) => {
+export const EmptyState: React.FC<StatesProps['empty']> = ({ subtitle }) => {
   const { t } = useTranslation();
   return (
     <StateBlock
@@ -55,7 +58,7 @@ export const EmptyState: React.FC<{ subtitle?: string }> = ({ subtitle }) => {
 /**
  * Error state with retry option
  */
-export const ErrorState: React.FC<{ onRetry?: () => void }> = ({ onRetry }) => {
+export const ErrorState: React.FC<StatesProps['error']> = ({ onRetry }) => {
   const { t } = useTranslation();
   return (
     <StateBlock

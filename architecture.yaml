@@ -452,7 +452,6 @@ rules:
       - mobile-components
     exceptionsNote: Component folders without their main file today.
     exceptions:
-      - 'apps/mobile/src/components/Activity: Activity.tsx'
       - 'apps/mobile/src/components/Button: Button.tsx'
       - 'packages/ui/src/components/Button: Button.tsx'
 
