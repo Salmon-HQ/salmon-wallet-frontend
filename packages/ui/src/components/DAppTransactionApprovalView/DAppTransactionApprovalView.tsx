@@ -14,13 +14,13 @@ import { PrimaryButton, SecondaryButton } from '../Button';
 import { Card } from '../Card';
 import { KeyValueRow } from '../KeyValueRow';
 import { OnboardingDescription, OnboardingLayout, OnboardingTitle } from '../OnboardingLayout';
-import { AppIdentity } from './AppIdentity';
-import { ApproveArea, CardHead, SigningAccountCard, bodyText, cardColumn } from './common';
+import { AppIdentity } from '../AppIdentity';
+import { ApproveArea, CardHead, SigningAccountCard, bodyText, cardColumn } from '../CardHead';
 import { HoldToApproveButton } from '../HoldToApproveButton';
-import { TransactionEffectsCard } from './TransactionEffectsCard';
+import { TransactionEffectsCard } from '../TransactionEffectsCard';
 import type { DAppBatchItem } from '@salmon/shared';
 import type { DAppTransactionApprovalViewProps } from './types';
-import { useApprovalArming } from './useApprovalArming';
+import { useApprovalArming } from '../../hooks/useApprovalArming';
 
 export function DAppTransactionApprovalView({
   origin,

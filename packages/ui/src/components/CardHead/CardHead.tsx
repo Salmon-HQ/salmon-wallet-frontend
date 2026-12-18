@@ -25,7 +25,7 @@ import { visuallyHidden } from '../../utils/visuallyHidden';
 import { Card } from '../Card';
 import { KeyValueRow } from '../KeyValueRow';
 import { SectionLabel } from '../SectionLabel';
-import type { ApprovalArming } from './useApprovalArming';
+import type { ApprovalArming } from '../../hooks/useApprovalArming';
 
 /** Body copy: a hint under a card's fields, a note over the hold. */
 export const bodyText = (t: Semantic): React.CSSProperties => ({

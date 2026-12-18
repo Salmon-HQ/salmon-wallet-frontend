@@ -449,9 +449,7 @@ rules:
     exceptions:
       - 'apps/mobile/src/components/Activity: Activity.tsx'
       - 'apps/mobile/src/components/Button: Button.tsx'
-      - 'packages/ui/src/components/AuthFlow: AuthFlow.tsx'
       - 'packages/ui/src/components/Button: Button.tsx'
-      - 'packages/ui/src/components/DAppApproval: DAppApproval.tsx'
 
   - id: public-entries
     kind: imports
@@ -481,6 +479,6 @@ rules:
       - apps/mobile/src/providers/AppProviders.tsx -> packages/assets/src/fonts/DMSans-Regular.ttf
       - apps/mobile/src/providers/AppProviders.tsx -> packages/assets/src/fonts/DMSans-SemiBold.ttf
       - apps/mobile/src/providers/AppProviders.tsx -> packages/assets/src/fonts/GeistMono-Regular.ttf
-      - packages/ui/src/components/AuthFlow/PasswordPage.tsx -> packages/shared/src/utils/account.ts
+      - packages/ui/src/components/PasswordPage/PasswordPage.tsx -> packages/shared/src/utils/account.ts
       - packages/ui/src/components/PrivateKeyPanel/PrivateKeyPanel.tsx -> packages/shared/src/utils/account.ts
       - packages/ui/src/test/setup.ts -> packages/shared/src/storage/storage.ts

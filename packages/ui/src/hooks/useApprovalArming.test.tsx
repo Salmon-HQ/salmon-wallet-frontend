@@ -2,7 +2,7 @@
 import { act, renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { movePointer } from '../../test/armApproval';
+import { movePointer } from '../test/armApproval';
 import { APPROVE_ARM_MS, POINTER_FOCUS_MS, useApprovalArming } from './useApprovalArming';
 
 type Arming = { current: ReturnType<typeof useApprovalArming> };

@@ -246,43 +246,35 @@ export type {
   TransactionConfirmationProps,
 } from './TransactionConfirmation';
 
-// DAppApproval - Shared approval views for web and extension
-export {
-  DAppConnectApprovalView,
-  DAppSignInApprovalView,
-  DAppSignMessageApprovalView,
-  DAppTransactionApprovalView,
-} from './DAppApproval';
-export type {
-  DAppConnectApprovalViewProps,
-  DAppSignInApprovalViewProps,
-  DAppSignMessageApprovalViewProps,
-  DAppTransactionApprovalViewProps,
-} from './DAppApproval';
+// The dApp approval views, for the extension
+export { DAppConnectApprovalView } from './DAppConnectApprovalView';
+export type { DAppConnectApprovalViewProps } from './DAppConnectApprovalView';
+export { DAppSignInApprovalView } from './DAppSignInApprovalView';
+export type { DAppSignInApprovalViewProps } from './DAppSignInApprovalView';
+export { DAppSignMessageApprovalView } from './DAppSignMessageApprovalView';
+export type { DAppSignMessageApprovalViewProps } from './DAppSignMessageApprovalView';
+export { DAppTransactionApprovalView } from './DAppTransactionApprovalView';
+export type { DAppTransactionApprovalViewProps } from './DAppTransactionApprovalView';
 
 // HoldToApproveButton - generic press-and-hold confirm control
 export { HoldToApproveButton } from './HoldToApproveButton';
 export type { HoldToApproveButtonProps } from './HoldToApproveButton';
 
-// AuthFlow - the onboarding screens, on the slot grid
-export {
-  AnalyticsConsentPage,
-  CreateWalletPage,
-  NetworkChoicePage,
-  PasswordPage,
-  RecoverWalletPage,
-  SelectOptionsPage,
-  SuccessPage,
-} from './AuthFlow';
-export type {
-  AnalyticsConsentPageProps,
-  CreateWalletPageProps,
-  NetworkChoicePageProps,
-  PasswordPageProps,
-  RecoverWalletPageProps,
-  SelectOptionsPageProps,
-  SuccessPageProps,
-} from './AuthFlow';
+// The onboarding screens, on the slot grid
+export { AnalyticsConsentPage } from './AnalyticsConsentPage';
+export type { AnalyticsConsentPageProps } from './AnalyticsConsentPage';
+export { CreateWalletPage } from './CreateWalletPage';
+export type { CreateWalletPageProps } from './CreateWalletPage';
+export { NetworkChoicePage } from './NetworkChoicePage';
+export type { NetworkChoicePageProps } from './NetworkChoicePage';
+export { PasswordPage } from './PasswordPage';
+export type { PasswordPageProps } from './PasswordPage';
+export { RecoverWalletPage } from './RecoverWalletPage';
+export type { RecoverWalletPageProps } from './RecoverWalletPage';
+export { SelectOptionsPage } from './SelectOptionsPage';
+export type { SelectOptionsPageProps } from './SelectOptionsPage';
+export { SuccessPage } from './SuccessPage';
+export type { SuccessPageProps } from './SuccessPage';
 
 // ConfirmDialog - the confirmation sheet for destructive actions (mobile's ConfirmSheet)
 export { ConfirmDialog } from './ConfirmDialog';

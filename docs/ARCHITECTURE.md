@@ -93,7 +93,7 @@ Off-chain message signing (OCMS v1) — firmar un mensaje que no es una transacc
 pueda reinterpretar como firma de transacción — está implementado en
 `packages/shared/src/blockchain/solana/offchain-message.ts`, con su capa de aprobación en
 `packages/shared/src/utils/dapp-approval.ts` y la UI de aprobación en
-`packages/ui/src/components/DAppApproval/`.
+las carpetas `DApp*ApprovalView` de `packages/ui/src/components/`.
 
 ## Verificación
 

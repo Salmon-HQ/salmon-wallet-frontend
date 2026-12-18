@@ -33,7 +33,7 @@ import { createSemantic, shadows, ThemeContext } from '@salmon/shared';
 import type { ThemeContextValue } from '@salmon/shared';
 import { armApproval } from '../../test/armApproval';
 import { DAppTransactionApprovalView } from './DAppTransactionApprovalView';
-import { APPROVE_ARM_MS } from './useApprovalArming';
+import { APPROVE_ARM_MS } from '../../hooks/useApprovalArming';
 
 function hexToRgb(hex: string): string {
   const value = hex.replace('#', '');

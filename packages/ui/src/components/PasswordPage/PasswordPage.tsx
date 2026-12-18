@@ -46,7 +46,7 @@ import {
   ReservedSlot,
 } from '../OnboardingLayout';
 import { WaterColumn } from '../WaterColumn';
-import { CREATE_FLOW_STEPS, RECOVER_FLOW_STEPS } from './CreateWalletPage';
+import { CREATE_FLOW_STEPS, RECOVER_FLOW_STEPS } from '../CreateWalletPage/CreateWalletPage';
 import type { PasswordPageProps } from './types';
 
 const inputContainer: CSSProperties = {

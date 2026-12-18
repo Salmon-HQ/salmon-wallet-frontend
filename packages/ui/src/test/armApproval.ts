@@ -1,7 +1,7 @@
 import { act, fireEvent, screen } from '@testing-library/react';
 import { vi } from 'vitest';
 
-import { APPROVE_ARM_MS } from '../components/DAppApproval/useApprovalArming';
+import { APPROVE_ARM_MS } from '../hooks/useApprovalArming';
 
 /** A person moving the pointer across the approval window: two positions. */
 export function movePointer(): void {

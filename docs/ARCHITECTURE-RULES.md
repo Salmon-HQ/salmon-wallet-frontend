@@ -287,13 +287,11 @@ Fix: Give each component its own folder with <Folder>.tsx and index.ts, or renam
 
 Found by the script's `componentFolders` finder. It reads `ui-components`, `mobile-components`.
 
-Exceptions (5): Component folders without their main file today.
+Exceptions (3): Component folders without their main file today.
 
 - `apps/mobile/src/components/Activity: Activity.tsx`
 - `apps/mobile/src/components/Button: Button.tsx`
-- `packages/ui/src/components/AuthFlow: AuthFlow.tsx`
 - `packages/ui/src/components/Button: Button.tsx`
-- `packages/ui/src/components/DAppApproval: DAppApproval.tsx`
 
 ### deep import
 
@@ -321,6 +319,6 @@ Exceptions (13): Imports that reach inside another package today.
 - `apps/mobile/src/providers/AppProviders.tsx -> packages/assets/src/fonts/DMSans-Regular.ttf`
 - `apps/mobile/src/providers/AppProviders.tsx -> packages/assets/src/fonts/DMSans-SemiBold.ttf`
 - `apps/mobile/src/providers/AppProviders.tsx -> packages/assets/src/fonts/GeistMono-Regular.ttf`
-- `packages/ui/src/components/AuthFlow/PasswordPage.tsx -> packages/shared/src/utils/account.ts`
+- `packages/ui/src/components/PasswordPage/PasswordPage.tsx -> packages/shared/src/utils/account.ts`
 - `packages/ui/src/components/PrivateKeyPanel/PrivateKeyPanel.tsx -> packages/shared/src/utils/account.ts`
 - `packages/ui/src/test/setup.ts -> packages/shared/src/storage/storage.ts`

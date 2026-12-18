@@ -19,7 +19,7 @@ import { useSemantic } from '../../theme/ThemeProvider';
 import { Card } from '../Card';
 import { KeyValueRow } from '../KeyValueRow';
 import { WarningNotice } from '../WarningNotice';
-import { CardHead, bodyText, cardColumn, monoText } from './common';
+import { CardHead, bodyText, cardColumn, monoText } from '../CardHead';
 import type { TransactionEffectsCardProps } from './types';
 
 const SOL_DECIMALS = 9;

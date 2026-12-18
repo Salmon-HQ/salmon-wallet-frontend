@@ -50,7 +50,7 @@ describe('the surfaces the water column must never reach', () => {
   it('keeps the seed EXHIBITION (CreateWalletPage) on opaque bedrock', () => {
     // The Bedrock Rule, narrowed (owner, 2026-08-18): bedrock covers the
     // views that SHOW a seed — create's warning, display and validation.
-    const source = read('../AuthFlow/CreateWalletPage.tsx');
+    const source = read('../CreateWalletPage/CreateWalletPage.tsx');
     expect(source).toContain('surface.bedrock');
     expect(source).not.toContain('WaterColumn');
   });
@@ -59,7 +59,7 @@ describe('the surfaces the water column must never reach', () => {
     // Typing an existing phrase back in is not the ceremonial moment of its
     // birth: recover carries the same ground as the rest of the flow. The
     // capture protection is unchanged — only the ground moved.
-    const source = read('../AuthFlow/RecoverWalletPage.tsx');
+    const source = read('../RecoverWalletPage/RecoverWalletPage.tsx');
     expect(source).toContain('WaterColumn');
     expect(source).not.toContain('surface.bedrock');
   });
@@ -77,19 +77,32 @@ describe('the surfaces the water column must never reach', () => {
   });
 
   it.each([
-    ['the approval views', '../DAppApproval'],
-    ['the sheet chrome', '../BottomSheetContainer'],
-  ])('mounts no field on %s', (_name, dir) => {
+    [
+      'the approval views',
+      [
+        '../AppIdentity',
+        '../CardHead',
+        '../DAppConnectApprovalView',
+        '../DAppSignInApprovalView',
+        '../DAppSignMessageApprovalView',
+        '../DAppTransactionApprovalView',
+        '../TransactionEffectsCard',
+      ],
+    ],
+    ['the sheet chrome', ['../BottomSheetContainer']],
+  ])('mounts no field on %s', (_name, dirs) => {
     // A sheet is a membrane, and a membrane's texture belongs to the material
     // it is made of, not to the water. The thermocline mounts its own field —
     // one continuous layer of dark scales in the material's near-black ink —
     // so the light field of the column never goes behind a sheet, where it
     // would read as the water showing through the content.
-    const files = readdirSync(join(HERE, dir)).filter((name) => name.endsWith('.tsx'));
+    for (const dir of dirs) {
+      const files = readdirSync(join(HERE, dir)).filter((name) => name.endsWith('.tsx'));
 
-    expect(files.length).toBeGreaterThan(0);
-    for (const file of files) {
-      expect(read(`${dir}/${file}`)).not.toContain('WaterColumn');
+      expect(files.length).toBeGreaterThan(0);
+      for (const file of files) {
+        expect(read(`${dir}/${file}`)).not.toContain('WaterColumn');
+      }
     }
   });
 });

@@ -9,10 +9,10 @@ import { Card } from '../Card';
 import { KeyValueRow } from '../KeyValueRow';
 import { OnboardingDescription, OnboardingLayout, OnboardingTitle } from '../OnboardingLayout';
 import { WarningNotice } from '../WarningNotice';
-import { AppIdentity } from './AppIdentity';
-import { ApproveArea, CardHead, bodyText, cardColumn } from './common';
+import { AppIdentity } from '../AppIdentity';
+import { ApproveArea, CardHead, bodyText, cardColumn } from '../CardHead';
 import type { DAppConnectApprovalViewProps } from './types';
-import { useApprovalArming } from './useApprovalArming';
+import { useApprovalArming } from '../../hooks/useApprovalArming';
 
 export function DAppConnectApprovalView({
   origin,

@@ -26,10 +26,10 @@ import { IconBubble } from '../IconBubble';
 import { KeyValueRow } from '../KeyValueRow';
 import { OnboardingDescription, OnboardingLayout, OnboardingTitle } from '../OnboardingLayout';
 import { WarningNotice } from '../WarningNotice';
-import { AppIdentity } from './AppIdentity';
-import { ApproveArea, CardHead, bodyText, cardColumn, monoText } from './common';
+import { AppIdentity } from '../AppIdentity';
+import { ApproveArea, CardHead, bodyText, cardColumn, monoText } from '../CardHead';
 import type { DAppSignInApprovalViewProps } from './types';
-import { useApprovalArming } from './useApprovalArming';
+import { useApprovalArming } from '../../hooks/useApprovalArming';
 
 function formatTimestamp(value: string | undefined): string | null {
   if (!value) return null;

@@ -15,7 +15,7 @@ import { Card } from '../Card';
 import { KeyValueRow } from '../KeyValueRow';
 import { OnboardingDescription, OnboardingLayout, OnboardingTitle } from '../OnboardingLayout';
 import { WarningNotice } from '../WarningNotice';
-import { AppIdentity } from './AppIdentity';
+import { AppIdentity } from '../AppIdentity';
 import {
   ApproveArea,
   CardHead,
@@ -23,9 +23,9 @@ import {
   bodyText,
   cardColumn,
   monoText,
-} from './common';
+} from '../CardHead';
 import type { DAppSignMessageApprovalViewProps } from './types';
-import { useApprovalArming } from './useApprovalArming';
+import { useApprovalArming } from '../../hooks/useApprovalArming';
 
 export function DAppSignMessageApprovalView({
   origin,

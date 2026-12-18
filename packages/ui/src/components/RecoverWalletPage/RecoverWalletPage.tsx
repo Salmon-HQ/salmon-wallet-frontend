@@ -37,7 +37,7 @@ import {
 import { ScreenHeader } from '../ScreenHeader';
 import { SeedPhraseEntry } from '../SeedPhraseEntry';
 import { WaterColumn } from '../WaterColumn';
-import { RECOVER_FLOW_STEPS } from './CreateWalletPage';
+import { RECOVER_FLOW_STEPS } from '../CreateWalletPage/CreateWalletPage';
 import type { RecoverWalletPageProps } from './types';
 
 export function RecoverWalletPage({

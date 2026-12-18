@@ -1,34 +1,3 @@
-/**
- * Every screen in this flow composes on `OnboardingLayout`, which owns the
- * container. The `contained` prop and `getAuthContainerStyles` that used to
- * live here are gone: the `contained = true` branch described a 380x760 card
- * that no caller ever asked for, and once the grid owned the container the
- * `false` branch had no callers either.
- */
-export interface SelectOptionsPageProps {
-  onCreateWallet: () => void;
-  onRecoverWallet: () => void;
-  hasAccounts?: boolean;
-  onAccessExisting?: () => void;
-}
-
-export interface RecoverWalletPageProps {
-  onComplete: (mnemonic: string) => void;
-  onBack: () => void;
-}
-
-/** The network question between the phrase and the password. */
-export interface NetworkChoicePageProps {
-  flowType: 'create' | 'recover';
-  onBack: () => void;
-  onContinue: () => void;
-}
-
-export interface CreateWalletPageProps {
-  onComplete: (mnemonic: string) => void;
-  onBack: () => void;
-}
-
 /** The password step of creating or recovering a wallet from a phrase. */
 interface CreatePasswordPageProps {
   mnemonic: string;
@@ -61,12 +30,3 @@ interface ProtectPasswordPageProps {
 }
 
 export type PasswordPageProps = CreatePasswordPageProps | ProtectPasswordPageProps;
-
-export interface SuccessPageProps {
-  onGoToWallet: () => void;
-}
-
-export interface AnalyticsConsentPageProps {
-  onAccept: () => void;
-  onDecline: () => void;
-}
