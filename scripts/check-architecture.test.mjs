@@ -1354,7 +1354,7 @@ test('the page has its sections in order and answers from the blueprint alone', 
   );
   assert.ok(
     page.includes(
-      'a new folder under a root must join one of the two tables unless its name is listed under skipped folders below.'
+      'A new folder under a root, or a new folder of a workspace that holds files the rules read, must join one of the two tables or `files.roots` unless its name is listed under skipped folders below.'
     )
   );
   assert.ok(
@@ -2211,9 +2211,14 @@ test('powerupIds: an area that holds no manifest with an id is a finding naming 
   }
 });
 
-test('a folder named test inside a root is judged', () => {
-  const root = repo({ 'apps/mobile/src/screens/test/x.ts': 'await fetch(url);\n' });
-  assert.deepEqual(firstLines(check(root)), ['network call: apps/mobile/src/screens/test/x.ts']);
+test('a folder named test inside a root is judged, directly under the root as well as nested', () => {
+  const nested = repo({ 'apps/mobile/src/screens/test/x.ts': 'await fetch(url);\n' });
+  assert.deepEqual(firstLines(check(nested)), ['network call: apps/mobile/src/screens/test/x.ts']);
+  const top = repo({ 'apps/mobile/src/test/x.ts': 'await fetch(url);\n' });
+  oneFinding(
+    loadBlueprint(top).errors,
+    'architecture.yaml outside: apps/mobile/src/test is in neither'
+  );
 });
 
 test('format: resolve is required', () => {
@@ -2273,8 +2278,12 @@ const realRule = (id) => {
 
 /** Findings of `check` under rule `id` alone, on `files`, with the real rule added to the fixture. */
 const findingsOf = (id, files) => {
-  const rule = realRule(id);
-  return firstLines(check(repo(files, plus([rule])))).filter((line) =>
+  const rule = { ...realRule(id), exceptions: [] };
+  const blueprint = copy();
+  const at = blueprint.rules.findIndex((item) => item.id === id);
+  if (at === -1) blueprint.rules.push(copy(rule));
+  else blueprint.rules[at] = copy(rule);
+  return firstLines(check(repo(files, blueprint))).filter((line) =>
     line.startsWith(`${rule.label}: `)
   );
 };
@@ -2357,8 +2366,10 @@ test('entry-folders: a mobile file importing a route file is a finding; an entry
     'apps/mobile/src/screens/a.tsx': "import { Home } from '../../app/(app)/home';\n",
     'apps/extension/src/entrypoints/popup/main.tsx': "import { App } from './App';\n",
     'apps/extension/src/entrypoints/popup/App.tsx': 'export const App = 1;\n',
+    'apps/extension/src/pages/home.tsx': "import { App } from '../entrypoints/popup/App';\n",
   };
   assert.deepEqual(findingsOf('entry-folders', files), [
+    'entry folder import: apps/extension/src/pages/home.tsx -> apps/extension/src/entrypoints/popup/App.tsx',
     'entry folder import: apps/mobile/src/screens/a.tsx -> apps/mobile/app/(app)/home.tsx',
   ]);
 });
@@ -2386,4 +2397,129 @@ test('mobile-context-names: a context file named another way is a finding; a con
     found[0].startsWith('mobile context name: apps/mobile/src/contexts/sendFlow.ts'),
     found[0]
   );
+});
+
+// Review fixes: every network spelling, in every screen area, against the real rules.
+
+/** One file per spelling of a network call; each spelling hits exactly one match pattern. */
+const SPELLINGS = {
+  fetch: 'const res = await fetch(url);\n',
+  windowFetch: 'const res = await window.fetch(url);\n',
+  globalFetch: 'const res = await globalThis.fetch(url);\n',
+  selfFetch: 'const res = await self.fetch(url);\n',
+  axiosImport: "import axios from 'axios';\n",
+  axiosRequire: "const axios = require('axios');\n",
+  axiosDynamic: "const axios = await import('axios');\n",
+  xhr: 'const request = new XMLHttpRequest();\n',
+};
+const SCREEN_AREAS = {
+  'mobile-routes': 'apps/mobile/app/(app)',
+  'mobile-components': 'apps/mobile/src/components/Price',
+  'ui-components': 'packages/ui/src/components/Price',
+  'extension-pages': 'apps/extension/src/pages',
+};
+
+test('screen-network: every network spelling and the backend client is a finding in each screen area', () => {
+  const spellings = { ...SPELLINGS, client: 'await apiClient.get(url);\n' };
+  const files = {};
+  for (const folder of Object.values(SCREEN_AREAS))
+    for (const [name, text] of Object.entries(spellings)) files[`${folder}/${name}.ts`] = text;
+  files['apps/mobile/app/(app)/method.ts'] = 'query.refetch(); prefetch(x); store.fetch(url);\n';
+  const expected = Object.keys(files)
+    .filter((file) => !file.endsWith('/method.ts'))
+    .map((file) => `network call in a screen: ${file}`)
+    .sort();
+  assert.deepEqual(findingsOf('screen-network', files).sort(), expected);
+});
+
+test('network-calls: every network spelling outside api and blockchain is a finding; a method named fetch is not', () => {
+  const files = {};
+  for (const [name, text] of Object.entries(SPELLINGS))
+    files[`packages/shared/src/utils/${name}.ts`] = text;
+  files['packages/shared/src/utils/method.ts'] =
+    'query.refetch(); prefetch(x); store.fetch(url);\n';
+  files['packages/shared/src/api/inside.ts'] = SPELLINGS.fetch;
+  const expected = Object.keys(SPELLINGS)
+    .map((name) => `network call: packages/shared/src/utils/${name}.ts`)
+    .sort();
+  assert.deepEqual(findingsOf('network-calls', files).sort(), expected);
+});
+
+test('mobile-context-names: a provider passes, any other name in contexts is a finding, twins are not judged', () => {
+  const files = {
+    'apps/mobile/src/contexts/SendFlowProvider.tsx': EMPTY,
+    'apps/mobile/src/contexts/SendFlowContext.native.tsx': EMPTY,
+    'apps/mobile/src/contexts/SendFlowContext.off.tsx': EMPTY,
+    'apps/mobile/src/contexts/index.ts': EMPTY,
+    'apps/mobile/src/contexts/types.ts': EMPTY,
+    'apps/mobile/src/contexts/FooContext.ts': EMPTY,
+    'apps/mobile/src/contexts/placeholder.ts': null,
+  };
+  assert.deepEqual(findingsOf('mobile-context-names', files), [
+    'mobile context name: apps/mobile/src/contexts/FooContext.ts',
+    'mobile context name: apps/mobile/src/contexts/types.ts',
+  ]);
+  const [error] = check(repo(files, plus([realRule('mobile-context-names')]))).filter((line) =>
+    line.startsWith('mobile context name: ')
+  );
+  assert.equal(error.split('\n')[1], `  ${realRule('mobile-context-names').fix}`);
+});
+
+test('names styles: a suggested name the rule would still refuse is not shown', () => {
+  const blueprint = plus([{ ...STYLED, styles: { 'shared-hooks': { ...HOOKS_STYLE } } }]);
+  const files = { 'packages/shared/src/hooks/persistedStore.ts': EMPTY };
+  assert.deepEqual(firstLines(check(repo(files, blueprint))), [
+    'name: packages/shared/src/hooks/persistedStore.ts',
+  ]);
+});
+
+test('coverage: a new workspace with code and no root is a files.roots finding', () => {
+  const root = repo({ 'packages/newpkg/src/a.ts': "import { x } from '@salmon/ui';\n" });
+  oneFinding(
+    loadBlueprint(root).errors,
+    'architecture.yaml files.roots: packages/newpkg holds files the rules read and no root.'
+  );
+});
+
+test('coverage: a new top-level folder of an app with code is an outside finding', () => {
+  for (const [file, text] of [
+    ['apps/mobile/lib/a.ts', "import { x } from '@salmon/ui/src/x';\n"],
+    ['apps/extension/lib/a.ts', "import { m } from '@salmon/mobile/src/m';\n"],
+  ]) {
+    const folder = path.posix.dirname(file);
+    oneFinding(
+      loadBlueprint(repo({ [file]: text })).errors,
+      `architecture.yaml outside: ${folder} holds files the rules read and is neither a root nor in outside.`
+    );
+  }
+});
+
+test('coverage: a workspace folder listed in outside, a skipped folder, files directly in a workspace and folders without code pass', () => {
+  const blueprint = copy();
+  blueprint.outside = [...blueprint.outside, { path: 'apps/mobile/scripts', reason: 'x' }];
+  const root = repo(
+    {
+      'apps/mobile/scripts/build.ts': EMPTY,
+      'apps/mobile/__tests__/a.ts': EMPTY,
+      'apps/mobile/metro.config.ts': EMPTY,
+      'apps/mobile/assets/logo.png': 'x',
+      'packages/newpkg/index.ts': EMPTY,
+    },
+    blueprint
+  );
+  assert.deepEqual(loadBlueprint(root).errors, []);
+});
+
+test('the page says what an outside folder is spared and what still judges it, and states the limits', () => {
+  const page = renderRules(REAL);
+  assert.ok(!page.includes('No `imports` rule applies inside them'));
+  assert.ok(page.includes('a rule that names a narrower area does not reach it'), page);
+  for (const limit of [
+    'files with other extensions',
+    'files directly in a workspace folder',
+    'whose argument is not a literal string',
+  ])
+    assert.ok(page.includes(limit), limit);
+  for (const id of ['network-calls', 'screen-network'])
+    assert.ok(realRule(id).statement.includes('`const g = fetch`'), id);
 });

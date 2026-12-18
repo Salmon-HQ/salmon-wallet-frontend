@@ -3,6 +3,10 @@
 # (pnpm generate:architecture). An exception list only shrinks: adding an
 # entry needs the owner's agreement in the pull request, and so does adding
 # an entry to a rule's `allowed` list or moving an exception there.
+# Limits, stated on the page too: files with other extensions (.js, .mjs) and
+# files directly in a workspace folder are not judged; test files are skipped;
+# an import() or require() whose argument is not a literal is not followed; a
+# fetch reached through another name is not seen.
 version: 1
 
 files:
@@ -254,15 +258,18 @@ rules:
   - id: network-calls
     kind: text
     label: network call
-    statement: '`fetch` and axios appear only in `packages/shared/src/api` and `packages/shared/src/blockchain`, so what leaves the device can be read in two folders. A listed file is judged whole, so a second call added to it is not caught.'
-    fix: fetch and axios live under packages/shared/src/api and packages/shared/src/blockchain. Move the call there.
+    statement: '`fetch`, axios and `XMLHttpRequest` appear only in `packages/shared/src/api` and `packages/shared/src/blockchain`, so what leaves the device can be read in two folders. A listed file is judged whole, so a second call added to it is not caught. A `fetch` reached through another name (`const g = fetch`) is not seen.'
+    fix: fetch, axios and XMLHttpRequest live under packages/shared/src/api and packages/shared/src/blockchain. Move the call there.
     match:
-      - pattern: '(?<![\w.])fetch\('
-        matches: 'const res = await fetch(url);'
-        doesNotMatch: 'query.refetch(); prefetch(x);'
-      - pattern: 'from [''"]axios[''"]'
-        matches: "import axios from 'axios';"
+      - pattern: '(?<![\w.])(?:(?:window|globalThis|self)\.)?fetch\('
+        matches: 'const res = await window.fetch(url);'
+        doesNotMatch: 'query.refetch(); prefetch(x); store.fetch(url);'
+      - pattern: '(?:from\s*|require\(\s*|import\(\s*)[''"]axios[''"]'
+        matches: "const axios = require('axios');"
         doesNotMatch: "import retry from 'axios-retry';"
+      - pattern: '\bnew\s+XMLHttpRequest\b'
+        matches: 'const request = new XMLHttpRequest();'
+        doesNotMatch: 'const sent = request instanceof XMLHttpRequest;'
     except:
       - shared-api
       - shared-blockchain
@@ -336,15 +343,18 @@ rules:
   - id: screen-network
     kind: text
     label: network call in a screen
-    statement: A screen or a screen component opens no network client; it reaches the network through a hook.
+    statement: A screen or a screen component opens no network client; it reaches the network through a hook. A `fetch` reached through another name (`const g = fetch`) is not seen.
     fix: Move the call into a service under packages/shared/src/api/services and reach it through a hook.
     match:
-      - pattern: '(?<![\w.])fetch\('
-        matches: 'const res = await fetch(url);'
-        doesNotMatch: 'query.refetch(); prefetch(x);'
-      - pattern: 'from [''"]axios[''"]'
-        matches: "import axios from 'axios';"
+      - pattern: '(?<![\w.])(?:(?:window|globalThis|self)\.)?fetch\('
+        matches: 'const res = await window.fetch(url);'
+        doesNotMatch: 'query.refetch(); prefetch(x); store.fetch(url);'
+      - pattern: '(?:from\s*|require\(\s*|import\(\s*)[''"]axios[''"]'
+        matches: "const axios = require('axios');"
         doesNotMatch: "import retry from 'axios-retry';"
+      - pattern: '\bnew\s+XMLHttpRequest\b'
+        matches: 'const request = new XMLHttpRequest();'
+        doesNotMatch: 'const sent = request instanceof XMLHttpRequest;'
       - pattern: '\bapiClient\b'
         matches: 'await apiClient.get(url);'
         doesNotMatch: 'await myApiClients.get(url);'
@@ -359,7 +369,7 @@ rules:
   - id: mobile-context-names
     kind: names
     label: mobile context name
-    statement: Every file in `apps/mobile/src/contexts` is a context or a provider, named `<Name>Context.tsx` or `<Name>Provider.tsx`.
+    statement: Every file in `apps/mobile/src/contexts` is a context or a provider, named `<Name>Context.tsx` or `<Name>Provider.tsx`. Platform and build-flag twins (`.native`, `.off`) are not judged.
     fix: Name the file <Name>Context.tsx or <Name>Provider.tsx, or move it out of contexts.
     styles:
       mobile-contexts:
@@ -368,5 +378,9 @@ rules:
         doesNotMatch: sendFlow.ts
     free:
       - index
+    unless:
+      - pattern: '\.(native|off)\.tsx?$'
+        matches: SendFlowContext.native.tsx
+        doesNotMatch: SendFlowContext.tsx
     exceptionsNote: Mobile context files named another way today.
     exceptions: []
