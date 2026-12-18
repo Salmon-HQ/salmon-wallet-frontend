@@ -16,6 +16,11 @@ merge instead of reporting on it:
   `dependency audit`, `workflow security lint`, `conventional PR title`; `main`
   also requires `main takes PRs from staging`. Require branches to be up to
   date: OFF.
+  `staging` also requires `blueprint exemption lists do not grow` and
+  `clean-context review verdict` (`.github/workflows/pr-rules.yml`), which run
+  only on pull requests whose base is not `main`. A job that its own condition
+  skips, such as the first one on a pull request labelled
+  `blueprint-exception`, counts as passed.
 - **Restrict who can push**: the one maintainer who merges. Merging a pull
   request is a push, so nobody else can merge.
 - **Do not allow bypassing the above settings**: ON, so the rules hold for
@@ -100,4 +105,5 @@ gh label create pkg:shared --color 0e8a16 --description "packages/shared"
 gh label create pkg:ui --color 0e8a16 --description "packages/ui"
 gh label create security --color b60205 --description "security-relevant change or report"
 gh label create e2e --color fbca04 --description "run the E2E suite on this PR"
+gh label create blueprint-exception --description "A pull request that grows a blueprint exemption list, agreed by the owner"
 ```
