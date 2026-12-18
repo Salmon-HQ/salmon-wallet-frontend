@@ -223,3 +223,115 @@ Not judged at all: a file name matching `\.(native|off)\.tsx?$`.
 Exceptions (0): Mobile context files named another way today.
 
 None.
+
+### shared layer
+
+Inside packages/shared a folder never imports a folder above it; folders listed together import each other freely.
+
+Fix: Move the code down to the folder that owns it, or pass the value in from the caller.
+
+Flow: `shared-kit` → `shared-hooks` / `shared-contexts` / `shared-powerups` → `shared-analytics` / `shared-query` / `shared-settings` / `shared-motion` → `shared-api` / `shared-blockchain` / `shared-config` / `shared-core` / `shared-crypto` / `shared-factories` / `shared-storage` / `shared-theme` / `shared-types` / `shared-utils` / `shared-locales`. A step never imports an earlier step, and may import a later one unless the table below bans it.
+
+| Area | May not import |
+| --- | --- |
+| `shared-analytics` | `shared-contexts`, `shared-hooks`, `shared-kit`, `shared-powerups` |
+| `shared-api` | `shared-analytics`, `shared-contexts`, `shared-hooks`, `shared-kit`, `shared-motion`, `shared-powerups`, `shared-query`, `shared-settings` |
+| `shared-blockchain` | `shared-analytics`, `shared-contexts`, `shared-hooks`, `shared-kit`, `shared-motion`, `shared-powerups`, `shared-query`, `shared-settings` |
+| `shared-config` | `shared-analytics`, `shared-contexts`, `shared-hooks`, `shared-kit`, `shared-motion`, `shared-powerups`, `shared-query`, `shared-settings` |
+| `shared-contexts` | `shared-kit` |
+| `shared-core` | `shared-analytics`, `shared-contexts`, `shared-hooks`, `shared-kit`, `shared-motion`, `shared-powerups`, `shared-query`, `shared-settings` |
+| `shared-crypto` | `shared-analytics`, `shared-contexts`, `shared-hooks`, `shared-kit`, `shared-motion`, `shared-powerups`, `shared-query`, `shared-settings` |
+| `shared-factories` | `shared-analytics`, `shared-contexts`, `shared-hooks`, `shared-kit`, `shared-motion`, `shared-powerups`, `shared-query`, `shared-settings` |
+| `shared-hooks` | `shared-kit` |
+| `shared-locales` | `shared-analytics`, `shared-contexts`, `shared-hooks`, `shared-kit`, `shared-motion`, `shared-powerups`, `shared-query`, `shared-settings` |
+| `shared-motion` | `shared-contexts`, `shared-hooks`, `shared-kit`, `shared-powerups` |
+| `shared-powerups` | `shared-kit` |
+| `shared-query` | `shared-contexts`, `shared-hooks`, `shared-kit`, `shared-powerups` |
+| `shared-settings` | `shared-contexts`, `shared-hooks`, `shared-kit`, `shared-powerups` |
+| `shared-storage` | `shared-analytics`, `shared-contexts`, `shared-hooks`, `shared-kit`, `shared-motion`, `shared-powerups`, `shared-query`, `shared-settings` |
+| `shared-theme` | `shared-analytics`, `shared-contexts`, `shared-hooks`, `shared-kit`, `shared-motion`, `shared-powerups`, `shared-query`, `shared-settings` |
+| `shared-types` | `shared-analytics`, `shared-contexts`, `shared-hooks`, `shared-kit`, `shared-motion`, `shared-powerups`, `shared-query`, `shared-settings` |
+| `shared-utils` | `shared-analytics`, `shared-contexts`, `shared-hooks`, `shared-kit`, `shared-motion`, `shared-powerups`, `shared-query`, `shared-settings` |
+
+Any other area may be imported. An import whose file is itself inside a banned area is not judged by that ban.
+
+Exceptions (8): Imports that go up a layer today.
+
+- `packages/shared/src/core/confirmation/SignatureRequestContext.tsx -> packages/shared/src/contexts/PendingTransactionsContext.tsx`
+- `packages/shared/src/core/confirmation/SignatureRequestContext.tsx -> packages/shared/src/contexts/PhraseBackupContext.tsx`
+- `packages/shared/src/types/ui/derived-accounts-sheet.ts -> packages/shared/src/hooks/useDerivedAccountsScan.ts`
+- `packages/shared/src/types/ui/pending-activity-banner.ts -> packages/shared/src/hooks/usePendingActivity.ts`
+- `packages/shared/src/types/ui/settings-panels.ts -> packages/shared/src/hooks/useAddressBookForm.ts`
+- `packages/shared/src/utils/account.ts -> packages/shared/src/hooks/useAvailableNetworks.ts`
+- `packages/shared/src/utils/dapp-approval.ts -> packages/shared/src/hooks/useAvailableNetworks.ts`
+- `packages/shared/src/utils/derived-accounts.ts -> packages/shared/src/hooks/useAvailableNetworks.ts`
+
+### hook name
+
+Every file in a hooks folder is a hook named `use<Name>`, the folder index aside.
+
+Fix: Rename the file use<Name>, or move it to the folder its contents belong to.
+
+A file name, with its extension, matches the pattern of the deepest area that holds it and has one.
+
+| Area | File names match | Matches | Does not match |
+| --- | --- | --- | --- |
+| `shared-hooks` | `^use[A-Z][A-Za-z0-9]*\.tsx?$` | `useBalance.ts` | `persistedStore.ts` |
+| `mobile-hooks` | `^use[A-Z][A-Za-z0-9]*\.tsx?$` | `useBalance.ts` | `persistedStore.ts` |
+
+Not judged by the patterns: the names `index`.
+
+Exceptions (1): Files in a hooks folder that are not hooks, today.
+
+- `packages/shared/src/hooks/persistedStore.ts`
+
+### component folder
+
+Each folder of the two component kits holds one component, `<Folder>.tsx`, and its `index.ts`.
+
+Fix: Give each component its own folder with <Folder>.tsx and index.ts, or rename the folder's main file to the folder's name.
+
+Found by the script's `componentFolders` finder. It reads `ui-components`, `mobile-components`.
+
+Exceptions (10): Component folders without their main file today.
+
+- `apps/mobile/src/components/Activity: Activity.tsx`
+- `apps/mobile/src/components/Button: Button.tsx`
+- `apps/mobile/src/components/Icon: Icon.tsx`
+- `apps/mobile/src/components/InputAddress: InputAddress.tsx`
+- `apps/mobile/src/components/SeedPhrase: SeedPhrase.tsx`
+- `apps/mobile/src/components/Send: Send.tsx`
+- `packages/ui/src/components/AuthFlow: AuthFlow.tsx`
+- `packages/ui/src/components/Button: Button.tsx`
+- `packages/ui/src/components/DAppApproval: DAppApproval.tsx`
+- `packages/ui/src/components/SeedPhrase: SeedPhrase.tsx`
+
+### deep import
+
+From outside a package, code reaches it only through its entries.
+
+Fix: Import from the package's entry (@salmon/shared, @salmon/shared/powerups, @salmon/ui, @salmon/ui/powerups, or the assets' index files); export the name there if it is missing.
+
+From outside an area, an import reaches only one of its entries:
+
+| Area | Entries |
+| --- | --- |
+| `shared` | `packages/shared/src/index.ts`, `packages/shared/src/powerups/index.ts` |
+| `ui` | `packages/ui/src/index.ts`, `packages/ui/src/powerups.ts` |
+| `assets` | `packages/assets/src/index.ts`, `packages/assets/src/fonts/index.ts`, `packages/assets/src/images/index.ts` |
+
+Exceptions (13): Imports that reach inside another package today.
+
+- `apps/extension/src/entrypoints/popup/App.tsx -> packages/shared/src/utils/account.ts`
+- `apps/extension/src/pages/dapp/DAppSignInApprovalPage.tsx -> packages/shared/src/utils/account.ts`
+- `apps/extension/src/pages/dapp/DAppSignMessageApprovalPage.tsx -> packages/shared/src/utils/account.ts`
+- `apps/extension/src/pages/dapp/DAppTransactionApprovalPage.tsx -> packages/shared/src/utils/account.ts`
+- `apps/extension/src/pages/home/useHomeNftFlow.ts -> packages/shared/src/utils/account.ts`
+- `apps/mobile/src/providers/AppProviders.tsx -> packages/assets/src/fonts/DMSans-Bold.ttf`
+- `apps/mobile/src/providers/AppProviders.tsx -> packages/assets/src/fonts/DMSans-Medium.ttf`
+- `apps/mobile/src/providers/AppProviders.tsx -> packages/assets/src/fonts/DMSans-Regular.ttf`
+- `apps/mobile/src/providers/AppProviders.tsx -> packages/assets/src/fonts/DMSans-SemiBold.ttf`
+- `apps/mobile/src/providers/AppProviders.tsx -> packages/assets/src/fonts/GeistMono-Regular.ttf`
+- `packages/ui/src/components/AuthFlow/PasswordPage.tsx -> packages/shared/src/utils/account.ts`
+- `packages/ui/src/components/PrivateKeyPanel/PrivateKeyPanel.tsx -> packages/shared/src/utils/account.ts`
+- `packages/ui/src/test/setup.ts -> packages/shared/src/storage/storage.ts`

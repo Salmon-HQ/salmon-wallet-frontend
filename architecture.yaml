@@ -386,3 +386,113 @@ rules:
         doesNotMatch: SendFlowContext.tsx
     exceptionsNote: Mobile context files named another way today.
     exceptions: []
+
+  - id: shared-layers
+    kind: imports
+    label: shared layer
+    statement: Inside packages/shared a folder never imports a folder above it; folders listed together import each other freely.
+    fix: Move the code down to the folder that owns it, or pass the value in from the caller.
+    flow:
+      - shared-kit
+      - - shared-hooks
+        - shared-contexts
+        - shared-powerups
+      - - shared-analytics
+        - shared-query
+        - shared-settings
+        - shared-motion
+      - - shared-api
+        - shared-blockchain
+        - shared-config
+        - shared-core
+        - shared-crypto
+        - shared-factories
+        - shared-storage
+        - shared-theme
+        - shared-types
+        - shared-utils
+        - shared-locales
+    exceptionsNote: Imports that go up a layer today.
+    exceptions:
+      - packages/shared/src/core/confirmation/SignatureRequestContext.tsx -> packages/shared/src/contexts/PendingTransactionsContext.tsx
+      - packages/shared/src/core/confirmation/SignatureRequestContext.tsx -> packages/shared/src/contexts/PhraseBackupContext.tsx
+      - packages/shared/src/types/ui/derived-accounts-sheet.ts -> packages/shared/src/hooks/useDerivedAccountsScan.ts
+      - packages/shared/src/types/ui/pending-activity-banner.ts -> packages/shared/src/hooks/usePendingActivity.ts
+      - packages/shared/src/types/ui/settings-panels.ts -> packages/shared/src/hooks/useAddressBookForm.ts
+      - packages/shared/src/utils/account.ts -> packages/shared/src/hooks/useAvailableNetworks.ts
+      - packages/shared/src/utils/dapp-approval.ts -> packages/shared/src/hooks/useAvailableNetworks.ts
+      - packages/shared/src/utils/derived-accounts.ts -> packages/shared/src/hooks/useAvailableNetworks.ts
+
+  - id: hook-names
+    kind: names
+    label: hook name
+    statement: Every file in a hooks folder is a hook named `use<Name>`, the folder index aside.
+    fix: Rename the file use<Name>, or move it to the folder its contents belong to.
+    styles:
+      shared-hooks:
+        pattern: '^use[A-Z][A-Za-z0-9]*\.tsx?$'
+        matches: useBalance.ts
+        doesNotMatch: persistedStore.ts
+      mobile-hooks:
+        pattern: '^use[A-Z][A-Za-z0-9]*\.tsx?$'
+        matches: useBalance.ts
+        doesNotMatch: persistedStore.ts
+    free:
+      - index
+    exceptionsNote: Files in a hooks folder that are not hooks, today.
+    exceptions:
+      - packages/shared/src/hooks/persistedStore.ts
+
+  - id: component-folders
+    kind: custom
+    label: component folder
+    statement: Each folder of the two component kits holds one component, `<Folder>.tsx`, and its `index.ts`.
+    fix: Give each component its own folder with <Folder>.tsx and index.ts, or rename the folder's main file to the folder's name.
+    finder: componentFolders
+    areas:
+      - ui-components
+      - mobile-components
+    exceptionsNote: Component folders without their main file today.
+    exceptions:
+      - 'apps/mobile/src/components/Activity: Activity.tsx'
+      - 'apps/mobile/src/components/Button: Button.tsx'
+      - 'apps/mobile/src/components/Icon: Icon.tsx'
+      - 'apps/mobile/src/components/InputAddress: InputAddress.tsx'
+      - 'apps/mobile/src/components/SeedPhrase: SeedPhrase.tsx'
+      - 'apps/mobile/src/components/Send: Send.tsx'
+      - 'packages/ui/src/components/AuthFlow: AuthFlow.tsx'
+      - 'packages/ui/src/components/Button: Button.tsx'
+      - 'packages/ui/src/components/DAppApproval: DAppApproval.tsx'
+      - 'packages/ui/src/components/SeedPhrase: SeedPhrase.tsx'
+
+  - id: public-entries
+    kind: imports
+    label: deep import
+    statement: From outside a package, code reaches it only through its entries.
+    fix: Import from the package's entry (@salmon/shared, @salmon/shared/powerups, @salmon/ui, @salmon/ui/powerups, or the assets' index files); export the name there if it is missing.
+    entries:
+      shared:
+        - src/index.ts
+        - src/powerups/index.ts
+      ui:
+        - src/index.ts
+        - src/powerups.ts
+      assets:
+        - src/index.ts
+        - src/fonts/index.ts
+        - src/images/index.ts
+    exceptionsNote: Imports that reach inside another package today.
+    exceptions:
+      - apps/extension/src/entrypoints/popup/App.tsx -> packages/shared/src/utils/account.ts
+      - apps/extension/src/pages/dapp/DAppSignInApprovalPage.tsx -> packages/shared/src/utils/account.ts
+      - apps/extension/src/pages/dapp/DAppSignMessageApprovalPage.tsx -> packages/shared/src/utils/account.ts
+      - apps/extension/src/pages/dapp/DAppTransactionApprovalPage.tsx -> packages/shared/src/utils/account.ts
+      - apps/extension/src/pages/home/useHomeNftFlow.ts -> packages/shared/src/utils/account.ts
+      - apps/mobile/src/providers/AppProviders.tsx -> packages/assets/src/fonts/DMSans-Bold.ttf
+      - apps/mobile/src/providers/AppProviders.tsx -> packages/assets/src/fonts/DMSans-Medium.ttf
+      - apps/mobile/src/providers/AppProviders.tsx -> packages/assets/src/fonts/DMSans-Regular.ttf
+      - apps/mobile/src/providers/AppProviders.tsx -> packages/assets/src/fonts/DMSans-SemiBold.ttf
+      - apps/mobile/src/providers/AppProviders.tsx -> packages/assets/src/fonts/GeistMono-Regular.ttf
+      - packages/ui/src/components/AuthFlow/PasswordPage.tsx -> packages/shared/src/utils/account.ts
+      - packages/ui/src/components/PrivateKeyPanel/PrivateKeyPanel.tsx -> packages/shared/src/utils/account.ts
+      - packages/ui/src/test/setup.ts -> packages/shared/src/storage/storage.ts
