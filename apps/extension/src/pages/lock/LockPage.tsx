@@ -10,7 +10,7 @@
 import React from 'react';
 import { LockScreen } from '../../components';
 import type { DerivedKeyCache } from '@salmon/shared';
-import { clearSessionKey } from '../../utils/sessionKeyCache';
+import { clearSessionKey } from '../../utils/session-key-cache';
 
 interface LockPageProps {
   onUnlock: (password: string) => Promise<boolean>;

@@ -402,8 +402,11 @@ export default [
   //
   // A Powerup's screens live outside `powerups/`: each app's Powerups entry
   // registers them (mobile `src/powerups/index.ts`, the kit `src/powerups.ts`,
-  // the extension `pages/home/powerupBodies.tsx`), so they are listed here.
-  powerupBoundary(['**/powerups/**/*.{ts,tsx}', 'apps/extension/src/pages/home/powerupBodies.tsx']),
+  // the extension `pages/home/powerup-bodies.tsx`), so they are listed here.
+  powerupBoundary([
+    '**/powerups/**/*.{ts,tsx}',
+    'apps/extension/src/pages/home/powerup-bodies.tsx',
+  ]),
   powerupBoundary(['packages/shared/src/**/powerups/**/*.{ts,tsx}'], SHARED_OWNERSHIP, [
     '**/*.native.{ts,tsx}',
   ]),

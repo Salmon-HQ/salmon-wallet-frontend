@@ -334,12 +334,6 @@ Not judged by the patterns: the names none.
 
 Not judged at all: a file name matching `\.(native|off)\.tsx?$`, `\.generated\.ts$`, `^(_layout|\+not-found|\+html|\[[A-Za-z]+\])\.tsx$`.
 
-Exceptions (7): Files named another way today.
+Exceptions (0): Files named another way today.
 
-- `apps/extension/src/lib/SalmonAddress.ts -> salmon-address.ts`
-- `apps/extension/src/lib/SolanaProvider.ts -> solana-provider.ts`
-- `apps/extension/src/pages/home/homeStyles.ts -> home-styles.ts`
-- `apps/extension/src/pages/home/powerupBodies.tsx -> powerup-bodies.tsx`
-- `apps/extension/src/settings/panelRegistry.tsx -> panel-registry.tsx`
-- `apps/extension/src/utils/sessionKeyCache.ts -> session-key-cache.ts`
-- `apps/extension/src/utils/storageCompat.ts -> storage-compat.ts`
+None.

@@ -18,7 +18,7 @@ import {
   Transaction,
   TransactionMessage,
 } from '@solana/web3.js';
-import { toSalmonAddress } from './SalmonAddress';
+import { toSalmonAddress } from './salmon-address';
 
 const BLOCKHASH = '11111111111111111111111111111111';
 const walletKeypair = Keypair.fromSeed(new Uint8Array(32).fill(2));

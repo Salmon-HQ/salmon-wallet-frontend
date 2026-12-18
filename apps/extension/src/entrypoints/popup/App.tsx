@@ -46,7 +46,7 @@ import { NetworkChoicePage } from '../../pages/auth/NetworkChoicePage';
 import { PasswordPage } from '../../pages/auth/PasswordPage';
 import { SuccessPage } from '../../pages/auth/SuccessPage';
 import { AnalyticsConsentPage } from '../../pages/auth/AnalyticsConsentPage';
-import { clearSessionKey } from '../../utils/sessionKeyCache';
+import { clearSessionKey } from '../../utils/session-key-cache';
 import { useLockAcrossWindows } from './useLockAcrossWindows';
 import { isDAppApprovalLaunch } from '../../analytics';
 

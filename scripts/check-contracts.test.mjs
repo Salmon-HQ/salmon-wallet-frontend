@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import {
   appendFileSync,
+  existsSync,
   mkdirSync,
   mkdtempSync,
   readFileSync,
@@ -960,7 +961,7 @@ test('the components an app mounts for a Powerup are walked; a file importing on
   };
   const extension = {
     ...helper,
-    'apps/extension/src/pages/home/powerupBodies.tsx':
+    'apps/extension/src/pages/home/powerup-bodies.tsx':
       "import { DemoPage } from './DemoPage';\nexport function renderPowerupBody(id: string) {\n  if (id === 'demo' && DemoPage) return <DemoPage />;\n  return null;\n}\n",
     'apps/extension/src/pages/home/DemoPage.tsx':
       "import { zz } from '../../../../mobile/src/zz';\nexport const DemoPage = () => zz();\n",
@@ -2045,4 +2046,9 @@ test('the real tree passes', () => {
   assert.ok(!errors.join('\n').includes(root));
   for (const [file, text] of generatedFiles(root))
     assert.equal(contracts.looksSecret(text), false, file);
+});
+
+test('every file the Powerup mounts are read from exists', () => {
+  const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+  for (const file of contracts.MOUNTS) assert.ok(existsSync(path.join(repoRoot, file)), file);
 });

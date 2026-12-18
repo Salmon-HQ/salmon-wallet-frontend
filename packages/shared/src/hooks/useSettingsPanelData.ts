@@ -2,7 +2,7 @@
  * The data every settings panel registry needs, on both platforms.
  *
  * The two registries (`apps/mobile/src/settings/panel-registry.tsx` and
- * `apps/extension/src/settings/panelRegistry.tsx`) render different widgets
+ * `apps/extension/src/settings/panel-registry.tsx`) render different widgets
  * from the same facts: which explorer is chosen, which networks this wallet
  * may be shown, and the address book keyed to those networks. Those facts are
  * not presentational, so they live here once — the registries keep only the

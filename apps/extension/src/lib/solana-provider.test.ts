@@ -16,7 +16,7 @@ import {
 } from '@solana/web3.js';
 import { getTransactionDecoder } from '@solana/kit';
 import type { Address } from '@solana/kit';
-import { SolanaProvider } from './SolanaProvider';
+import { SolanaProvider } from './solana-provider';
 
 // TEST-ONLY deterministic keypairs. Seeds are constants so the fixtures are
 // reproducible; these keys hold no funds and must never be used outside tests.

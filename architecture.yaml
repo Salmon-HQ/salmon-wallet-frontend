@@ -517,11 +517,4 @@ rules:
         matches: '[id].tsx'
         doesNotMatch: layout.tsx
     exceptionsNote: Files named another way today.
-    exceptions:
-      - apps/extension/src/lib/SalmonAddress.ts -> salmon-address.ts
-      - apps/extension/src/lib/SolanaProvider.ts -> solana-provider.ts
-      - apps/extension/src/pages/home/homeStyles.ts -> home-styles.ts
-      - apps/extension/src/pages/home/powerupBodies.tsx -> powerup-bodies.tsx
-      - apps/extension/src/settings/panelRegistry.tsx -> panel-registry.tsx
-      - apps/extension/src/utils/sessionKeyCache.ts -> session-key-cache.ts
-      - apps/extension/src/utils/storageCompat.ts -> storage-compat.ts
+    exceptions: []

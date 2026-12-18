@@ -137,7 +137,7 @@ vi.mock('../../components', () => ({
   PriceChart: () => null,
 }));
 
-vi.mock('../../utils/sessionKeyCache', () => ({ clearSessionKey: vi.fn() }));
+vi.mock('../../utils/session-key-cache', () => ({ clearSessionKey: vi.fn() }));
 vi.mock('./BitcoinColumn', () => ({ BitcoinColumn: () => <div data-testid="bitcoin-column" /> }));
 
 // The Powerups entry is a build-time alias; Home only reads the flag, the

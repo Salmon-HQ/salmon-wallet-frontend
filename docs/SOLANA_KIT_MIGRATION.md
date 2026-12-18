@@ -98,9 +98,9 @@ new PublicKey(wallet.publicKey);
 wallet.publicKey.toBytes();
 ```
 
-`apps/extension/src/lib/SalmonAddress.ts` keeps those patterns working. The object injected at `window.salmon.publicKey` is a `Uint8Array` carrying the `PublicKey` members dApps actually read, so legacy call sites keep working without every page having to ship web3.js.
+`apps/extension/src/lib/salmon-address.ts` keeps those patterns working. The object injected at `window.salmon.publicKey` is a `Uint8Array` carrying the `PublicKey` members dApps actually read, so legacy call sites keep working without every page having to ship web3.js.
 
-It is a compatibility shim, not a `PublicKey`, and the patterns it cannot support are pinned as deliberately-failing assertions in `SalmonAddress.test.ts`:
+It is a compatibility shim, not a `PublicKey`, and the patterns it cannot support are pinned as deliberately-failing assertions in `salmon-address.test.ts`:
 
 - `realPublicKey.equals(salmonAddress)`: the real key reads the other operand's internal `_bn`. The reverse direction, `salmonAddress.equals(realPublicKey)`, works.
 - Compiling a **legacy** (non-versioned) `Transaction` where the shim is only the fee payer. The compiler calls `.equals()` on account metas it built itself, hitting the case above. The same test file also pins the case that happens to survive, where the shim sorts first, so the boundary is recorded rather than approximated.

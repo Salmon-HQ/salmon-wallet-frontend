@@ -58,7 +58,7 @@ import {
   TrustedAppsSelector,
   type PanelRegistry,
 } from '../components';
-import { clearSessionKey } from '../utils/sessionKeyCache';
+import { clearSessionKey } from '../utils/session-key-cache';
 
 const TokenListPanel = createTokenListPanel({
   Frame: SettingsPanelContent,

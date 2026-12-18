@@ -1,5 +1,5 @@
-import type { SendOptions, SignAndSendTransactionResult } from '../lib/SolanaProvider.js';
-import type { SalmonAddress } from '../lib/SalmonAddress.js';
+import type { SendOptions, SignAndSendTransactionResult } from '../lib/solana-provider.js';
+import type { SalmonAddress } from '../lib/salmon-address.js';
 
 export interface SalmonEvent {
   connect(...args: unknown[]): unknown;

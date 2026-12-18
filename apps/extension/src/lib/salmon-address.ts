@@ -14,7 +14,7 @@ import type { Address } from '@solana/kit';
  * (the real key on the left) and compiling a *legacy* `Transaction` with this
  * key as fee payer (legacy sorts account keys through `PublicKey.equals`, while
  * v0 sorts through a base58 map and works). Both are pinned as failing
- * assertions in `SalmonAddress.test.ts`.
+ * assertions in `salmon-address.test.ts`.
  */
 export interface SalmonAddress extends Uint8Array {
   toBase58(): string;

@@ -31,8 +31,8 @@ import {
 } from '@salmon/shared';
 
 import { ConfirmDialog, SettingsPanelStack, VaultRefusedDialog } from '../../components';
-import { useSettingsPanelRegistry } from '../../settings/panelRegistry';
-import { clearSessionKey } from '../../utils/sessionKeyCache';
+import { useSettingsPanelRegistry } from '../../settings/panel-registry';
+import { clearSessionKey } from '../../utils/session-key-cache';
 
 export interface SettingsPageProps {
   /** Leave Settings and return to the screen that opened it. */
