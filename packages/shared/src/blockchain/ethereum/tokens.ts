@@ -18,7 +18,7 @@
 
 import { Contract, formatUnits } from 'ethers';
 import type { Provider } from 'ethers';
-import type { DetectedERC20Token } from '../../api/services/ethereum';
+import type { DetectedERC20Token } from '../../api';
 import type {
   EthereumToken as _EthereumToken,
   EthereumTokenBalance as _EthereumTokenBalance,

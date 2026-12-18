@@ -9,7 +9,7 @@
 import { useCallback } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { queryKeys } from '../query/keys';
-import { getTokenList } from '../api/services';
+import { getTokenList } from '../api';
 import type { CatalogToken } from '../types';
 import type { SolanaNetworkId } from '../types';
 import type { TokenMetadata } from '../types';

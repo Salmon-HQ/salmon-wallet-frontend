@@ -17,7 +17,7 @@ import {
   type Blockchain,
   type Explorer,
   type ExplorerWithKey,
-} from '../config/explorers';
+} from '../config';
 import type { UserConfig, ActiveBlockchainAccount } from '../types';
 import { getMainnetSibling, isNetworkChosen } from '../utils/network';
 import { normalizeTokenListPreference, type TokenListPreference } from '../utils/token-list-fold';

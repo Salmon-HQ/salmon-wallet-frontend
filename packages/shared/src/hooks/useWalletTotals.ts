@@ -20,7 +20,7 @@ import { useQueries } from '@tanstack/react-query';
 import { queryKeys } from '../query/keys';
 import type { Account } from '../types';
 import type { NetworkId } from '../types';
-import { getBlockchainFromNetworkId } from '../config/blockchains';
+import { getBlockchainFromNetworkId } from '../utils';
 import { stakingSummary } from '../utils/staking';
 import { fetchBalanceForAccount } from './useBalance';
 import { skrStakeQuery, stakeAccountsQuery, withStakes } from './useStaking';

@@ -20,8 +20,8 @@
  *
  * @module utils/secret-clipboard
  */
-import { getStorageItem, removeStorageItem, setStorageItem } from '../storage/storage';
-import { STORAGE_KEYS } from '../storage/types';
+import { getStorageItem, removeStorageItem, setStorageItem } from '../storage';
+import { STORAGE_KEYS } from '../storage';
 
 /** How long a copied secret may stay on the clipboard. */
 export const SECRET_CLIPBOARD_CLEAR_MS = 60_000;

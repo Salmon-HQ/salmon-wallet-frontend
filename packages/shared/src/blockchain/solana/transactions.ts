@@ -12,11 +12,7 @@
 
 import { formatRelativeTimeCompact } from '../../utils/date';
 
-import type {
-  SolanaTransaction,
-  SolanaTransactionsResponse,
-  SolanaPagingParams,
-} from '../../api/services/solana';
+import type { SolanaTransaction, SolanaTransactionsResponse, SolanaPagingParams } from '../../api';
 import type { SolanaNetworkId } from '../../types';
 import type {
   TransactionTokenAmount,

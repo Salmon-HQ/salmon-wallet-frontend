@@ -24,7 +24,7 @@ import type {
   TransactionPaging,
   UTXO,
 } from '../../types';
-import { getBitcoinBroadcastRelays, getBitcoinTxHexUrls } from '../../config/bitcoin-relays';
+import { getBitcoinBroadcastRelays, getBitcoinTxHexUrls } from '../../config';
 import { removeDecimals } from '../../utils/decimals';
 import { ApiError, apiClient, get } from '../client';
 

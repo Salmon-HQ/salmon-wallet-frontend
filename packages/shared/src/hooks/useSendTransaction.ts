@@ -25,7 +25,7 @@
 
 import { useState, useCallback, useMemo, useRef } from 'react';
 
-import type { BlockchainType } from '../config/blockchains';
+import type { BlockchainType } from '../config';
 import type { BlockchainAccount } from '../types';
 import type { SendTransactionParams, FeeEstimateResult, SendTransactionStatus } from '../types';
 import { isSignableAccount } from '../utils/account';

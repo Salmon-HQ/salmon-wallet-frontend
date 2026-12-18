@@ -16,7 +16,7 @@ import { isSignableAccount } from '../utils/account';
 import type { NftData, SolanaNftData } from '../types';
 import { useInvalidateAfterTx, useSettleUntilChanged } from '../query/invalidation';
 import { trackEvent } from '../analytics';
-import { createNftTransferTransaction } from '../api/services/nft-transfer';
+import { createNftTransferTransaction } from '../api';
 import { signAndSendPreparedSolanaTransactions } from '../core/prepared-transactions';
 import type { SolanaAccount } from '../blockchain/solana';
 import type { SolanaNetworkId } from '../types';

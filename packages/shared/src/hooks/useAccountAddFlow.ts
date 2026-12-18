@@ -30,7 +30,7 @@ import {
   importAccountFromPrivateKey,
   importWatchOnlyAccount,
   importSeedVaultAccount,
-} from '../factories/account-factory';
+} from '../factories';
 import { trackEvent } from '../analytics/client';
 import { getAccountMnemonic } from '../utils/account-secret';
 import { generateAccountId } from '../utils/account';
@@ -44,7 +44,7 @@ import {
 import { SHORT_PHRASE } from '../utils/seed-phrase';
 import type { Account } from '../types';
 import type { AccountAddStep, SeedVaultAccess, SeedVaultListedAccount } from '../types';
-import { getBlockchainFromNetworkId } from '../config/blockchains';
+import { getBlockchainFromNetworkId } from '../utils';
 import { isNetworkChosen } from '../utils/network';
 import { isSeedVaultError, type SeedVaultFailure } from '../blockchain/solana/seed-vault-signer';
 import { useImportPrivateKey, type UseImportPrivateKeyResult } from './useImportPrivateKey';

@@ -8,14 +8,14 @@
  * @module utils/derived-accounts
  */
 
-import { deriveBlockchainAccount } from '../factories/account-factory';
+import { deriveBlockchainAccount } from '../factories';
 import type { BlockchainAccount } from '../types';
 import { SolanaAccount } from '../blockchain/solana';
 import { BitcoinAccount } from '../blockchain/bitcoin';
 import { EthereumAccount } from '../blockchain/ethereum';
 import { SOL_CONSTANTS } from './balance';
 import { SATOSHIS_PER_BTC, WEI_PER_ETH_BIGINT, resolveUiAmount } from './decimals';
-import { getEnabledNetworkIds } from '../api/services/network';
+import { getEnabledNetworkIds } from '../api';
 import { MIRROR_NETWORK_IDS, getMainnetSibling } from './network';
 import { getAccountMnemonic } from './account-secret';
 

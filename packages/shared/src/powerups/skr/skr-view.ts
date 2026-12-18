@@ -3,7 +3,7 @@
  * the daily estimate, the reward history and the program's total. Pure: the
  * hook hands it the translator, the user's currency and the date format.
  */
-import type { SkrStakeResponse } from '../../api/services/staking';
+import type { SkrStakeResponse } from '../../api';
 import { getShortAddress } from '../../utils/address';
 import { formatNumber, formatPercent } from '../../utils/formatting';
 

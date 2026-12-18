@@ -13,7 +13,7 @@
  */
 
 import { useState, useEffect, useCallback, useRef } from 'react';
-import { updateLastActivity, getLastActivity, isSessionTimedOut } from '../storage/stash';
+import { updateLastActivity, getLastActivity, isSessionTimedOut } from '../storage';
 import { isWebEnvironment } from '../utils/platform';
 
 // ============================================================================

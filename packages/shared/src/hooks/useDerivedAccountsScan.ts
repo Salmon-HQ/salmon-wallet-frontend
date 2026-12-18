@@ -24,7 +24,7 @@ import i18n from 'i18next';
 
 import { useAccountsContext } from '../contexts/AccountsContext';
 import { useUserConfig } from './useUserConfig';
-import { createAccount } from '../factories/account-factory';
+import { createAccount } from '../factories';
 import { getAccountMnemonic } from '../utils/account-secret';
 import {
   getScanNetworks,

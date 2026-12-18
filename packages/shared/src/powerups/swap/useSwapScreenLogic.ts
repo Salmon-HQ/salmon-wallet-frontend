@@ -29,7 +29,7 @@ import { useAmountShortcuts, type UseAmountShortcutsResult } from '../../hooks/u
 import { useBalance } from '../../hooks/useBalance';
 import { useFiatLine } from '../../hooks/useFiatLine';
 import { useTokenCatalog } from '../../hooks/useTokenCatalog';
-import { searchTokens } from '../../api/services/tokens';
+import { searchTokens } from '../../api';
 import type { NetworkId, SolanaNetworkId } from '../../types';
 import type { CatalogToken, TokenMetadata } from '../../types';
 import type { SendToken } from '../../types';

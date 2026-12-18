@@ -15,17 +15,17 @@ import {
 } from '../blockchain/solana';
 import { createBitcoinAccount, BITCOIN_NETWORKS } from '../blockchain/bitcoin';
 import { createEthereumAccount, ETHEREUM_NETWORKS } from '../blockchain/ethereum';
-import { bitcoinApiFunctions } from '../api/services/bitcoin';
-import { solanaApiFunctions } from '../api/services/solana';
-import { ethereumApiFunctions } from '../api/services/ethereum';
-import type { BlockchainType } from '../config/blockchains';
+import { bitcoinApiFunctions } from '../api';
+import { solanaApiFunctions } from '../api';
+import { ethereumApiFunctions } from '../api';
+import type { BlockchainType } from '../config';
 import type { BlockchainAccount } from '../types';
 import type { Account, AccountSecret } from '../types';
 import type { AccountKeyInfo } from '../types';
 import { getBlockchainFromNetworkId } from '../config/blockchains';
 import { isSeedVaultAccount } from './account-secret';
 import { isMainnetNetworkId, isNetworkChosen } from './network';
-import { isBackendNetworkEnabled } from '../api/services/network';
+import { isBackendNetworkEnabled } from '../api';
 import { fetchAndMergeNetworkConfigs } from '../blockchain/network-configs';
 
 // Re-export for backward compatibility — canonical definition is in config/blockchains

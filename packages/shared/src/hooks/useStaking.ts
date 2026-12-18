@@ -10,9 +10,9 @@ import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { useCallback, useMemo } from 'react';
 
-import { getSkrStake, getStakeAccounts } from '../api/services/staking';
-import type { SkrStakeResponse, StakeAccountsResponse } from '../api/services/staking';
-import { getBlockchainFromNetworkId } from '../config/blockchains';
+import { getSkrStake, getStakeAccounts } from '../api';
+import type { SkrStakeResponse, StakeAccountsResponse } from '../api';
+import { getBlockchainFromNetworkId } from '../utils';
 import { queryKeys } from '../query/keys';
 import type { NetworkId } from '../types';
 import type { Token } from '../types';
