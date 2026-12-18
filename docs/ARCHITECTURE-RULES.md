@@ -135,7 +135,7 @@ Exceptions (2): Files that open a network call outside api and blockchain today.
 
 ### powerup id
 
-A Powerup id written outside its manifest is compared with or passed to a value typed `PowerupId` (or a union that holds it), never a plain `string`, so the compiler rejects a misspelt or renamed id.
+In code outside the Powerups folder (`packages/shared/src/powerups`) that imports Powerup code, a Powerup id is compared with or passed to a value typed `PowerupId` (or a union that holds it), never a plain `string`, so the compiler rejects a misspelt or renamed id. Files inside the Powerups folder are not judged: the finder reads the ids from the manifests there.
 
 Fix: Type the value it is compared with or passed to as PowerupId, or a union that holds it such as HomeSubTabKey (type-only import), or write '<id>' satisfies PowerupId.
 
