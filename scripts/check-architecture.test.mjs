@@ -2716,3 +2716,26 @@ test('shared-layers: a folder importing the root barrel is a finding, whatever i
     'shared layer: packages/shared/src/utils/x.ts -> packages/shared/src/index.ts',
   ]);
 });
+
+// Review fixes: an area marked filesOnly gives up its subfolders, so it is watched like a list.
+
+test('grownLists: filesOnly added to an existing area is named; equal sides and a new area pass', () => {
+  const head = copy();
+  head.areas['ui-components'].filesOnly = true;
+  assert.deepEqual(grownLists(copy(), head), ['areas: ui-components filesOnly']);
+  assert.deepEqual(grownLists(head, copy(head)), []);
+  const added = copy();
+  added.areas['ui-extra'] = { path: 'packages/ui/src/extra', purpose: 'x', filesOnly: true };
+  assert.deepEqual(grownLists(copy(), added), []);
+});
+
+test('coverage: a filesOnly area covers no subfolder, so an unplaced one is named', () => {
+  const blueprint = copy();
+  blueprint.areas['ui-components'].filesOnly = true;
+  oneFinding(
+    loadBlueprint(
+      repo({ 'packages/ui/src/components/AboutPanel/AboutPanel.tsx': EMPTY }, blueprint)
+    ).errors,
+    'architecture.yaml areas.ui-components.filesOnly: packages/ui/src/components/AboutPanel is in no area'
+  );
+});

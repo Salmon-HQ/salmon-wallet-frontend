@@ -26,7 +26,8 @@
  * Usage: node scripts/check-architecture.mjs [--no-types | --write | --grown-since <file>]
  *
  * `--grown-since <file>` compares the lists of exemptions with an earlier copy
- * of the blueprint and fails when one has an entry the copy lacks.
+ * of the blueprint and fails when one has an entry the copy lacks, a root is
+ * removed, or an area the copy has gains filesOnly.
  */
 import {
   existsSync,
@@ -753,10 +754,31 @@ const blueprintTree = (root, { files, resolve, areas, outside, rules }) => {
         )
       );
   }
-  const areaPaths = Object.values(areas).map((area) => area.path);
   // research R2: an area covers a folder under a root only by equalling it or sitting inside it,
-  // so an area that equals or holds the root covers nothing and every new folder is seen.
-  const coveredByArea = (folder) => areaPaths.some((area) => inside(area, folder));
+  // so an area that equals or holds the root covers nothing and every new folder is seen. A
+  // filesOnly area holds no file of its subfolders, so it covers its own folder and none inside.
+  const coveredByArea = (folder) =>
+    Object.values(areas).some((area) =>
+      area.filesOnly ? area.path === folder : inside(area.path, folder)
+    );
+  for (const [name, area] of Object.entries(areas))
+    if (area.filesOnly && isFolder(root, area.path))
+      for (const entry of readdirSync(path.join(root, area.path), { withFileTypes: true })) {
+        const folder = `${area.path}/${entry.name}`;
+        if (
+          entry.isDirectory() &&
+          !files.skip.folders.includes(entry.name) &&
+          !coveredByArea(folder) &&
+          !outside.some((item) => item.path === folder)
+        )
+          errors.push(
+            bad(
+              `areas.${name}.filesOnly`,
+              `${folder} is in no area: ${name} holds only the files directly in ${area.path}.`,
+              'Make the folder an area, or list it in outside with the reason it is no area.'
+            )
+          );
+      }
   outside.forEach((item, n) => {
     const field = `outside[${n}]`;
     if (!isFolder(root, item.path))
@@ -1786,6 +1808,12 @@ export const grownLists = (base, head) => {
         .filter((entry) => !(before.get(name) ?? []).includes(entry))
         .map((entry) => `${name}: ${entry}`)
     ),
+    // filesOnly on an area the base already has takes its subfolders' files out of it.
+    ...Object.entries(head.areas ?? {})
+      .filter(
+        ([name, area]) => area?.filesOnly && base.areas?.[name] && !base.areas[name].filesOnly
+      )
+      .map(([name]) => `areas: ${name} filesOnly`),
     // A root taken out of files.roots takes its files out of every rule.
     ...(base.files?.roots ?? [])
       .filter((rel) => !roots.includes(rel))
