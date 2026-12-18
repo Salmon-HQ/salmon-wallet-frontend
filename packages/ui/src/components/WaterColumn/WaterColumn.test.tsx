@@ -85,14 +85,19 @@ describe('the surfaces the water column must never reach', () => {
         'CardHead',
         'TransactionEffectsCard',
       ].map((name) => `../${name}`),
+      7,
     ],
-    ['the sheet chrome', ['../BottomSheetContainer']],
-  ])('mounts no field on %s', (_name, dirs) => {
+    ['the sheet chrome', ['../BottomSheetContainer'], 1],
+  ])('mounts no field on %s', (_name, dirs, today) => {
     // A sheet is a membrane, and a membrane's texture belongs to the material
     // it is made of, not to the water. The thermocline mounts its own field —
     // one continuous layer of dark scales in the material's near-black ink —
     // so the light field of the column never goes behind a sheet, where it
     // would read as the water showing through the content.
+    expect(
+      dirs.length,
+      'the folders this guard reads today (the four DApp*ApprovalView folders and three helpers): a folder renamed off the pattern would leave the guard without saying so'
+    ).toBeGreaterThanOrEqual(today);
     for (const dir of dirs) {
       const files = readdirSync(join(HERE, dir)).filter((name) => name.endsWith('.tsx'));
 
