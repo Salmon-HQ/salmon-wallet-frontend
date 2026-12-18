@@ -11,7 +11,7 @@ vi.mock('react-i18next', () => ({
 }));
 
 import { createSemantic } from '@salmon/shared';
-import { asRenderedColor, renderInMode } from '../../test/renderInMode';
+import { asRenderedColor, renderInMode } from '../../test/render-in-mode';
 import { PendingActivityBanner } from './PendingActivityBanner';
 import type { PendingActivityBannerProps } from './types';
 

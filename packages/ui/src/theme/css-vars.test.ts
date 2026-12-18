@@ -11,7 +11,7 @@ import { describe, expect, it, vi } from 'vitest';
 vi.mock('@salmon/shared', () => import('../../../shared/src/theme'));
 
 const { createSemantic } = await import('../../../shared/src/theme');
-const { semanticToCssVars } = await import('./cssVars');
+const { semanticToCssVars } = await import('./css-vars');
 
 const dark = createSemantic('dark');
 const light = createSemantic('light');

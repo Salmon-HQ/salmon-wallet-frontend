@@ -11,7 +11,7 @@ import {
 } from '@salmon/shared';
 import { describe, expect, it, vi } from 'vitest';
 
-import { floatEntering, floatEnteringLight, sinkExiting } from './sinkAndFloat';
+import { floatEntering, floatEnteringLight, sinkExiting } from './sink-and-float';
 
 /** jsdom ships no Web Animations API, so the element carries a stub. */
 function elementWithAnimate() {

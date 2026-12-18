@@ -5,7 +5,7 @@ import React from 'react';
 import { cleanup, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 
-import { renderInMode } from '../../test/renderInMode';
+import { renderInMode } from '../../test/render-in-mode';
 import { BarChart } from './BarChart';
 
 afterEach(cleanup);

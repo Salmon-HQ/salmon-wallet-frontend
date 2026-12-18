@@ -24,7 +24,7 @@ vi.mock('@salmon/shared', async (importOriginal) => ({
 import { createSemantic, shadows, ThemeContext } from '@salmon/shared';
 import type { ThemeContextValue } from '@salmon/shared';
 import { DAppSignInApprovalView } from './DAppSignInApprovalView';
-import { armApproval } from '../../test/armApproval';
+import { armApproval } from '../../test/arm-approval';
 
 function hexToRgb(hex: string): string {
   const value = hex.replace('#', '');

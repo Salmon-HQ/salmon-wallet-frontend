@@ -6,7 +6,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import { createSemantic, ThemeProvider, useParentSheetHeight } from '@salmon/shared';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { asRenderedColor, renderInMode } from '../../test/renderInMode';
+import { asRenderedColor, renderInMode } from '../../test/render-in-mode';
 import { BottomSheetContainer } from './BottomSheetContainer';
 import { SheetTitle } from './SheetTitle';
 

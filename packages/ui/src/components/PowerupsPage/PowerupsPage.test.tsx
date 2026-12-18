@@ -19,7 +19,7 @@ vi.mock('../../motion', async () => {
   };
 });
 
-import { renderInMode } from '../../test/renderInMode';
+import { renderInMode } from '../../test/render-in-mode';
 import { PowerupsPage } from './PowerupsPage';
 
 const entries = [
