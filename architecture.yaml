@@ -264,8 +264,8 @@ rules:
   - id: network-calls
     kind: text
     label: network call
-    statement: '`fetch`, axios and `XMLHttpRequest` appear only in `packages/shared/src/api` and `packages/shared/src/blockchain`, so what leaves the device can be read in two folders. A listed file is judged whole, so a second call added to it is not caught. A `fetch` reached through another name (`const g = fetch`) or written with a space before its parenthesis is not seen.'
-    fix: fetch, axios and XMLHttpRequest live under packages/shared/src/api and packages/shared/src/blockchain. Move the call there.
+    statement: '`fetch`, axios and `XMLHttpRequest` appear only in `packages/shared/src/api`, `packages/shared/src/blockchain` and `packages/shared/src/analytics`, so what leaves the device can be read in three folders. A listed file is judged whole, so a second call added to it is not caught. A `fetch` reached through another name (`const g = fetch`) or written with a space before its parenthesis is not seen.'
+    fix: fetch, axios and XMLHttpRequest live under packages/shared/src/api, packages/shared/src/blockchain and packages/shared/src/analytics. Move the call there.
     match:
       - pattern: '(?<![\w.$])(?:(?:window|globalThis|self)\.)?fetch\('
         matches: 'const res = await window.fetch(url);'
@@ -279,9 +279,9 @@ rules:
     except:
       - shared-api
       - shared-blockchain
-    exceptionsNote: Files that open a network call outside api and blockchain today.
-    exceptions:
-      - packages/shared/src/analytics/transport.ts
+      - shared-analytics
+    exceptionsNote: Files that open a network call outside api, blockchain and analytics today.
+    exceptions: []
 
   - id: powerup-ids
     kind: custom

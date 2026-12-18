@@ -2454,6 +2454,16 @@ test('network-calls: every network spelling outside api and blockchain is a find
   assert.deepEqual(findingsOf('network-calls', files).sort(), expected);
 });
 
+test('network-calls: a network call in shared analytics passes; the same call one folder over is a finding', () => {
+  const files = {
+    'packages/shared/src/analytics/transport.ts': SPELLINGS.fetch,
+    'packages/shared/src/storage/transport.ts': SPELLINGS.fetch,
+  };
+  assert.deepEqual(findingsOf('network-calls', files), [
+    'network call: packages/shared/src/storage/transport.ts',
+  ]);
+});
+
 test('mobile-context-names: a provider passes, any other name in contexts is a finding, twins are not judged', () => {
   const files = {
     'apps/mobile/src/contexts/SendFlowProvider.tsx': EMPTY,

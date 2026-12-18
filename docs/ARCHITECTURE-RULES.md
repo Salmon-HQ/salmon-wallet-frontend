@@ -116,9 +116,9 @@ Exceptions (2): Files that call the backend client outside api today.
 
 ### network call
 
-`fetch`, axios and `XMLHttpRequest` appear only in `packages/shared/src/api` and `packages/shared/src/blockchain`, so what leaves the device can be read in two folders. A listed file is judged whole, so a second call added to it is not caught. A `fetch` reached through another name (`const g = fetch`) or written with a space before its parenthesis is not seen.
+`fetch`, axios and `XMLHttpRequest` appear only in `packages/shared/src/api`, `packages/shared/src/blockchain` and `packages/shared/src/analytics`, so what leaves the device can be read in three folders. A listed file is judged whole, so a second call added to it is not caught. A `fetch` reached through another name (`const g = fetch`) or written with a space before its parenthesis is not seen.
 
-Fix: fetch, axios and XMLHttpRequest live under packages/shared/src/api and packages/shared/src/blockchain. Move the call there.
+Fix: fetch, axios and XMLHttpRequest live under packages/shared/src/api, packages/shared/src/blockchain and packages/shared/src/analytics. Move the call there.
 
 A file breaks the rule when it matches any of:
 
@@ -126,11 +126,11 @@ A file breaks the rule when it matches any of:
 - `(?:from\s*|require\(\s*|import\(\s*)['"]axios['"]`
 - `\bnew\s+XMLHttpRequest\b`
 
-Files in `shared-api`, `shared-blockchain` are not judged.
+Files in `shared-api`, `shared-blockchain`, `shared-analytics` are not judged.
 
-Exceptions (1): Files that open a network call outside api and blockchain today.
+Exceptions (0): Files that open a network call outside api, blockchain and analytics today.
 
-- `packages/shared/src/analytics/transport.ts`
+None.
 
 ### powerup id
 
