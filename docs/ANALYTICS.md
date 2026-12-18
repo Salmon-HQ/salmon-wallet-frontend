@@ -43,7 +43,7 @@ Granting consent stores `v2`: both consent surfaces show the v2 text (`settings.
 | "First-time" events                      | `packages/shared/src/analytics/first-time.ts`                        |
 | Onboarding deferral                      | `packages/shared/src/analytics/deferred.ts`                          |
 | Consent hook                             | `packages/shared/src/hooks/useAnalyticsConsent.ts`                   |
-| Mobile start-up, platform, open rule     | `apps/mobile/src/analytics/appAnalytics.ts`                          |
+| Mobile start-up, platform, open rule     | `apps/mobile/src/analytics/app-analytics.ts`                         |
 | Extension start-up, store check, flushes | `apps/extension/src/analytics.ts`                                    |
 | Backend mirror                           | `salmon-wallet-backend/src/analytics/event-schema.js`                |
 | Backend ingest and platform list         | `salmon-wallet-backend/src/analytics/handler.js` (`POST /v1/events`) |
@@ -130,7 +130,7 @@ Shared hooks and Powerups run on both apps, so one call covers mobile and extens
 
 | Event                     | Emitted at                                                                                                                                                                                                                                                                                                     |
 | ------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `app_opened`              | Mobile cold open `apps/mobile/src/analytics/appAnalytics.ts:69` (called from `apps/mobile/app/_layout.tsx:173`); mobile return open `appAnalytics.ts:61`; extension `apps/extension/src/analytics.ts:35`                                                                                                       |
+| `app_opened`              | Mobile cold open `apps/mobile/src/analytics/app-analytics.ts:69` (called from `apps/mobile/app/_layout.tsx:173`); mobile return open `app-analytics.ts:61`; extension `apps/extension/src/analytics.ts:35`                                                                                                     |
 | `wallet_created`          | Onboarding: `apps/mobile/app/(auth)/password.tsx:330` and `packages/ui/src/components/PasswordPage/PasswordPage.tsx:222` through `trackOnboardingEvent` (`packages/shared/src/analytics/deferred.ts:38`, or `:56` once consent is answered); wallet list: `packages/shared/src/hooks/useAccountAddFlow.ts:475` |
 | `wallet_recovered`        | Same three sites as `wallet_created`                                                                                                                                                                                                                                                                           |
 | `first_send_completed`    | `packages/shared/src/hooks/useSendTransaction.ts:263` through `trackFirstTime` (`packages/shared/src/analytics/first-time.ts:39`)                                                                                                                                                                              |
@@ -377,7 +377,7 @@ See "Google Analytics setup": cohort and segment figures are recorded monthly, b
 
 ### Unit tests
 
-The catalog, guardrail, client (consent version, batching, sessions, routing) and transport are covered by the Vitest suites next to each file in `packages/shared/src/analytics/` and `packages/shared/src/api/config.test.ts`; each call site has its own test (`useInstalledPowerups`, the Swap, Memo and Payments screen logic, `SignatureRequestContext`, the extension dApp pages, `apps/mobile/src/mwa/MwaRequest.analytics.test.tsx`, `apps/mobile/src/analytics/appAnalytics.test.ts`, `apps/extension/src/analytics.test.ts`).
+The catalog, guardrail, client (consent version, batching, sessions, routing) and transport are covered by the Vitest suites next to each file in `packages/shared/src/analytics/` and `packages/shared/src/api/config.test.ts`; each call site has its own test (`useInstalledPowerups`, the Swap, Memo and Payments screen logic, `SignatureRequestContext`, the extension dApp pages, `apps/mobile/src/mwa/MwaRequest.analytics.test.tsx`, `apps/mobile/src/analytics/app-analytics.test.ts`, `apps/extension/src/analytics.test.ts`).
 
 ### Local backend
 

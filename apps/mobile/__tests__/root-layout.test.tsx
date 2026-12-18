@@ -283,7 +283,7 @@ describe('RootLayout mobile lock lifecycle', () => {
       return { remove: jest.fn() } as any;
     });
     mockLockAccounts.mockResolvedValue(undefined);
-    const { startAnalytics } = require('../src/analytics/appAnalytics');
+    const { startAnalytics } = require('../src/analytics/app-analytics');
     startAnalytics('1.5.0');
     render(<RootLayout />);
     await waitFor(() => expect(listeners.change).toHaveLength(2));

@@ -46,7 +46,7 @@ jest.mock('react-native-reanimated', () => {
   };
 });
 
-jest.mock('../../utils/sinkAndFloat', () => ({
+jest.mock('../../utils/sink-and-float', () => ({
   useCoverFloat: () => ({}),
   floatEntering: () => undefined,
 }));

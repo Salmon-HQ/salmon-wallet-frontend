@@ -27,7 +27,7 @@ import {
   shadowsCSS,
   type Semantic,
 } from '@salmon/shared';
-import { OnboardingActionContext } from './actionHandover';
+import { OnboardingActionContext } from './action-handover';
 
 import { useSemantic, useThemedStyles } from '../../theme/useThemedStyles';
 import { FleshBackground } from '../FleshBackground';
@@ -56,7 +56,7 @@ export function PrimaryButton({
   const handover = useContext(OnboardingActionContext);
   const reduceMotion = useReducedMotion();
   // In onboarding the fill eases in and out instead of switching, starting
-  // from the previous step's button (see `actionHandover`).
+  // from the previous step's button (see `action-handover`).
   const [startLit] = useState(() => (handover ? previousActionLit() : null) ?? !isDisabled);
   const lit = useSharedValue(startLit ? 1 : 0);
   useEffect(() => {

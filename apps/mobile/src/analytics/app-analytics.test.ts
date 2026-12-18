@@ -14,7 +14,7 @@ jest.mock('@salmon/shared', () =>
 jest.mock('../seed-vault/bridge', () => ({ isSeedVaultAvailable: jest.fn() }));
 
 type Modules = {
-  app: typeof import('./appAnalytics');
+  app: typeof import('./app-analytics');
   shared: typeof import('@salmon/shared');
   isSeedVaultAvailable: jest.Mock;
   emit: (state: string) => void;
@@ -53,7 +53,7 @@ function load(
   });
 
   return {
-    app: require('./appAnalytics'),
+    app: require('./app-analytics'),
     shared: require('@salmon/shared'),
     isSeedVaultAvailable: require('../seed-vault/bridge').isSeedVaultAvailable,
     emit: (state) => listeners.forEach((listener) => listener(state)),

@@ -18,8 +18,8 @@ import { useResetSalmon } from '../../hooks/useResetSalmon';
 import { TaskChromeProvider } from '../../src/contexts/TaskChromeContext';
 import { DerivedAccountsProvider } from '../../src/contexts/DerivedAccountsContext';
 import { DeveloperModeProvider } from '../../src/contexts/DeveloperModeContext';
-import { useMwaSessionOpen } from '../../src/mwa/sessionOpen';
-import { FLOAT_DELAY_MS } from '../../src/utils/sinkAndFloat';
+import { useMwaSessionOpen } from '../../src/mwa/session-open';
+import { FLOAT_DELAY_MS } from '../../src/utils/sink-and-float';
 
 /**
  * App shell for the whole `(app)` stack.

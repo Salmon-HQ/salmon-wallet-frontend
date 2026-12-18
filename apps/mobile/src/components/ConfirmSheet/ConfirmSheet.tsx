@@ -24,7 +24,7 @@ import {
 } from '@salmon/shared';
 import { useAnnounce } from '../../../hooks/useAnnounce';
 import { useBottomSheetChrome } from '../../../hooks/useBottomSheetChrome';
-import { sheetBodyStyles } from '../BottomSheetContainer/sheetBodyStyles';
+import { sheetBodyStyles } from '../BottomSheetContainer/sheet-body-styles';
 import { BottomSheetContainer, SheetTitle } from '../BottomSheetContainer';
 import { Card } from '../Card';
 import { HoldToApproveButton } from '../Button/HoldToCopyButton';

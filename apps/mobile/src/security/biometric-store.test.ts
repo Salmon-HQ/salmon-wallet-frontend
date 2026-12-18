@@ -1,4 +1,4 @@
-jest.mock('../../utils/secureStore', () => ({
+jest.mock('../../utils/secure-store', () => ({
   __esModule: true,
   WHEN_UNLOCKED_THIS_DEVICE_ONLY: 3,
   getItemAsync: jest.fn(),
@@ -6,7 +6,7 @@ jest.mock('../../utils/secureStore', () => ({
   deleteItemAsync: jest.fn(),
 }));
 
-jest.mock('../../utils/localAuthentication', () => ({
+jest.mock('../../utils/local-authentication', () => ({
   __esModule: true,
   AuthenticationType: { FINGERPRINT: 1, FACIAL_RECOGNITION: 2, IRIS: 3 },
   hasHardwareAsync: jest.fn(),
@@ -27,9 +27,9 @@ jest.mock('@salmon/shared', () =>
   })
 );
 
-import * as SecureStoreModule from '../../utils/secureStore';
-import * as LocalAuthModule from '../../utils/localAuthentication';
-import { arm, disarm, migrateLegacyRecords, probe, unlock } from './biometricStore';
+import * as SecureStoreModule from '../../utils/secure-store';
+import * as LocalAuthModule from '../../utils/local-authentication';
+import { arm, disarm, migrateLegacyRecords, probe, unlock } from './biometric-store';
 
 const store = SecureStoreModule as unknown as {
   getItemAsync: jest.Mock;

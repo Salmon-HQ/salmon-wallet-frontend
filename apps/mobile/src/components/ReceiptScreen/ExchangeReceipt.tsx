@@ -27,7 +27,7 @@ import {
 } from '@salmon/shared';
 
 import { ArrowDownIcon } from '../../icons';
-import { floatEntering } from '../../utils/sinkAndFloat';
+import { floatEntering } from '../../utils/sink-and-float';
 import { useSemantic, useThemedStyles } from '../../theme/useThemedStyles';
 import { Card } from '../Card';
 import { KeyValueRow } from '../KeyValueRow';

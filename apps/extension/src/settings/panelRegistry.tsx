@@ -1,7 +1,7 @@
 /**
  * The settings panel registry on the DOM — one body per `SettingsScreen` key.
  *
- * The mobile twin is `apps/mobile/src/settings/panelRegistry.tsx`, and it moved
+ * The mobile twin is `apps/mobile/src/settings/panel-registry.tsx`, and it moved
  * here for the same reason: the registry used to live inline in the screen that
  * happened to mount Settings (Home), which tied every panel to Home being on
  * screen. Settings is a page of its own now, so the registry is a hook that

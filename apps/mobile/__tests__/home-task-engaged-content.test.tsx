@@ -72,7 +72,7 @@ jest.mock('../hooks/useTabChrome', () => ({
 }));
 // The verb itself is covered by its own suite; here the helpers only have to
 // say WHICH wrapper was handed the gesture, and with what beat.
-jest.mock('../src/utils/sinkAndFloat', () => ({
+jest.mock('../src/utils/sink-and-float', () => ({
   useCoverFloat: () => ({}),
   FLOAT_DELAY_MS: 120,
   floatEntering: (_reduceMotion: boolean, options?: { delayMs?: number }) => ({

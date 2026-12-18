@@ -1,6 +1,6 @@
 /**
  * The sink and the float, on the DOM — the same verb `apps/mobile` draws with
- * Reanimated (`src/utils/sinkAndFloat.ts`), drawn here with the Web Animations
+ * Reanimated (`src/utils/sink-and-float.ts`), drawn here with the Web Animations
  * API.
  *
  * The verb: **leaving is sinking** — the outgoing content recedes to

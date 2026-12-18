@@ -174,7 +174,7 @@ initStash('mobile');
 // app.json is what Expo reads for the version the user sees in Settings, so
 // reading it here keeps the reported and displayed versions the same value.
 const { version: appVersion } = require('./app.json').expo;
-const appAnalytics = require('./src/analytics/appAnalytics');
+const appAnalytics = require('./src/analytics/app-analytics');
 appAnalytics.startAnalytics(appVersion);
 
 // Android: dApps reach Salmon through Mobile Wallet Adapter in their own

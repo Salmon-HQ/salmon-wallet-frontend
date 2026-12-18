@@ -36,8 +36,8 @@ import {
 import i18n from 'i18next';
 import { Platform } from 'react-native';
 
-import * as LocalAuthentication from '../../utils/localAuthentication';
-import * as SecureStore from '../../utils/secureStore';
+import * as LocalAuthentication from '../../utils/local-authentication';
+import * as SecureStore from '../../utils/secure-store';
 
 // ============================================================================
 // Storage layout

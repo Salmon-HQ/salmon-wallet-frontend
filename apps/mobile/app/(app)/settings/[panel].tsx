@@ -22,7 +22,7 @@ import { StyleSheet, View } from 'react-native';
 import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
 import type { SettingsScreen } from '@salmon/shared';
 
-import { useSettingsPanelRegistry } from '../../../src/settings/panelRegistry';
+import { useSettingsPanelRegistry } from '../../../src/settings/panel-registry';
 
 export default function SettingsPanelRoute() {
   const router = useRouter();

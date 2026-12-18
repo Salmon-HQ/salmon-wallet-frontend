@@ -18,7 +18,7 @@ import { AppState, BackHandler, Linking, StyleSheet, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
-import { setMwaOnScreen } from '../analytics/appAnalytics';
+import { setMwaOnScreen } from '../analytics/app-analytics';
 import { ConfirmSheet } from '../components/ConfirmSheet';
 import { LockContent } from '../components/LockOverlay';
 import { DepthBackground } from '../components/DepthBackground';
@@ -33,7 +33,7 @@ import {
   onSeedVaultScreensClosed,
   SEED_VAULT_CLOSE_SETTLE_MS,
 } from '../seed-vault/bridge';
-import { setMwaSessionOpen } from './sessionOpen';
+import { setMwaSessionOpen } from './session-open';
 import { useMwaSession } from './useMwaSession';
 
 /**
@@ -43,7 +43,7 @@ import { useMwaSession } from './useMwaSession';
  */
 export function MwaRoot() {
   // Before fonts, before anything: the app's lock behind this one must hold
-  // its biometric prompt from the first frame (see `sessionOpen`).
+  // its biometric prompt from the first frame (see `session-open.ts`).
   useLayoutEffect(() => {
     setMwaSessionOpen(true);
     return () => setMwaSessionOpen(false);

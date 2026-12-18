@@ -334,7 +334,7 @@ Not judged by the patterns: the names none.
 
 Not judged at all: a file name matching `\.(native|off)\.tsx?$`, `\.generated\.ts$`, `^(_layout|\+not-found|\+html|\[[A-Za-z]+\])\.tsx$`.
 
-Exceptions (21): Files named another way today.
+Exceptions (7): Files named another way today.
 
 - `apps/extension/src/lib/SalmonAddress.ts -> salmon-address.ts`
 - `apps/extension/src/lib/SolanaProvider.ts -> solana-provider.ts`
@@ -343,17 +343,3 @@ Exceptions (21): Files named another way today.
 - `apps/extension/src/settings/panelRegistry.tsx -> panel-registry.tsx`
 - `apps/extension/src/utils/sessionKeyCache.ts -> session-key-cache.ts`
 - `apps/extension/src/utils/storageCompat.ts -> storage-compat.ts`
-- `apps/mobile/src/analytics/appAnalytics.ts -> app-analytics.ts`
-- `apps/mobile/src/components/Activity/activityRows.ts -> activity-rows.ts`
-- `apps/mobile/src/components/BottomSheetContainer/sheetBodyStyles.ts -> sheet-body-styles.ts`
-- `apps/mobile/src/components/Button/actionHandover.ts -> action-handover.ts`
-- `apps/mobile/src/debug/forceWait.ts -> force-wait.ts`
-- `apps/mobile/src/mwa/sessionOpen.ts -> session-open.ts`
-- `apps/mobile/src/screens/home/homeStyles.ts -> home-styles.ts`
-- `apps/mobile/src/security/biometricStore.ts -> biometric-store.ts`
-- `apps/mobile/src/seed-vault/pendingSelection.ts -> pending-selection.ts`
-- `apps/mobile/src/settings/panelRegistry.tsx -> panel-registry.tsx`
-- `apps/mobile/src/theme/blockingScreenStyles.ts -> blocking-screen-styles.ts`
-- `apps/mobile/src/utils/sinkAndFloat.ts -> sink-and-float.ts`
-- `apps/mobile/utils/localAuthentication.ts -> local-authentication.ts`
-- `apps/mobile/utils/secureStore.ts -> secure-store.ts`
