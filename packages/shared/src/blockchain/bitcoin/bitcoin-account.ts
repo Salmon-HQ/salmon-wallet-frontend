@@ -5,8 +5,8 @@ import type { ValidationResult, AddressType } from '../../types/validation';
 import { satoshisToBtc, btcToSatoshis } from '../../utils/decimals';
 import { getShortAddress } from '../../utils/address';
 import { sendBitcoin, estimateBitcoinFee } from './transfer';
-import { AccountWithoutSolanaFeatures } from '../AccountWithoutSolanaFeatures';
-import { summarizeBalance } from '../portfolioTotals';
+import { AccountWithoutSolanaFeatures } from '../account-without-solana-features';
+import { summarizeBalance } from '../portfolio-totals';
 import type {
   BitcoinBalanceItem,
   UTXO,

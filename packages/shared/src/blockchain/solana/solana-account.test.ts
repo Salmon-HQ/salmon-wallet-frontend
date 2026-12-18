@@ -19,7 +19,7 @@ vi.mock('./transfer', async (importOriginal) => ({
 
 import { SOLANA_NETWORKS, transactionVersionFor } from './networks';
 import { createTransfer, estimateFee } from './transfer';
-import { SolanaAccount } from './SolanaAccount';
+import { SolanaAccount } from './solana-account';
 import { getDomain, getDomainFromPublicKey, getPublicKeyFromDomain } from './domains';
 
 const mockGetDomain = vi.mocked(getDomain);

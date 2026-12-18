@@ -1,5 +1,5 @@
 import { HDNodeWallet, Wallet } from 'ethers';
-import { EthereumAccount } from './EthereumAccount';
+import { EthereumAccount } from './ethereum-account';
 import type { EthereumNetwork } from '../../types/blockchain';
 
 // Re-export for backward compatibility — canonical definition is in ./networks

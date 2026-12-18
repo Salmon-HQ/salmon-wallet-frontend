@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { calculateLast24HoursChange, summarizeBalance } from './portfolioTotals';
+import { calculateLast24HoursChange, summarizeBalance } from './portfolio-totals';
 
 describe('calculateLast24HoursChange', () => {
   it('returns 0 for an empty or zero total', () => {

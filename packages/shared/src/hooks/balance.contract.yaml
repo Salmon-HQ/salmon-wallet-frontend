@@ -14,16 +14,16 @@ chains:
   - name: solana
     steps:
       - at: 'packages/shared/src/hooks/useBalance.ts#useBalance'
-      - at: 'packages/shared/src/blockchain/solana/SolanaReadAccount.ts#SolanaReadAccount.getBalance'
+      - at: 'packages/shared/src/blockchain/solana/solana-read-account.ts#SolanaReadAccount.getBalance'
         handoff:
-          via: packages/shared/src/blockchain/solana/SolanaAccount.ts
+          via: packages/shared/src/blockchain/solana/solana-account.ts
       - at: 'packages/shared/src/api/services/solana.ts#fetchSolanaAccountBalance'
         handoff:
           via: packages/shared/src/api/services/solana.ts
   - name: bitcoin
     steps:
       - at: 'packages/shared/src/hooks/useBalance.ts#useBalance'
-      - at: 'packages/shared/src/blockchain/bitcoin/BitcoinAccount.ts#BitcoinAccount.getBalance'
+      - at: 'packages/shared/src/blockchain/bitcoin/bitcoin-account.ts#BitcoinAccount.getBalance'
         handoff:
           via: packages/shared/src/blockchain/bitcoin/factory.ts
       - at: 'packages/shared/src/api/services/bitcoin.ts#fetchBitcoinAccountBalance'

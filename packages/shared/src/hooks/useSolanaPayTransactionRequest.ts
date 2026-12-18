@@ -22,7 +22,7 @@ import {
   type TransactionRequestRefusal,
 } from '../blockchain/solana/transaction-request';
 import { prepareMerchantTransaction } from '../blockchain/solana/transaction-request-checks';
-import type { SolanaAccount } from '../blockchain/solana/SolanaAccount';
+import type { SolanaAccount } from '../blockchain/solana/solana-account';
 import { SolanaOutcomeUnknownError } from '../blockchain/solana/confirm';
 import { useRequestReceivedSignature } from '../core/confirmation/received';
 import {

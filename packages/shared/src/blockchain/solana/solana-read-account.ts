@@ -20,7 +20,7 @@ import {
   type ValidationResult,
 } from './validation';
 import { SOL_CONSTANTS } from '../../utils/balance';
-import { summarizeBalance } from '../portfolioTotals';
+import { summarizeBalance } from '../portfolio-totals';
 import type { SolanaNetwork } from '../../types/blockchain';
 import type { SolanaWalletBalance } from '../../types/balance';
 import type { SolanaBalanceItem } from '../../types/transfer';

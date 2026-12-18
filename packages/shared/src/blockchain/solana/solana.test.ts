@@ -17,7 +17,7 @@ import { applyDecimals, removeDecimals } from '../../utils/decimals';
 import { isNativeSol } from '../../utils/tokens';
 
 // SolanaAccount class
-import { SolanaAccount } from './SolanaAccount';
+import { SolanaAccount } from './solana-account';
 
 // NFT utilities
 import {

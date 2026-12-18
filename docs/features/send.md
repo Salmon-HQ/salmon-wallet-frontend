@@ -23,19 +23,19 @@ flowchart TD
   a1(["Browser extension"])
   n1["packages/shared/src/hooks/useSendFlowState.ts#useSendFlowState"]
   n2["packages/shared/src/hooks/useSendTransaction.ts#useSendTransaction"]
-  n3["packages/shared/src/blockchain/solana/SolanaAccount.ts#SolanaAccount.transfer"]
+  n3["packages/shared/src/blockchain/solana/solana-account.ts#SolanaAccount.transfer"]
   n4["packages/shared/src/blockchain/solana/transfer.ts#createTransfer"]
-  n5["packages/shared/src/blockchain/bitcoin/BitcoinAccount.ts#BitcoinAccount.transfer"]
-  n6["packages/shared/src/blockchain/bitcoin/BitcoinAccount.ts#BitcoinAccount.broadcast"]
+  n5["packages/shared/src/blockchain/bitcoin/bitcoin-account.ts#BitcoinAccount.transfer"]
+  n6["packages/shared/src/blockchain/bitcoin/bitcoin-account.ts#BitcoinAccount.broadcast"]
   n7["packages/shared/src/api/services/bitcoin.ts#broadcastTransaction"]
   n8["packages/shared/src/api/services/bitcoin.ts#postToRelay"]
-  n9["packages/shared/src/blockchain/solana/SolanaAccount.ts#SolanaAccount.estimateTransferFee"]
-  n10["packages/shared/src/blockchain/solana/SolanaReadAccount.ts#SolanaReadAccount.requiresMemo"]
+  n9["packages/shared/src/blockchain/solana/solana-account.ts#SolanaAccount.estimateTransferFee"]
+  n10["packages/shared/src/blockchain/solana/solana-read-account.ts#SolanaReadAccount.requiresMemo"]
   n11["packages/shared/src/hooks/useRecipientWarning.ts#useRecipientWarning"]
-  n12["packages/shared/src/blockchain/solana/SolanaReadAccount.ts#SolanaReadAccount.validateDestinationAccount"]
+  n12["packages/shared/src/blockchain/solana/solana-read-account.ts#SolanaReadAccount.validateDestinationAccount"]
   n13["packages/shared/src/hooks/useAddressValidation.ts#useAddressValidation"]
-  n14["packages/shared/src/blockchain/bitcoin/BitcoinAccount.ts#BitcoinAccount.estimateTransferFee"]
-  n15["packages/shared/src/blockchain/bitcoin/BitcoinAccount.ts#BitcoinAccount.getUtxos"]
+  n14["packages/shared/src/blockchain/bitcoin/bitcoin-account.ts#BitcoinAccount.estimateTransferFee"]
+  n15["packages/shared/src/blockchain/bitcoin/bitcoin-account.ts#BitcoinAccount.getUtxos"]
   n16["packages/shared/src/api/services/bitcoin.ts#fetchUtxos"]
   n17["packages/shared/src/api/services/bitcoin.ts#fetchTransactionHex"]
   subgraph g0["Salmon backend"]
@@ -79,10 +79,10 @@ flowchart TD
   n6 -.->|"handed over at run time, wired in packages/shared/src/api/services/bitcoin.ts"| n7
   n7 --> n8
   n2 -.->|"handed over at run time, wired in packages/shared/src/blockchain/solana/factory.ts"| n9
-  n2 -.->|"handed over at run time, wired in packages/shared/src/blockchain/solana/SolanaAccount.ts"| n10
+  n2 -.->|"handed over at run time, wired in packages/shared/src/blockchain/solana/solana-account.ts"| n10
   n1 --> n11
-  n11 -.->|"handed over at run time, wired in packages/shared/src/blockchain/solana/SolanaAccount.ts"| n12
-  n13 -.->|"handed over at run time, wired in packages/shared/src/blockchain/solana/SolanaAccount.ts"| n12
+  n11 -.->|"handed over at run time, wired in packages/shared/src/blockchain/solana/solana-account.ts"| n12
+  n13 -.->|"handed over at run time, wired in packages/shared/src/blockchain/solana/solana-account.ts"| n12
   n2 -.->|"handed over at run time, wired in packages/shared/src/blockchain/bitcoin/factory.ts"| n14
   n14 --> n15
   n15 -.->|"handed over at run time, wired in packages/shared/src/api/services/bitcoin.ts"| n16
@@ -135,23 +135,23 @@ flowchart TD
 | Kind | flow | check |
 | Owner | Luca | reviewer |
 | Networks | `solana-mainnet`, `solana-devnet`, `bitcoin-mainnet`, `bitcoin-testnet` | check |
-| Steps, solana | `packages/shared/src/hooks/useSendFlowState.ts#useSendFlowState` → `packages/shared/src/hooks/useSendTransaction.ts#useSendTransaction` → `packages/shared/src/blockchain/solana/SolanaAccount.ts#SolanaAccount.transfer` → `packages/shared/src/blockchain/solana/transfer.ts#createTransfer` | check |
-| Steps, bitcoin | `packages/shared/src/hooks/useSendFlowState.ts#useSendFlowState` → `packages/shared/src/hooks/useSendTransaction.ts#useSendTransaction` → `packages/shared/src/blockchain/bitcoin/BitcoinAccount.ts#BitcoinAccount.transfer` → `packages/shared/src/blockchain/bitcoin/BitcoinAccount.ts#BitcoinAccount.broadcast` → `packages/shared/src/api/services/bitcoin.ts#broadcastTransaction` → `packages/shared/src/api/services/bitcoin.ts#postToRelay` | check |
+| Steps, solana | `packages/shared/src/hooks/useSendFlowState.ts#useSendFlowState` → `packages/shared/src/hooks/useSendTransaction.ts#useSendTransaction` → `packages/shared/src/blockchain/solana/solana-account.ts#SolanaAccount.transfer` → `packages/shared/src/blockchain/solana/transfer.ts#createTransfer` | check |
+| Steps, bitcoin | `packages/shared/src/hooks/useSendFlowState.ts#useSendFlowState` → `packages/shared/src/hooks/useSendTransaction.ts#useSendTransaction` → `packages/shared/src/blockchain/bitcoin/bitcoin-account.ts#BitcoinAccount.transfer` → `packages/shared/src/blockchain/bitcoin/bitcoin-account.ts#BitcoinAccount.broadcast` → `packages/shared/src/api/services/bitcoin.ts#broadcastTransaction` → `packages/shared/src/api/services/bitcoin.ts#postToRelay` | check |
 | Order of the steps as the flow | as listed in Steps | reviewer |
 | Backend routes | `GET /v1/bitcoin-{env}/account/{address}/utxo`, `POST /v1/events` | check |
 | Node reads | `fetchEncodedAccount`, `fetchMaybeToken`, `fetchMint`, `getAccountInfo`, `getEpochInfo`, `getFeeForMessage`, `getLatestBlockhash`, `getRecentPrioritizationFees`, `getSignatureStatuses`, `getTokenAccountsByOwner`, `sendTransaction`, `simulateTransaction` | check |
 | Walk also starts at | `packages/shared/src/hooks/useAddressValidation.ts#useAddressValidation` | check |
 | Why it reads the node | The recipient step asks the node whether the address holds anything; the transfer reads the token's rules and the recipient's token account, prices the fee, broadcasts the signed transaction and asks the node whether it landed. simulateTransaction runs only on a dry run, which Send never asks for. The node is the one the backend's network list names. The app accepts it when its host is a public Solana cluster or any host under Triton's rpcpool.com domain, so any Triton customer's node passes, not Salmon's alone; pinning Salmon's exact host would leave installed versions without a node if that host changes. | reviewer |
-| Hand-off | `packages/shared/src/hooks/useSendTransaction.ts#useSendTransaction` → `packages/shared/src/blockchain/solana/SolanaAccount.ts#SolanaAccount.transfer`, wired in `packages/shared/src/blockchain/solana/factory.ts` | check |
-| Hand-off | `packages/shared/src/hooks/useSendTransaction.ts#useSendTransaction` → `packages/shared/src/blockchain/bitcoin/BitcoinAccount.ts#BitcoinAccount.transfer`, wired in `packages/shared/src/blockchain/bitcoin/factory.ts` | check |
-| Hand-off | `packages/shared/src/blockchain/bitcoin/BitcoinAccount.ts#BitcoinAccount.broadcast` → `packages/shared/src/api/services/bitcoin.ts#broadcastTransaction`, wired in `packages/shared/src/api/services/bitcoin.ts` | check |
-| Hand-off | `packages/shared/src/hooks/useSendTransaction.ts#useSendTransaction` → `packages/shared/src/blockchain/solana/SolanaAccount.ts#SolanaAccount.estimateTransferFee`, wired in `packages/shared/src/blockchain/solana/factory.ts` | check |
-| Hand-off | `packages/shared/src/hooks/useSendTransaction.ts#useSendTransaction` → `packages/shared/src/blockchain/solana/SolanaReadAccount.ts#SolanaReadAccount.requiresMemo`, wired in `packages/shared/src/blockchain/solana/SolanaAccount.ts` | check |
-| Hand-off | `packages/shared/src/hooks/useRecipientWarning.ts#useRecipientWarning` → `packages/shared/src/blockchain/solana/SolanaReadAccount.ts#SolanaReadAccount.validateDestinationAccount`, wired in `packages/shared/src/blockchain/solana/SolanaAccount.ts` | check |
-| Hand-off | `packages/shared/src/hooks/useAddressValidation.ts#useAddressValidation` → `packages/shared/src/blockchain/solana/SolanaReadAccount.ts#SolanaReadAccount.validateDestinationAccount`, wired in `packages/shared/src/blockchain/solana/SolanaAccount.ts` | check |
-| Hand-off | `packages/shared/src/hooks/useSendTransaction.ts#useSendTransaction` → `packages/shared/src/blockchain/bitcoin/BitcoinAccount.ts#BitcoinAccount.estimateTransferFee`, wired in `packages/shared/src/blockchain/bitcoin/factory.ts` | check |
-| Hand-off | `packages/shared/src/blockchain/bitcoin/BitcoinAccount.ts#BitcoinAccount.getUtxos` → `packages/shared/src/api/services/bitcoin.ts#fetchUtxos`, wired in `packages/shared/src/api/services/bitcoin.ts` | check |
-| Hand-off | `packages/shared/src/blockchain/bitcoin/BitcoinAccount.ts#BitcoinAccount.transfer` → `packages/shared/src/api/services/bitcoin.ts#fetchTransactionHex`, wired in `packages/shared/src/api/services/bitcoin.ts` | check |
+| Hand-off | `packages/shared/src/hooks/useSendTransaction.ts#useSendTransaction` → `packages/shared/src/blockchain/solana/solana-account.ts#SolanaAccount.transfer`, wired in `packages/shared/src/blockchain/solana/factory.ts` | check |
+| Hand-off | `packages/shared/src/hooks/useSendTransaction.ts#useSendTransaction` → `packages/shared/src/blockchain/bitcoin/bitcoin-account.ts#BitcoinAccount.transfer`, wired in `packages/shared/src/blockchain/bitcoin/factory.ts` | check |
+| Hand-off | `packages/shared/src/blockchain/bitcoin/bitcoin-account.ts#BitcoinAccount.broadcast` → `packages/shared/src/api/services/bitcoin.ts#broadcastTransaction`, wired in `packages/shared/src/api/services/bitcoin.ts` | check |
+| Hand-off | `packages/shared/src/hooks/useSendTransaction.ts#useSendTransaction` → `packages/shared/src/blockchain/solana/solana-account.ts#SolanaAccount.estimateTransferFee`, wired in `packages/shared/src/blockchain/solana/factory.ts` | check |
+| Hand-off | `packages/shared/src/hooks/useSendTransaction.ts#useSendTransaction` → `packages/shared/src/blockchain/solana/solana-read-account.ts#SolanaReadAccount.requiresMemo`, wired in `packages/shared/src/blockchain/solana/solana-account.ts` | check |
+| Hand-off | `packages/shared/src/hooks/useRecipientWarning.ts#useRecipientWarning` → `packages/shared/src/blockchain/solana/solana-read-account.ts#SolanaReadAccount.validateDestinationAccount`, wired in `packages/shared/src/blockchain/solana/solana-account.ts` | check |
+| Hand-off | `packages/shared/src/hooks/useAddressValidation.ts#useAddressValidation` → `packages/shared/src/blockchain/solana/solana-read-account.ts#SolanaReadAccount.validateDestinationAccount`, wired in `packages/shared/src/blockchain/solana/solana-account.ts` | check |
+| Hand-off | `packages/shared/src/hooks/useSendTransaction.ts#useSendTransaction` → `packages/shared/src/blockchain/bitcoin/bitcoin-account.ts#BitcoinAccount.estimateTransferFee`, wired in `packages/shared/src/blockchain/bitcoin/factory.ts` | check |
+| Hand-off | `packages/shared/src/blockchain/bitcoin/bitcoin-account.ts#BitcoinAccount.getUtxos` → `packages/shared/src/api/services/bitcoin.ts#fetchUtxos`, wired in `packages/shared/src/api/services/bitcoin.ts` | check |
+| Hand-off | `packages/shared/src/blockchain/bitcoin/bitcoin-account.ts#BitcoinAccount.transfer` → `packages/shared/src/api/services/bitcoin.ts#fetchTransactionHex`, wired in `packages/shared/src/api/services/bitcoin.ts` | check |
 | Hand-offs as calls made at run time | each hand-off: the first symbol calls the second while the app runs | reviewer |
 | Not offered | An Ethereum transfer path exists in the code, but the backend offers no Ethereum network. | reviewer |
 

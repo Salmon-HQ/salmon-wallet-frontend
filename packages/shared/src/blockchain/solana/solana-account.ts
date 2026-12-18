@@ -15,7 +15,7 @@ import type { SolanaNetwork } from '../../types/blockchain';
 import type { SolanaWalletBalance } from '../../types/balance';
 import type { FetchSolanaBalanceFn, FetchSolanaTransactionsFn } from '../../types/transfer';
 import type { FetchNftsFromBackendFn } from '../../types/nft';
-import { SolanaReadAccount } from './SolanaReadAccount';
+import { SolanaReadAccount } from './solana-read-account';
 import { transactionVersionFor } from './networks';
 import type { SolanaSigner } from './signing';
 

@@ -15,7 +15,7 @@ import {
 } from '../../core/verify';
 import type { NftActionExpectation, SolanaTransactionExpectation } from '../../core/verify';
 import type { PreparedNftTransaction, PreparedNftTransactionResponse } from '../../types/nft';
-import type { SolanaAccount } from './SolanaAccount';
+import type { SolanaAccount } from './solana-account';
 import type { SolanaRpc } from './networks';
 
 export interface SignAndSendPreparedSolanaTransactionsOptions {

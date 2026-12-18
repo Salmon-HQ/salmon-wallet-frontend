@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { AccountWithoutSolanaFeatures } from './AccountWithoutSolanaFeatures';
-import { BitcoinAccount } from './bitcoin/BitcoinAccount';
-import { EthereumAccount } from './ethereum/EthereumAccount';
+import { AccountWithoutSolanaFeatures } from './account-without-solana-features';
+import { BitcoinAccount } from './bitcoin/bitcoin-account';
+import { EthereumAccount } from './ethereum/ethereum-account';
 
 class Plain extends AccountWithoutSolanaFeatures {}
 

@@ -28,7 +28,7 @@ describe('powerups boundary', () => {
     ["import { encrypt } from '../crypto';", 'no-restricted-imports'],
     ["import { getStorage } from '../storage';", 'no-restricted-imports'],
     [
-      "import { SolanaAccount } from '../blockchain/solana/SolanaAccount';",
+      "import { SolanaAccount } from '../blockchain/solana/solana-account';",
       'no-restricted-imports',
     ],
     ["import { partiallySignTransaction } from '@solana/kit';", 'no-restricted-imports'],

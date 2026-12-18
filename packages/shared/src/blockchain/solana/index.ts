@@ -1,10 +1,10 @@
 // Solana Account
-export { SolanaAccount } from './SolanaAccount';
-export type { SolanaAccountOptions, SolanaBalance, SolanaSigningKey } from './SolanaAccount';
-export { SolanaReadAccount } from './SolanaReadAccount';
-export type { SolanaReadAccountOptions } from './SolanaReadAccount';
-export { WatchOnlySolanaAccount } from './WatchOnlySolanaAccount';
-export type { WatchOnlySolanaAccountOptions } from './WatchOnlySolanaAccount';
+export { SolanaAccount } from './solana-account';
+export type { SolanaAccountOptions, SolanaBalance, SolanaSigningKey } from './solana-account';
+export { SolanaReadAccount } from './solana-read-account';
+export type { SolanaReadAccountOptions } from './solana-read-account';
+export { WatchOnlySolanaAccount } from './watch-only-solana-account';
+export type { WatchOnlySolanaAccountOptions } from './watch-only-solana-account';
 
 // Factory functions and utilities
 export {

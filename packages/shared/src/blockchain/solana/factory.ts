@@ -5,8 +5,8 @@ import {
 } from '@solana/kit';
 import { createSeedVaultSigner } from './seed-vault-signer';
 import HDKey from 'micro-key-producer/slip10.js';
-import { SolanaAccount, type SolanaSigningKey } from './SolanaAccount';
-import { WatchOnlySolanaAccount } from './WatchOnlySolanaAccount';
+import { SolanaAccount, type SolanaSigningKey } from './solana-account';
+import { WatchOnlySolanaAccount } from './watch-only-solana-account';
 import type { SolanaNetwork } from '../../types/blockchain';
 
 // Re-export for backward compatibility — canonical definition is in ./networks

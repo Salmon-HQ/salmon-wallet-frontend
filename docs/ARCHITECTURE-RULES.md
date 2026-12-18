@@ -334,7 +334,7 @@ Not judged by the patterns: the names none.
 
 Not judged at all: a file name matching `\.(native|off)\.tsx?$`, `\.generated\.ts$`, `^(_layout|\+not-found|\+html|\[[A-Za-z]+\])\.tsx$`.
 
-Exceptions (76): Files named another way today.
+Exceptions (69): Files named another way today.
 
 - `apps/extension/src/lib/SalmonAddress.ts -> salmon-address.ts`
 - `apps/extension/src/lib/SolanaProvider.ts -> solana-provider.ts`
@@ -358,13 +358,6 @@ Exceptions (76): Files named another way today.
 - `apps/mobile/utils/localAuthentication.ts -> local-authentication.ts`
 - `apps/mobile/utils/secureStore.ts -> secure-store.ts`
 - `packages/shared/src/api/services/exchangeRates.ts -> exchange-rates.ts`
-- `packages/shared/src/blockchain/AccountWithoutSolanaFeatures.ts -> account-without-solana-features.ts`
-- `packages/shared/src/blockchain/bitcoin/BitcoinAccount.ts -> bitcoin-account.ts`
-- `packages/shared/src/blockchain/ethereum/EthereumAccount.ts -> ethereum-account.ts`
-- `packages/shared/src/blockchain/portfolioTotals.ts -> portfolio-totals.ts`
-- `packages/shared/src/blockchain/solana/SolanaAccount.ts -> solana-account.ts`
-- `packages/shared/src/blockchain/solana/SolanaReadAccount.ts -> solana-read-account.ts`
-- `packages/shared/src/blockchain/solana/WatchOnlySolanaAccount.ts -> watch-only-solana-account.ts`
 - `packages/shared/src/crypto/fastCrypto.ts -> fast-crypto.ts`
 - `packages/shared/src/kit/createBlockList.tsx -> create-block-list.tsx`
 - `packages/shared/src/kit/createNetworkChoiceScreen.tsx -> create-network-choice-screen.tsx`

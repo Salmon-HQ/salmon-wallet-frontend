@@ -2,7 +2,7 @@ import type { Address } from '@solana/kit';
 import type { SolanaNetwork } from '../../types/blockchain';
 import type { FetchSolanaBalanceFn, FetchSolanaTransactionsFn } from '../../types/transfer';
 import type { FetchNftsFromBackendFn } from '../../types/nft';
-import { SolanaReadAccount } from './SolanaReadAccount';
+import { SolanaReadAccount } from './solana-read-account';
 
 /**
  * Options for creating a watch-only Solana account.

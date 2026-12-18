@@ -14,8 +14,8 @@ import {
   createERC721Token,
   createERC1155Token,
 } from '../../utils/tokens';
-import { AccountWithoutSolanaFeatures } from '../AccountWithoutSolanaFeatures';
-import { summarizeBalance } from '../portfolioTotals';
+import { AccountWithoutSolanaFeatures } from '../account-without-solana-features';
+import { summarizeBalance } from '../portfolio-totals';
 import type { FeeEstimateResult } from '../../types/send';
 import type { ValidationResult } from '../../types/validation';
 import type { EthereumAccountBalance, EthereumWalletBalance } from '../../types/balance';
