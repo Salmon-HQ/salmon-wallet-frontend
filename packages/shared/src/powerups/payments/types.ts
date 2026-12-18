@@ -1,4 +1,4 @@
-import type { TransferRequestSettlement } from '../../blockchain/solana/transfer-request-settlement';
+import type { TransferRequestSettlement } from '../../blockchain';
 import type { SolanaNetworkId } from '../../types';
 
 /**

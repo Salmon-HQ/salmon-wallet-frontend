@@ -10,7 +10,7 @@
  */
 import type { SolanaNetworkId } from '../types';
 import type { PowerupIconName } from '../types';
-import type { DeviceCapability } from '../utils/powerup-switches';
+import type { DeviceCapability } from '../utils';
 
 /** Origin only: who wrote it. It never decides the disclosure (spec 029 §4). */
 export type PowerupTier = 'core' | 'community';

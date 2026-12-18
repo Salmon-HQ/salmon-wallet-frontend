@@ -5,7 +5,7 @@
  * state survives navigation, lock and restart, and this is where the user can
  * see that it did.
  */
-import type { SignatureOutcome } from '../../blockchain/solana/signature-status';
+import type { SignatureOutcome } from '../../blockchain';
 
 export type PendingActivityKind = 'send';
 

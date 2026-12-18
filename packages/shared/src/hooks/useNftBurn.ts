@@ -12,7 +12,7 @@
  */
 
 import { useCallback, useRef, useState } from 'react';
-import type { SolanaAccount } from '../blockchain/solana/solana-account';
+import type { SolanaAccount } from '../blockchain';
 import { SolanaOutcomeUnknownError } from '../blockchain/solana/confirm';
 import { signAndSendPreparedSolanaTransactions } from '../core/prepared-transactions';
 import { usePendingTransactionsOptional } from '../contexts/PendingTransactionsContext';

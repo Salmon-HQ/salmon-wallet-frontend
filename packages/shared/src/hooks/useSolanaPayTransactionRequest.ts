@@ -22,7 +22,7 @@ import {
   type TransactionRequestRefusal,
 } from '../blockchain/solana/transaction-request';
 import { prepareMerchantTransaction } from '../blockchain/solana/transaction-request-checks';
-import type { SolanaAccount } from '../blockchain/solana/solana-account';
+import type { SolanaAccount } from '../blockchain';
 import { SolanaOutcomeUnknownError } from '../blockchain/solana/confirm';
 import { useRequestReceivedSignature } from '../core/confirmation/received';
 import {
@@ -37,7 +37,7 @@ import { dappTransactionDisplay, dappTransactionGate } from '../utils/dapp-trans
 import { formatBaseUnits } from '../utils/formatting';
 import { isSignableSolanaAccount } from '../utils/account';
 import type { BlockchainAccount } from '../types';
-import type { TransactionEffects } from '../blockchain/solana/simulation-types';
+import type { TransactionEffects } from '../blockchain';
 import type { SolanaNetworkId } from '../types';
 import type { DAppSignAndSendTransactionRequest } from '../types';
 import type { SolanaPayRequestPropsBase, SolanaPayRequestSheetPropsBase } from '../types';

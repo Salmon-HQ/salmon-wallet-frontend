@@ -9,7 +9,7 @@
  * are refused before the user signs, and a close or a SOL transfer to any
  * account that is not the wallet's own is refused too.
  */
-import type { ProgramInstructionRule } from '../../core/verify';
+import type { ProgramInstructionRule } from '../../core';
 import {
   ASSOCIATED_TOKEN_PROGRAM,
   COMPUTE_BUDGET_INSTRUCTIONS,

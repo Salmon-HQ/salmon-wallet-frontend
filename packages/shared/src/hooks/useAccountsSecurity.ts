@@ -20,7 +20,7 @@ import {
   UnlockThrottledError,
 } from '../utils/unlock-throttle';
 import type { Account, AccountSecret, StoredAccount } from '../types';
-import type { SecretVault } from '../utils/account-secret';
+import type { SecretVault } from '../utils';
 import {
   getStoredMnemonics,
   changeStoredPassword,

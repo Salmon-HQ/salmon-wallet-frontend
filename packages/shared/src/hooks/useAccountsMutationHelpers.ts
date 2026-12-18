@@ -11,8 +11,8 @@ import {
   STORAGE_KEYS,
 } from '../storage';
 import type { StoredAccount } from '../types';
-import type { SecretVault } from '../utils/account-secret';
-import type { ActiveSlot } from '../utils/active-selection';
+import type { SecretVault } from '../utils';
+import type { ActiveSlot } from '../utils';
 import {
   clearUnlockPenalty,
   getUnlockPenalty,

@@ -18,7 +18,7 @@ import { useInvalidateAfterTx, useSettleUntilChanged } from '../query';
 import { trackEvent } from '../analytics';
 import { createNftTransferTransaction } from '../api';
 import { signAndSendPreparedSolanaTransactions } from '../core/prepared-transactions';
-import type { SolanaAccount } from '../blockchain/solana';
+import type { SolanaAccount } from '../blockchain';
 import type { SolanaNetworkId } from '../types';
 import { classifyTransactionError } from '../utils/transaction-errors';
 import { SolanaOutcomeUnknownError } from '../blockchain/solana/confirm';

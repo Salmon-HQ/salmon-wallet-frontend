@@ -6,9 +6,9 @@
  * data-provider attribution and who made the Powerup.
  */
 import type { SolanaNetworkId } from '../../types';
-import type { ProposalDisplay, TransactionProposal } from '../../core/confirmation/types';
+import type { ProposalDisplay, TransactionProposal } from '../../core';
 import type { PowerupBuildEnvelope } from './types';
-import type { DeclaredTransactionEffects } from '../../core/verify';
+import type { DeclaredTransactionEffects } from '../../core';
 
 export interface PowerupProposalContext {
   networkId: SolanaNetworkId;

@@ -3,7 +3,7 @@
  * and the facts the sheet shows. Both twins render what these return.
  */
 import { encodeTransferRequest } from '../../blockchain/solana/transfer-request';
-import type { TransferRequestSettlementQuery } from '../../blockchain/solana/transfer-request-settlement';
+import type { TransferRequestSettlementQuery } from '../../blockchain';
 import type { PaymentRequest, PaymentRequestState } from './types';
 
 /** Leading digit required, dot or comma, at most six decimals (USDC). */

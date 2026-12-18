@@ -23,10 +23,10 @@ import { useTranslation } from 'react-i18next';
 // handed in by each Home from its platform's Powerups entry (the module the
 // build flag aliases to its `.off` twin). Importing them here by value would
 // carry every Powerup's copy into a build with Powerups off (spec 027 §3).
-import type { PowerupCatalogParams } from '../powerups/catalog';
-import type { PowerupEntry } from '../powerups/registry';
+import type { PowerupCatalogParams } from '../powerups';
+import type { PowerupEntry } from '../powerups';
 import type { PowerupsCatalogEntry } from '../types';
-import type { PowerupAllowlist } from '../utils/powerup-switches';
+import type { PowerupAllowlist } from '../utils';
 import type { HomePowerupTab, HomeSubTabKey } from './useHomeShell';
 
 export interface UseHomePowerupTabsParams {

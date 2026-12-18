@@ -4,12 +4,8 @@
  * `TransactionEffectsCard`: every balance that moves is named, a token without
  * a ticker shows its mint, and "could not tell" never reads as "nothing happens".
  */
-import type {
-  EffectDetails,
-  TransactionEffects,
-  UndeterminedReason,
-} from '../blockchain/solana/simulation-types';
-import type { ConfirmationRow, ProposalDisplay } from '../core/confirmation/types';
+import type { EffectDetails, TransactionEffects, UndeterminedReason } from '../blockchain';
+import type { ConfirmationRow, ProposalDisplay } from '../core';
 import type { DAppBatchItem, SigningAccount } from '../types';
 import { formatBaseUnits } from './formatting';
 import { getShortAddress } from './address';

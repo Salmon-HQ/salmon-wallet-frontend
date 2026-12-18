@@ -6,8 +6,8 @@
  */
 import bs58 from 'bs58';
 import { getBase64Decoder } from '@solana/kit';
-import type { SolanaAccount } from '../blockchain/solana/solana-account';
-import type { SolanaSignInInputFields } from '../blockchain/solana/sign-in';
+import type { SolanaAccount } from '../blockchain';
+import type { SolanaSignInInputFields } from '../blockchain';
 import {
   approveSolanaSignIn,
   approveSolanaSignMessage,

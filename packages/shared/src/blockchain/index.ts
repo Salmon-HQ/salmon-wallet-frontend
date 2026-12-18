@@ -5,5 +5,5 @@ export * from './bitcoin';
 export * as ethereum from './ethereum';
 export type { EthereumAccount } from './ethereum';
 export type { SolanaRpc, SolanaRpcSubscriptions } from './solana/networks';
-export type { AccountChange } from './solana/simulation-types';
+export type { AccountChange } from './solana/simulation';
 export { fetchAndMergeNetworkConfigs } from './network-configs';

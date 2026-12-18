@@ -13,7 +13,7 @@
  * params; haptics, routing and keyboards stay with the caller.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import type { TransferRequest } from '../blockchain/solana/transfer-request';
+import type { TransferRequest } from '../blockchain';
 import type { BlockchainType } from '../config';
 import type { BlockchainAccount } from '../types';
 import type { SendRecipient, SendRequest, SendToken } from '../types';

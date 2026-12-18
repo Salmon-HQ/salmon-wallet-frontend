@@ -23,9 +23,9 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import type { SolanaReadAccount } from '../blockchain/solana';
-import type { BitcoinAccount } from '../blockchain/bitcoin';
-import type { EthereumAccount } from '../blockchain/ethereum';
+import type { SolanaReadAccount } from '../blockchain';
+import type { BitcoinAccount } from '../blockchain';
+import type { EthereumAccount } from '../blockchain';
 import type { BlockchainAccount, NetworkId } from '../types';
 import { isSolanaAccount, isBitcoinAccount, isEthereumAccount } from '../utils/account';
 import { resolveUiAmount } from '../utils/decimals';

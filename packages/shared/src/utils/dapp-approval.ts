@@ -49,7 +49,7 @@ import type {
   SolanaAccount,
   SolanaSignInInputFields,
   TransactionEffects,
-} from '../blockchain/solana';
+} from '../blockchain';
 import type {
   DAppSignAllTransactionsApprovalPayload,
   DAppSignInApprovalPayload,
