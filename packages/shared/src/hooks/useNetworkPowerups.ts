@@ -19,7 +19,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { focusManager } from '@tanstack/react-query';
 import { getPowerupAvailability } from '../api';
-import { getBlockchainFromNetworkId } from '../utils';
+import { getBlockchainFromNetworkId } from '../config/blockchains';
 import {
   EMPTY_POWERUP_ALLOWLIST,
   parsePowerupSwitches,

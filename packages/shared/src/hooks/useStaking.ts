@@ -12,7 +12,7 @@ import { useCallback, useMemo } from 'react';
 
 import { getSkrStake, getStakeAccounts } from '../api';
 import type { SkrStakeResponse, StakeAccountsResponse } from '../api';
-import { getBlockchainFromNetworkId } from '../utils';
+import { getBlockchainFromNetworkId } from '../config/blockchains';
 import { queryKeys } from '../query';
 import type { NetworkId } from '../types';
 import type { Token } from '../types';

@@ -1,7 +1,8 @@
 export * from './solana';
 export * from './bitcoin';
-// Note: ethereum exports have name collisions with solana/bitcoin (e.g. createTransferTransaction)
-// Import from './ethereum' directly: import { ... } from '@salmon/shared/blockchain/ethereum';
+// Note: ethereum exports have name collisions with solana/bitcoin (e.g. createTransferTransaction),
+// so they sit under one namespace. From another folder: import { ethereum } from '../blockchain';
+// files inside blockchain/ import from './ethereum' directly.
 export * as ethereum from './ethereum';
 export type { EthereumAccount } from './ethereum';
 export type { SolanaRpc, SolanaRpcSubscriptions } from './solana/networks';

@@ -44,7 +44,7 @@ import {
 import { SHORT_PHRASE } from '../utils/seed-phrase';
 import type { Account } from '../types';
 import type { AccountAddStep, SeedVaultAccess, SeedVaultListedAccount } from '../types';
-import { getBlockchainFromNetworkId } from '../utils';
+import { getBlockchainFromNetworkId } from '../config/blockchains';
 import { isNetworkChosen } from '../utils/network';
 import { isSeedVaultError, type SeedVaultFailure } from '../blockchain/solana/seed-vault-signer';
 import { useImportPrivateKey, type UseImportPrivateKeyResult } from './useImportPrivateKey';

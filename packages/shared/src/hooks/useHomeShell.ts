@@ -16,7 +16,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { getBlockchainFromNetworkId } from '../utils';
+import { getBlockchainFromNetworkId } from '../config/blockchains';
 import type { BlockchainType } from '../config';
 import type { PowerupDisabledReason } from '../types';
 import type { CoinInfo } from '../types';
