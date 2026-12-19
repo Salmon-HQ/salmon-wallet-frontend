@@ -33,7 +33,7 @@ onFailure:
     outcome: The Powerup says it is paused for maintenance; nothing is signed.
     copy:
       - powerups.disabled.maintenance
-  - when: The network is busy, the backend's provider limit is reached, or the request gets no answer.
+  - when: The network is busy, the backend's provider limit or its own rate limit is reached, or the request gets no answer.
     outcome: The user is asked to try again in a moment; nothing is signed.
     copy:
       - transaction.errors.networkBusy

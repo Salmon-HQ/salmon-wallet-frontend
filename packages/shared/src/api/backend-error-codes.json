@@ -37,7 +37,7 @@
     "slippage_exceeded": "handled",
     "swap_misconfigured": "handled",
     "token_not_supported": "handled",
-    "too_many_requests": "generic",
+    "too_many_requests": "handled",
     "transfer_not_supported": "generic",
     "transfer_transaction": "generic",
     "transfer_transaction_too_large": "generic",
