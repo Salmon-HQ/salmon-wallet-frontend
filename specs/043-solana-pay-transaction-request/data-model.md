@@ -40,7 +40,7 @@ Output of the checks (research R3); the one set of bytes that is previewed, show
 | ----------- | ----------------- | -------------------------------------------------------------------------------------------- |
 | `wire`      | `string` (base64) | Exact transaction bytes, signatures included                                                 |
 | `message`   | `string` (base58) | Its message bytes, for the dApp preview functions                                            |
-| `sponsored` | `boolean`         | True when it arrived with signatures (fee payer is someone else, lifetime is the merchant's) |
+| `sponsored` | `boolean`         | True when it arrived signed and the fee payer is someone other than the signer               |
 | `feePayer`  | `string`          | `staticAccounts[0]`                                                                          |
 | `signer`    | `string`          | The user's address that was POSTed; the only key that may sign                               |
 | `lifetime`  | `string`          | The recent blockhash in the message                                                          |
