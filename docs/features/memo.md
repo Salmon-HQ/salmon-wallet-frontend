@@ -42,7 +42,7 @@ flowchart TD
   n1 -.->|"The backend refuses the note as too long."| f1
   n1 -.->|"The backend says the Powerup is not offered in this country or for this wallet."| f2
   n1 -.->|"The backend says the Powerup is paused or has nothing to build."| f3
-  n1 -.->|"The network is busy, the backend's provider limit is reached, or the request gets no answer."| f4
+  n1 -.->|"The network is busy, the backend's provider limit or its own rate limit is reached, or the request gets no answer."| f4
   n1 -.->|"The backend says a value of the request is missing or wrong, refuses a transaction it built itself, finds no way to build it, or its trial run says the transaction would fail."| f5
   n1 -.->|"Any other build failure."| f6
   n1 -.->|"The memo was sent and the network did not confirm whether it landed."| f7
@@ -85,7 +85,7 @@ Each copy key is checked against the English locale files; a reviewer confirms e
 - The backend refuses the note as too long. → The note stays typed and the error is shown under it; nothing is signed. Copy: `memo.errors.tooLong` "The note is longer than 256 bytes."
 - The backend says the Powerup is not offered in this country or for this wallet. → The Powerup explains it is unavailable; nothing is signed. Copy: `powerups.unavailable.region` "This Powerup isn't available in this region.", `powerups.unavailable.wallet` "This Powerup is not available for this wallet."
 - The backend says the Powerup is paused or has nothing to build. → The Powerup says it is paused for maintenance; nothing is signed. Copy: `powerups.disabled.maintenance` "This Powerup is paused for maintenance. Check back soon."
-- The network is busy, the backend's provider limit is reached, or the request gets no answer. → The user is asked to try again in a moment; nothing is signed. Copy: `transaction.errors.networkBusy` "The network is congested or the node did not answer. Try again in a moment."
+- The network is busy, the backend's provider limit or its own rate limit is reached, or the request gets no answer. → The user is asked to try again in a moment; nothing is signed. Copy: `transaction.errors.networkBusy` "The network is congested or the node did not answer. Try again in a moment."
 - The backend says a value of the request is missing or wrong, refuses a transaction it built itself, finds no way to build it, or its trial run says the transaction would fail. → The reason is shown under the note; nothing is signed. Copy: `transaction.errors.buildFailed` "Couldn't prepare the transaction. Try again.", `transaction.errors.noRoute` "No route is available for this pair right now. Try a different amount or token.", `transaction.errors.simulationFailed` "This transaction would fail on-chain, so it wasn't sent."
 - Any other build failure. → The user is asked to try again; nothing is signed. Copy: `memo.errors.buildFailed` "Couldn't prepare the memo. Try again."
 - The memo was sent and the network did not confirm whether it landed. → The note is cleared so the same memo is not written twice, and the wallet says the outcome is not known yet and to check the activity before writing it again. Copy: `transaction.errors.broadcastUnknown` "We could not confirm the broadcast. Your transaction may already be on its way — check your activity before sending again."
