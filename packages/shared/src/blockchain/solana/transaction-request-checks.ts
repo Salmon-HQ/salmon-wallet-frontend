@@ -40,7 +40,7 @@ export interface PreparedMerchantTransaction {
   wire: string;
   /** Base58 message bytes, for the dApp preview functions. */
   message: string;
-  /** Arrived signed: someone else pays the fee and the blockhash is the merchant's. */
+  /** Someone other than the signer is the fee payer, so the fee is not the user's. */
   sponsored: boolean;
   feePayer: string;
   /** The address that was posted to the merchant: the only key that may sign. */
@@ -207,26 +207,29 @@ export async function prepareMerchantTransaction(
   transactionBase64: string
 ): Promise<PreparedMerchantTransaction> {
   const received = decodeMerchantTransaction(transactionBase64);
-  const sponsored = Object.values(received.transaction.signatures).some(
+  // Arrived signed is about the bytes: they stay exactly as sent, whoever
+  // pays. Sponsored is about the fee alone, decided below from the payer.
+  const arrivedSigned = Object.values(received.transaction.signatures).some(
     (signature) => signature !== null
   );
-  const transaction = sponsored
+  const transaction = arrivedSigned
     ? received.transaction
     : await makeTheUserPay(rpc, signer, received.transaction, received.message);
-  const message = sponsored
+  const message = arrivedSigned
     ? received.message
     : getCompiledTransactionMessageDecoder().decode(transaction.messageBytes);
 
   await assertReceivedTransactionSignable(transaction, signer);
   const lifetime = String(message.lifetimeToken);
   // A fresh blockhash needs no asking; the merchant's must still be valid here.
-  if (sponsored) await assertLifetimeValid(rpc, lifetime);
+  if (arrivedSigned) await assertLifetimeValid(rpc, lifetime);
 
+  const feePayer = String(message.staticAccounts[0]);
   return {
-    wire: sponsored ? transactionBase64 : getBase64EncodedWireTransaction(transaction),
+    wire: arrivedSigned ? transactionBase64 : getBase64EncodedWireTransaction(transaction),
     message: bs58.encode(new Uint8Array(transaction.messageBytes)),
-    sponsored,
-    feePayer: String(message.staticAccounts[0]),
+    sponsored: arrivedSigned && feePayer !== signer,
+    feePayer,
     signer,
     lifetime,
   };
