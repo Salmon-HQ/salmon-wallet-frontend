@@ -126,6 +126,16 @@ describe('powerups boundary', () => {
     ["import { useCreateWallet } from '../hooks';", 'no-restricted-imports'],
     ["import { useCreateWallet } from '@salmon/shared';", 'no-restricted-imports'],
     [
+      "import { useStoredKeyCacheUnlock } from '../hooks/useStoredKeyCacheUnlock';",
+      'no-restricted-imports',
+    ],
+    [
+      "import { useStoredKeyCacheUnlock } from '../hooks/useStoredKeyCacheUnlock.js';",
+      'no-restricted-imports',
+    ],
+    ["import { useStoredKeyCacheUnlock } from '../hooks';", 'no-restricted-imports'],
+    ["import { useStoredKeyCacheUnlock } from '@salmon/shared';", 'no-restricted-imports'],
+    [
       "import * as shared from '@salmon/shared';\nexport const s = shared;",
       'no-restricted-imports',
     ],

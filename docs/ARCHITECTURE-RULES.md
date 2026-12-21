@@ -671,7 +671,7 @@ Exceptions (273): Imports that reach inside another shared folder today.
 
 ### screen reaches below the hooks
 
-A screen or a screen component imports no value from shared's api, blockchain, core, crypto, factories or storage folders; it reaches them through a hook or a context. A type import is not judged, since a type carries no behaviour. The check reads named imports; a namespace import of the package, an import built at run time and `require` are not seen.
+A screen, a screen component or a file of the extension's entrypoints (its pages and its background and page scripts) imports no value from shared's api, blockchain, core, crypto, factories or storage folders; it reaches them through a hook or a context. An app's start file (`apps/mobile/index.js`, `apps/extension/src/start.ts`) is where storage and the API client are started, and is not judged. A type import is not judged, since a type carries no behaviour. The check reads named imports; a namespace import of the package, an import built at run time and `require` are not seen.
 
 Fix: Reach it through a hook in packages/shared/src/hooks (or a context) that owns the logic, so it is written and tested once.
 
@@ -681,6 +681,7 @@ Fix: Reach it through a hook in packages/shared/src/hooks (or a context) that ow
 | `mobile-components` | `shared-api`, `shared-blockchain`, `shared-core`, `shared-crypto`, `shared-factories`, `shared-storage` |
 | `ui-components` | `shared-api`, `shared-blockchain`, `shared-core`, `shared-crypto`, `shared-factories`, `shared-storage` |
 | `extension-pages` | `shared-api`, `shared-blockchain`, `shared-core`, `shared-crypto`, `shared-factories`, `shared-storage` |
+| `extension-entrypoints` | `shared-api`, `shared-blockchain`, `shared-core`, `shared-crypto`, `shared-factories`, `shared-storage` |
 
 Any other area may be imported. An import whose file is itself inside a banned area is not judged by that ban.
 

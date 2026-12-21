@@ -14,9 +14,11 @@ export type { UseAccountsState, UseAccountsActions } from './useAccounts';
 export {
   DuplicateAccountError,
   isOwnStoredAccountsWrite,
+  storedAccountsChange,
   VaultReadRefusedError,
   withVaultWriteLock,
 } from './useAccountsMutationHelpers';
+export { useStoredKeyCacheUnlock } from './useStoredKeyCacheUnlock';
 
 // User configuration hook
 export { saveBitcoinChoice, useUserConfig } from './useUserConfig';

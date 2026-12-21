@@ -214,6 +214,11 @@ export function isOwnStoredAccountsWrite(ids: readonly string[]): boolean {
   return own;
 }
 
+/** The change of the stored wallet list in a storage change event, if it holds one. */
+export function storedAccountsChange<C>(changes: Record<string, C>): C | undefined {
+  return changes[STORAGE_KEYS.ACCOUNTS];
+}
+
 /**
  * Drops the backup-pending marks no stored wallet carries, as its own id or as
  * the wallet it was derived from. Writes only when a mark goes.

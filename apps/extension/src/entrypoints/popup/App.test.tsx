@@ -7,6 +7,14 @@ import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { withVaultWriteLock } from '@salmon/shared';
+import type { DerivedKeyCache } from '@salmon/shared/crypto/encryption';
+import {
+  createMemoryStash,
+  initStashWithCustom,
+  resetStash,
+  setStashItem,
+} from '@salmon/shared/storage/stash';
+import { STASH_KEYS } from '@salmon/shared/storage/types';
 
 import App from './App';
 
@@ -16,7 +24,6 @@ const mockUnlockWithCachedKey = vi.fn();
 const mockUseInactivityTimeout = vi.fn();
 const mockClearSessionKey = vi.fn();
 const mockUseSecretClipboardResume = vi.fn();
-const mockGetStashItem = vi.fn();
 const eventListeners = new Map<string, EventListener>();
 const { accountsState, mockUseLockAcrossWindows, passwordPage } = vi.hoisted(() => ({
   accountsState: {
@@ -40,9 +47,12 @@ vi.mock('@salmon/shared', async () => ({
       '@salmon/shared/hooks/useAccountsMutationHelpers'
     )
   ).withVaultWriteLock,
-  getStashItem: (...args: unknown[]) => mockGetStashItem(...args),
-  isKeyCacheValid: (cache: unknown) => cache != null,
-  STASH_KEYS: { DERIVED_KEY: 'derived_key' },
+  // The real stash and key-cache check: each test stands a memory stash in.
+  useStoredKeyCacheUnlock: (
+    await vi.importActual<typeof import('@salmon/shared/hooks/useStoredKeyCacheUnlock')>(
+      '@salmon/shared/hooks/useStoredKeyCacheUnlock'
+    )
+  ).useStoredKeyCacheUnlock,
   WalletSignatureRequestProvider: ({ children }: { children: React.ReactNode }) => children,
   isSignableSolanaAccount: () => false,
   getActiveSolanaApprovalAccount: () => null,
@@ -442,15 +452,25 @@ describe('Extension popup reload after a wallet list change elsewhere', () => {
   // A turn left held by a failing case would block every later case's turn.
   const heldTurns: (() => void)[] = [];
 
+  const cachedKey = (expiresAt: number): DerivedKeyCache => ({
+    key: [1, 2, 3],
+    salt: 'salt',
+    iterations: 1,
+    digest: 'sha256',
+    expiresAt,
+  });
+
   afterEach(() => {
     heldTurns.splice(0).forEach((release) => release());
     cleanup();
     vi.unstubAllGlobals();
+    resetStash();
   });
 
-  beforeEach(() => {
+  beforeEach(async () => {
     vi.clearAllMocks();
-    mockGetStashItem.mockResolvedValue({ key: 'cached' });
+    initStashWithCustom(createMemoryStash());
+    await setStashItem(STASH_KEYS.DERIVED_KEY, cachedKey(Date.now() + 60_000));
     vi.stubGlobal('chrome', {
       storage: { onChanged: { addListener: vi.fn(), removeListener: vi.fn() } },
     });
@@ -489,6 +509,43 @@ describe('Extension popup reload after a wallet list change elsewhere', () => {
 
     turn.release();
     await expect(reloaded).resolves.toBe(true);
+    expect(mockUnlockWithCachedKey).toHaveBeenCalledTimes(1);
+  });
+
+  it('unlocks with the cached key when it is still valid', async () => {
+    const cache = cachedKey(Date.now() + 60_000);
+    await setStashItem(STASH_KEYS.DERIVED_KEY, cache);
+    mockUnlockWithCachedKey.mockResolvedValue(true);
+    render(<App />);
+
+    await expect(reloadFromHost()()).resolves.toBe(true);
+    expect(mockUnlockWithCachedKey).toHaveBeenCalledTimes(1);
+    expect(mockUnlockWithCachedKey).toHaveBeenCalledWith(cache);
+  });
+
+  it('answers that it could not re-read when no key is cached', async () => {
+    initStashWithCustom(createMemoryStash());
+    mockUnlockWithCachedKey.mockResolvedValue(true);
+    render(<App />);
+
+    await expect(reloadFromHost()()).resolves.toBe(false);
+    expect(mockUnlockWithCachedKey).not.toHaveBeenCalled();
+  });
+
+  it('answers that it could not re-read when the cached key has expired', async () => {
+    await setStashItem(STASH_KEYS.DERIVED_KEY, cachedKey(Date.now() - 1));
+    mockUnlockWithCachedKey.mockResolvedValue(true);
+    render(<App />);
+
+    await expect(reloadFromHost()()).resolves.toBe(false);
+    expect(mockUnlockWithCachedKey).not.toHaveBeenCalled();
+  });
+
+  it('answers what the unlock answers when the cached key does not open the wallets', async () => {
+    mockUnlockWithCachedKey.mockResolvedValue(false);
+    render(<App />);
+
+    await expect(reloadFromHost()()).resolves.toBe(false);
     expect(mockUnlockWithCachedKey).toHaveBeenCalledTimes(1);
   });
 

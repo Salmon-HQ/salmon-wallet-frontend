@@ -67,6 +67,9 @@ const POWERUP_DOORS = [
       '**/hooks/usePendingPhrase.*',
       '**/hooks/useCreateWallet',
       '**/hooks/useCreateWallet.*',
+      // Unlocks the wallets through the key cached in the stash.
+      '**/hooks/useStoredKeyCacheUnlock',
+      '**/hooks/useStoredKeyCacheUnlock.*',
       '**/SolanaPayRequestSheet',
       '**/SolanaPayRequestSheet/**',
       '**/crypto',
@@ -114,6 +117,7 @@ const POWERUP_DOORS = [
       'useNewRecoveryPhrase',
       'usePendingPhrase',
       'useCreateWallet',
+      'useStoredKeyCacheUnlock',
       'FALLBACK_RATES',
     ],
     message:
