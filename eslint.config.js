@@ -466,6 +466,7 @@ export default [
       'apps/mobile/**/powerups/**/*.{ts,tsx}',
       'apps/mobile/src/screens/{MemoTab,PaymentsTab,SwapTab,SkrTab}.tsx',
       'apps/mobile/src/components/PowerupsCatalog/**/*.{ts,tsx}',
+      'apps/mobile/src/components/{MemoScreen,PaymentsScreen,SkrScreen,SwapScreen}/**/*.{ts,tsx}',
     ],
     MOBILE_OWNERSHIP
   ),
