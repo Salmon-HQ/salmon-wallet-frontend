@@ -255,9 +255,12 @@ rules:
     except:
       - shared-api
     exceptionsNote: Files that call the backend client outside api today.
-    exceptions:
-      - packages/shared/src/powerups/backend/api.ts
-      - packages/shared/src/powerups/swap/api.ts
+    exceptions: []
+    allowed:
+      - entry: packages/shared/src/powerups/backend/api.ts
+        why: A Powerup's backend call stays inside the Powerups folder so a build with Powerups off carries none of its routes (spec 027); the services folder ships in every build
+      - entry: packages/shared/src/powerups/swap/api.ts
+        why: A Powerup's backend call stays inside the Powerups folder so a build with Powerups off carries none of its routes (spec 027); the services folder ships in every build
 
   - id: network-calls
     kind: text

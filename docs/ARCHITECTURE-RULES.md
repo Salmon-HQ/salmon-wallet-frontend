@@ -109,10 +109,14 @@ A file breaks the rule when it matches any of:
 
 Files in `shared-api` are not judged.
 
-Exceptions (2): Files that call the backend client outside api today.
+Exceptions (0): Files that call the backend client outside api today.
 
-- `packages/shared/src/powerups/backend/api.ts`
-- `packages/shared/src/powerups/swap/api.ts`
+None.
+
+Allowed by design (2): the rule's finder reports these and they stay.
+
+- `packages/shared/src/powerups/backend/api.ts`: A Powerup's backend call stays inside the Powerups folder so a build with Powerups off carries none of its routes (spec 027); the services folder ships in every build
+- `packages/shared/src/powerups/swap/api.ts`: A Powerup's backend call stays inside the Powerups folder so a build with Powerups off carries none of its routes (spec 027); the services folder ships in every build
 
 ### network call
 
