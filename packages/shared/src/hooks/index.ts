@@ -17,6 +17,7 @@ export {
   VaultReadRefusedError,
   withVaultWriteLock,
 } from './useAccountsMutationHelpers';
+export { useStoredKeyCacheUnlock } from './useStoredKeyCacheUnlock';
 
 // User configuration hook
 export { saveBitcoinChoice, useUserConfig } from './useUserConfig';

@@ -48,21 +48,11 @@ vi.mock('@salmon/shared', async () => ({
     )
   ).withVaultWriteLock,
   // The real stash and key-cache check: each test stands a memory stash in.
-  getStashItem: (
-    await vi.importActual<typeof import('@salmon/shared/storage/stash')>(
-      '@salmon/shared/storage/stash'
+  useStoredKeyCacheUnlock: (
+    await vi.importActual<typeof import('@salmon/shared/hooks/useStoredKeyCacheUnlock')>(
+      '@salmon/shared/hooks/useStoredKeyCacheUnlock'
     )
-  ).getStashItem,
-  isKeyCacheValid: (
-    await vi.importActual<typeof import('@salmon/shared/crypto/encryption')>(
-      '@salmon/shared/crypto/encryption'
-    )
-  ).isKeyCacheValid,
-  STASH_KEYS: (
-    await vi.importActual<typeof import('@salmon/shared/storage/types')>(
-      '@salmon/shared/storage/types'
-    )
-  ).STASH_KEYS,
+  ).useStoredKeyCacheUnlock,
   WalletSignatureRequestProvider: ({ children }: { children: React.ReactNode }) => children,
   isSignableSolanaAccount: () => false,
   getActiveSolanaApprovalAccount: () => null,
