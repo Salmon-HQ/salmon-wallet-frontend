@@ -1785,7 +1785,7 @@ export const renderRules = (blueprint) => {
   const { files, areas, outside, rules } = blueprint;
   return `${[
     '# Architecture rules',
-    `This page is generated from ${code(BLUEPRINT_FILE)} by ${code(GENERATE)}. Never edit it by hand: ${code('pnpm check:architecture')} fails when it differs.`,
+    `This page is generated from ${code(BLUEPRINT_FILE)} by ${code(GENERATE)}. Never edit it by hand: ${code('pnpm check:architecture')} fails when it differs. How a place that breaks a rule is classified: ${code('docs/ARCHITECTURE-EXCEPTIONS.md')}.`,
     '## Areas',
     table(
       ['Area', 'Folder', 'Purpose'],

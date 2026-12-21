@@ -109,7 +109,7 @@ jobs:
   # extension, a moved area, a changed pattern, ban or step, or a changed
   # package remap or alias in `resolve`), by the owner's
   # decision: the label `blueprint-exception` says it was agreed
-  # (specs/048-architecture-blueprint/exceptions-policy.md, "The label"). So
+  # (docs/ARCHITECTURE-EXCEPTIONS.md, "The label"). So
   # does a change to what the check runs: its script, this workflow, or the
   # package files. The release PR into main carries entries already agreed on
   # staging.
@@ -143,7 +143,7 @@ jobs:
           fi
           changed="$(git diff --name-only HEAD^1 HEAD -- scripts/check-architecture.mjs .github/workflows/pr-rules.yml package.json pnpm-lock.yaml pnpm-workspace.yaml .npmrc)"
           if [ -n "$changed" ]; then
-            echo "::error::This pull request changes what the lists check runs: $(tr '\n' ' ' <<<"$changed")The label blueprint-exception is the owner's sign-off on that change (specs/048-architecture-blueprint/exceptions-policy.md, \"The label\")."
+            echo "::error::This pull request changes what the lists check runs: $(tr '\n' ' ' <<<"$changed")The label blueprint-exception is the owner's sign-off on that change (docs/ARCHITECTURE-EXCEPTIONS.md, \"The label\")."
             exit 1
           fi
 
