@@ -7,7 +7,9 @@ import { registerSeedVault, type SeedVaultBridge } from '../blockchain/solana/se
 import type { Account, AccountSecret } from '../types/account';
 import { createBlockchainAccountForSeedVault, getAccountKeysForNetwork } from './account';
 
-vi.mock('../hooks/useAvailableNetworks', () => ({
+import { fetchAndMergeNetworkConfigs } from '../blockchain/network-configs';
+
+vi.mock('../blockchain/network-configs', () => ({
   fetchAndMergeNetworkConfigs: vi.fn().mockResolvedValue(true),
 }));
 
@@ -66,5 +68,11 @@ describe('Seed Vault account', () => {
     await expect(
       createBlockchainAccountForSeedVault({ ...SECRET, networkId: 'bitcoin-mainnet' })
     ).rejects.toThrow(/Seed Vault/);
+  });
+});
+
+describe('the network-config stub', () => {
+  it('replaces the merge, so no test here rewrites the network tables', () => {
+    expect(vi.isMockFunction(fetchAndMergeNetworkConfigs)).toBe(true);
   });
 });

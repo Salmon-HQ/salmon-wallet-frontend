@@ -19,18 +19,18 @@ import {
   previewSolanaApprovalEffects,
   readSolanaBatch,
 } from '../utils/dapp-approval';
-import type { SolanaTransactionApprovalDetails } from '../utils/dapp-approval';
+import type { SolanaTransactionApprovalDetails } from '../utils';
 import { useTokenCatalog, verifiedSymbolsByMint } from './useTokenCatalog';
 import type {
   BatchItemReading,
   EffectDetails,
   ResolveSymbolFn,
   TransactionEffects,
-} from '../blockchain/solana';
-import type { SolanaAccount } from '../blockchain/solana';
-import type { DAppTransactionRequest } from '../types/dapp-approval';
-import type { DAppBatchItem } from '../types/ui/dapp-approval';
-import type { SolanaNetworkId } from '../types/blockchain';
+} from '../blockchain';
+import type { SolanaAccount } from '../blockchain';
+import type { DAppTransactionRequest } from '../types';
+import type { DAppBatchItem } from '../types';
+import type { SolanaNetworkId } from '../types';
 import { formatBaseUnits } from '../utils/formatting';
 
 export interface UseSolanaTransactionApprovalParams {

@@ -20,7 +20,7 @@ vi.mock('../api/services/nft-transfer', () => ({
   createNftTransferTransaction: (...args: unknown[]) => mockCreateTransferTransaction(...args),
 }));
 
-vi.mock('../blockchain/solana/prepared-transactions', () => ({
+vi.mock('../core/prepared-transactions', () => ({
   signAndSendPreparedSolanaTransactions: (...args: unknown[]) => mockSignAndSend(...args),
 }));
 

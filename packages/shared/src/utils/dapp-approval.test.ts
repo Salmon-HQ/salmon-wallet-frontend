@@ -44,7 +44,9 @@ import {
   UnsupportedTransactionVersionError,
 } from './dapp-approval';
 
-vi.mock('../hooks/useAvailableNetworks', () => ({
+import { fetchAndMergeNetworkConfigs } from '../blockchain/network-configs';
+
+vi.mock('../blockchain/network-configs', () => ({
   fetchAndMergeNetworkConfigs: vi.fn().mockResolvedValue(true),
 }));
 
@@ -1593,5 +1595,11 @@ describe('previewSolanaApprovalEffects', () => {
     // The node returned no post-execution state, which is uncertainty and must
     // never collapse into "nothing happens".
     expect(effects.kind).toBe('undetermined');
+  });
+});
+
+describe('the network-config stub', () => {
+  it('replaces the merge, so no test here rewrites the network tables', () => {
+    expect(vi.isMockFunction(fetchAndMergeNetworkConfigs)).toBe(true);
   });
 });

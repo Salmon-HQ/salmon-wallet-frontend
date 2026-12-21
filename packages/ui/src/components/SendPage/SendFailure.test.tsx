@@ -3,12 +3,12 @@
  *
  * The failure says why, and — when the chain said more — what came back,
  * under the message and quieter than it. The DOM twin of
- * `apps/mobile/src/components/Send/SendFailure.test.tsx`.
+ * `apps/mobile/src/components/SendFailure/SendFailure.test.tsx`.
  */
 import { cleanup, screen } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 
-import { renderInMode } from '../../test/renderInMode';
+import { renderInMode } from '../../../test/render-in-mode';
 import { SendFailure } from './SendFailure';
 
 afterEach(cleanup);

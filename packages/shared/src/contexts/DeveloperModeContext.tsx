@@ -20,7 +20,7 @@ import React, { createContext, useContext, useEffect, useMemo } from 'react';
 import { useEnsureMirrorNetworks } from '../hooks/useEnsureMirrorNetworks';
 import { useUserConfig, type ToggleDeveloperNetworksOptions } from '../hooks/useUserConfig';
 import { isNetworkChosen } from '../utils/network';
-import { DEFAULT_TOKEN_LIST_PREFERENCE, type TokenListPreference } from '../utils/tokenListFold';
+import { DEFAULT_TOKEN_LIST_PREFERENCE, type TokenListPreference } from '../utils/token-list-fold';
 import { useAccountsContext } from './AccountsContext';
 
 export interface DeveloperModeContextValue {

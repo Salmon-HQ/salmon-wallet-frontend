@@ -1,4 +1,4 @@
-import type { NftData } from '../../utils/nft';
+import type { NftData } from '../nft';
 import type { Testable } from './testable';
 
 /**

@@ -26,7 +26,7 @@ export type {
   TokenListItemPropsBase,
   TokenListPropsBase,
 } from './token-list';
-export type { StakeAccountsBodyPropsBase } from './stake-accounts';
+export type { StakeAccountCard, StakeAccountsBodyPropsBase } from './stake-accounts';
 export type { SkrScreenPropsBase } from './skr-screen';
 export type { BlockListPropsBase, KitBlock, KitCardPropsBase, KitRowPropsBase } from './block-list';
 export type { PillPropsBase, PillTone } from './pill';
@@ -82,7 +82,6 @@ export type {
   TransactionMarkPropsBase,
   AddressTruncate,
 } from './transaction-history';
-export { truncatedAddress } from './transaction-history';
 
 // Wallet Init Error Screen
 export type { WalletInitErrorScreenPropsBase } from './wallet-init-error-screen';
@@ -92,7 +91,6 @@ export type { InputAddressPropsBase } from './input-address';
 
 // Balance Card
 export type {
-  BlockchainId,
   BlockchainNetworkInfo,
   BlockchainBalance,
   BalanceCardPropsBase,
@@ -103,7 +101,7 @@ export type {
 export type { BalanceHeaderPropsBase } from './balance-header';
 
 // Derived Accounts Sheet — which funded paths become wallets
-export type { DerivedAccountsSheetPropsBase } from './derived-accounts-sheet';
+export type { DerivedAccountFind, DerivedAccountsSheetPropsBase } from './derived-accounts-sheet';
 
 // Step Indicator
 export type { StepIndicatorProps, StepIndicatorPropsBase } from './step-indicator';
@@ -157,7 +155,11 @@ export type { PrivateKeyPanelPropsBase } from './private-key-panel';
 export type { AboutPanelPropsBase } from './about-panel';
 
 // Pending Activity Banner
-export type { PendingActivityBannerPropsBase } from './pending-activity-banner';
+export type {
+  PendingActivityBannerPropsBase,
+  PendingActivityItem,
+  PendingActivityKind,
+} from './pending-activity-banner';
 
 // Onboarding Layout
 export type { OnboardingLayoutPropsBase } from './onboarding-layout';
@@ -183,6 +185,7 @@ export type {
   AddressFormPropsBase,
   RevealCoverPropsBase,
   AccountAvatarPropsBase,
+  UseAddressBookFormResult,
 } from './settings-panels';
 
 // Home Tab Order Sheet
@@ -210,14 +213,7 @@ export { CARD_GLOW, CARD_PADDINGS, CARD_RADII, cardTonesFor } from './card';
 export type { ListRowPadding, ListRowEmphasis, ListRowPropsBase } from './list-row';
 
 // Icon Bubble
-export type {
-  IconBubbleSize,
-  IconBubbleShape,
-  IconBubbleRadius,
-  IconBubbleTone,
-  IconGlyphProps,
-  IconBubblePropsBase,
-} from './icon-bubble';
+export type { IconBubbleSize, IconGlyphProps, IconBubblePropsBase } from './icon-bubble';
 
 // Key Value Row
 export type { KeyValueTone, KeyValueRowPropsBase } from './key-value-row';
@@ -246,6 +242,7 @@ export type { SearchFieldPropsBase } from './search-field';
 
 // State Block
 export type { StateBlockTone, StateBlockPropsBase } from './state-block';
+export type { ActivityStatesPropsBase } from './activity-states';
 
 // Button
 export type {

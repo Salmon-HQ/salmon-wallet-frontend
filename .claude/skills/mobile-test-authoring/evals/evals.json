@@ -6,8 +6,8 @@
       "prompt": "Add a Jest test for PrimaryButton covering press behavior and disabled/loading behavior.",
       "expected_output": "Use mobile-test-authoring, write a co-located Jest test with @testing-library/react-native, assert press and disabled behavior through RN-visible interactions, and avoid implementation-detail assertions.",
       "files": [
-        "apps/mobile/src/components/Button/PrimaryButton.tsx",
-        "apps/mobile/src/components/Button/types.ts",
+        "apps/mobile/src/components/PrimaryButton/PrimaryButton.tsx",
+        "apps/mobile/src/components/PrimaryButton/types.ts",
         "apps/mobile/jest.config.js",
         "apps/mobile/jest.setup.js"
       ]

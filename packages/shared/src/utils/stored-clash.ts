@@ -11,7 +11,7 @@ import { createKeyPairSignerFromBytes } from '@solana/kit';
 import { generateKeyPair, getSolanaDerivationPath } from '../blockchain/solana/factory';
 import { getBlockchainFromNetworkId } from '../config/blockchains';
 import { clearSeedCache, normalizeMnemonic } from '../crypto/mnemonic';
-import type { Account, AccountSecret, NetworkPathIndexes, StoredAccount } from '../types/account';
+import type { Account, AccountSecret, NetworkPathIndexes, StoredAccount } from '../types';
 import { toAccountSecret, type SecretVault } from './account-secret';
 
 /** A save refused because a stored wallet already holds the same secret. */

@@ -21,13 +21,15 @@ import {
   type Semantic,
 } from '@salmon/shared';
 import { useBottomSheetChrome } from '../../../hooks/useBottomSheetChrome';
-import { sheetBodyStyles } from '../BottomSheetContainer/sheetBodyStyles';
+import { sheetBodyStyles } from '../BottomSheetContainer/sheet-body-styles';
 import { secretClipboard } from '../../../hooks/useSecretClipboard';
 import { BottomSheetContainer, SheetTitle } from '../BottomSheetContainer';
-import { HoldToCopyButton, PrimaryButton, SecondaryButton } from '../Button';
+import { HoldToCopyButton } from '../HoldToCopyButton';
+import { PrimaryButton } from '../PrimaryButton';
+import { SecondaryButton } from '../SecondaryButton';
 import { Card } from '../Card';
 import { PasswordInput } from '../PasswordInput';
-import { SeedWordGrid } from '../SeedPhrase';
+import { SeedWordGrid } from '../SeedWordGrid';
 import { WarningNotice } from '../WarningNotice';
 import { useThemedStyles } from '../../theme/useThemedStyles';
 

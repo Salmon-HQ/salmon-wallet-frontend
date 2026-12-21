@@ -75,7 +75,7 @@ import {
   resolveOnboardingGrid,
   spacing,
 } from '@salmon/shared';
-import { OnboardingActionContext } from '../Button/actionHandover';
+import { OnboardingActionContext } from '../PrimaryButton/action-handover';
 import type { OnboardingLayoutPropsBase } from '@salmon/shared';
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useRef, useState, type ReactNode } from 'react';
@@ -84,7 +84,7 @@ import Animated, { useReducedMotion } from 'react-native-reanimated';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useKeyboardHeight } from '../../../hooks/useKeyboardHeight';
-import { SINK_FLOAT_STAGGER_MS, floatEntering } from '../../utils/sinkAndFloat';
+import { SINK_FLOAT_STAGGER_MS, floatEntering } from '../../utils/sink-and-float';
 import { BrandMark } from '../BrandMark';
 
 /**

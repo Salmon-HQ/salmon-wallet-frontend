@@ -29,7 +29,12 @@ export {
 // Legacy local blockchain config helpers.
 // Backend `/v1/networks` is the runtime source of truth for enablement.
 export { ENABLED_BLOCKCHAINS, isBlockchainEnabled } from './blockchains';
+export type { BlockchainType } from './blockchains';
 
 // Public Bitcoin relays — the client broadcasts signed transactions directly.
-export { BITCOIN_BROADCAST_RELAYS, getBitcoinBroadcastRelays } from './bitcoin-relays';
+export {
+  BITCOIN_BROADCAST_RELAYS,
+  getBitcoinBroadcastRelays,
+  getBitcoinTxHexUrls,
+} from './bitcoin-relays';
 export { SALMON_LINKS } from './links';

@@ -12,7 +12,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 
-import type { DerivedAccountFind } from './useDerivedAccountsScan';
+import type { DerivedAccountFind } from '../types';
 
 /** A find under the name the wallet it becomes would carry. */
 export interface DerivedFindRow extends DerivedAccountFind {

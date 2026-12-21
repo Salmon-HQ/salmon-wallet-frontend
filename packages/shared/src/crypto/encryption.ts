@@ -1,6 +1,6 @@
 import bs58 from 'bs58';
 import { randomBytes, secretbox } from 'tweetnacl';
-import { pbkdf2 } from './fastCrypto';
+import { pbkdf2 } from './fast-crypto';
 import { pbkdf2Async } from '@noble/hashes/pbkdf2';
 import { sha256 } from '@noble/hashes/sha2';
 import { sha512 } from '@noble/hashes/sha2';

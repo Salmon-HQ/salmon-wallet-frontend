@@ -2,7 +2,7 @@
  * The DOM theme — what is left once MUI left (2026-09-02, spec 028 lot 4
  * close): the focus ring, and nothing else. Every token reaches the kit
  * through `useSemantic()` (`./ThemeProvider`) or the `--sw-*` custom
- * properties (`./cssVars`); the global baseline that used to ride on
+ * properties (`./css-vars`); the global baseline that used to ride on
  * `CssBaseline` is `<Global>` inside `SalmonThemeProvider`.
  */
 import { semantic } from '@salmon/shared';

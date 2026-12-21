@@ -11,6 +11,7 @@ pnpm-lock.yaml
 patches/
 duplication-report/
 docs/features/
+docs/ARCHITECTURE-RULES.md
 
 # Suite-local outputs
 playwright-report

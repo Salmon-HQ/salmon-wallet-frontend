@@ -7,9 +7,10 @@
  */
 
 import { getBlockchainFromNetworkId } from '../config/blockchains';
-import type { BlockchainType } from '../types/blockchain';
-import type { BlockchainBalance, BlockchainId } from '../types/ui/balance-card';
-import { NETWORK_DISPLAY } from './networkDisplay';
+import type { BlockchainType } from '../config';
+import type { BlockchainId } from '../theme';
+import type { BlockchainBalance } from '../types';
+import { NETWORK_DISPLAY } from './network-display';
 
 /**
  * Flat record mapping chain to its mainnet network ID.

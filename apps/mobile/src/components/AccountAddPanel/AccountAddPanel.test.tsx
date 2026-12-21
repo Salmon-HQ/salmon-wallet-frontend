@@ -154,7 +154,7 @@ jest.mock('@salmon/shared', () =>
     ...jest.requireMock('@salmon/shared/src/hooks/useImportPrivateKey'),
     ...jest.requireMock('@salmon/shared/src/hooks/useImportWatchOnly'),
     ...jest.requireActual('@salmon/shared/src/utils/account-secret'),
-    ...jest.requireActual('@salmon/shared/src/utils/accountAddPanelCopy'),
+    ...jest.requireActual('@salmon/shared/src/utils/account-add-panel-copy'),
     useAccountAddFlow: jest.requireActual('@salmon/shared/src/hooks/useAccountAddFlow')
       .useAccountAddFlow,
     SHORT_PHRASE: 12,
@@ -202,7 +202,7 @@ jest.mock('../SettingsScreenLayout', () => ({
   SettingsScreenLayout: ({ children }: { children?: React.ReactNode }) => <>{children}</>,
 }));
 
-jest.mock('../Button', () => {
+jest.mock('../PrimaryButton', () => {
   const Button = ({
     children,
     onPress,
@@ -222,8 +222,11 @@ jest.mock('../Button', () => {
       React.createElement(Text, null, children)
     );
   };
-  return { PrimaryButton: Button, SecondaryButton: Button };
+  return { PrimaryButton: Button };
 });
+jest.mock('../SecondaryButton', () => ({
+  SecondaryButton: jest.requireMock('../PrimaryButton').PrimaryButton,
+}));
 
 // The failure notice renders through ConfirmSheet; the stub shows its title
 // and message as plain text only while visible, like the real sheet does. A
@@ -323,7 +326,7 @@ jest.mock('../../../hooks/useSecretScreen', () => ({
 // The seed is entered through the shared grid, not a free-text field. The stub
 // exposes one input that splits its text into the grid's words array — the
 // panel only consumes the joined result.
-jest.mock('../SeedPhrase', () => ({
+jest.mock('../SeedPhraseEntry', () => ({
   SeedPhraseEntry: ({
     testID,
     onChange,

@@ -11,7 +11,7 @@
 import { useCallback, useMemo, useState } from 'react';
 
 import { parseSolanaPrivateKey, type PrivateKeyErrorReason } from '../crypto/private-key';
-import type { Account } from '../types/account';
+import type { Account } from '../types';
 import { collectSolanaAddresses } from '../utils/account';
 
 /** Networks a private key can be imported on. Solana only, for now. */

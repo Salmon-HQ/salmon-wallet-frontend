@@ -8,7 +8,7 @@
 
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import fc from 'fast-check';
-import { fetchAndMergeNetworkConfigs } from './useAvailableNetworks';
+import { fetchAndMergeNetworkConfigs } from '../blockchain/network-configs';
 import { SOLANA_NETWORKS } from '../blockchain/solana/networks';
 import { ETHEREUM_NETWORKS } from '../blockchain/ethereum/networks';
 import { BITCOIN_NETWORKS } from '../blockchain/bitcoin/networks';

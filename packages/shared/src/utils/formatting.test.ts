@@ -19,7 +19,7 @@ import {
   formatFiatLarge,
   formatFiatPrice,
   formatFiatValue,
-} from './currencyFormatting';
+} from './currency-formatting';
 
 /** U+2212, the typographic minus the number contract renders negatives with. */
 const MINUS = '\u2212';

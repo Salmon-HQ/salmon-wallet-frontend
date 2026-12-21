@@ -3,8 +3,8 @@
  * signed from (spec 027 §2). Rendered by the platform host from
  * `useSignatureRequestHost()`; one contract, two twins.
  */
-import type { ConfirmationRow, ProposalDisplay } from '../../core/confirmation/types';
-import type { ExchangeSide } from '../../core/confirmation/types';
+import type { ConfirmationRow, ProposalDisplay } from '../../core';
+import type { ExchangeSide } from '../../core';
 
 /** The grouped detail rows; advanced rows fold behind a "Details" disclosure. */
 export interface ConfirmationDetailsCardPropsBase<TStyle> {

@@ -29,8 +29,8 @@ import type {
   CreateAccountResult,
   ImportAccountOptions,
   ImportWatchOnlyOptions,
-} from '../types/account';
-import type { BlockchainAccount } from '../types/blockchain';
+} from '../types';
+import type { BlockchainAccount } from '../types';
 
 /**
  * Creates an Account with derived blockchain accounts.

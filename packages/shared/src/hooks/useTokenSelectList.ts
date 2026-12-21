@@ -6,7 +6,7 @@
  */
 import { useMemo } from 'react';
 import { useUnverifiedTokens } from '../contexts/DeveloperModeContext';
-import type { SendToken } from '../types/ui/send-sheet';
+import type { SendToken } from '../types';
 import { formatTokenAmount } from '../utils/formatting';
 import { useTokenSearch, type UseTokenSearchResult } from './useTokenSearch';
 

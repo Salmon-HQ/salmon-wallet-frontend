@@ -7,8 +7,8 @@ import {
   type BlockchainAccount,
   type DAppSignInRequest,
   type TrustedApp,
+  isSignableSolanaAccount,
 } from '@salmon/shared';
-import { isSignableSolanaAccount } from '@salmon/shared/utils/account';
 import { useDAppApproval } from './useDAppApproval';
 
 interface Props {

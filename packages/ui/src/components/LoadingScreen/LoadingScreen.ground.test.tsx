@@ -40,7 +40,7 @@ vi.mock('@salmon/shared', async (importOriginal) => ({
   // The verb's own numbers, real for the same reason: the wait's passage — the
   // float in, the beat before the first press, the sink out — is spent from
   // this vocabulary, and a fake here would let it drift from the mobile twin.
-  ...(await vi.importActual<Record<string, unknown>>('@salmon/shared/src/motion/sinkFloat')),
+  ...(await vi.importActual<Record<string, unknown>>('@salmon/shared/src/motion/sink-float')),
   DEFAULT_WALLET_TIP_KEYS: ['tips.one'],
   durationMs: { slow: 300, slower: 400, spinSlow: 1200, pulse: 2000 },
   motionMs: {
@@ -69,7 +69,7 @@ vi.mock('@salmon/shared', async (importOriginal) => ({
     isReduceMotionEnabled ? { holdMs: 0, exitMs: 180 } : { holdMs: 1400, exitMs: 1580 },
 }));
 
-import { FLOAT_DELAY_MS, FLOAT_IN_MS } from '@salmon/shared/src/motion/sinkFloat';
+import { FLOAT_DELAY_MS, FLOAT_IN_MS } from '@salmon/shared/src/motion/sink-float';
 
 import { LoadingScreen } from './LoadingScreen';
 

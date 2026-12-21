@@ -339,7 +339,7 @@ export const NOT_OFFERED_NETWORK = [
   'GET /v1/ethereum-{env}/account/{address}/transactions',
   'GET /v1/ethereum-{env}/tokens/metadata',
   'direct api.ethplorer.io',
-  'ethereum-node packages/shared/src/blockchain/ethereum/EthereumAccount.ts#EthereumAccount.getConnection',
+  'ethereum-node packages/shared/src/blockchain/ethereum/ethereum-account.ts#EthereumAccount.getConnection',
 ];
 
 const API_CLIENT = 'packages/shared/src/api/client.ts';
@@ -1036,9 +1036,9 @@ const REGISTRY = 'packages/shared/src/powerups/registry.ts';
 const STORAGE_TYPES = 'packages/shared/src/storage/types.ts';
 const MAIN_LOCALE = 'packages/shared/src/locales/en/translation.json';
 /** The files where each app picks the component it mounts for a Powerup id. */
-const MOUNTS = [
+export const MOUNTS = [
   'apps/mobile/src/powerups/index.ts',
-  'apps/extension/src/pages/home/powerupBodies.tsx',
+  'apps/extension/src/pages/home/powerup-bodies.tsx',
 ];
 const ROUTE = /^[A-Z]+ \//;
 /** The party of a request whose address the code receives at run time (a merchant's server named by a QR code). */

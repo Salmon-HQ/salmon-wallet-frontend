@@ -18,9 +18,10 @@
  */
 
 import { useCallback, useMemo } from 'react';
-import type { Account } from '../types/account';
-import type { BlockchainAccount, BlockchainType, NetworkId } from '../types/blockchain';
-import type { UnifiedToken } from '../types/token';
+import type { Account } from '../types';
+import type { BlockchainType } from '../config';
+import type { BlockchainAccount, NetworkId } from '../types';
+import type { UnifiedToken } from '../types';
 import { useBalance, type UseBalanceResult } from './useBalance';
 import { MAINNET_NETWORK_ID } from '../utils/network';
 

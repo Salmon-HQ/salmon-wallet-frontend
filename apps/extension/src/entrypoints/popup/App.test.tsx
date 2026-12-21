@@ -45,6 +45,7 @@ vi.mock('@salmon/shared', async () => ({
   STASH_KEYS: { DERIVED_KEY: 'derived_key' },
   SignatureRequestProvider: ({ children }: { children: React.ReactNode }) => children,
   isSignableSolanaAccount: () => false,
+  getActiveSolanaApprovalAccount: () => null,
   colors: {
     background: { primary: '#000' },
     accent: { primary: '#0f0', tint: '#0f04' },
@@ -77,10 +78,6 @@ vi.mock('@salmon/shared', async () => ({
   useAnalyticsConsent: () => ({ resolveConsentPrompt: vi.fn() }),
 }));
 
-vi.mock('@salmon/shared/utils/account', () => ({
-  getActiveSolanaApprovalAccount: () => null,
-}));
-
 vi.mock('@salmon/ui', () => ({
   WalletInitErrorScreen: () => null,
   ConfirmationHost: () => null,
@@ -94,11 +91,11 @@ vi.mock('@salmon/ui', () => ({
   useSecretClipboardResume: () => mockUseSecretClipboardResume(),
 }));
 
-vi.mock('../../utils/sessionKeyCache', () => ({
+vi.mock('../../utils/session-key-cache', () => ({
   clearSessionKey: () => mockClearSessionKey(),
 }));
 
-vi.mock('../../utils/storageCompat', () => ({
+vi.mock('../../utils/storage-compat', () => ({
   sessionArea: {
     get: vi.fn(() => Promise.resolve({})),
     set: vi.fn(() => Promise.resolve()),

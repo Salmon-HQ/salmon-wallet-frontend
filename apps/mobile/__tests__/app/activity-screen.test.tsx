@@ -61,7 +61,7 @@ jest.mock('@salmon/shared', () =>
     ...jest.requireActual('../../../../packages/shared/src/motion/crest'),
     // The list's pure decisions live in shared now (the DOM page draws the
     // same list); the real ones, so a filter change shows up here.
-    ...jest.requireActual('../../../../packages/shared/src/utils/activityRows'),
+    ...jest.requireActual('../../../../packages/shared/src/utils/activity-rows'),
     useAccountsContext: () => [mockAccountState, {}],
     useBalance: () => ({ hiddenBalance: false, toggleHidden: jest.fn() }),
     useSendContacts: () => ({ contacts: [], ownWallets: [], isLoading: false }),
@@ -81,7 +81,7 @@ jest.mock('../../src/contexts/DeveloperModeContext', () => ({
 }));
 
 /** The row is its own suite's subject; here it only needs an id and a press. */
-jest.mock('../../src/components/Activity/TransactionItem', () => {
+jest.mock('../../src/components/TransactionItem/TransactionItem', () => {
   const ReactActual = require('react');
   const { Text, TouchableOpacity } = require('react-native');
   return {
@@ -177,7 +177,7 @@ jest.mock('../../src/components/PressSpecular', () => ({
 }));
 
 import ActivityScreen from '../../app/(app)/activity';
-import { groupByDay, matchesFilter } from '../../src/components/Activity/activityRows';
+import { groupByDay, matchesFilter } from '../../src/components';
 
 const NOW_SECONDS = Date.now() / 1000;
 

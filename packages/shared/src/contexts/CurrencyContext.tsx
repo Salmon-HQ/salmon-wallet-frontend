@@ -27,8 +27,8 @@ import {
   type CurrencyCode,
   type CurrencyInfo,
   type ExchangeRates,
-} from '../types/currency';
-import { getExchangeRates, FALLBACK_RATES } from '../api/services/exchangeRates';
+} from '../types';
+import { getExchangeRates, FALLBACK_RATES } from '../api';
 import { AccountsContext } from './AccountsContext';
 import { getStorage, STORAGE_KEYS } from '../storage';
 import {
@@ -38,7 +38,7 @@ import {
   formatFiatChange,
   formatFiatPrecise,
   getCurrencySymbol,
-} from '../utils/currencyFormatting';
+} from '../utils/currency-formatting';
 
 // ============================================================================
 // Types

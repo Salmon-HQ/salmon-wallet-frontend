@@ -35,7 +35,7 @@ import {
 
 import { useSemantic } from '../../theme/ThemeProvider';
 import { CaretRightIcon, iconSize } from '../../icons';
-import { PrimaryButton } from '../Button';
+import { PrimaryButton } from '../PrimaryButton';
 import { IconBubble } from '../IconBubble';
 import { RecipientInput } from '../InputAddress';
 import { ListRow } from '../ListRow';

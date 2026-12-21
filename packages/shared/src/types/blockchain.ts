@@ -9,19 +9,11 @@
  * @module types/blockchain
  */
 
-import type { SolanaAccount, WatchOnlySolanaAccount } from '../blockchain/solana';
-import type { BitcoinAccount } from '../blockchain/bitcoin';
-import type { EthereumAccount } from '../blockchain/ethereum';
+import type { SolanaAccount, WatchOnlySolanaAccount } from '../blockchain';
+import type { BitcoinAccount } from '../blockchain';
+import type { EthereumAccount } from '../blockchain';
+import type { BlockchainType } from '../config';
 import type { NetworkCapabilities } from './settings';
-
-/**
- * Supported blockchain identifiers.
- *
- * Previously duplicated as `BlockchainType` (useAddressValidation, useAddressbook,
- * useBalance, useTransactions), `ChainType` (useMultiChainTokens),
- * `SendBlockchainType` (useSendTransaction).
- */
-export type BlockchainType = 'solana' | 'bitcoin' | 'ethereum';
 
 /**
  * Unified blockchain account type that can represent accounts from any

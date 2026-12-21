@@ -41,7 +41,8 @@ import Animated from 'react-native-reanimated';
 
 import { useSemantic, useThemeMode, useThemedStyles } from '../../theme/useThemedStyles';
 import { useWaitPassage } from '../../utils/useWaitPassage';
-import { PrimaryButton, TextButton } from '../Button';
+import { PrimaryButton } from '../PrimaryButton';
+import { TextButton } from '../TextButton';
 import { DepthBackground } from '../DepthBackground';
 import { LoadingScreen } from '../LoadingScreen';
 import { OnboardingLayout, OnboardingTitle, ReservedSlot } from '../OnboardingLayout';

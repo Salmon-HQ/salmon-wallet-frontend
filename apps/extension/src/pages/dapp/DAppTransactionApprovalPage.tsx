@@ -8,8 +8,8 @@ import {
   useSolanaTransactionApproval,
   type BlockchainAccount,
   type DAppTransactionRequest,
+  isSignableSolanaAccount,
 } from '@salmon/shared';
-import { isSignableSolanaAccount } from '@salmon/shared/utils/account';
 import { useDAppApproval } from './useDAppApproval';
 
 interface Props {

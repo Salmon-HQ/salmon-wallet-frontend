@@ -23,7 +23,8 @@ import { useSemantic } from '../../theme/ThemeProvider';
 import { WarningIcon } from '../../icons';
 import { BottomSheetContainer, SheetTitle } from '../BottomSheetContainer';
 import { Card } from '../Card';
-import { PrimaryButton, SecondaryButton } from '../Button';
+import { PrimaryButton } from '../PrimaryButton';
+import { SecondaryButton } from '../SecondaryButton';
 import { PasswordInput } from '../PasswordInput';
 import type { ConfirmDialogProps } from './types';
 

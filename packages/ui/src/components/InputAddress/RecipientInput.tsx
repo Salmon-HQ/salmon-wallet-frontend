@@ -1,7 +1,7 @@
 /**
  * RecipientInput — the address field of CORE 04, on the DOM.
  *
- * The mobile twin is `apps/mobile/src/components/Send/RecipientInput.tsx`: a
+ * The mobile twin is `apps/mobile/src/components/RecipientInput/RecipientInput.tsx`: a
  * `Card` at `md`, a mono input (an address is a position-critical string),
  * the verdict's mark, and one affordance beside the field. Mobile's is the QR
  * scanner; the side panel has no camera, so the same bubble pastes from the

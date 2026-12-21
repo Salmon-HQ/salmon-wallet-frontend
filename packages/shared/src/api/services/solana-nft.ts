@@ -9,7 +9,7 @@
  */
 
 import { apiClient } from '../client';
-import type { Nft } from '../../types/nft';
+import type { Nft } from '../../types';
 import { normalizeIpfsUrl } from '../../utils/url';
 
 // ============================================================================

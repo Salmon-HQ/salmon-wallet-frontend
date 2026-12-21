@@ -17,9 +17,9 @@ chains:
   - name: solana
     steps:
       - at: 'packages/shared/src/hooks/useTransactions.ts#useTransactions'
-      - at: 'packages/shared/src/blockchain/solana/SolanaReadAccount.ts#SolanaReadAccount.getRecentTransactions'
+      - at: 'packages/shared/src/blockchain/solana/solana-read-account.ts#SolanaReadAccount.getRecentTransactions'
         handoff:
-          via: packages/shared/src/blockchain/solana/SolanaAccount.ts
+          via: packages/shared/src/blockchain/solana/solana-account.ts
       - at: 'packages/shared/src/blockchain/solana/transactions.ts#getRecentTransactions'
       - at: 'packages/shared/src/api/services/solana.ts#getSolanaTransactions'
         handoff:
@@ -27,7 +27,7 @@ chains:
   - name: bitcoin
     steps:
       - at: 'packages/shared/src/hooks/useTransactions.ts#useTransactions'
-      - at: 'packages/shared/src/blockchain/bitcoin/BitcoinAccount.ts#BitcoinAccount.getRecentTransactions'
+      - at: 'packages/shared/src/blockchain/bitcoin/bitcoin-account.ts#BitcoinAccount.getRecentTransactions'
         handoff:
           via: packages/shared/src/blockchain/bitcoin/factory.ts
       - at: 'packages/shared/src/api/services/bitcoin.ts#fetchBitcoinAccountRecentTransactions'

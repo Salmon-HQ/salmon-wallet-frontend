@@ -35,10 +35,10 @@ Los mapas dentro del script (`MAP`, `MOBILE_ONLY`, `DOM_ONLY`, `SCREENS`, `MOBIL
 
 ## `packages/shared`
 
-Es el núcleo. Capas, de abajo hacia arriba:
+Es el núcleo. Qué carpeta puede importar a cuál lo decide la regla `shared-layers` de `architecture.yaml`, y su orden de capas está en `docs/ARCHITECTURE-RULES.md`, generado de ese archivo; esta lista describe las carpetas, no ese orden:
 
 - `api/` — el contrato con el backend (`../salmon-wallet-backend`): cliente, configuración de entorno, servicios.
-- `blockchain/` — lógica por cadena (`solana` sobre `@solana/kit`, `bitcoin`, `ethereum` como andamiaje futuro). Firma en el cliente. Solana envía al RPC que el backend nombra en `/v1/networks` cuando es https y, en todo build que no sea local (staging y TestFlight incluidos), uno de los hosts compilados (Triton `*.rpcpool.com` y los clústeres públicos de Solana); si no, usa el endpoint compilado (`hooks/useAvailableNetworks.ts`). Bitcoin publica el hex firmado directamente a los relays públicos (`config/bitcoin-relays.ts`), nunca a nuestro backend.
+- `blockchain/` — lógica por cadena (`solana` sobre `@solana/kit`, `bitcoin`, `ethereum` como andamiaje futuro). Firma en el cliente. Solana envía al RPC que el backend nombra en `/v1/networks` cuando es https y, en todo build que no sea local (staging y TestFlight incluidos), uno de los hosts compilados (Triton `*.rpcpool.com` y los clústeres públicos de Solana); si no, usa el endpoint compilado (`blockchain/network-configs.ts`). Bitcoin publica el hex firmado directamente a los relays públicos (`config/bitcoin-relays.ts`), nunca a nuestro backend.
 - `crypto/`, `storage/` — material de claves, cifrado del vault, persistencia. Área sensible: no se cambia sin firma humana. En las escrituras de wallets (`hooks/useAccountsMutations.ts`) la lista de wallets es la escritura que decide: guardar una wallet escribe el vault antes que la lista, quitarla escribe la lista antes que el vault, y un cambio no escribe nada si una lectura contradice al resto.
 - `theme/` — la única fuente de tokens (`createSemantic(mode)` para claro y oscuro, spacing, tipografía, sombras, geometría de la marca).
 - `motion/` — las constantes de movimiento que ambas plataformas leen.
@@ -93,7 +93,7 @@ Off-chain message signing (OCMS v1) — firmar un mensaje que no es una transacc
 pueda reinterpretar como firma de transacción — está implementado en
 `packages/shared/src/blockchain/solana/offchain-message.ts`, con su capa de aprobación en
 `packages/shared/src/utils/dapp-approval.ts` y la UI de aprobación en
-`packages/ui/src/components/DAppApproval/`.
+las carpetas `DApp*ApprovalView` de `packages/ui/src/components/`.
 
 ## Verificación
 

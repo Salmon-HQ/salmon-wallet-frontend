@@ -3,8 +3,8 @@ import merge from 'lodash-es/merge';
 import omit from 'lodash-es/omit';
 
 import { getStorageItem, setStorageItem, STORAGE_KEYS } from '../storage';
-import type { TrustedApp, TrustedApps } from '../types/trusted-app';
-import type { CustomTokens, TokenInfo, TokenToImport } from '../types/token';
+import type { TrustedApp, TrustedApps } from '../types';
+import type { CustomTokens, TokenInfo, TokenToImport } from '../types';
 
 interface UseAccountsNetworkPreferencesParams {
   networkId: string | null;

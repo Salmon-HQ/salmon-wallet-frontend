@@ -43,8 +43,8 @@ function mockButton({
     R.createElement(RN.Text, null, children)
   );
 }
-jest.mock('../Button/SecondaryButton', () => ({ SecondaryButton: mockButton }));
-jest.mock('../Button/PrimaryButton', () => ({ PrimaryButton: mockButton }));
+jest.mock('../SecondaryButton/SecondaryButton', () => ({ SecondaryButton: mockButton }));
+jest.mock('../PrimaryButton/PrimaryButton', () => ({ PrimaryButton: mockButton }));
 jest.mock('../Spinner', () => ({ Spinner: () => null }));
 jest.mock('../../../hooks/useBottomSheetChrome', () => ({
   useBottomSheetChrome: () => ({ compactContentBottomPadding: 0 }),

@@ -11,8 +11,8 @@ import {
   useNftFlowState,
   type NftData,
   type SolanaNetworkId,
+  isSignableSolanaAccount,
 } from '@salmon/shared';
-import { isSignableSolanaAccount } from '@salmon/shared/utils/account';
 
 import type { PageView } from './pages';
 

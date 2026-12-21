@@ -1,9 +1,6 @@
 import bs58 from 'bs58';
-import type { TrustedApp, TrustedApps } from '../types/trusted-app';
-import type {
-  DAppSignAllTransactionsRequest,
-  DAppSignAndSendTransactionRequest,
-} from '../types/dapp-approval';
+import type { TrustedApp, TrustedApps } from '../types';
+import type { DAppSignAllTransactionsRequest, DAppSignAndSendTransactionRequest } from '../types';
 import {
   getBase58Decoder,
   getTransactionDecoder,

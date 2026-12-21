@@ -38,9 +38,9 @@ vi.mock('@salmon/shared', async (importOriginal) => ({
   useUserConfig: () => ({ explorer: null }),
 }));
 
-vi.mock('../../settings/panelRegistry', () => ({ useSettingsPanelRegistry: () => ({}) }));
+vi.mock('../../settings/panel-registry', () => ({ useSettingsPanelRegistry: () => ({}) }));
 
-vi.mock('../../utils/sessionKeyCache', () => ({
+vi.mock('../../utils/session-key-cache', () => ({
   clearSessionKey: () => mockClearSessionKey(),
 }));
 

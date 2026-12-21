@@ -7,9 +7,10 @@
  */
 import { useCallback, useMemo, useState, useSyncExternalStore } from 'react';
 import { useAccountsContext } from '../contexts/AccountsContext';
-import type { SolanaNetworkId } from '../types/blockchain';
-import type { Nft } from '../types/nft';
-import { canonicalNftToSolanaNftData, type SolanaNftData } from '../utils/nft';
+import type { SolanaNetworkId } from '../types';
+import type { Nft } from '../types';
+import type { SolanaNftData } from '../types';
+import { canonicalNftToSolanaNftData } from '../utils/nft';
 import { useSolanaNfts } from './useSolanaNfts';
 
 // "Show" on the spam line lasts until the app closes and is never saved. It

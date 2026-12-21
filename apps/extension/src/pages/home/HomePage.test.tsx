@@ -137,7 +137,7 @@ vi.mock('../../components', () => ({
   PriceChart: () => null,
 }));
 
-vi.mock('../../utils/sessionKeyCache', () => ({ clearSessionKey: vi.fn() }));
+vi.mock('../../utils/session-key-cache', () => ({ clearSessionKey: vi.fn() }));
 vi.mock('./BitcoinColumn', () => ({ BitcoinColumn: () => <div data-testid="bitcoin-column" /> }));
 
 // The Powerups entry is a build-time alias; Home only reads the flag, the
@@ -218,6 +218,7 @@ vi.mock('@salmon/shared', async () => {
     typeof import('@salmon/shared/contexts/PhraseBackupContext')
   >('@salmon/shared/contexts/PhraseBackupContext');
   return {
+    isSignableSolanaAccount: () => false,
     useAccountActivity: vi.fn(),
     usePhraseBackup: phraseBackup.usePhraseBackup,
     ...focusMode,
@@ -423,10 +424,6 @@ vi.mock('@salmon/shared/contexts/CurrencyContext', async (importOriginal) => ({
     { currency: 'usd', exchangeRate: 1 },
     { convert: (usd: number) => usd },
   ],
-}));
-
-vi.mock('@salmon/shared/utils/account', () => ({
-  isSignableSolanaAccount: () => false,
 }));
 
 const { HomePage } = await import('./HomePage');

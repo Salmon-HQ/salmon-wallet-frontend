@@ -19,21 +19,21 @@ chains:
     steps:
       - at: 'packages/shared/src/hooks/useNftFlowState.ts#useNftFlowState'
       - at: 'packages/shared/src/hooks/useNftTransfer.ts#useNftTransfer'
-      - at: 'packages/shared/src/blockchain/solana/prepared-transactions.ts#signAndSendPreparedSolanaTransactions'
+      - at: 'packages/shared/src/core/prepared-transactions.ts#signAndSendPreparedSolanaTransactions'
       - at: 'packages/shared/src/core/broadcast/solana.ts#signAndSendSolanaTransaction'
   - name: solana
     steps:
       - at: 'packages/shared/src/hooks/useNftFlowState.ts#useNftFlowState'
       - at: 'packages/shared/src/hooks/useNftBurn.ts#useNftBurn'
-      - at: 'packages/shared/src/blockchain/solana/prepared-transactions.ts#signAndSendPreparedSolanaTransactions'
+      - at: 'packages/shared/src/core/prepared-transactions.ts#signAndSendPreparedSolanaTransactions'
       - at: 'packages/shared/src/core/broadcast/solana.ts#signAndSendSolanaTransaction'
 handoffs:
   - from: 'packages/shared/src/hooks/useNftFlowState.ts#useNftFlowState'
-    at: 'packages/shared/src/blockchain/solana/SolanaReadAccount.ts#SolanaReadAccount.getCredit'
-    via: packages/shared/src/blockchain/solana/SolanaAccount.ts
+    at: 'packages/shared/src/blockchain/solana/solana-read-account.ts#SolanaReadAccount.getCredit'
+    via: packages/shared/src/blockchain/solana/solana-account.ts
   - from: 'packages/shared/src/hooks/useAddressValidation.ts#useAddressValidation'
-    at: 'packages/shared/src/blockchain/solana/SolanaReadAccount.ts#SolanaReadAccount.validateDestinationAccount'
-    via: packages/shared/src/blockchain/solana/SolanaAccount.ts
+    at: 'packages/shared/src/blockchain/solana/solana-read-account.ts#SolanaReadAccount.validateDestinationAccount'
+    via: packages/shared/src/blockchain/solana/solana-account.ts
 backendRoutes:
   - 'GET /v1/solana-{env}/nft'
   - 'POST /v1/solana-{env}/nft/{mintAddress}'

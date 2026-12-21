@@ -62,18 +62,18 @@ Coverage lives in `packages/shared/src/utils/dapp-approval.test.ts`. `isTransact
 - `DAppSignOffchainMessageRequest`: `{ id, method: 'signOffchain', params: { data?: number[], requiredSigners?: string[] } }`, part of the `DAppApprovalRequest` union. `requiredSigners` are base58 addresses, matching how every other identifier in this module crosses the bridge boundary.
 - `DAppSignOffchainMessageApprovalPayload`: `{ signedOffchainMessage: string, signature: string, signatureType: 'ed25519' }`, the return type of `approveSolanaSignOffchainMessage`.
 
-### Approval UI: `packages/ui/src/components/DAppApproval/DAppSignMessageApprovalView.tsx`
+### Approval UI: `packages/ui/src/components/DAppSignMessageApprovalView/DAppSignMessageApprovalView.tsx`
 
 A single component handles both the plain `sign` request and the OCMS `signOffchain` request. The mode is inferred from whether the `requiredSigners` prop is set.
 
 - **OCMS mode** (`requiredSigners` present): calls `parseOffchainMessageForApproval(data, requiredSigners)` and renders the decoded `content` plus the list of required signer addresses. The card label reads "Off-chain message (OCMS)". If parsing fails, it falls back to the raw message box.
 - **Plain mode** (`requiredSigners` absent): calls `isTransactionLookalike` on the raw bytes. If it returns `true`, the component renders a red "Signing blocked" banner explaining that the app is trying to get a transaction signed as a plain message, and disables the Sign button. Otherwise it renders the decoded message text for signing. Sign-in text is not recognized on this path: sign-in is the dedicated `solana:signIn` route.
 
-Component behavior for both modes is covered by `packages/ui/src/components/DAppApproval/DAppSignMessageApprovalView.test.tsx`.
+Component behavior for both modes is covered by `packages/ui/src/components/DAppSignMessageApprovalView/DAppSignMessageApprovalView.test.tsx`.
 
 ## Browser extension
 
-- **`solana:signOffchainMessage` and `solana:signIn` are exposed through the injected provider and registered as Wallet Standard features.** The injected provider (`apps/extension/src/lib/SolanaProvider.ts`) implements `signOffchainMessage` and `signIn` alongside `connect`, `signMessage`, and the transaction methods. `apps/extension/src/wallet-standard/wallet.ts` registers the `solana:signOffchainMessage` (v1) and `solana:signIn` (v1.1.0, including PR #93's `useOffchainMessage` input and `signedMessageFormat` output) features, so any Wallet Standard dApp can discover and invoke them.
+- **`solana:signOffchainMessage` and `solana:signIn` are exposed through the injected provider and registered as Wallet Standard features.** The injected provider (`apps/extension/src/lib/solana-provider.ts`) implements `signOffchainMessage` and `signIn` alongside `connect`, `signMessage`, and the transaction methods. `apps/extension/src/wallet-standard/wallet.ts` registers the `solana:signOffchainMessage` (v1) and `solana:signIn` (v1.1.0, including PR #93's `useOffchainMessage` input and `signedMessageFormat` output) features, so any Wallet Standard dApp can discover and invoke them.
 - **Approval routing handles both methods.** The message-approval page (`DAppSignMessageApprovalPage.tsx`) listens for `'sign'` and `'signOffchain'`, switching the shared view into OCMS mode when `requiredSigners` is present. A dedicated sign-in route (`apps/extension/src/pages/dapp/DAppSignInApprovalPage.tsx`) handles `'signIn'`, previewing the exact SIWS message the wallet builds from the real requesting origin.
 - **The transaction-lookalike warning renders before the user acts.** The message-approval page passes the raw `data` into `DAppSignMessageApprovalView`, so the red "Signing blocked" banner and the disabled Sign button appear on screen, in addition to the hard refusal that `approveSolanaSignMessage` throws.
 
@@ -96,7 +96,7 @@ pnpm --filter @salmon/shared test    # OCMS/SIWS primitives, approval layer, gua
 pnpm --filter @salmon/ui test        # approval-view components
 ```
 
-Key files: `packages/shared/src/blockchain/solana/offchain-message.test.ts`, `sign-in.test.ts`, `packages/shared/src/utils/dapp-approval.test.ts`, and `packages/ui/src/components/DAppApproval/DAppSignMessageApprovalView.test.tsx` / `DAppSignInApprovalView.test.tsx`.
+Key files: `packages/shared/src/blockchain/solana/offchain-message.test.ts`, `sign-in.test.ts`, `packages/shared/src/utils/dapp-approval.test.ts`, and `packages/ui/src/components/DAppSignMessageApprovalView/DAppSignMessageApprovalView.test.tsx` / `DAppSignInApprovalView.test.tsx`.
 
 ### Manual end-to-end
 
@@ -137,21 +137,21 @@ Each approval opens in a dedicated popup window that closes automatically after 
 
 ## Reference index
 
-| Path                                                                           | What it is                                                                                                                      |
-| ------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------- |
-| `packages/shared/src/blockchain/solana/offchain-message.ts`                    | OCMS v1 build/sign/verify/parse primitive, including the required-signatory guard on `signOffchainMessage`                      |
-| `packages/shared/src/blockchain/solana/sign-in.ts`                             | Native SIWS (`solana:signIn`) primitive: builds the message, binds `domain` to the real origin, refuses domain/address mismatch |
-| `packages/shared/src/utils/dapp-approval.ts`                                   | Approval-layer functions for the OCMS, SIWS, and plain `signMessage` paths, plus the transaction-lookalike guard                |
-| `packages/shared/src/utils/dapp-approval.test.ts`                              | Unit tests for the guard and the approval functions                                                                             |
-| `packages/shared/src/utils/mwa-sign.ts`                                        | Mobile Wallet Adapter signing, composed from the same approval functions                                                        |
-| `packages/shared/src/types/dapp-approval.ts`                                   | `DAppSignOffchainMessageRequest` / `DAppSignInRequest` and the rest of the approval-flow type union                             |
-| `packages/ui/src/components/DAppApproval/DAppSignMessageApprovalView.tsx`      | Dual-mode message approval UI (OCMS content view, plain-text view, transaction-lookalike warning)                               |
-| `packages/ui/src/components/DAppApproval/DAppSignInApprovalView.tsx`           | SIWS approval UI (message preview + domain-mismatch warning)                                                                    |
-| `packages/ui/src/components/DAppApproval/DAppSignMessageApprovalView.test.tsx` | Component tests for the message approval-view modes                                                                             |
-| `apps/extension/src/lib/SolanaProvider.ts`                                     | Injected extension provider: exposes `signOffchainMessage` and `signIn`                                                         |
-| `apps/extension/src/wallet-standard/wallet.ts`                                 | Extension Wallet Standard adapter: registers the `solana:signOffchainMessage` and `solana:signIn` features                      |
-| `apps/extension/src/pages/dapp/DAppSignMessageApprovalPage.tsx`                | Extension approval page: handles `sign` and `signOffchain`                                                                      |
-| `apps/extension/src/pages/dapp/DAppSignInApprovalPage.tsx`                     | Extension `solana:signIn` approval page                                                                                         |
+| Path                                                                                          | What it is                                                                                                                      |
+| --------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| `packages/shared/src/blockchain/solana/offchain-message.ts`                                   | OCMS v1 build/sign/verify/parse primitive, including the required-signatory guard on `signOffchainMessage`                      |
+| `packages/shared/src/blockchain/solana/sign-in.ts`                                            | Native SIWS (`solana:signIn`) primitive: builds the message, binds `domain` to the real origin, refuses domain/address mismatch |
+| `packages/shared/src/utils/dapp-approval.ts`                                                  | Approval-layer functions for the OCMS, SIWS, and plain `signMessage` paths, plus the transaction-lookalike guard                |
+| `packages/shared/src/utils/dapp-approval.test.ts`                                             | Unit tests for the guard and the approval functions                                                                             |
+| `packages/shared/src/utils/mwa-sign.ts`                                                       | Mobile Wallet Adapter signing, composed from the same approval functions                                                        |
+| `packages/shared/src/types/dapp-approval.ts`                                                  | `DAppSignOffchainMessageRequest` / `DAppSignInRequest` and the rest of the approval-flow type union                             |
+| `packages/ui/src/components/DAppSignMessageApprovalView/DAppSignMessageApprovalView.tsx`      | Dual-mode message approval UI (OCMS content view, plain-text view, transaction-lookalike warning)                               |
+| `packages/ui/src/components/DAppSignInApprovalView/DAppSignInApprovalView.tsx`                | SIWS approval UI (message preview + domain-mismatch warning)                                                                    |
+| `packages/ui/src/components/DAppSignMessageApprovalView/DAppSignMessageApprovalView.test.tsx` | Component tests for the message approval-view modes                                                                             |
+| `apps/extension/src/lib/solana-provider.ts`                                                   | Injected extension provider: exposes `signOffchainMessage` and `signIn`                                                         |
+| `apps/extension/src/wallet-standard/wallet.ts`                                                | Extension Wallet Standard adapter: registers the `solana:signOffchainMessage` and `solana:signIn` features                      |
+| `apps/extension/src/pages/dapp/DAppSignMessageApprovalPage.tsx`                               | Extension approval page: handles `sign` and `signOffchain`                                                                      |
+| `apps/extension/src/pages/dapp/DAppSignInApprovalPage.tsx`                                    | Extension `solana:signIn` approval page                                                                                         |
 
 External references:
 

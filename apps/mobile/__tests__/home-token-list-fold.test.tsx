@@ -81,7 +81,7 @@ jest.mock('../hooks/useTabChrome', () => ({
     onScroll: jest.fn(),
   }),
 }));
-jest.mock('../src/utils/sinkAndFloat', () => ({
+jest.mock('../src/utils/sink-and-float', () => ({
   useCoverFloat: () => ({}),
   FLOAT_DELAY_MS: 0,
   floatEntering: () => undefined,

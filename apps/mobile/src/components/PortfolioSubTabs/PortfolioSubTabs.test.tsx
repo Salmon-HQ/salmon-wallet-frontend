@@ -6,7 +6,7 @@ import { render, fireEvent } from '@testing-library/react-native';
 // loaded directly (the FleshBackground test's convention).
 jest.mock('@salmon/shared', () =>
   require('../../../test-utils/sharedWith').sharedWith({
-    overflowEdges: jest.requireActual('@salmon/shared/src/utils/overflowEdges').overflowEdges,
+    overflowEdges: jest.requireActual('@salmon/shared/src/utils/overflow-edges').overflowEdges,
     ...jest.requireActual('@salmon/shared/src/theme/spacing'),
     ...jest.requireActual('@salmon/shared/src/theme/typography'),
     ...jest.requireActual('@salmon/shared/src/theme/durations'),

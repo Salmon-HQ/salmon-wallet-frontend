@@ -25,7 +25,7 @@ import {
   type OffchainMessageSignatory,
   type OffchainMessageV1,
 } from '@solana/offchain-messages';
-import type { SolanaAccount } from './SolanaAccount';
+import type { SolanaAccount } from './solana-account';
 import { signBytesWith } from './signing';
 
 export interface SignedOffchainMessage {

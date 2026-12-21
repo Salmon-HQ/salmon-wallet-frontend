@@ -7,7 +7,7 @@
  * mobile dApp surface would read the same shape. Rendering never adds to or
  * subtracts from these fields — see `.claude/skills/security-context`.
  */
-import type { BatchItemReading, TransactionEffects } from '../../blockchain/solana/simulation';
+import type { BatchItemReading, TransactionEffects } from '../../blockchain';
 
 interface DAppApprovalBase {
   origin: string;

@@ -18,7 +18,7 @@ import { borderRadius, componentSizes, motionEasing, motionMs } from '@salmon/sh
 
 import { useSemantic } from '../../theme/ThemeProvider';
 import { useReducedMotion } from '../../motion';
-import { injectKeyframes } from '../../utils/injectKeyframes';
+import { injectKeyframes } from '../../utils/inject-keyframes';
 import type { ShimmerRectProps } from './types';
 
 const KEYFRAME_NAME = 'sw-shimmer-band';

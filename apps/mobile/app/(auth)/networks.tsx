@@ -1,7 +1,7 @@
 /**
  * "Choose your networks", between the phrase and the password (spec 045).
  *
- * The DOM twin is `packages/ui/src/components/AuthFlow/NetworkChoicePage.tsx`.
+ * The DOM twin is `packages/ui/src/components/NetworkChoicePage/NetworkChoicePage.tsx`.
  * The step itself is made once in shared (`createNetworkChoiceScreen`); this
  * route hands it the mobile kit and passes the flow's params on to the
  * password screen, which reads the phrase from the stash as before.

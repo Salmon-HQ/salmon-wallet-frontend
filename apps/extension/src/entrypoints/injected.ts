@@ -1,4 +1,4 @@
-import { SolanaProvider } from '@/lib/SolanaProvider';
+import { SolanaProvider } from '@/lib/solana-provider';
 import { initialize } from '@/wallet-standard';
 
 /**

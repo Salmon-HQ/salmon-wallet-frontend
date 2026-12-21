@@ -26,7 +26,7 @@ import type {
   V1TransactionConfig,
 } from '@solana/kit';
 import { address } from '@solana/addresses';
-import { fetchAndMergeNetworkConfigs } from '../hooks/useAvailableNetworks';
+import { fetchAndMergeNetworkConfigs } from '../blockchain/network-configs';
 import {
   buildOffchainMessageV1,
   parseOffchainMessageV1,
@@ -49,7 +49,7 @@ import type {
   SolanaAccount,
   SolanaSignInInputFields,
   TransactionEffects,
-} from '../blockchain/solana';
+} from '../blockchain';
 import type {
   DAppSignAllTransactionsApprovalPayload,
   DAppSignInApprovalPayload,
@@ -58,7 +58,7 @@ import type {
   DAppSignTransactionApprovalPayload,
   DAppSignAndSendTransactionApprovalPayload,
   DAppTransactionRequest,
-} from '../types/dapp-approval';
+} from '../types';
 
 export interface DecodedDAppMessage {
   text: string;

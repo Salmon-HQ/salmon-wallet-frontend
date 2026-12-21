@@ -9,6 +9,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import { ESLint } from 'eslint';
+import { existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 
@@ -28,7 +29,7 @@ describe('powerups boundary', () => {
     ["import { encrypt } from '../crypto';", 'no-restricted-imports'],
     ["import { getStorage } from '../storage';", 'no-restricted-imports'],
     [
-      "import { SolanaAccount } from '../blockchain/solana/SolanaAccount';",
+      "import { SolanaAccount } from '../blockchain/solana/solana-account';",
       'no-restricted-imports',
     ],
     ["import { partiallySignTransaction } from '@solana/kit';", 'no-restricted-imports'],
@@ -53,6 +54,43 @@ describe('powerups boundary', () => {
       'no-restricted-imports',
     ],
     ["import { ReceivedSignatureContext } from '../core';", 'no-restricted-imports'],
+    [
+      "import { signAndSendPreparedSolanaTransactions } from '../core/prepared-transactions';",
+      'no-restricted-imports',
+    ],
+    ["import { signAndSendPreparedSolanaTransactions } from '../core';", 'no-restricted-imports'],
+    [
+      "import { signAndSendPreparedSolanaTransactions } from '@salmon/shared';",
+      'no-restricted-imports',
+    ],
+    [
+      "import { signAndSendPreparedSolanaTransactions } from '../core/prepared-transactions.js';",
+      'no-restricted-imports',
+    ],
+    [
+      "import { signAndSendPreparedSolanaTransactions } from '../core/index.js';",
+      'no-restricted-imports',
+    ],
+    [
+      "import { useSolanaPayTransactionRequest } from '../hooks/useSolanaPayTransactionRequest.js';",
+      'no-restricted-imports',
+    ],
+    [
+      "import { useRequestReceivedSignature } from '../core/confirmation/received.js';",
+      'no-restricted-imports',
+    ],
+    ["import { useNftBurn } from '../hooks/useNftBurn';", 'no-restricted-imports'],
+    ["import { useNftTransfer } from '../hooks/useNftTransfer.js';", 'no-restricted-imports'],
+    ["import { useNftBurn } from '../hooks';", 'no-restricted-imports'],
+    ["import { useNftTransfer } from '@salmon/shared';", 'no-restricted-imports'],
+    ["import { FALLBACK_RATES } from '../api/services/exchange-rates';", 'no-restricted-imports'],
+    [
+      "import { FALLBACK_RATES } from '../api/services/exchange-rates.js';",
+      'no-restricted-imports',
+    ],
+    ["import { FALLBACK_RATES } from '../api/services';", 'no-restricted-imports'],
+    ["import { FALLBACK_RATES } from '../api';", 'no-restricted-imports'],
+    ["import { FALLBACK_RATES } from '@salmon/shared';", 'no-restricted-imports'],
     [
       "import * as shared from '@salmon/shared';\nexport const s = shared;",
       'no-restricted-imports',
@@ -100,10 +138,28 @@ describe('powerups boundary', () => {
     ['packages/ui/src/components/MemoPage/MemoPage.tsx', "import { SolanaPayRequest } from '..';"],
     ['packages/ui/src/powerups.ts', "import { SolanaPayRequest } from './components';"],
     [
-      'apps/extension/src/pages/home/powerupBodies.tsx',
+      'apps/extension/src/pages/home/powerup-bodies.tsx',
       "import { SolanaPayRequest } from '@salmon/ui';",
     ],
+    [
+      'apps/extension/src/pages/home/powerup-bodies.tsx',
+      "import { clearSessionKey } from '../../utils/session-key-cache';",
+    ],
+    [
+      'apps/extension/src/pages/home/powerup-bodies.tsx',
+      "import { sessionArea } from '../../utils/storage-compat';",
+    ],
+    [
+      'apps/extension/src/pages/home/powerup-bodies.tsx',
+      "import { sessionArea } from '../../utils/storage-compat.js';",
+    ],
+    [
+      'apps/extension/src/pages/home/powerup-bodies.tsx',
+      "import { clearSessionKey } from '../../utils/session-key-cache.js';",
+    ],
   ])('fails in %s on %s', async (file, code) => {
+    // A row naming a file that moved would still lint a path nothing lives at.
+    expect(existsSync(path.join(REPO_ROOT, file))).toBe(true);
     const rules = await lint(`${code}\nexport {};`, path.join(REPO_ROOT, file));
     expect(rules).toContain('no-restricted-imports');
   });

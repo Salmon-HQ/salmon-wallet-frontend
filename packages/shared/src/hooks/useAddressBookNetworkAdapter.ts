@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 
-import type { AddressBookNetwork, NetworkAdapter } from '../types/address';
-import type { BlockchainType } from '../types/blockchain';
+import type { AddressBookNetwork, NetworkAdapter } from '../types';
+import type { BlockchainType } from '../config';
 
 const toAddressBookNetwork = (network: { id: string; name: string }): AddressBookNetwork => ({
   id: network.id,

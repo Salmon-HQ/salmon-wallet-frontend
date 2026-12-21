@@ -2,9 +2,9 @@
  * Account utilities for wallet derivation path handling and blockchain type detection.
  */
 
-import type { SolanaAccount, WatchOnlySolanaAccount } from '../blockchain/solana';
-import type { BitcoinAccount } from '../blockchain/bitcoin';
-import type { EthereumAccount } from '../blockchain/ethereum';
+import type { SolanaAccount, WatchOnlySolanaAccount } from '../blockchain';
+import type { BitcoinAccount } from '../blockchain';
+import type { EthereumAccount } from '../blockchain';
 import bs58 from 'bs58';
 import {
   createSolanaAccount,
@@ -15,17 +15,20 @@ import {
 } from '../blockchain/solana';
 import { createBitcoinAccount, BITCOIN_NETWORKS } from '../blockchain/bitcoin';
 import { createEthereumAccount, ETHEREUM_NETWORKS } from '../blockchain/ethereum';
-import { bitcoinApiFunctions } from '../api/services/bitcoin';
-import { solanaApiFunctions } from '../api/services/solana';
-import { ethereumApiFunctions } from '../api/services/ethereum';
-import type { BlockchainAccount, BlockchainType } from '../types/blockchain';
-import type { Account, AccountSecret } from '../types/account';
-import type { AccountKeyInfo } from '../types/settings';
+import {
+  bitcoinApiFunctions,
+  solanaApiFunctions,
+  ethereumApiFunctions,
+  isBackendNetworkEnabled,
+} from '../api';
+import type { BlockchainType } from '../config';
+import type { BlockchainAccount } from '../types';
+import type { Account, AccountSecret } from '../types';
+import type { AccountKeyInfo } from '../types';
 import { getBlockchainFromNetworkId } from '../config/blockchains';
 import { isSeedVaultAccount } from './account-secret';
 import { isMainnetNetworkId, isNetworkChosen } from './network';
-import { isBackendNetworkEnabled } from '../api/services/network';
-import { fetchAndMergeNetworkConfigs } from '../hooks/useAvailableNetworks';
+import { fetchAndMergeNetworkConfigs } from '../blockchain/network-configs';
 
 // Re-export for backward compatibility — canonical definition is in config/blockchains
 export { getBlockchainFromNetworkId } from '../config/blockchains';

@@ -83,7 +83,7 @@ jest.mock('../../src/contexts/BiometricContext', () => ({
   }),
 }));
 
-jest.mock('../../src/utils/sinkAndFloat', () => ({ FLOAT_DELAY_MS: 0 }));
+jest.mock('../../src/utils/sink-and-float', () => ({ FLOAT_DELAY_MS: 0 }));
 
 jest.mock('react-native-reanimated', () => ({
   __esModule: true,

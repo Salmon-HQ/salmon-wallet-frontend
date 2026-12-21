@@ -1,0 +1,1 @@
+export { SeedWordInput } from './SeedWordInput';

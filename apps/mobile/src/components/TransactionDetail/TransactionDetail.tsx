@@ -43,7 +43,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Card } from '../Card';
 import { IconBubble } from '../IconBubble';
 import { KeyValueRow } from '../KeyValueRow';
-import { TextButton } from '../Button';
+import { TextButton } from '../TextButton';
 import { ExplorerLinkButton } from '../ExplorerLinkButton';
 import { transactionTypeConfigFor, TYPE_LABEL_KEYS } from '../TransactionMark';
 import { TransactionDetailDeveloper } from './TransactionDetailDeveloper';

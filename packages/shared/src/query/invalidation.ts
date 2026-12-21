@@ -1,6 +1,6 @@
 import { useCallback } from 'react';
 import { type QueryClient, useQueryClient } from '@tanstack/react-query';
-import type { NetworkId } from '../types/blockchain';
+import type { NetworkId } from '../types';
 
 export type InvalidationKind = 'balance' | 'nfts' | 'avatar-nfts' | 'transactions';
 

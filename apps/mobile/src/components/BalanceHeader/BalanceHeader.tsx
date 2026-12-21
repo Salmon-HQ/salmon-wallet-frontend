@@ -56,7 +56,7 @@ import {
   SINK_EXIT_SCALE,
   SINK_FLOAT_TRAVEL,
   floatEntering,
-} from '../../utils/sinkAndFloat';
+} from '../../utils/sink-and-float';
 import { ChainSelector } from './ChainSelector';
 import { IconBubble } from '../IconBubble';
 import { ValueActionsRow } from '../ValueActionsRow';

@@ -7,7 +7,7 @@ import { cleanup, fireEvent, screen } from '@testing-library/react';
 import { CURRENCY_ITEMS } from '@salmon/shared';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { renderInMode } from '../../test/renderInMode';
+import { renderInMode } from '../../../test/render-in-mode';
 import { CurrencySelector } from './CurrencySelector';
 
 vi.mock('react-i18next', () => ({
