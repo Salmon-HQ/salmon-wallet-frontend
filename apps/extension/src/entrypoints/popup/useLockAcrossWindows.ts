@@ -1,6 +1,6 @@
 import { useEffect, useRef, type MutableRefObject } from 'react';
 import { browser } from 'wxt/browser';
-import { isOwnStoredAccountsWrite, STORAGE_KEYS } from '@salmon/shared';
+import { isOwnStoredAccountsWrite, storedAccountsChange } from '@salmon/shared';
 import { sessionArea } from '../../utils/storage-compat';
 
 /** Written to session storage when a window locks; every other window reads it. */
@@ -132,7 +132,7 @@ export function useLockAcrossWindows({
         lockFromElsewhere();
         return;
       }
-      const listChange = areaName === 'local' ? changes[STORAGE_KEYS.ACCOUNTS] : undefined;
+      const listChange = areaName === 'local' ? storedAccountsChange(changes) : undefined;
       if (listChange) onWalletListChanged(listChange.newValue);
     };
     browser.storage.onChanged.addListener(onChanged);

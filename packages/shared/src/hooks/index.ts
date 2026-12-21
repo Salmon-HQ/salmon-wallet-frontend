@@ -14,6 +14,7 @@ export type { UseAccountsState, UseAccountsActions } from './useAccounts';
 export {
   DuplicateAccountError,
   isOwnStoredAccountsWrite,
+  storedAccountsChange,
   VaultReadRefusedError,
   withVaultWriteLock,
 } from './useAccountsMutationHelpers';
