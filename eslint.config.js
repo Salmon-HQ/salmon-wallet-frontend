@@ -136,6 +136,13 @@ const POWERUP_DOORS = [
 // One Powerups-boundary block per package, because a file gets only the last
 // `no-restricted-imports` config that matches it: each block carries the
 // Powerup doors plus the ownership patterns of the package its files live in.
+// no-restricted-imports does not visit TSImportType, so it misses
+// `import('@solana/web3.js').Commitment`.
+const WEB3_IMPORT_TYPE = {
+  selector: 'TSImportType[source.value="@solana/web3.js"]',
+  message: "'@solana/web3.js' import is restricted from being used by a pattern.",
+};
+
 const powerupBoundary = (files, ownership = [], ignores = []) => ({
   files,
   ignores: ['**/*.test.{ts,tsx}', ...ignores],
@@ -173,6 +180,13 @@ const powerupBoundary = (files, ownership = [], ignores = []) => ({
         message:
           'A Powerup never touches key material or signs: propose through requestSignature() (spec 027 §2).',
       },
+      {
+        // no-restricted-imports reads import declarations only.
+        selector: 'ImportExpression, CallExpression[callee.name="require"]',
+        message: 'A Powerup imports with import declarations, which the boundary reads.',
+      },
+      // A file takes one no-restricted-syntax list: this one replaces the general one.
+      WEB3_IMPORT_TYPE,
     ],
   },
 });
@@ -413,13 +427,7 @@ export default [
     plugins: { '@typescript-eslint': typescript },
     rules: {
       '@typescript-eslint/no-restricted-imports': ['error', { patterns: ['@solana/web3.js'] }],
-      'no-restricted-syntax': [
-        'error',
-        {
-          selector: 'TSImportType[source.value="@solana/web3.js"]',
-          message: "'@solana/web3.js' import is restricted from being used by a pattern.",
-        },
-      ],
+      'no-restricted-syntax': ['error', WEB3_IMPORT_TYPE],
     },
   },
   // A mobile test that mocks `@salmon/shared` starts from the real package
