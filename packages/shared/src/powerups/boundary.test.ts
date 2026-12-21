@@ -191,6 +191,22 @@ describe('powerups boundary', () => {
       'apps/extension/src/pages/home/powerup-bodies.tsx',
       "import { clearSessionKey } from '../../utils/session-key-cache.js';",
     ],
+    [
+      'apps/mobile/src/components/MemoScreen/MemoScreen.tsx',
+      "import { signAndSendSolanaTransaction } from '@salmon/shared/src/core/broadcast';",
+    ],
+    [
+      'apps/mobile/src/components/PaymentsScreen/PaymentsScreen.tsx',
+      "import { signAndSendSolanaTransaction } from '@salmon/shared/src/core/broadcast';",
+    ],
+    [
+      'apps/mobile/src/components/SkrScreen/SkrScreen.tsx',
+      "import { signAndSendSolanaTransaction } from '@salmon/shared/src/core/broadcast';",
+    ],
+    [
+      'apps/mobile/src/components/SwapScreen/SwapScreen.tsx',
+      "import { signAndSendSolanaTransaction } from '@salmon/shared/src/core/broadcast';",
+    ],
   ])('fails in %s on %s', async (file, code) => {
     // A row naming a file that moved would still lint a path nothing lives at.
     expect(existsSync(path.join(REPO_ROOT, file))).toBe(true);
