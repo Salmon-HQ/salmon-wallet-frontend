@@ -176,8 +176,9 @@ Package names: `@salmon/shared`, `@salmon/ui`, `@salmon/mobile`,
 - Architecture: `pnpm check:architecture` (strict in CI) after adding a
   backend request or any network call. `apiClient` is used
   only under `packages/shared/src/api`, and `fetch` and axios only under
-  `packages/shared/src/api` and `packages/shared/src/blockchain`, so what
-  leaves the device can be read in two folders. A Powerup id written outside
+  `packages/shared/src/api`, `packages/shared/src/blockchain` and
+  `packages/shared/src/analytics`, so what leaves the device can be read in
+  three folders. A Powerup id written outside
   its manifest (`id === 'swap'`) is compared with or passed to a value typed
   `PowerupId` or a union that holds it (`HomeSubTabKey`), or written
   `'swap' satisfies PowerupId`, never a plain `string`, so `tsc` rejects a

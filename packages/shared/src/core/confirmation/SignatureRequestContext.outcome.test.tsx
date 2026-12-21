@@ -19,7 +19,8 @@ vi.mock('../../contexts/PendingTransactionsContext', () => ({
 }));
 
 import { SolanaTransactionMismatchError } from '../verify';
-import { SignatureRequestProvider, useSignatureRequestContext } from './SignatureRequestContext';
+import { useSignatureRequestContext } from './SignatureRequestContext';
+import { WalletSignatureRequestProvider as SignatureRequestProvider } from '../../contexts/WalletSignatureRequestProvider';
 
 const ACCOUNT = { address: 'acct' } as never;
 

@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
-  SignatureRequestProvider,
+  WalletSignatureRequestProvider,
   isSignableSolanaAccount,
   useAccountsContext,
   useAnalyticsConsent,
@@ -651,11 +651,11 @@ function App() {
       ? activeBlockchainAccount
       : null;
   return (
-    <SignatureRequestProvider account={signingAccount}>
+    <WalletSignatureRequestProvider account={signingAccount}>
       <HomePage onAddAccount={handleAddAccountFromHome} />
       <ConfirmationHost />
       <PhraseBackupSheet />
-    </SignatureRequestProvider>
+    </WalletSignatureRequestProvider>
   );
 }
 

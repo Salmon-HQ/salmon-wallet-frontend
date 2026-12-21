@@ -6,13 +6,23 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import i18n from 'i18next';
-import { useSignatureRequestContext } from './SignatureRequestContext';
-import type { PendingSignatureRequest, SignatureRequestReceipt } from './SignatureRequestContext';
+import { buildConfirmationReceipt, useSignatureRequestContext } from '../core';
+import type {
+  ConfirmationReceiptView,
+  PendingSignatureRequest,
+  SignatureRequestReceipt,
+} from '../core';
 
 export interface SignatureRequestHost {
   request: PendingSignatureRequest | null;
   /** The signed outcome to show, once the wave has left. */
   receipt: SignatureRequestReceipt | null;
+  /** What the receipt draws for `receipt`; `null` while there is none. */
+  receiptView: ConfirmationReceiptView | null;
+  /** A request or a receipt is up. */
+  isOpen: boolean;
+  /** The request on review is being signed. */
+  isSigning: boolean;
   /** Whole seconds until `expiresAt`; `null` when the proposal never expires. */
   secondsLeft: number | null;
   /** True while a refreshed proposal is being built. */
@@ -127,9 +137,17 @@ export function useSignatureRequestHost(): SignatureRequestHost {
     });
   }, [expired, pending, secondsLeft]);
 
+  const receiptView = useMemo(
+    () => (receipt ? buildConfirmationReceipt(receipt) : null),
+    [receipt]
+  );
+
   return {
     request: pending,
     receipt,
+    receiptView,
+    isOpen: pending !== null || receiptView !== null,
+    isSigning: pending?.phase === 'signing',
     secondsLeft,
     refreshing,
     confirmLabel,

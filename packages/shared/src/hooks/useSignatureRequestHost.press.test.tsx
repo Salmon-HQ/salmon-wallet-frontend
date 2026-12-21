@@ -9,11 +9,11 @@
 import React from 'react';
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import { SignatureRequestProvider } from './SignatureRequestContext';
+import { SignatureRequestProvider } from '../core/confirmation/SignatureRequestContext';
 import { useSignatureRequestHost } from './useSignatureRequestHost';
-import { useRequestReceivedSignature } from './received';
-import { PhraseBackupContext, type PhraseBackupValue } from '../../contexts/PhraseBackupContext';
-import type { ReceivedTransactionProposal } from './types';
+import { useRequestReceivedSignature } from '../core/confirmation/received';
+import { PhraseBackupContext, type PhraseBackupValue } from '../contexts/PhraseBackupContext';
+import type { ReceivedTransactionProposal } from '../core/confirmation/types';
 
 vi.mock('i18next', () => ({
   default: {

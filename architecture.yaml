@@ -262,8 +262,8 @@ rules:
   - id: network-calls
     kind: text
     label: network call
-    statement: '`fetch`, axios and `XMLHttpRequest` appear only in `packages/shared/src/api` and `packages/shared/src/blockchain`, so what leaves the device can be read in two folders. A listed file is judged whole, so a second call added to it is not caught. A `fetch` reached through another name (`const g = fetch`) or written with a space before its parenthesis is not seen.'
-    fix: fetch, axios and XMLHttpRequest live under packages/shared/src/api and packages/shared/src/blockchain. Move the call there.
+    statement: '`fetch`, axios and `XMLHttpRequest` appear only in `packages/shared/src/api`, `packages/shared/src/blockchain` and `packages/shared/src/analytics`, so what leaves the device can be read in three folders. A listed file is judged whole, so a second call added to it is not caught. A `fetch` reached through another name (`const g = fetch`) or written with a space before its parenthesis is not seen.'
+    fix: fetch, axios and XMLHttpRequest live under packages/shared/src/api, packages/shared/src/blockchain and packages/shared/src/analytics. Move the call there.
     match:
       - pattern: '(?<![\w.$])(?:(?:window|globalThis|self)\.)?fetch\('
         matches: 'const res = await window.fetch(url);'
@@ -277,10 +277,9 @@ rules:
     except:
       - shared-api
       - shared-blockchain
-    exceptionsNote: Files that open a network call outside api and blockchain today.
-    exceptions:
-      - apps/mobile/src/updates/useStoreUpdateGate.ts
-      - packages/shared/src/analytics/transport.ts
+      - shared-analytics
+    exceptionsNote: Files that open a network call outside api, blockchain and analytics today.
+    exceptions: []
 
   - id: powerup-ids
     kind: custom
@@ -416,9 +415,7 @@ rules:
         - shared-utils
         - shared-locales
     exceptionsNote: Imports that go up a layer today.
-    exceptions:
-      - packages/shared/src/core/confirmation/SignatureRequestContext.tsx -> packages/shared/src/contexts/PendingTransactionsContext.tsx
-      - packages/shared/src/core/confirmation/SignatureRequestContext.tsx -> packages/shared/src/contexts/PhraseBackupContext.tsx
+    exceptions: []
 
   - id: hook-names
     kind: names
@@ -624,8 +621,6 @@ rules:
       - packages/shared/src/core/broadcast/solana.ts -> packages/shared/src/blockchain/solana/transaction-request-checks.ts
       - packages/shared/src/core/broadcast/solana.ts -> packages/shared/src/blockchain/solana/transaction-request.ts
       - packages/shared/src/core/confirmation/SignatureRequestContext.tsx -> packages/shared/src/blockchain/solana/confirm.ts
-      - packages/shared/src/core/confirmation/SignatureRequestContext.tsx -> packages/shared/src/contexts/PendingTransactionsContext.tsx
-      - packages/shared/src/core/confirmation/SignatureRequestContext.tsx -> packages/shared/src/contexts/PhraseBackupContext.tsx
       - packages/shared/src/core/prepared-transactions.ts -> packages/shared/src/blockchain/solana/confirm.ts
       - packages/shared/src/core/verify/swap-effects.ts -> packages/shared/src/blockchain/solana/simulation.ts
       - packages/shared/src/factories/account-factory.ts -> packages/shared/src/utils/account-secret.ts
@@ -857,3 +852,46 @@ rules:
       - packages/shared/src/utils/stored-clash.ts -> packages/shared/src/blockchain/solana/factory.ts
       - packages/shared/src/utils/stored-clash.ts -> packages/shared/src/config/blockchains.ts
       - packages/shared/src/utils/stored-clash.ts -> packages/shared/src/crypto/mnemonic.ts
+
+  - id: screen-reach
+    kind: imports
+    label: screen reaches below the hooks
+    statement: A screen or a screen component imports no value from shared's api, blockchain, core, crypto, factories or storage folders; it reaches them through a hook or a context. A type import is not judged, since a type carries no behaviour. The check reads named imports; a namespace import of the package, an import built at run time and `require` are not seen.
+    fix: Reach it through a hook in packages/shared/src/hooks (or a context) that owns the logic, so it is written and tested once.
+    trace: values
+    bans:
+      - from: mobile-routes
+        to:
+          - shared-api
+          - shared-blockchain
+          - shared-core
+          - shared-crypto
+          - shared-factories
+          - shared-storage
+      - from: mobile-components
+        to:
+          - shared-api
+          - shared-blockchain
+          - shared-core
+          - shared-crypto
+          - shared-factories
+          - shared-storage
+      - from: ui-components
+        to:
+          - shared-api
+          - shared-blockchain
+          - shared-core
+          - shared-crypto
+          - shared-factories
+          - shared-storage
+      - from: extension-pages
+        to:
+          - shared-api
+          - shared-blockchain
+          - shared-core
+          - shared-crypto
+          - shared-factories
+          - shared-storage
+    exceptionsNote: Screens that reach below the hooks today.
+    exceptions:
+      - apps/mobile/app/(auth)/seed-vault.tsx -> packages/shared/src/blockchain/solana/seed-vault-signer.ts

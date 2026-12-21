@@ -265,6 +265,11 @@ export type { PhraseBackupStep, UsePhraseBackupSheetResult } from './usePhraseBa
 export type { PasswordConfirmState, UsePasswordConfirmParams } from './usePasswordConfirm';
 export { useNftsGrid } from './useNftsGrid';
 export type { NftSpamNotice, UseNftsGridParams } from './useNftsGrid';
+export { useCreateWallet } from './useCreateWallet';
+export type { CreateWalletErrorWording } from './useCreateWallet';
+export { useNewRecoveryPhrase } from './useNewRecoveryPhrase';
+export { usePasswordStrengthLabel } from './usePasswordStrengthLabel';
+export { usePendingPhrase } from './usePendingPhrase';
 export { useRecoveryPhraseEntry } from './useRecoveryPhraseEntry';
 export { useSetupPasswordForm } from './useSetupPasswordForm';
 export type { UseSetupPasswordFormParams } from './useSetupPasswordForm';
@@ -366,3 +371,10 @@ export { useFiatLine } from './useFiatLine';
 export { useTotalNote } from './useTotalNote';
 export { useDeferredFeeEstimate } from './useDeferredFeeEstimate';
 export { useHeldSheetSize } from './useHeldSheetSize';
+
+// The confirmation window's state, controls and receipt, read by both hosts
+export { useSignatureRequestHost } from './useSignatureRequestHost';
+export type { SignatureRequestHost } from './useSignatureRequestHost';
+
+// The Sign-In With Solana message an approval previews, built as it is signed
+export { useSignInMessage } from './useSignInMessage';

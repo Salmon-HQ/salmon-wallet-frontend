@@ -116,9 +116,9 @@ Exceptions (2): Files that call the backend client outside api today.
 
 ### network call
 
-`fetch`, axios and `XMLHttpRequest` appear only in `packages/shared/src/api` and `packages/shared/src/blockchain`, so what leaves the device can be read in two folders. A listed file is judged whole, so a second call added to it is not caught. A `fetch` reached through another name (`const g = fetch`) or written with a space before its parenthesis is not seen.
+`fetch`, axios and `XMLHttpRequest` appear only in `packages/shared/src/api`, `packages/shared/src/blockchain` and `packages/shared/src/analytics`, so what leaves the device can be read in three folders. A listed file is judged whole, so a second call added to it is not caught. A `fetch` reached through another name (`const g = fetch`) or written with a space before its parenthesis is not seen.
 
-Fix: fetch, axios and XMLHttpRequest live under packages/shared/src/api and packages/shared/src/blockchain. Move the call there.
+Fix: fetch, axios and XMLHttpRequest live under packages/shared/src/api, packages/shared/src/blockchain and packages/shared/src/analytics. Move the call there.
 
 A file breaks the rule when it matches any of:
 
@@ -126,12 +126,11 @@ A file breaks the rule when it matches any of:
 - `(?:from\s*|require\(\s*|import\(\s*)['"]axios['"]`
 - `\bnew\s+XMLHttpRequest\b`
 
-Files in `shared-api`, `shared-blockchain` are not judged.
+Files in `shared-api`, `shared-blockchain`, `shared-analytics` are not judged.
 
-Exceptions (2): Files that open a network call outside api and blockchain today.
+Exceptions (0): Files that open a network call outside api, blockchain and analytics today.
 
-- `apps/mobile/src/updates/useStoreUpdateGate.ts`
-- `packages/shared/src/analytics/transport.ts`
+None.
 
 ### powerup id
 
@@ -257,10 +256,9 @@ Flow: `shared-root` → `shared-kit` → `shared-hooks` / `shared-contexts` / `s
 
 Any other area may be imported. An import whose file is itself inside a banned area is not judged by that ban.
 
-Exceptions (2): Imports that go up a layer today.
+Exceptions (0): Imports that go up a layer today.
 
-- `packages/shared/src/core/confirmation/SignatureRequestContext.tsx -> packages/shared/src/contexts/PendingTransactionsContext.tsx`
-- `packages/shared/src/core/confirmation/SignatureRequestContext.tsx -> packages/shared/src/contexts/PhraseBackupContext.tsx`
+None.
 
 ### hook name
 
@@ -391,7 +389,7 @@ From outside an area, an import reaches only one of its entries:
 
 Only files in `shared` are judged.
 
-Exceptions (275): Imports that reach inside another shared folder today.
+Exceptions (273): Imports that reach inside another shared folder today.
 
 - `packages/shared/src/api/services/bitcoin.ts -> packages/shared/src/utils/decimals.ts`
 - `packages/shared/src/api/services/ethereum.ts -> packages/shared/src/utils/decimals.ts`
@@ -435,8 +433,6 @@ Exceptions (275): Imports that reach inside another shared folder today.
 - `packages/shared/src/core/broadcast/solana.ts -> packages/shared/src/blockchain/solana/transaction-request-checks.ts`
 - `packages/shared/src/core/broadcast/solana.ts -> packages/shared/src/blockchain/solana/transaction-request.ts`
 - `packages/shared/src/core/confirmation/SignatureRequestContext.tsx -> packages/shared/src/blockchain/solana/confirm.ts`
-- `packages/shared/src/core/confirmation/SignatureRequestContext.tsx -> packages/shared/src/contexts/PendingTransactionsContext.tsx`
-- `packages/shared/src/core/confirmation/SignatureRequestContext.tsx -> packages/shared/src/contexts/PhraseBackupContext.tsx`
 - `packages/shared/src/core/prepared-transactions.ts -> packages/shared/src/blockchain/solana/confirm.ts`
 - `packages/shared/src/core/verify/swap-effects.ts -> packages/shared/src/blockchain/solana/simulation.ts`
 - `packages/shared/src/factories/account-factory.ts -> packages/shared/src/utils/account-secret.ts`
@@ -668,3 +664,24 @@ Exceptions (275): Imports that reach inside another shared folder today.
 - `packages/shared/src/utils/stored-clash.ts -> packages/shared/src/blockchain/solana/factory.ts`
 - `packages/shared/src/utils/stored-clash.ts -> packages/shared/src/config/blockchains.ts`
 - `packages/shared/src/utils/stored-clash.ts -> packages/shared/src/crypto/mnemonic.ts`
+
+### screen reaches below the hooks
+
+A screen or a screen component imports no value from shared's api, blockchain, core, crypto, factories or storage folders; it reaches them through a hook or a context. A type import is not judged, since a type carries no behaviour. The check reads named imports; a namespace import of the package, an import built at run time and `require` are not seen.
+
+Fix: Reach it through a hook in packages/shared/src/hooks (or a context) that owns the logic, so it is written and tested once.
+
+| Area | May not import |
+| --- | --- |
+| `mobile-routes` | `shared-api`, `shared-blockchain`, `shared-core`, `shared-crypto`, `shared-factories`, `shared-storage` |
+| `mobile-components` | `shared-api`, `shared-blockchain`, `shared-core`, `shared-crypto`, `shared-factories`, `shared-storage` |
+| `ui-components` | `shared-api`, `shared-blockchain`, `shared-core`, `shared-crypto`, `shared-factories`, `shared-storage` |
+| `extension-pages` | `shared-api`, `shared-blockchain`, `shared-core`, `shared-crypto`, `shared-factories`, `shared-storage` |
+
+Any other area may be imported. An import whose file is itself inside a banned area is not judged by that ban.
+
+Each value name is judged at the file that declares it, through re-exports; a type-only name is not judged.
+
+Exceptions (1): Screens that reach below the hooks today.
+
+- `apps/mobile/app/(auth)/seed-vault.tsx -> packages/shared/src/blockchain/solana/seed-vault-signer.ts`

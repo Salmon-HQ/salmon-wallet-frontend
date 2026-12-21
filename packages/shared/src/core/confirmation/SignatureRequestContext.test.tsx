@@ -5,13 +5,14 @@ import React from 'react';
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { SignatureRequestProvider, useSignatureRequestContext } from './SignatureRequestContext';
+import { useSignatureRequestContext } from './SignatureRequestContext';
+import { WalletSignatureRequestProvider as SignatureRequestProvider } from '../../contexts/WalletSignatureRequestProvider';
 import { SolanaOutcomeUnknownError } from '../../blockchain/solana/confirm';
 import {
   PendingTransactionsProvider,
   usePendingTransactions,
 } from '../../contexts/PendingTransactionsContext';
-import { useSignatureRequestHost } from './useSignatureRequestHost';
+import { useSignatureRequestHost } from '../../hooks/useSignatureRequestHost';
 import { NoSigningAccountError, SignatureRequestCancelledError } from './types';
 import type { TransactionProposal } from './types';
 

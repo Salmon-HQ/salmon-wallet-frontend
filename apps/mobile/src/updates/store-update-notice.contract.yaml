@@ -10,7 +10,7 @@ chains:
   - name: app
     steps:
       - at: 'apps/mobile/src/updates/useStoreUpdateGate.ts#useStoreUpdateGate'
-      - at: 'apps/mobile/src/updates/useStoreUpdateGate.ts#readPublishedFile'
+      - at: 'packages/shared/src/api/services/store-release.ts#readPublishedStoreRelease'
 backendRoutes: []
 networkNode: none
 leavesDevice:

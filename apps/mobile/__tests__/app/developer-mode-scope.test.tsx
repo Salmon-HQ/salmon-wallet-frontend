@@ -82,7 +82,7 @@ jest.mock('@salmon/shared', () =>
     }),
     // The confirmation provider and host are core's own (their own suites);
     // the layout only has to mount them.
-    SignatureRequestProvider: ({ children }: { children: React.ReactNode }) => children,
+    WalletSignatureRequestProvider: ({ children }: { children: React.ReactNode }) => children,
     isSignableSolanaAccount: () => false,
     useUserConfig: userConfig,
     MIRROR_NETWORK_IDS: { 'solana-mainnet': 'solana-devnet' },

@@ -39,36 +39,25 @@
  */
 
 import {
-  ApiError,
-  createAccount,
-  DuplicateAccountError,
-  importSeedVaultAccount,
-  IncorrectPasswordError,
   fontFamilyNative,
   generateAccountId,
   generateAccountName,
   getMirrorNetworks,
   getRandomAvatar,
   getScanNetworks,
-  getStashItem,
   fontScaleCap,
   fontSize,
   lineHeight,
-  passwordCheckErrorKey,
-  removeStashItem,
-  setStashItem,
   s,
   spacing,
-  STASH_KEYS,
   trackOnboardingEvent,
-  UnlockThrottledError,
   VaultReadRefusedError,
   useAccountsContext,
+  useCreateWallet,
+  usePendingPhrase,
   componentSizes,
   type Semantic,
   useSetupPasswordForm,
-  isSeedVaultError,
-  SeedVaultError,
 } from '@salmon/shared';
 import { LockIcon } from '../../src/icons';
 import { listSeedVaultAccounts } from '../../src/seed-vault/bridge';
@@ -139,19 +128,21 @@ export default function PasswordScreen() {
   // Only create and recover (the default) come here with a phrase in the
   // stash; protect and Seed Vault never take or put one back.
   const usesPhrase = !params.type || params.type === 'create' || params.type === 'recover';
+  const pendingPhrase = usePendingPhrase();
+  const createWallet = useCreateWallet();
 
   useEffect(() => {
     if (!usesPhrase) return;
     const loadMnemonic = async () => {
-      const stored = await getStashItem<string>(STASH_KEYS.PENDING_MNEMONIC);
+      const stored = await pendingPhrase.read();
       if (stored) {
         owedPhraseRef.current = stored;
         setMnemonic(stored);
-        await removeStashItem(STASH_KEYS.PENDING_MNEMONIC);
+        await pendingPhrase.clear();
       }
     };
     void loadMnemonic();
-  }, [usesPhrase]);
+  }, [usesPhrase, pendingPhrase]);
 
   // Back from here lands on the network question, whose choice opens a new
   // password screen that reads the phrase from the stash again. Leaving
@@ -160,11 +151,11 @@ export default function PasswordScreen() {
     () => () => {
       const owed = owedPhraseRef.current;
       if (!owed) return;
-      setStashItem(STASH_KEYS.PENDING_MNEMONIC, owed).catch((error) => {
+      pendingPhrase.stash(owed).catch((error) => {
         console.error('Failed to put the recovery phrase back:', error);
       });
     },
-    []
+    [pendingPhrase]
   );
 
   // A Seed Vault wallet (spec 037) arrives instead of a phrase: which seed,
@@ -318,25 +309,19 @@ export default function PasswordScreen() {
         // Asked of Seed Vault again, so the wallet is only ever an account
         // Seed Vault itself reports for that authorization.
         const listed = await listSeedVaultAccounts(seedVault.authToken);
-        if (
-          !listed.some(
-            (a) => a.derivationPath === seedVault.derivationPath && a.address === seedVault.address
-          )
-        ) {
-          throw new SeedVaultError('failed');
-        }
+        createWallet.confirmSeedVaultListed(listed, seedVault);
       } else if (!mnemonic) {
         throw new Error('No recovery phrase to create the wallet from');
       }
       identityRef.current ??= { id: generateAccountId(), avatar: getRandomAvatar() };
       const { account } = seedVault
-        ? await importSeedVaultAccount({
+        ? await createWallet.importSeedVault({
             ...identityRef.current,
             name: accountName,
             ...seedVault,
             networkId: 'solana-mainnet',
           })
-        : await createAccount({
+        : await createWallet.create({
             ...identityRef.current,
             name: accountName,
             mnemonic: mnemonic!,
@@ -360,24 +345,14 @@ export default function PasswordScreen() {
         setIsLoading(false);
         return;
       }
-      if (err instanceof IncorrectPasswordError || err instanceof UnlockThrottledError) {
+      if (createWallet.isPasswordRejection(err)) {
         setPasswordRejected(true);
       }
-      // Account setup calls the backend, so an unreachable server lands here
-      // too. Blaming the seed phrase for that sends users hunting for a lost
-      // wallet when all they need is a connection.
       setError(
-        isSeedVaultError(err)
-          ? t(`wallet.seedVault.errors.${err.reason}`)
-          : err instanceof DuplicateAccountError
-            ? t('wallet.import.errors.duplicate')
-            : err instanceof IncorrectPasswordError || err instanceof UnlockThrottledError
-              ? t(passwordCheckErrorKey(err, 'wallet.create.invalid_password'))
-              : err instanceof ApiError && err.isNetworkError()
-                ? t('wallet.create.recovery_network_error') ||
-                  'Could not reach the server. Check your connection and try again. Your seed phrase is fine.'
-                : t('wallet.create.recovery_error') ||
-                  'Failed to recover account. Please check your seed phrase and try again.'
+        createWallet.errorMessage(err, t, {
+          seedVault: true,
+          fallback: 'Failed to recover account. Please check your seed phrase and try again.',
+        })
       );
       setIsLoading(false);
       return;
@@ -437,6 +412,7 @@ export default function PasswordScreen() {
     state.counter,
     flowType,
     enrolmentPassword,
+    createWallet,
   ]);
 
   const forgotLink = offerReset && (

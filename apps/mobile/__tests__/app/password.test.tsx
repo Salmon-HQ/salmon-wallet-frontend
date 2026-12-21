@@ -18,6 +18,8 @@ const mockDisarm = jest.fn();
 const mockSeedVaultSelection = jest.fn((): unknown => null);
 const mockTrackOnboarding = jest.fn(async () => undefined);
 const mockRemember = jest.fn();
+const mockImportSeedVaultAccount = jest.fn();
+const mockListSeedVaultAccounts = jest.fn();
 /**
  * The wait's exit handoff, captured instead of auto-fired: navigation now
  * waits for the LoadingScreen's `onExited` (the wave must leave the screen
@@ -76,19 +78,33 @@ jest.mock('@salmon/shared', () =>
     ...jest.requireActual('../../../../packages/shared/src/hooks/useWaitExit'),
     // The real form hook: the checks and the wait it raises are what the tests assert.
     ...jest.requireActual('../../../../packages/shared/src/hooks/useSetupPasswordForm'),
-    createAccount: (...args: unknown[]) => mockCreateAccount(...args),
     generateAccountName: () => 'Account 3',
     getMirrorNetworks: jest.fn().mockResolvedValue({ 'solana-mainnet': 'solana-devnet' }),
     getScanNetworks: jest.fn().mockResolvedValue(['solana-mainnet']),
     getPendingSeedVaultSelection: () => mockSeedVaultSelection(),
-    getStashItem: (...args: unknown[]) => mockGetStashItem(...args),
-    removeStashItem: (...args: unknown[]) => mockRemoveStashItem(...args),
-    setStashItem: (...args: unknown[]) => mockSetStashItem(...args),
-    STASH_KEYS: { PENDING_MNEMONIC: 'pending-mnemonic' },
     trackOnboardingEvent: (...args: unknown[]) => mockTrackOnboarding(...(args as [])),
     useAccountsContext: () => mockUseAccountsContext(),
   })
 );
+
+// The factory the wallet creation hook builds the account with.
+jest.mock('../../../../packages/shared/src/factories/account-factory', () => ({
+  ...jest.requireActual('../../../../packages/shared/src/factories/account-factory'),
+  createAccount: (...args: unknown[]) => mockCreateAccount(...args),
+  importSeedVaultAccount: (...args: unknown[]) => mockImportSeedVaultAccount(...args),
+}));
+
+// The stash the pending phrase hook reads and writes.
+jest.mock('../../../../packages/shared/src/storage/stash', () => ({
+  ...jest.requireActual('../../../../packages/shared/src/storage/stash'),
+  getStashItem: (...args: unknown[]) => mockGetStashItem(...args),
+  removeStashItem: (...args: unknown[]) => mockRemoveStashItem(...args),
+  setStashItem: (...args: unknown[]) => mockSetStashItem(...args),
+}));
+jest.mock('../../../../packages/shared/src/storage/types', () => {
+  const actual = jest.requireActual('../../../../packages/shared/src/storage/types');
+  return { ...actual, STASH_KEYS: { ...actual.STASH_KEYS, PENDING_MNEMONIC: 'pending-mnemonic' } };
+});
 
 // The refusal dialog and the reset behind it are the real ones, over the
 // shared stand-in sheet.
@@ -257,6 +273,11 @@ jest.mock('../../src/components', () => {
   };
 });
 
+// The native Seed Vault, as the password step asks it which accounts it still lists.
+jest.mock('../../src/seed-vault/bridge', () => ({
+  listSeedVaultAccounts: (...args: unknown[]) => mockListSeedVaultAccounts(...args),
+}));
+
 jest.mock('../../src/contexts/EnrolmentPasswordContext', () => ({
   useEnrolmentPassword: () => ({ remember: (...args: unknown[]) => mockRemember(...args) }),
 }));
@@ -277,11 +298,14 @@ import PasswordScreen from '../../app/(auth)/password';
 import { finishClosing } from '../../test-utils/confirmSheetStandIn';
 import { Linking } from 'react-native';
 import {
+  ApiError,
   DuplicateAccountError,
+  SeedVaultError,
   VaultReadRefusedError,
   IncorrectPasswordError,
   UnlockThrottledError,
 } from '@salmon/shared';
+import { setPendingSeedVaultSelection } from '../../src/seed-vault/pending-selection';
 
 describe('PasswordScreen', () => {
   beforeEach(() => {
@@ -1041,6 +1065,120 @@ describe('PasswordScreen', () => {
 
       expect(screen.queryByText('wallet.protect.button')).toBeNull();
       expect(screen.queryByText('wallet.protect.remove_button')).toBeNull();
+    });
+  });
+
+  // One message per kind of failure while the wallet is created: the server,
+  // the password, and Seed Vault each say what went wrong in their own words.
+  describe('the message for each failure', () => {
+    const SELECTION = { authToken: 'token-1', derivationPath: 'bip32:/m/44', address: 'VaultAddr' };
+
+    const submit = async () => {
+      await waitFor(() => expect(screen.getByTestId('password-submit-button')).toBeTruthy());
+      fireEvent.changeText(
+        screen.getByPlaceholderText('wallet.create.passwordNew'),
+        'pw-fixture-valid'
+      );
+      fireEvent.changeText(
+        screen.getByPlaceholderText('wallet.create.passwordRepeat'),
+        'pw-fixture-valid'
+      );
+      fireEvent.press(screen.getByTestId('password-submit-button'));
+      await act(async () => {
+        jest.advanceTimersByTime(100);
+      });
+    };
+
+    beforeEach(() => {
+      jest.spyOn(console, 'error').mockImplementation(() => {});
+      setPendingSeedVaultSelection(null);
+    });
+
+    it('blames the connection, not the phrase, when the server cannot be reached', async () => {
+      mockCreateAccount.mockRejectedValueOnce(new ApiError('Network error', 0));
+      render(<PasswordScreen />);
+      await waitFor(() => expect(mockGetStashItem).toHaveBeenCalled());
+
+      await submit();
+
+      await waitFor(() =>
+        expect(screen.getByText('wallet.create.recovery_network_error')).toBeTruthy()
+      );
+      expect(screen.queryByText('wallet.create.recovery_error')).toBeNull();
+    });
+
+    it('points at the phrase when the server answers with a failure', async () => {
+      mockCreateAccount.mockRejectedValueOnce(new ApiError('Internal Server Error', 500));
+      render(<PasswordScreen />);
+      await waitFor(() => expect(mockGetStashItem).toHaveBeenCalled());
+
+      await submit();
+
+      await waitFor(() => expect(screen.getByText('wallet.create.recovery_error')).toBeTruthy());
+      expect(screen.queryByText('wallet.create.recovery_network_error')).toBeNull();
+    });
+
+    it('says the password is wrong when creating the account refuses it', async () => {
+      mockCreateAccount.mockRejectedValueOnce(new IncorrectPasswordError());
+      render(<PasswordScreen />);
+      await waitFor(() => expect(mockGetStashItem).toHaveBeenCalled());
+
+      await submit();
+
+      await waitFor(() => expect(screen.getByText('wallet.create.invalid_password')).toBeTruthy());
+    });
+
+    it.each(['cancelled', 'revoked', 'unavailable', 'no-seeds', 'blocked', 'failed'] as const)(
+      'gives the Seed Vault reason when Seed Vault fails with %s',
+      async (reason) => {
+        useLocalSearchParams.mockReturnValue({ type: 'seed-vault' });
+        setPendingSeedVaultSelection(SELECTION);
+        mockListSeedVaultAccounts.mockResolvedValue([SELECTION]);
+        mockImportSeedVaultAccount.mockRejectedValueOnce(new SeedVaultError(reason));
+        render(<PasswordScreen />);
+
+        await submit();
+
+        await waitFor(() =>
+          expect(screen.getByText(`wallet.seedVault.errors.${reason}`)).toBeTruthy()
+        );
+        expect(screen.queryByText('wallet.create.recovery_error')).toBeNull();
+      }
+    );
+
+    it('says Seed Vault failed when it no longer lists the account picked', async () => {
+      useLocalSearchParams.mockReturnValue({ type: 'seed-vault' });
+      setPendingSeedVaultSelection(SELECTION);
+      mockListSeedVaultAccounts.mockResolvedValue([{ ...SELECTION, address: 'OtherAddr' }]);
+      render(<PasswordScreen />);
+
+      await submit();
+
+      await waitFor(() => expect(screen.getByText('wallet.seedVault.errors.failed')).toBeTruthy());
+      expect(mockImportSeedVaultAccount).not.toHaveBeenCalled();
+    });
+
+    it('creates the Seed Vault wallet from the account picked when it is still listed', async () => {
+      useLocalSearchParams.mockReturnValue({ type: 'seed-vault' });
+      setPendingSeedVaultSelection(SELECTION);
+      mockListSeedVaultAccounts.mockResolvedValue([SELECTION]);
+      mockImportSeedVaultAccount.mockResolvedValueOnce({ account: { id: 'vault-1' } });
+      render(<PasswordScreen />);
+
+      await submit();
+
+      await waitFor(() =>
+        expect(mockImportSeedVaultAccount).toHaveBeenCalledWith(
+          expect.objectContaining({
+            ...SELECTION,
+            name: 'Account 3',
+            networkId: 'solana-mainnet',
+          })
+        )
+      );
+      expect(mockListSeedVaultAccounts).toHaveBeenCalledWith('token-1');
+      expect(mockCreateAccount).not.toHaveBeenCalled();
+      expect(mockGetStashItem).not.toHaveBeenCalled();
     });
   });
 });

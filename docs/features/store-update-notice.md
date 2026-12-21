@@ -20,7 +20,7 @@ The diagram shows what the code can reach. A route or a node read hangs off the 
 flowchart TD
   a0(["Mobile app"])
   n1["apps/mobile/src/updates/useStoreUpdateGate.ts#useStoreUpdateGate"]
-  n2["apps/mobile/src/updates/useStoreUpdateGate.ts#readPublishedFile"]
+  n2["packages/shared/src/api/services/store-release.ts#readPublishedStoreRelease"]
   u0{{"www.salmonwallet.io"}}
   f0[/"The app opens on the installed version as if no update were required; no message is shown."/]
   f1[/"The wallet does not open: a screen says this version is no longer supported and the accounts and funds are safe, with one button that opens the app's page in the App Store or Google Play. The store address is fixed in the app, never read from the file. The screen cannot be dismissed."/]
@@ -38,7 +38,7 @@ flowchart TD
 | Kind | flow | check |
 | Owner | Luca | reviewer |
 | Networks | every network | check |
-| Steps, app | `apps/mobile/src/updates/useStoreUpdateGate.ts#useStoreUpdateGate` → `apps/mobile/src/updates/useStoreUpdateGate.ts#readPublishedFile` | check |
+| Steps, app | `apps/mobile/src/updates/useStoreUpdateGate.ts#useStoreUpdateGate` → `packages/shared/src/api/services/store-release.ts#readPublishedStoreRelease` | check |
 | Order of the steps as the flow | as listed in Steps | reviewer |
 | Backend routes | none | check |
 | Node reads | none | check |

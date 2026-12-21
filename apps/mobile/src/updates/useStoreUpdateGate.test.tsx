@@ -51,6 +51,19 @@ describe('useStoreUpdateGate', () => {
     );
   });
 
+  it('sends a plain GET with no header, body or credentials beyond the abort signal', async () => {
+    global.fetch = publish({ ios: { minimumVersion: '1.0.0' } });
+
+    const { result } = renderHook(() => useStoreUpdateGate());
+
+    await waitFor(() => expect(result.current.checking).toBe(false));
+    expect(global.fetch).toHaveBeenCalledTimes(1);
+    expect(global.fetch).toHaveBeenCalledWith(
+      'https://www.salmonwallet.io/app/mobile-release.json',
+      { signal: expect.any(AbortSignal), cache: 'no-store' }
+    );
+  });
+
   it('requires the update when the minimum is newer than this build', async () => {
     global.fetch = publish({
       ios: { minimumVersion: '1.2.0' },

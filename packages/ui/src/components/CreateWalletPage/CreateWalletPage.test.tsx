@@ -19,8 +19,9 @@ vi.mock('react-i18next', () => ({
   useTranslation: () => ({ t: (key: string) => key }),
 }));
 
-vi.mock('@salmon/shared', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@salmon/shared')>()),
+// Where the phrase hook takes its generator from.
+vi.mock('../../../../shared/src/crypto/mnemonic', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../../../../shared/src/crypto/mnemonic')>()),
   generateMnemonic: () => PHRASE,
 }));
 

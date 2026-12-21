@@ -54,6 +54,22 @@ describe('powerups boundary', () => {
       'no-restricted-imports',
     ],
     ["import { ReceivedSignatureContext } from '../core';", 'no-restricted-imports'],
+    ["import { SignatureRequestProvider } from '../core/confirmation';", 'no-restricted-imports'],
+    ["import { SignatureRequestProvider } from '@salmon/shared';", 'no-restricted-imports'],
+    [
+      "import { SignatureRequestProvider } from '../core/confirmation/SignatureRequestContext';",
+      'no-restricted-imports',
+    ],
+    [
+      "import { useSignatureRequestHost } from '../hooks/useSignatureRequestHost';",
+      'no-restricted-imports',
+    ],
+    [
+      "import { useSignatureRequestHost } from '../hooks/useSignatureRequestHost.js';",
+      'no-restricted-imports',
+    ],
+    ["import { useSignatureRequestHost } from '../hooks';", 'no-restricted-imports'],
+    ["import { useSignatureRequestHost } from '@salmon/shared';", 'no-restricted-imports'],
     [
       "import { signAndSendPreparedSolanaTransactions } from '../core/prepared-transactions';",
       'no-restricted-imports',
@@ -91,6 +107,24 @@ describe('powerups boundary', () => {
     ["import { FALLBACK_RATES } from '../api/services';", 'no-restricted-imports'],
     ["import { FALLBACK_RATES } from '../api';", 'no-restricted-imports'],
     ["import { FALLBACK_RATES } from '@salmon/shared';", 'no-restricted-imports'],
+    [
+      "import { useNewRecoveryPhrase } from '../hooks/useNewRecoveryPhrase';",
+      'no-restricted-imports',
+    ],
+    [
+      "import { useNewRecoveryPhrase } from '../hooks/useNewRecoveryPhrase.js';",
+      'no-restricted-imports',
+    ],
+    ["import { useNewRecoveryPhrase } from '../hooks';", 'no-restricted-imports'],
+    ["import { useNewRecoveryPhrase } from '@salmon/shared';", 'no-restricted-imports'],
+    ["import { usePendingPhrase } from '../hooks/usePendingPhrase';", 'no-restricted-imports'],
+    ["import { usePendingPhrase } from '../hooks/usePendingPhrase.js';", 'no-restricted-imports'],
+    ["import { usePendingPhrase } from '../hooks';", 'no-restricted-imports'],
+    ["import { usePendingPhrase } from '@salmon/shared';", 'no-restricted-imports'],
+    ["import { useCreateWallet } from '../hooks/useCreateWallet';", 'no-restricted-imports'],
+    ["import { useCreateWallet } from '../hooks/useCreateWallet.js';", 'no-restricted-imports'],
+    ["import { useCreateWallet } from '../hooks';", 'no-restricted-imports'],
+    ["import { useCreateWallet } from '@salmon/shared';", 'no-restricted-imports'],
     [
       "import * as shared from '@salmon/shared';\nexport const s = shared;",
       'no-restricted-imports',

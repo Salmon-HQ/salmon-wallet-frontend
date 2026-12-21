@@ -2454,6 +2454,16 @@ test('network-calls: every network spelling outside api and blockchain is a find
   assert.deepEqual(findingsOf('network-calls', files).sort(), expected);
 });
 
+test('network-calls: a network call in shared analytics passes; the same call one folder over is a finding', () => {
+  const files = {
+    'packages/shared/src/analytics/transport.ts': SPELLINGS.fetch,
+    'packages/shared/src/storage/transport.ts': SPELLINGS.fetch,
+  };
+  assert.deepEqual(findingsOf('network-calls', files), [
+    'network call: packages/shared/src/storage/transport.ts',
+  ]);
+});
+
 test('mobile-context-names: a provider passes, any other name in contexts is a finding, twins are not judged', () => {
   const files = {
     'apps/mobile/src/contexts/SendFlowProvider.tsx': EMPTY,
@@ -3180,4 +3190,60 @@ test('folder-index: every folder area of packages/shared has an entry, and the r
   );
   assert.deepEqual(Object.keys(realRule('folder-index').entries).sort(), folders.sort());
   assert.ok(!('valuesFree' in realRule('folder-index')));
+});
+
+const REACH_BARRELS = {
+  'packages/shared/src/index.ts':
+    "export * from './crypto';\nexport * from './storage';\nexport * from './hooks';\n",
+  'packages/shared/src/crypto/index.ts': "export * from './mnemonic';\n",
+  'packages/shared/src/crypto/mnemonic.ts': 'export const generateMnemonic = () => 1;\n',
+  'packages/shared/src/storage/index.ts': "export * from './types';\n",
+  'packages/shared/src/storage/types.ts':
+    "export const STASH_KEYS = { A: 'a' };\nexport type StashKey = string;\n",
+  'packages/shared/src/hooks/index.ts': "export * from './useNewRecoveryPhrase';\n",
+  'packages/shared/src/hooks/useNewRecoveryPhrase.ts':
+    'export const useNewRecoveryPhrase = () => 1;\n',
+};
+
+test('screen-reach: a route importing the phrase generator from the package root is a finding at the declaring file', () => {
+  const files = {
+    ...REACH_BARRELS,
+    'apps/mobile/app/(auth)/create.tsx': "import { generateMnemonic } from '@salmon/shared';\n",
+  };
+  assert.deepEqual(findingsOf('screen-reach', files), [
+    'screen reaches below the hooks: apps/mobile/app/(auth)/create.tsx -> packages/shared/src/crypto/mnemonic.ts',
+  ]);
+});
+
+test('screen-reach: a type from storage and a hook pass', () => {
+  const files = {
+    ...REACH_BARRELS,
+    'apps/mobile/app/(auth)/create.tsx':
+      "import type { StashKey } from '@salmon/shared/storage';\nimport { useNewRecoveryPhrase } from '@salmon/shared';\n",
+  };
+  assert.deepEqual(findingsOf('screen-reach', files), []);
+});
+
+test('screen-reach: each screen area importing a value from each of the six folders is a finding', () => {
+  const screens = {
+    'mobile-routes': 'apps/mobile/app/(app)/s.tsx',
+    'mobile-components': 'apps/mobile/src/components/S/S.tsx',
+    'ui-components': 'packages/ui/src/components/S/S.tsx',
+    'extension-pages': 'apps/extension/src/pages/s/S.tsx',
+  };
+  const folders = ['api', 'blockchain', 'core', 'crypto', 'factories', 'storage'];
+  const files = {};
+  const expected = [];
+  for (const name of folders) files[`packages/shared/src/${name}/v.ts`] = 'export const v = 1;\n';
+  for (const screen of Object.values(screens)) {
+    const up = '../'.repeat(screen.split('/').length - 1);
+    files[screen] = folders
+      .map((name, n) => `import { v as v${n} } from '${up}packages/shared/src/${name}/v';\n`)
+      .join('');
+    for (const name of folders)
+      expected.push(
+        `screen reaches below the hooks: ${screen} -> packages/shared/src/${name}/v.ts`
+      );
+  }
+  assert.deepEqual(findingsOf('screen-reach', files).sort(), expected.sort());
 });

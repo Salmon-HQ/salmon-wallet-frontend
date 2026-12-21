@@ -9,6 +9,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   DuplicateAccountError,
   IncorrectPasswordError,
+  SeedVaultError,
   UnlockThrottledError,
   VaultReadRefusedError,
 } from '@salmon/shared';
@@ -57,8 +58,6 @@ vi.mock('react-i18next', () => ({
 vi.mock('@salmon/shared', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@salmon/shared')>()),
   generateAccountName: () => 'Account #1',
-  ApiError: MockApiError,
-  createAccount: (...args: unknown[]) => mockCreateAccount(...args),
   getScanNetworks: async () => ['solana'],
   getMirrorNetworks: async () => ({}),
   trackOnboardingEvent: async () => undefined,
@@ -70,8 +69,22 @@ vi.mock('@salmon/shared', async (importOriginal) => ({
       protectWallet: mockProtectWallet,
     },
   ],
-  getPasswordStrengthLabel: (strength: string) => `strength-${strength}`,
   usePhraseBackup: () => ({ markUnconfirmed: mockMarkUnconfirmed }),
+}));
+
+// The factory and the error class the wallet creation hook reads.
+vi.mock('../../../../shared/src/factories/account-factory', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  createAccount: (...args: unknown[]) => mockCreateAccount(...args),
+}));
+// The label the strength bar's hook reads.
+vi.mock('../../../../shared/src/crypto/password', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  getPasswordStrengthLabel: (strength: string) => `strength-${strength}`,
+}));
+vi.mock('../../../../shared/src/api/client', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  ApiError: MockApiError,
 }));
 
 function renderPage() {
@@ -144,6 +157,31 @@ describe('PasswordPage account setup errors', () => {
       expect(screen.getByText(SEED_KEY)).toBeTruthy();
     });
     expect(screen.queryByText(NETWORK_KEY)).toBeNull();
+  });
+
+  it('says the password is wrong when creating the account refuses it', async () => {
+    mockCreateAccount.mockRejectedValue(new IncorrectPasswordError());
+
+    renderPage();
+    await submitPassword();
+
+    await waitFor(() => {
+      expect(screen.getByText('wallet.create.invalid_password')).toBeTruthy();
+    });
+    expect(screen.queryByText(SEED_KEY)).toBeNull();
+  });
+
+  // The extension has no Seed Vault, so its reasons have no message here.
+  it('treats a Seed Vault failure as a seed-phrase error', async () => {
+    mockCreateAccount.mockRejectedValue(new SeedVaultError('revoked'));
+
+    renderPage();
+    await submitPassword();
+
+    await waitFor(() => {
+      expect(screen.getByText(SEED_KEY)).toBeTruthy();
+    });
+    expect(screen.queryByText('wallet.seedVault.errors.revoked')).toBeNull();
   });
 });
 
