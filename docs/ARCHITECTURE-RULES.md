@@ -1,6 +1,6 @@
 # Architecture rules
 
-This page is generated from `architecture.yaml` by `pnpm generate:architecture`. Never edit it by hand: `pnpm check:architecture` fails when it differs.
+This page is generated from `architecture.yaml` by `pnpm generate:architecture`. Never edit it by hand: `pnpm check:architecture` fails when it differs. How a place that breaks a rule is classified: `docs/ARCHITECTURE-EXCEPTIONS.md`.
 
 ## Areas
 

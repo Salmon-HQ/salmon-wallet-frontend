@@ -55,7 +55,7 @@ _Twin components_: `pnpm check:parity:report` today prints `dom-parity: 107 twin
 specs/048-architecture-blueprint/
 ├── spec.md               # settled
 ├── baseline.md           # suite totals and check answers before any change
-├── exceptions-policy.md  # where a place that breaks a rule goes
+├── (moved) docs/ARCHITECTURE-EXCEPTIONS.md  # where a place that breaks a rule goes
 ├── plan.md               # this file
 ├── research.md           # decisions R1-R10 and the runs behind every number
 ├── data-model.md         # format additions, the full blueprint by story, page, findings, lists over time
