@@ -144,6 +144,10 @@ describe('powerups boundary', () => {
       'export const k = (account: { keyPair: unknown }) => account.keyPair;',
       'no-restricted-syntax',
     ],
+    ["export const m = () => import('../crypto');", 'no-restricted-syntax'],
+    ["export const m = () => import('../hooks/useCreateWallet');", 'no-restricted-syntax'],
+    ["export const m = require('../storage');", 'no-restricted-syntax'],
+    ["export type C = import('@solana/web3.js').Commitment;", 'no-restricted-syntax'],
   ])('fails on %s', async (code, rule) => {
     const rules = await lint(code.includes('export') ? code : `${code}\nexport {};`);
     expect(rules).toContain(rule);
