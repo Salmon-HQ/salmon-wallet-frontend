@@ -895,6 +895,14 @@ rules:
           - shared-crypto
           - shared-factories
           - shared-storage
+      - from: extension-entrypoints
+        to:
+          - shared-api
+          - shared-blockchain
+          - shared-core
+          - shared-crypto
+          - shared-factories
+          - shared-storage
     exceptionsNote: Screens that reach below the hooks today.
     exceptions:
       - apps/mobile/app/(auth)/seed-vault.tsx -> packages/shared/src/blockchain/solana/seed-vault-signer.ts

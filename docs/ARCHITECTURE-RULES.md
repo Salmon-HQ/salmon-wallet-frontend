@@ -681,6 +681,7 @@ Fix: Reach it through a hook in packages/shared/src/hooks (or a context) that ow
 | `mobile-components` | `shared-api`, `shared-blockchain`, `shared-core`, `shared-crypto`, `shared-factories`, `shared-storage` |
 | `ui-components` | `shared-api`, `shared-blockchain`, `shared-core`, `shared-crypto`, `shared-factories`, `shared-storage` |
 | `extension-pages` | `shared-api`, `shared-blockchain`, `shared-core`, `shared-crypto`, `shared-factories`, `shared-storage` |
+| `extension-entrypoints` | `shared-api`, `shared-blockchain`, `shared-core`, `shared-crypto`, `shared-factories`, `shared-storage` |
 
 Any other area may be imported. An import whose file is itself inside a banned area is not judged by that ban.
 
