@@ -2,7 +2,7 @@ import { address } from '@solana/kit';
 import type { Address, Commitment } from '@solana/kit';
 import { fetchMaybeAddressLookupTable } from '@solana-program/address-lookup-table';
 import { signAndSendSolanaTransaction } from './broadcast/solana';
-import { SolanaOutcomeUnknownError } from '../blockchain/solana/confirm';
+import { SolanaOutcomeUnknownError } from '../blockchain';
 import {
   assertSolanaTransactionMatches,
   bubblegumAssets,

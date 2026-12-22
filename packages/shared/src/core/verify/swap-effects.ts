@@ -23,7 +23,7 @@ import { address } from '@solana/kit';
 import type { Base64EncodedWireTransaction } from '@solana/kit';
 
 import type { SolanaRpc } from '../../blockchain';
-import { previewTransactionEffects } from '../../blockchain/solana/simulation';
+import { previewTransactionEffects } from '../../blockchain';
 import type { AccountChange, TransactionEffects } from '../../blockchain';
 import {
   TOKEN_2022_PROGRAM,

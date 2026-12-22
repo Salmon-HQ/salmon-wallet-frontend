@@ -20,15 +20,16 @@ import {
   isSolanaError,
 } from '@solana/kit';
 import type { Blockhash, Commitment, Signature, TransactionMessageBytes } from '@solana/kit';
-import { signTransactionWith, type SolanaSigner } from '../../blockchain/solana/signing';
 import {
-  confirmSolanaSignature,
-  sendExpectingOutcome,
+  assertReceivedTransactionSignable,
+  signTransactionWith,
   SolanaOutcomeUnknownError,
-} from '../../blockchain/solana/confirm';
-import type { SolanaRpc, SolanaRpcSubscriptions } from '../../blockchain';
-import { TransactionRequestError } from '../../blockchain/solana/transaction-request';
-import { assertReceivedTransactionSignable } from '../../blockchain/solana/transaction-request-checks';
+  TransactionRequestError,
+  type SolanaRpc,
+  type SolanaRpcSubscriptions,
+  type SolanaSigner,
+} from '../../blockchain';
+import { confirmSolanaSignature, sendExpectingOutcome } from '../../blockchain/solana/confirm';
 import {
   assertSolanaTransactionMatches,
   assertSwapPaysWallet,
