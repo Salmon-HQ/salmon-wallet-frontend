@@ -394,7 +394,7 @@ Only files in `shared` are judged.
 
 Files in `shared-powerups` are not judged.
 
-Exceptions (87): Imports that reach inside another shared folder today.
+Exceptions (81): Imports that reach inside another shared folder today.
 
 - `packages/shared/src/api/services/bitcoin.ts -> packages/shared/src/utils/decimals.ts`
 - `packages/shared/src/api/services/ethereum.ts -> packages/shared/src/utils/decimals.ts`
@@ -426,12 +426,6 @@ Exceptions (87): Imports that reach inside another shared folder today.
 - `packages/shared/src/contexts/DeveloperModeContext.tsx -> packages/shared/src/hooks/useUserConfig.ts`
 - `packages/shared/src/contexts/PhraseBackupContext.tsx -> packages/shared/src/hooks/useAccountsMutationHelpers.ts`
 - `packages/shared/src/core/broadcast/solana.ts -> packages/shared/src/blockchain/solana/confirm.ts`
-- `packages/shared/src/core/broadcast/solana.ts -> packages/shared/src/blockchain/solana/signing.ts`
-- `packages/shared/src/core/broadcast/solana.ts -> packages/shared/src/blockchain/solana/transaction-request-checks.ts`
-- `packages/shared/src/core/broadcast/solana.ts -> packages/shared/src/blockchain/solana/transaction-request.ts`
-- `packages/shared/src/core/confirmation/SignatureRequestContext.tsx -> packages/shared/src/blockchain/solana/confirm.ts`
-- `packages/shared/src/core/prepared-transactions.ts -> packages/shared/src/blockchain/solana/confirm.ts`
-- `packages/shared/src/core/verify/swap-effects.ts -> packages/shared/src/blockchain/solana/simulation.ts`
 - `packages/shared/src/factories/account-factory.ts -> packages/shared/src/utils/account-secret.ts`
 - `packages/shared/src/factories/account-factory.ts -> packages/shared/src/utils/account.ts`
 - `packages/shared/src/factories/account-factory.ts -> packages/shared/src/utils/avatar.ts`
