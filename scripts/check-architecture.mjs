@@ -174,7 +174,7 @@ const TOP_KEYS = ['version', 'files', 'resolve', 'areas', 'outside', 'rules'];
 const COMMON_KEYS = ['id', 'kind', 'label', 'statement', 'fix', 'exceptionsNote', 'exceptions'];
 /** Per kind: the keys it adds that are required, then those that are optional. */
 const KIND_KEYS = {
-  imports: [[], ['flow', 'bans', 'entries', 'within', 'valuesFree', 'trace']],
+  imports: [[], ['flow', 'bans', 'entries', 'within', 'except', 'valuesFree', 'trace']],
   text: [['match'], ['unless', 'within', 'except']],
   custom: [['finder'], ['areas', 'skip']],
   names: [[], ['endings', 'every', 'free', 'styles', 'unless']],
@@ -555,6 +555,23 @@ const namesShape = (rule, field, areas) => {
   return errors;
 };
 
+/** `within` and `except` of a rule: existing areas, each once, and no area in both. */
+const reachShape = (rule, field, areas) => {
+  const errors = [];
+  for (const key of ['within', 'except'])
+    if (key in rule) errors.push(...areaListShape(rule[key], `${field}.${key}`, areas));
+  if (isTextList(rule.within) && isTextList(rule.except))
+    if (rule.except.some((area) => rule.within.includes(area)))
+      errors.push(
+        bad(
+          `${field}.except`,
+          'names an area within names too.',
+          'Name each area in within or in except, not both.'
+        )
+      );
+  return errors;
+};
+
 const importsShape = (rule, field, areas) => {
   const errors = [];
   if (!['flow', 'bans', 'entries'].some((key) => key in rule))
@@ -564,7 +581,7 @@ const importsShape = (rule, field, areas) => {
   if ('flow' in rule) errors.push(...flowShape(rule.flow, `${field}.flow`, areas));
   if ('bans' in rule) errors.push(...bansShape(rule.bans, `${field}.bans`, areas));
   if ('entries' in rule) errors.push(...entriesShape(rule.entries, `${field}.entries`, areas));
-  if ('within' in rule) errors.push(...areaListShape(rule.within, `${field}.within`, areas));
+  errors.push(...reachShape(rule, field, areas));
   if ('valuesFree' in rule) {
     const keys = isMapping(rule.entries) ? Object.keys(rule.entries) : [];
     const found = areaListShape(rule.valuesFree, `${field}.valuesFree`, areas);
@@ -593,17 +610,7 @@ const textShape = (rule, field, areas) => {
   const errors = [];
   if ('match' in rule) errors.push(...patternsShape(rule.match, `${field}.match`, true));
   if ('unless' in rule) errors.push(...patternsShape(rule.unless, `${field}.unless`, false));
-  for (const key of ['within', 'except'])
-    if (key in rule) errors.push(...areaListShape(rule[key], `${field}.${key}`, areas));
-  if (isTextList(rule.within) && isTextList(rule.except))
-    if (rule.except.some((area) => rule.within.includes(area)))
-      errors.push(
-        bad(
-          `${field}.except`,
-          'names an area within names too.',
-          'Name each area in within or in except, not both.'
-        )
-      );
+  errors.push(...reachShape(rule, field, areas));
   return errors;
 };
 
@@ -1241,6 +1248,7 @@ const FINDERS = {
       if (!statement.target) continue;
       const from = areasOf(areas, statement.file);
       if (rule.within && !rule.within.some((name) => from.includes(name))) continue;
+      if ((rule.except ?? []).some((name) => from.includes(name))) continue;
       // A ban never judges an import whose file is itself inside the ban's target.
       const banned = bans
         .filter((ban) => from.includes(ban.from))
@@ -1724,6 +1732,7 @@ const KIND_BLOCKS = {
           ]
         : []),
       ...(rule.within ? [`Only files in ${codes(rule.within)} are judged.`] : []),
+      ...(rule.except ? [`Files in ${codes(rule.except)} are not judged.`] : []),
       ...(rule.trace === 'values'
         ? [
             'Each value name is judged at the file that declares it, through re-exports; a type-only name is not judged.',

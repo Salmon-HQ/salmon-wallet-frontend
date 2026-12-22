@@ -362,7 +362,7 @@ Allowed by design (1): the rule's finder reports these and they stay.
 
 ### deep import between shared folders
 
-A folder of packages/shared is reached from another folder through its index, so what is inside can move without rewriting importers. A sub-folder's own index (../blockchain/solana) is a file inside the folder for this rule, so the folder's top index is the door. An entry of the list covers every statement from that file to that target.
+A folder of packages/shared is reached from another folder through its index, so what is inside can move without rewriting importers. A sub-folder's own index (../blockchain/solana) is a file inside the folder for this rule, so the folder's top index is the door. An entry of the list covers every statement from that file to that target. A Powerup is not judged, because its boundary (POWERUP_DOORS in eslint.config.js) closes doors by file path and an import from a folder's index would hide the file from it. So a Powerup may import any file of another shared folder that the boundary leaves open.
 
 Fix: Import from the folder's index (../utils, not ../utils/decimals); export the name there if it is missing.
 
@@ -392,7 +392,9 @@ From outside an area, an import reaches only one of its entries:
 
 Only files in `shared` are judged.
 
-Exceptions (132): Imports that reach inside another shared folder today.
+Files in `shared-powerups` are not judged.
+
+Exceptions (87): Imports that reach inside another shared folder today.
 
 - `packages/shared/src/api/services/bitcoin.ts -> packages/shared/src/utils/decimals.ts`
 - `packages/shared/src/api/services/ethereum.ts -> packages/shared/src/utils/decimals.ts`
@@ -458,51 +460,6 @@ Exceptions (132): Imports that reach inside another shared folder today.
 - `packages/shared/src/hooks/useTokenListPreference.ts -> packages/shared/src/contexts/DeveloperModeContext.tsx`
 - `packages/shared/src/hooks/useTokenSelectList.ts -> packages/shared/src/contexts/DeveloperModeContext.tsx`
 - `packages/shared/src/hooks/useTotalNote.ts -> packages/shared/src/contexts/CurrencyContext.tsx`
-- `packages/shared/src/powerups/memo/manifest.ts -> packages/shared/src/core/verify/index.ts`
-- `packages/shared/src/powerups/memo/useMemoScreenLogic.ts -> packages/shared/src/blockchain/solana/confirm.ts`
-- `packages/shared/src/powerups/memo/useMemoScreenLogic.ts -> packages/shared/src/core/confirmation/SignatureRequestContext.tsx`
-- `packages/shared/src/powerups/memo/useMemoScreenLogic.ts -> packages/shared/src/core/confirmation/types.ts`
-- `packages/shared/src/powerups/payments/requests.ts -> packages/shared/src/blockchain/solana/transfer-request.ts`
-- `packages/shared/src/powerups/payments/usePaymentsScreenLogic.ts -> packages/shared/src/blockchain/solana/known-mints.ts`
-- `packages/shared/src/powerups/payments/usePaymentsScreenLogic.ts -> packages/shared/src/blockchain/solana/networks.ts`
-- `packages/shared/src/powerups/payments/usePaymentsScreenLogic.ts -> packages/shared/src/blockchain/solana/transfer-request-settlement.ts`
-- `packages/shared/src/powerups/payments/usePaymentsScreenLogic.ts -> packages/shared/src/contexts/AccountsContext.tsx`
-- `packages/shared/src/powerups/payments/usePaymentsScreenLogic.ts -> packages/shared/src/hooks/useBalance.ts`
-- `packages/shared/src/powerups/payments/usePaymentsScreenLogic.ts -> packages/shared/src/hooks/useCopyFeedback.ts`
-- `packages/shared/src/powerups/payments/usePaymentsScreenLogic.ts -> packages/shared/src/hooks/useFiatLine.ts`
-- `packages/shared/src/powerups/payments/usePaymentsScreenLogic.ts -> packages/shared/src/hooks/usePowerupState.ts`
-- `packages/shared/src/powerups/payments/usePaymentsScreenLogic.ts -> packages/shared/src/utils/account.ts`
-- `packages/shared/src/powerups/payments/usePaymentsScreenLogic.ts -> packages/shared/src/utils/address.ts`
-- `packages/shared/src/powerups/payments/usePaymentsScreenLogic.ts -> packages/shared/src/utils/clipboard.ts`
-- `packages/shared/src/powerups/skr/skr-blocks.ts -> packages/shared/src/utils/formatting.ts`
-- `packages/shared/src/powerups/skr/skr-view.ts -> packages/shared/src/utils/address.ts`
-- `packages/shared/src/powerups/skr/skr-view.ts -> packages/shared/src/utils/formatting.ts`
-- `packages/shared/src/powerups/skr/useSkrScreenLogic.ts -> packages/shared/src/contexts/CurrencyContext.tsx`
-- `packages/shared/src/powerups/skr/useSkrScreenLogic.ts -> packages/shared/src/hooks/useCoinMarketData.ts`
-- `packages/shared/src/powerups/skr/useSkrScreenLogic.ts -> packages/shared/src/hooks/useStaking.ts`
-- `packages/shared/src/powerups/skr/useSkrScreenLogic.ts -> packages/shared/src/utils/formatting.ts`
-- `packages/shared/src/powerups/skr/useSkrScreenLogic.ts -> packages/shared/src/utils/price-constants.ts`
-- `packages/shared/src/powerups/swap/expectation.ts -> packages/shared/src/core/verify/index.ts`
-- `packages/shared/src/powerups/swap/manifest.ts -> packages/shared/src/core/verify/index.ts`
-- `packages/shared/src/powerups/swap/useSwapScreenLogic.ts -> packages/shared/src/blockchain/solana/confirm.ts`
-- `packages/shared/src/powerups/swap/useSwapScreenLogic.ts -> packages/shared/src/blockchain/solana/known-mints.ts`
-- `packages/shared/src/powerups/swap/useSwapScreenLogic.ts -> packages/shared/src/blockchain/solana/networks.ts`
-- `packages/shared/src/powerups/swap/useSwapScreenLogic.ts -> packages/shared/src/blockchain/solana/simulation-decode.ts`
-- `packages/shared/src/powerups/swap/useSwapScreenLogic.ts -> packages/shared/src/blockchain/solana/simulation-rpc.ts`
-- `packages/shared/src/powerups/swap/useSwapScreenLogic.ts -> packages/shared/src/contexts/AccountsContext.tsx`
-- `packages/shared/src/powerups/swap/useSwapScreenLogic.ts -> packages/shared/src/contexts/CurrencyContext.tsx`
-- `packages/shared/src/powerups/swap/useSwapScreenLogic.ts -> packages/shared/src/contexts/DeveloperModeContext.tsx`
-- `packages/shared/src/powerups/swap/useSwapScreenLogic.ts -> packages/shared/src/core/confirmation/SignatureRequestContext.tsx`
-- `packages/shared/src/powerups/swap/useSwapScreenLogic.ts -> packages/shared/src/core/confirmation/types.ts`
-- `packages/shared/src/powerups/swap/useSwapScreenLogic.ts -> packages/shared/src/core/verify/index.ts`
-- `packages/shared/src/powerups/swap/useSwapScreenLogic.ts -> packages/shared/src/hooks/useAmountShortcuts.ts`
-- `packages/shared/src/powerups/swap/useSwapScreenLogic.ts -> packages/shared/src/hooks/useBalance.ts`
-- `packages/shared/src/powerups/swap/useSwapScreenLogic.ts -> packages/shared/src/hooks/useFiatLine.ts`
-- `packages/shared/src/powerups/swap/useSwapScreenLogic.ts -> packages/shared/src/hooks/useTokenCatalog.ts`
-- `packages/shared/src/powerups/swap/useSwapScreenLogic.ts -> packages/shared/src/utils/address.ts`
-- `packages/shared/src/powerups/swap/useSwapScreenLogic.ts -> packages/shared/src/utils/balance.ts`
-- `packages/shared/src/powerups/swap/useSwapScreenLogic.ts -> packages/shared/src/utils/formatting.ts`
-- `packages/shared/src/powerups/swap/useSwapScreenLogic.ts -> packages/shared/src/utils/sol-fees.ts`
 - `packages/shared/src/storage/stash.ts -> packages/shared/src/crypto/encryption.ts`
 - `packages/shared/src/utils/account.ts -> packages/shared/src/blockchain/bitcoin/index.ts`
 - `packages/shared/src/utils/account.ts -> packages/shared/src/blockchain/ethereum/index.ts`

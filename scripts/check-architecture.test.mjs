@@ -1620,6 +1620,11 @@ const ROWS = [
     field: 'rules.doors.within',
   },
   {
+    row: 'imports except naming no area',
+    change: (b) => b.rules.push({ ...DOORS, ...BAN_UI, except: ['ghost'] }),
+    field: 'rules.doors.except',
+  },
+  {
     row: 'text except naming no area',
     change: (b) => (ruleOf(b, 'network-calls').except = ['shared-api', 'ghost']),
     field: 'rules.network-calls.except',
@@ -1628,6 +1633,11 @@ const ROWS = [
     row: 'text within naming no area',
     change: (b) => (ruleOf(b, 'backend-calls').within = ['ghost']),
     field: 'rules.backend-calls.within',
+  },
+  {
+    row: 'imports within and except naming the same area',
+    change: (b) => b.rules.push({ ...DOORS, ...BAN_UI, within: ['ui'], except: ['ui'] }),
+    field: 'rules.doors.except',
   },
   {
     row: 'text within and except naming the same area',
@@ -1776,6 +1786,49 @@ test('imports within: only files in the listed areas are judged', () => {
   assert.deepEqual(firstLines(check(repo(files, blueprint))), [
     'door: packages/shared/src/api/a.ts -> packages/ui/src/kit.ts',
   ]);
+});
+
+test('imports except: files in the listed areas are not judged', () => {
+  const blueprint = plus([
+    { ...DOORS, bans: [{ from: 'shared', to: ['ui'] }], except: ['shared-api'] },
+  ]);
+  const files = {
+    'packages/ui/src/kit.ts': 'export const k = 1;\n',
+    'packages/shared/src/api/a.ts': "import { k } from '@salmon/ui/kit';\n",
+    'packages/shared/src/utils/b.ts': "import { k } from '@salmon/ui/kit';\n",
+  };
+  assert.deepEqual(firstLines(check(repo(files, blueprint))), [
+    'door: packages/shared/src/utils/b.ts -> packages/ui/src/kit.ts',
+  ]);
+});
+
+test('imports except inside within: an import into the excepted area from outside it is still judged', () => {
+  const blueprint = plus([
+    {
+      ...DOORS,
+      entries: { 'shared-api': ['index.ts'], 'shared-blockchain': ['index.ts'] },
+      within: ['shared'],
+      except: ['shared-api'],
+    },
+  ]);
+  const files = {
+    'packages/shared/src/api/index.ts': EMPTY,
+    'packages/shared/src/api/client.ts': 'export const c = 1;\n',
+    'packages/shared/src/api/a.ts': "import { d } from '../blockchain/deep';\n",
+    'packages/shared/src/blockchain/index.ts': EMPTY,
+    'packages/shared/src/blockchain/deep.ts': 'export const d = 1;\n',
+    'packages/shared/src/blockchain/b.ts': "import { c } from '../api/client';\n",
+  };
+  assert.deepEqual(firstLines(check(repo(files, blueprint))), [
+    'door: packages/shared/src/blockchain/b.ts -> packages/shared/src/api/client.ts',
+  ]);
+});
+
+test('grownLists: an area added to the except of an imports rule is a new exemption', () => {
+  assert.deepEqual(
+    grownAfter((b) => ruleOf(b, 'folder-index').except.push('shared-kit')),
+    ['folder-index except: shared-kit']
+  );
 });
 
 test('imports valuesFree: a value import into the area is not judged, a type-only one is', () => {
@@ -3168,7 +3221,7 @@ test('folder-index: a file outside shared is not judged', () => {
   assert.deepEqual(findingsOf('folder-index', files), []);
 });
 
-test('folder-index: every shared folder is reached through its index.ts, and a deep import into each is a finding', () => {
+test('folder-index: every shared folder is reached through its index.ts, and a deep import into each is a finding, except from a Powerup', () => {
   const files = {};
   const expected = [];
   SHARED_FOLDERS.forEach((name, n) => {
@@ -3177,10 +3230,13 @@ test('folder-index: every shared folder is reached through its index.ts, and a d
     files[`packages/shared/src/${name}/deep.ts`] = EMPTY;
     files[`packages/shared/src/${name}/p.ts`] =
       `import '../${after}';\nimport '../${after}/deep';\n`;
-    expected.push(
-      `deep import between shared folders: packages/shared/src/${name}/p.ts -> packages/shared/src/${after}/deep.ts`
-    );
+    // A Powerup's boundary closes doors by file path, so its files are not judged.
+    if (name !== 'powerups')
+      expected.push(
+        `deep import between shared folders: packages/shared/src/${name}/p.ts -> packages/shared/src/${after}/deep.ts`
+      );
   });
+  assert.equal(expected.length, SHARED_FOLDERS.length - 1);
   assert.deepEqual(findingsOf('folder-index', files), expected.sort());
 });
 
