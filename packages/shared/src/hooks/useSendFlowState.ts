@@ -59,6 +59,15 @@ export interface UseSendFlowStateParams {
   recipientCheckAccess?: RecipientCheckAccess;
 }
 
+/** The amount in base units, or undefined when it is not one. */
+function baseUnits(amount: string, decimals: number): string | undefined {
+  try {
+    return toBaseUnits(amount, decimals).toString();
+  } catch {
+    return undefined;
+  }
+}
+
 export function useSendFlowState({
   account,
   blockchain,
@@ -158,19 +167,23 @@ export function useSendFlowState({
   // Noventia's recipient check: one call per send, asked by the review like
   // the fee and held against the transfer it was asked for. Advice only: a
   // `block` holds Confirm until "Send anyway", and nothing else ever does.
-  // The review renders at once; the answer loads into it.
-  const [check, setCheck] = useState<{ key: string; outcome: RecipientCheckOutcome } | null>(null);
-  const [checkingFor, setCheckingFor] = useState<string | null>(null);
+  // The review renders at once; the answer loads into it. Every answer stays
+  // under its own transfer until the flow resets, so a late one never replaces
+  // another transfer's, and going back to a transfer finds its answer again.
+  const [checks, setChecks] = useState<Record<string, 'checking' | RecipientCheckOutcome>>({});
   const [sentAnywayFor, setSentAnywayFor] = useState<string | null>(null);
-  const checkRequestedFor = useRef<string | null>(null);
+  const checksAskedFor = useRef(new Set<string>());
   const checkTo = recipient ? (recipient.resolvedAddress ?? recipient.address) : null;
-  const checkKey = token && checkTo ? `${checkTo}:${token.address}:${amount}` : null;
-  const outcome = check && check.key === checkKey ? check.outcome : null;
+  // In base units, so "1.5" and "1.50" are one transfer.
+  const checkUnits = token ? baseUnits(amount, token.decimals ?? 9) : undefined;
+  const checkKey = token && checkTo ? `${checkTo}:${token.address}:${checkUnits ?? amount}` : null;
+  const check = checkKey ? checks[checkKey] : undefined;
+  const outcome = check && check !== 'checking' ? check : null;
   const recipientCheck = outcome?.status === 'advice' ? outcome.advice : null;
   const recipientCheckNote = outcome?.status === 'note' ? outcome.note : null;
   const recipientCheckStatus: RecipientCheckStatus = outcome
     ? outcome.status
-    : checkingFor !== null && checkingFor === checkKey
+    : check === 'checking'
       ? 'checking'
       : 'off';
   const recipientCheckHoldsConfirm =
@@ -180,35 +193,36 @@ export function useSendFlowState({
   const [accessGrants, setAccessGrants] = useState(0);
 
   const requestRecipientCheckAccess = useCallback(() => {
-    if (!recipientCheckAccess || !isRecipientCheckEnabled()) return;
+    if (blockchain !== 'solana' || !recipientCheckAccess || !isRecipientCheckEnabled()) return;
     recipientCheckAccess.request().then(
       (granted) => {
         if (granted) setAccessGrants((n) => n + 1);
       },
       () => undefined
     );
-  }, [recipientCheckAccess]);
+  }, [blockchain, recipientCheckAccess]);
 
   const runRecipientCheck = useCallback(() => {
     if (!token || !checkTo || !checkKey || blockchain !== 'solana') return;
-    if (!isRecipientCheckEnabled() || checkRequestedFor.current === checkKey) return;
+    const asked = checksAskedFor.current;
+    if (!isRecipientCheckEnabled() || asked.has(checkKey)) return;
     const key = checkKey;
-    checkRequestedFor.current = key;
-    let units: string | undefined;
-    try {
-      units = toBaseUnits(amount, token.decimals ?? 9).toString();
-    } catch {
-      units = undefined;
-    }
+    asked.add(key);
     const native = token.address === SOL_CONSTANTS.ADDRESS;
+    // A reset starts a new set: what was asked before it is dropped.
+    const left = () => checksAskedFor.current !== asked;
+    const keep = (state: 'checking' | RecipientCheckOutcome) => {
+      if (!left()) setChecks((all) => ({ ...all, [key]: state }));
+    };
     const ask = () => {
-      setCheckingFor(key);
+      if (left()) return undefined;
+      keep('checking');
       return checkRecipientOutcome({
         from: account.getReceiveAddress(),
         to: checkTo,
         ...(native ? {} : { mint: token.address }),
-        ...(units ? { amount: units } : {}),
-      }).then((result) => setCheck({ key, outcome: result }));
+        ...(checkUnits ? { amount: checkUnits } : {}),
+      }).then(keep);
     };
     if (!recipientCheckAccess) {
       void ask();
@@ -217,12 +231,21 @@ export function useSendFlowState({
     // Without the permission nothing is asked and the review stays as it is;
     // a grant that arrives later lets the review ask again.
     const release = () => {
-      if (checkRequestedFor.current === key) checkRequestedFor.current = null;
+      asked.delete(key);
     };
     recipientCheckAccess.granted().then((granted) => (granted ? ask() : release()), release);
     // `accessGrants` re-creates this callback, so the review asks again after a grant.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [account, blockchain, token, checkTo, checkKey, amount, recipientCheckAccess, accessGrants]);
+  }, [
+    account,
+    blockchain,
+    token,
+    checkTo,
+    checkKey,
+    checkUnits,
+    recipientCheckAccess,
+    accessGrants,
+  ]);
 
   // Opens the connection to Noventia when the amount screen opens, so the
   // review's check does not pay for it. Once per call, nothing waits for it;
@@ -245,10 +268,9 @@ export function useSendFlowState({
   const reset = useCallback(() => {
     setFee(null);
     feeRequestedFor.current = null;
-    setCheck(null);
-    setCheckingFor(null);
+    setChecks({});
     setSentAnywayFor(null);
-    checkRequestedFor.current = null;
+    checksAskedFor.current = new Set();
     setToken(null);
     setRecipient(null);
     setAmountState('');

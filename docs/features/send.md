@@ -178,7 +178,7 @@ flowchart TD
 | `PENDING_TRANSACTIONS` | - | read-write | A send whose outcome is unknown, so the banner keeps following its signature after the app closes. | check (key), reviewer (the rest) |
 | `ANALYTICS_FIRST_SEND` | - | read-write | Whether first_send_completed was already reported; read and written only with analytics consent. | check (key), reviewer (the rest) |
 
-In memory only (reviewer): The token, the recipient, the amount and the fee estimate of the send in progress are kept in memory only, and dropped when the user leaves the flow or finishes it.
+In memory only (reviewer): The token, the recipient, the amount, the fee estimate and Noventia's answers about the send in progress are kept in memory only, and dropped when the user leaves the flow or finishes it.
 
 ## On failure
 

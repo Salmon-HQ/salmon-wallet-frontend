@@ -580,6 +580,22 @@ describe("Noventia's recipient check", () => {
       expect(gate.request).not.toHaveBeenCalled();
     });
 
+    it('asks the browser nothing on another chain', async () => {
+      const gate = access([false], true);
+      const { result } = renderHook(() =>
+        useSendFlowState({
+          ...withAccount,
+          blockchain: 'bitcoin' as never,
+          recipientCheckAccess: gate,
+        })
+      );
+
+      act(() => result.current.requestRecipientCheckAccess());
+      await settle();
+
+      expect(gate.request).not.toHaveBeenCalled();
+    });
+
     it('leaves the review as it is when the user declines', async () => {
       const gate = access([false], false);
       const { result } = await onReview(gate);
@@ -605,5 +621,81 @@ describe("Noventia's recipient check", () => {
     act(() => result.current.setAmount('2'));
     expect(result.current.recipientCheck).toBeNull();
     expect(result.current.recipientCheckHoldsConfirm).toBe(false);
+  });
+
+  it('keeps a block when a slower answer for an earlier transfer lands after it', async () => {
+    let answerEarlier: (o: unknown) => void = () => undefined;
+    checkRecipientOutcome.mockReturnValueOnce(new Promise((r) => (answerEarlier = r)));
+    checkRecipientOutcome.mockResolvedValueOnce(blockOutcome);
+    const { result } = await onReview();
+
+    act(() => result.current.runRecipientCheck());
+    act(() => result.current.setAmount('2'));
+    act(() => result.current.runRecipientCheck());
+    await waitFor(() => expect(result.current.recipientCheckHoldsConfirm).toBe(true));
+
+    await act(async () => answerEarlier(clear));
+    expect(result.current.recipientCheck).toEqual(block);
+    expect(result.current.recipientCheckHoldsConfirm).toBe(true);
+  });
+
+  it('finds the block again on the way back to a transfer, and asks once for each', async () => {
+    checkRecipientOutcome.mockResolvedValueOnce(blockOutcome);
+    checkRecipientOutcome.mockResolvedValue(clear);
+    const { result } = await onReview();
+
+    act(() => result.current.runRecipientCheck());
+    await waitFor(() => expect(result.current.recipientCheckHoldsConfirm).toBe(true));
+    const amount = result.current.amount;
+
+    act(() => result.current.setAmount('2'));
+    act(() => result.current.runRecipientCheck());
+    await waitFor(() => expect(result.current.recipientCheckStatus).toBe('clear'));
+    expect(result.current.recipientCheckHoldsConfirm).toBe(false);
+
+    act(() => result.current.setAmount(amount));
+    act(() => result.current.runRecipientCheck());
+    expect(result.current.recipientCheck).toEqual(block);
+    expect(result.current.recipientCheckHoldsConfirm).toBe(true);
+    expect(checkRecipientOutcome).toHaveBeenCalledTimes(2);
+  });
+
+  it('keeps the block when the same amount is typed another way', async () => {
+    checkRecipientOutcome.mockResolvedValueOnce(blockOutcome);
+    checkRecipientOutcome.mockResolvedValue({ status: 'unavailable' });
+    const { result } = await onReview();
+
+    act(() => result.current.runRecipientCheck());
+    await waitFor(() => expect(result.current.recipientCheckHoldsConfirm).toBe(true));
+    const { amount } = result.current;
+
+    act(() => result.current.setAmount(amount.includes('.') ? `${amount}0` : `${amount}.0`));
+    act(() => result.current.runRecipientCheck());
+    expect(result.current.amount).not.toBe(amount);
+    expect(result.current.recipientCheck).toEqual(block);
+    expect(result.current.recipientCheckHoldsConfirm).toBe(true);
+    expect(checkRecipientOutcome).toHaveBeenCalledTimes(1);
+  });
+
+  it('drops an answer that lands after the user left the flow', async () => {
+    let answerEarlier: (o: unknown) => void = () => undefined;
+    checkRecipientOutcome.mockReturnValueOnce(new Promise((r) => (answerEarlier = r)));
+    checkRecipientOutcome.mockResolvedValueOnce(blockOutcome);
+    const { result } = await onReview();
+    const { token, recipient, amount } = result.current;
+
+    act(() => result.current.runRecipientCheck());
+    act(() => result.current.reset());
+    act(() => {
+      result.current.setToken(token);
+      result.current.setRecipient(recipient);
+      result.current.setAmount(amount);
+    });
+    act(() => result.current.runRecipientCheck());
+    await waitFor(() => expect(result.current.recipientCheckHoldsConfirm).toBe(true));
+
+    await act(async () => answerEarlier({ status: 'unavailable' }));
+    expect(result.current.recipientCheck).toEqual(block);
+    expect(result.current.recipientCheckHoldsConfirm).toBe(true);
   });
 });
