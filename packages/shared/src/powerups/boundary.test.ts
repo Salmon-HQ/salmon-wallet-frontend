@@ -293,7 +293,7 @@ describe('closed files through an index', () => {
         (file) =>
           file.startsWith(`${SRC}/`) &&
           !file.startsWith(`${SRC}/powerups/`) &&
-          !/\.test\.|\.d\.ts$|__/.test(file)
+          !/\.test\.|\.d\.ts$|__fixtures__/.test(file)
       );
 
     const closedLines = await restrictedLines(
@@ -304,26 +304,66 @@ describe('closed files through an index', () => {
     // The reading holds only if the lint closes what it is known to close.
     expect(closed).toContain(path.join(SRC, 'core/signing/index.ts'));
 
+    // A value declared in a closed file, or a namespace (`export * as x`)
+    // that holds one.
+    const carries = (symbol: ts.Symbol, depth = 0): boolean => {
+      const target =
+        symbol.flags & ts.SymbolFlags.Alias ? checker.getAliasedSymbol(symbol) : symbol;
+      if (!(target.flags & ts.SymbolFlags.Value)) return false;
+      const declaredIn = target.declarations?.[0]?.getSourceFile().fileName;
+      if (declaredIn && closed.has(declaredIn)) return true;
+      return (
+        depth < 3 &&
+        Boolean(target.flags & ts.SymbolFlags.Module) &&
+        checker.getExportsOfModule(target).some((member) => carries(member, depth + 1))
+      );
+    };
+
     const carried: string[] = [];
     for (const file of files.filter((candidate) => !closed.has(candidate))) {
       const module = checker.getSymbolAtLocation(program.getSourceFile(file)!);
       if (!module) continue;
-      for (const exported of checker.getExportsOfModule(module)) {
-        const target =
-          exported.flags & ts.SymbolFlags.Alias ? checker.getAliasedSymbol(exported) : exported;
-        const declaredIn = target.declarations?.[0]?.getSourceFile().fileName;
-        if (!(target.flags & ts.SymbolFlags.Value) || !declaredIn || !closed.has(declaredIn)) {
-          continue;
-        }
+      for (const exported of checker.getExportsOfModule(module).filter((each) => carries(each))) {
         carried.push(`import { ${exported.name} } from '${specifier(file)}';`);
         if (file === path.join(SRC, 'index.ts')) {
           carried.push(`import { ${exported.name} } from '@salmon/shared';`);
         }
       }
     }
-    expect(carried).toContain("import { signProposal } from '../../core';");
+    // The reading holds only if it finds what is known to be carried.
+    expect(carried).toEqual(
+      expect.arrayContaining([
+        "import { signProposal } from '../../core';",
+        "import { signProposal } from '@salmon/shared';",
+        "import { ethereum } from '../../blockchain';",
+      ])
+    );
 
     const stopped = await restrictedLines(carried);
     expect(carried.filter((_, index) => !stopped.has(index))).toEqual([]);
   }, 120_000);
+
+  // One index, the ways a specifier can name it.
+  it.each([
+    '../../core/',
+    '../../core/index',
+    '../../core/index.ts',
+    './../../core',
+    '../../../src',
+    '../../../src/core',
+    '../../../../shared/src',
+    '../../',
+    '@salmon/shared/index',
+    '@salmon/shared/src',
+  ])('closes a carried name from %s', async (from) => {
+    expect(await lint(`import { signProposal } from '${from}';\nexport {};`)).toContain(
+      'no-restricted-imports'
+    );
+  });
+
+  it('closes the import-equals form', async () => {
+    expect(await lint("import core = require('../core');\nexport const c = core;")).toContain(
+      'no-restricted-syntax'
+    );
+  });
 });
