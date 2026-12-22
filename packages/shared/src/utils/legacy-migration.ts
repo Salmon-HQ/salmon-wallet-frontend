@@ -1,14 +1,23 @@
 import { getStorageItem, setStorageItem, removeStorageItem, STORAGE_KEYS } from '../storage';
-import { lock, unlock, type LockedVault } from '../crypto/encryption';
+import { lock, unlock, type LockedVault } from '../crypto';
 import { SOLANA_NETWORKS } from '../blockchain/solana';
 import { BITCOIN_NETWORKS } from '../blockchain/bitcoin';
 import { ETHEREUM_NETWORKS } from '../blockchain/ethereum';
-import type { SolanaNetwork, BitcoinNetwork, EthereumNetwork } from '../types';
+import type {
+  SolanaNetwork,
+  BitcoinNetwork,
+  EthereumNetwork,
+  AnyNetwork,
+  NetworkPathIndexes,
+  StoredAccount,
+  Account,
+  RestoreAccountOptions,
+  TrustedApp,
+  TrustedApps,
+  TokenInfo,
+  CustomTokens,
+} from '../types';
 import { getPathIndex, mainnetReceiveAddresses } from './account';
-import type { AnyNetwork } from '../types';
-import type { NetworkPathIndexes, StoredAccount, Account, RestoreAccountOptions } from '../types';
-import type { TrustedApp, TrustedApps } from '../types';
-import type { TokenInfo, CustomTokens } from '../types';
 
 // ============================================================================
 // Private Helpers

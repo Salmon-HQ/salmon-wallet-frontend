@@ -324,7 +324,12 @@ export type {
 } from './useSeedPhraseEntryLogic';
 export { useDeveloperModeToggles } from './useDeveloperModeToggles';
 export type { UseDeveloperModeTogglesResult } from './useDeveloperModeToggles';
-export { useTokenListFold, useTokenListLabels } from './useTokenListPreference';
+export {
+  useTokenListFold,
+  useTokenListFoldLabel,
+  useTokenListLabels,
+} from './useTokenListPreference';
+export type { TokenListOption } from './useTokenListPreference';
 
 // Home Powerups (installed-ids -> sub-tabs, and the catalogue drawer's state)
 export {

@@ -9,8 +9,8 @@
 import bs58 from 'bs58';
 import { createKeyPairSignerFromBytes } from '@solana/kit';
 import { generateKeyPair, getSolanaDerivationPath } from '../blockchain/solana/factory';
-import { getBlockchainFromNetworkId } from '../config/blockchains';
-import { clearSeedCache, normalizeMnemonic } from '../crypto/mnemonic';
+import { getBlockchainFromNetworkId } from '../config';
+import { clearSeedCache, normalizeMnemonic } from '../crypto';
 import type { Account, AccountSecret, NetworkPathIndexes, StoredAccount } from '../types';
 import { toAccountSecret, type SecretVault } from './account-secret';
 

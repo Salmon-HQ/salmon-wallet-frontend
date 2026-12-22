@@ -26,7 +26,7 @@ import React, {
 
 import { withVaultWriteLock } from '../hooks/useAccountsMutationHelpers';
 import { getStorageItem, setStorageItem, STORAGE_KEYS } from '../storage';
-import { getAccountMnemonic } from '../utils/account-secret';
+import { getAccountMnemonic } from '../utils';
 import type { Account } from '../types';
 import { AccountsContext } from './AccountsContext';
 
