@@ -281,3 +281,9 @@ export interface UserConfig {
    */
   bitcoinEnabled?: boolean;
 }
+
+/** A secret as it sits inside the encrypted vault. */
+export type StoredSecret = string | AccountSecret;
+
+/** The decrypted vault: account id to secret. */
+export type SecretVault = Record<string, StoredSecret>;
