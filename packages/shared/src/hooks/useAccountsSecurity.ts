@@ -1,7 +1,6 @@
 import { useCallback, type Dispatch, type SetStateAction } from 'react';
 
-import { isKeyCacheValid, lockAndGetKey, type DerivedKeyCache } from '../crypto/encryption';
-import { validatePassword } from '../crypto/password';
+import { isKeyCacheValid, lockAndGetKey, type DerivedKeyCache, validatePassword } from '../crypto';
 import {
   getStorageItem,
   removeStashItem,

@@ -1,7 +1,7 @@
 import { useCallback, type Dispatch, type SetStateAction } from 'react';
 import isEqual from 'lodash-es/isEqual';
 
-import { encryptMnemonics } from '../crypto/encrypt-mnemonics';
+import { encryptMnemonics } from '../crypto';
 import {
   getStorageItem,
   removeStashItem,
@@ -23,7 +23,7 @@ import {
   toStoredSecret,
   findStoredClash,
 } from '../utils';
-import { releaseSeedVaultAccess } from '../blockchain/solana/seed-vault-signer';
+import { releaseSeedVaultAccess } from '../blockchain';
 import {
   clearAccountsStorage,
   persistActiveSelection,

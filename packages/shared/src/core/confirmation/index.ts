@@ -4,6 +4,7 @@ export {
   useSignatureRequestContext,
 } from './SignatureRequestContext';
 export { buildConfirmationReceipt } from './receipt';
+export { useRequestReceivedSignature } from './received';
 export type { ConfirmationReceiptView } from './receipt';
 export type {
   PendingSignatureRequest,

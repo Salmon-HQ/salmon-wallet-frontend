@@ -16,13 +16,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { getBlockchainFromNetworkId } from '../config/blockchains';
-import type { BlockchainType } from '../config';
-import type { PowerupDisabledReason } from '../types';
-import type { CoinInfo } from '../types';
-import type { Token } from '../types';
+import { getBlockchainFromNetworkId, type BlockchainType } from '../config';
+import type { PowerupDisabledReason, CoinInfo, Token, BlockchainBalance } from '../types';
 import type { BlockchainId } from '../theme';
-import type { BlockchainBalance } from '../types';
 import { useHomeTabOrder } from './useHomeTabOrder';
 // Type-only: erased before any bundler runs, so a Powerups-off build still
 // reaches no manifest. The ids themselves arrive at runtime as

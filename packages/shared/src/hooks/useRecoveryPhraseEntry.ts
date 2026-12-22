@@ -8,7 +8,7 @@
  * uses, so the button and the grid cannot behave differently.
  */
 import { useCallback, useMemo, useState } from 'react';
-import { normalizeMnemonic, validateMnemonic } from '../crypto/mnemonic';
+import { normalizeMnemonic, validateMnemonic } from '../crypto';
 import { SHORT_PHRASE, distributePhrase } from '../utils';
 
 export function useRecoveryPhraseEntry() {

@@ -1,6 +1,6 @@
 import { useCallback, type Dispatch, type SetStateAction } from 'react';
 
-import { clearSeedCache } from '../crypto/mnemonic';
+import { clearSeedCache } from '../crypto';
 import { toAccountSecret, type SecretVault, isMainnetNetworkId } from '../utils';
 import { getStorageItem, setStorageItem, STORAGE_KEYS } from '../storage';
 import type { Account, AccountSecret, StoredAccount, TrustedApps, CustomTokens } from '../types';

@@ -35,7 +35,7 @@ import {
   type TokenBalanceWithPrice,
   SOL_CONSTANTS,
 } from '../utils';
-import { getBlockchainFromNetworkId } from '../config/blockchains';
+import { getBlockchainFromNetworkId } from '../config';
 import { queryKeys } from '../query';
 
 import { getStorageItem, setStorageItem, STORAGE_KEYS } from '../storage';

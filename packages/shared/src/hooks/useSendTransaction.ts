@@ -37,7 +37,7 @@ import { useSettleUntilChanged } from '../query';
 import { usePendingTransactionsOptional } from '../contexts/PendingTransactionsContext';
 import { trackEvent, trackFirstTime } from '../analytics';
 import { STORAGE_KEYS } from '../storage';
-import { SolanaOutcomeUnknownError } from '../blockchain/solana/confirm';
+import { SolanaOutcomeUnknownError } from '../blockchain';
 
 // ============================================================================
 // Types

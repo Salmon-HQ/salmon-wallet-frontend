@@ -22,8 +22,12 @@ import { bytesToHex, utf8ToBytes } from '@noble/hashes/utils';
 
 import { useAccountsContext } from '../contexts/AccountsContext';
 import { useDeveloperModeSettings } from '../contexts/DeveloperModeContext';
-import { isVaultKeyCached, EncryptionMaterialMissingError } from '../crypto/encrypt-mnemonics';
-import { normalizeMnemonic, validateMnemonic } from '../crypto/mnemonic';
+import {
+  isVaultKeyCached,
+  EncryptionMaterialMissingError,
+  normalizeMnemonic,
+  validateMnemonic,
+} from '../crypto';
 import {
   distributePhrase,
   getAccountMnemonic,
@@ -44,8 +48,8 @@ import {
 } from '../factories';
 import { trackEvent } from '../analytics';
 import type { Account, AccountAddStep, SeedVaultAccess, SeedVaultListedAccount } from '../types';
-import { getBlockchainFromNetworkId } from '../config/blockchains';
-import { isSeedVaultError, type SeedVaultFailure } from '../blockchain/solana/seed-vault-signer';
+import { getBlockchainFromNetworkId } from '../config';
+import { isSeedVaultError, type SeedVaultFailure } from '../blockchain';
 import { useImportPrivateKey, type UseImportPrivateKeyResult } from './useImportPrivateKey';
 import { useImportWatchOnly, type UseImportWatchOnlyResult } from './useImportWatchOnly';
 import { DuplicateAccountError } from './useAccountsMutationHelpers';

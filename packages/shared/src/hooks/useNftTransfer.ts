@@ -16,9 +16,8 @@ import { isSignableAccount, classifyTransactionError } from '../utils';
 import { useInvalidateAfterTx, useSettleUntilChanged } from '../query';
 import { trackEvent } from '../analytics';
 import { createNftTransferTransaction } from '../api';
-import { signAndSendPreparedSolanaTransactions } from '../core/prepared-transactions';
-import type { SolanaAccount } from '../blockchain';
-import { SolanaOutcomeUnknownError } from '../blockchain/solana/confirm';
+import { signAndSendPreparedSolanaTransactions } from '../core';
+import { type SolanaAccount, SolanaOutcomeUnknownError } from '../blockchain';
 import { usePendingTransactionsOptional } from '../contexts/PendingTransactionsContext';
 
 export type NftTransferStatus = 'idle' | 'sending' | 'success' | 'failed';

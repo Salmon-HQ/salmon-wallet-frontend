@@ -20,7 +20,7 @@ import {
 } from 'react';
 import mapValues from 'lodash-es/mapValues';
 
-import { isKeyCacheValid, type DerivedKeyCache } from '../crypto/encryption';
+import { isKeyCacheValid, type DerivedKeyCache } from '../crypto';
 import { getStashItem, STASH_KEYS } from '../storage';
 import { useAccountsLoader } from './useAccountsLoader';
 import { useAccountsConnection } from './useAccountsConnection';
