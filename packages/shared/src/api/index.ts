@@ -11,6 +11,7 @@ export {
   detectEnvironment,
   declaredEnvironment,
   getAnalyticsUrl,
+  getNoventiaApiKey,
   apiConfig,
   API_URL_MAP,
   STATIC_API_URL_MAP,

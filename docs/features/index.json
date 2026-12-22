@@ -306,6 +306,7 @@
       ],
       "parties": [
         "host:blockstream.info",
+        "host:core.noventia.app",
         "host:mempool.space",
         "salmon-backend",
         "solana-node"

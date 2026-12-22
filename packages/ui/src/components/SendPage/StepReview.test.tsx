@@ -6,7 +6,7 @@
  * under the request blocks the commit rather than swapping the token.
  */
 import React from 'react';
-import { cleanup, screen } from '@testing-library/react';
+import { cleanup, fireEvent, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { renderInMode } from '../../../test/render-in-mode';
@@ -92,6 +92,93 @@ describe('StepReview with a recipient no key controls', () => {
   it('shows no warning for an ordinary recipient', () => {
     renderInMode('dark', <StepReview {...baseProps()} />);
     expect(screen.queryByTestId('send-review-recipient-warning')).toBeNull();
+  });
+});
+
+describe("StepReview with Noventia's recipient check", () => {
+  const advice = (decision: 'review' | 'block') => ({
+    decision,
+    reason: {
+      code: 'look_alike_address',
+      decision,
+      messageCode: 'verdict.recipient.look_alike_address',
+      text: 'Same first and last characters as an address you paid before.',
+      params: {},
+      factIds: [],
+      proofs: [],
+    },
+  });
+  const confirm = () => screen.getByTestId('send-confirm-button') as HTMLButtonElement;
+
+  it('asks for the check when the review opens', () => {
+    const runRecipientCheck = vi.fn();
+    renderInMode('dark', <StepReview {...baseProps()} runRecipientCheck={runRecipientCheck} />);
+    expect(runRecipientCheck).toHaveBeenCalledTimes(1);
+  });
+
+  it('never asks for a collectible', () => {
+    const runRecipientCheck = vi.fn();
+    const nft = { mint: 'Mint', name: 'Fish #1', image: '' } as never;
+    renderInMode(
+      'dark',
+      <StepReview {...baseProps()} nft={nft} runRecipientCheck={runRecipientCheck} />
+    );
+    expect(runRecipientCheck).not.toHaveBeenCalled();
+  });
+
+  it('renders at once and says the check is under way while it runs; Confirm stays open', () => {
+    renderInMode('dark', <StepReview {...baseProps()} recipientCheckStatus="checking" />);
+    expect(screen.getByTestId('send-review-noventia-checking')).toBeTruthy();
+    expect(confirm().disabled).toBe(false);
+  });
+
+  it('says the address was not checked when the check is unavailable; Confirm stays open', () => {
+    renderInMode('dark', <StepReview {...baseProps()} recipientCheckStatus="unavailable" />);
+    expect(screen.getByTestId('send-review-noventia-unavailable')).toBeTruthy();
+    expect(confirm().disabled).toBe(false);
+  });
+
+  it('shows nothing and keeps Confirm as it was without an answer', () => {
+    renderInMode('dark', <StepReview {...baseProps()} recipientCheck={null} />);
+    expect(screen.queryByTestId('send-review-noventia')).toBeNull();
+    expect(confirm().disabled).toBe(false);
+  });
+
+  it('shows a review and still lets the user confirm', () => {
+    renderInMode('dark', <StepReview {...baseProps()} recipientCheck={advice('review')} />);
+    expect(screen.getByTestId('send-review-noventia')).toBeTruthy();
+    expect(confirm().disabled).toBe(false);
+  });
+
+  it('holds Confirm on a block until the user sends anyway', () => {
+    const onSendAnyway = vi.fn();
+    renderInMode(
+      'dark',
+      <StepReview
+        {...baseProps()}
+        recipientCheck={advice('block')}
+        recipientCheckHoldsConfirm
+        onSendAnyway={onSendAnyway}
+      />
+    );
+    expect(screen.getByTestId('send-review-noventia-address').textContent).toBe('Dest');
+    expect(confirm().disabled).toBe(true);
+    fireEvent.click(screen.getByTestId('send-review-noventia-send-anyway'));
+    expect(onSendAnyway).toHaveBeenCalledTimes(1);
+  });
+
+  it('lets Confirm through on a block once the user has sent anyway', () => {
+    renderInMode(
+      'dark',
+      <StepReview
+        {...baseProps()}
+        recipientCheck={advice('block')}
+        recipientCheckHoldsConfirm={false}
+        onSendAnyway={vi.fn()}
+      />
+    );
+    expect(screen.queryByTestId('send-review-noventia-send-anyway')).toBeNull();
+    expect(confirm().disabled).toBe(false);
   });
 });
 

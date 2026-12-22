@@ -374,3 +374,37 @@ describe('SendPage — the passage', () => {
     );
   });
 });
+
+describe("SendPage — Noventia's recipient check asks for its permission", () => {
+  const gate = () => ({ granted: vi.fn(async () => false), request: vi.fn(async () => false) });
+
+  beforeEach(() => {
+    vi.stubEnv('VITE_NOVENTIA_API_KEY', 'test-key');
+  });
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  it('from the tap that opens the review, and from no other', () => {
+    const access = gate();
+    renderPage({ recipientCheckAccess: access });
+    fireEvent.click(screen.getByTestId('step-recipient'));
+    expect(access.request).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByTestId('step-amount'));
+    expect(screen.getByTestId('step-review')).toBeTruthy();
+    expect(access.request).toHaveBeenCalledTimes(1);
+  });
+
+  it("never for a collectible's review", () => {
+    const access = gate();
+    renderPage({
+      nft: { name: 'Fish #1', blockchain: 'solana', mint: 'm' },
+      recipientCheckAccess: access,
+    });
+    fireEvent.click(screen.getByTestId('step-recipient-nft'));
+    expect(screen.getByTestId('step-review')).toBeTruthy();
+    expect(access.request).not.toHaveBeenCalled();
+  });
+});

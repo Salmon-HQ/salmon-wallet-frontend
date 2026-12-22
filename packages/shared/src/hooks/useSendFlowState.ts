@@ -13,12 +13,19 @@
  * params; haptics, routing and keyboards stay with the caller.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import type { TransferRequest } from '../blockchain';
+import {
+  checkRecipientOutcome,
+  isRecipientCheckEnabled,
+  prewarmNoventiaConnection,
+  type RecipientCheckAccess,
+  type RecipientCheckOutcome,
+  type TransferRequest,
+} from '../blockchain';
 import type { BlockchainType } from '../config';
 import type { BlockchainAccount } from '../types';
-import type { SendRecipient, SendRequest, SendToken } from '../types';
+import type { RecipientCheckStatus, SendRecipient, SendRequest, SendToken } from '../types';
 import { SOL_CONSTANTS } from '../utils/balance';
-import { withinDecimals } from '../utils/decimals';
+import { toBaseUnits, withinDecimals } from '../utils/decimals';
 import type { AmountShortcutKey } from './useAmountShortcuts';
 import { useRecipientWarning } from './useRecipientWarning';
 import { useSendTransaction } from './useSendTransaction';
@@ -44,6 +51,21 @@ export interface UseSendFlowStateParams {
    * detail screen sends that token. Absent, the chain's own asset.
    */
   initialTokenAddress?: string;
+  /**
+   * Where the platform asks the user before Noventia's recipient check may
+   * run: the extension's optional host permission. Absent, the check needs
+   * no permission (mobile).
+   */
+  recipientCheckAccess?: RecipientCheckAccess;
+}
+
+/** The amount in base units, or undefined when it is not one. */
+function baseUnits(amount: string, decimals: number): string | undefined {
+  try {
+    return toBaseUnits(amount, decimals).toString();
+  } catch {
+    return undefined;
+  }
 }
 
 export function useSendFlowState({
@@ -51,6 +73,7 @@ export function useSendFlowState({
   blockchain,
   tokens,
   initialTokenAddress,
+  recipientCheckAccess,
 }: UseSendFlowStateParams) {
   const [token, setToken] = useState<SendToken | null>(null);
   const [recipient, setRecipient] = useState<SendRecipient | null>(null);
@@ -141,9 +164,113 @@ export function useSendFlowState({
     recipient ? (recipient.resolvedAddress ?? recipient.address) : null
   );
 
+  // Noventia's recipient check: one call per send, asked by the review like
+  // the fee and held against the transfer it was asked for. Advice only: a
+  // `block` holds Confirm until "Send anyway", and nothing else ever does.
+  // The review renders at once; the answer loads into it. Every answer stays
+  // under its own transfer until the flow resets, so a late one never replaces
+  // another transfer's, and going back to a transfer finds its answer again.
+  const [checks, setChecks] = useState<Record<string, 'checking' | RecipientCheckOutcome>>({});
+  const [sentAnywayFor, setSentAnywayFor] = useState<string | null>(null);
+  const checksAskedFor = useRef(new Set<string>());
+  const checkTo = recipient ? (recipient.resolvedAddress ?? recipient.address) : null;
+  // In base units, so "1.5" and "1.50" are one transfer.
+  const checkUnits = token ? baseUnits(amount, token.decimals ?? 9) : undefined;
+  const checkKey = token && checkTo ? `${checkTo}:${token.address}:${checkUnits ?? amount}` : null;
+  const check = checkKey ? checks[checkKey] : undefined;
+  const outcome = check && check !== 'checking' ? check : null;
+  const recipientCheck = outcome?.status === 'advice' ? outcome.advice : null;
+  const recipientCheckNote = outcome?.status === 'note' ? outcome.note : null;
+  const recipientCheckStatus: RecipientCheckStatus = outcome
+    ? outcome.status
+    : check === 'checking'
+      ? 'checking'
+      : 'off';
+  const recipientCheckHoldsConfirm =
+    recipientCheck?.decision === 'block' && sentAnywayFor !== checkKey;
+  const sendAnyway = useCallback(() => setSentAnywayFor(checkKey), [checkKey]);
+  // Bumped when the platform grants access, so a review already open asks.
+  const [accessGrants, setAccessGrants] = useState(0);
+
+  const requestRecipientCheckAccess = useCallback(() => {
+    if (blockchain !== 'solana' || !recipientCheckAccess || !isRecipientCheckEnabled()) return;
+    recipientCheckAccess.request().then(
+      (granted) => {
+        if (granted) setAccessGrants((n) => n + 1);
+      },
+      () => undefined
+    );
+  }, [blockchain, recipientCheckAccess]);
+
+  const runRecipientCheck = useCallback(() => {
+    if (!token || !checkTo || !checkKey || blockchain !== 'solana') return;
+    const asked = checksAskedFor.current;
+    if (!isRecipientCheckEnabled() || asked.has(checkKey)) return;
+    const key = checkKey;
+    asked.add(key);
+    const native = token.address === SOL_CONSTANTS.ADDRESS;
+    // A reset starts a new set: what was asked before it is dropped.
+    const left = () => checksAskedFor.current !== asked;
+    const keep = (state: 'checking' | RecipientCheckOutcome) => {
+      if (!left()) setChecks((all) => ({ ...all, [key]: state }));
+    };
+    const ask = () => {
+      if (left()) return undefined;
+      keep('checking');
+      return checkRecipientOutcome({
+        from: account.getReceiveAddress(),
+        to: checkTo,
+        ...(native ? {} : { mint: token.address }),
+        ...(checkUnits ? { amount: checkUnits } : {}),
+      }).then(keep);
+    };
+    if (!recipientCheckAccess) {
+      void ask();
+      return;
+    }
+    // Without the permission nothing is asked and the review stays as it is;
+    // a grant that arrives later lets the review ask again.
+    const release = () => {
+      asked.delete(key);
+    };
+    recipientCheckAccess.granted().then((granted) => (granted ? ask() : release()), release);
+    // `accessGrants` re-creates this callback, so the review asks again after a grant.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [
+    account,
+    blockchain,
+    token,
+    checkTo,
+    checkKey,
+    checkUnits,
+    recipientCheckAccess,
+    accessGrants,
+  ]);
+
+  // Opens the connection to Noventia when the amount screen opens, so the
+  // review's check does not pay for it. Once per call, nothing waits for it;
+  // off when the check is off, on another chain, or (extension) before the
+  // user granted the access the check needs.
+  const prewarmRecipientCheck = useCallback(() => {
+    if (blockchain !== 'solana' || !isRecipientCheckEnabled()) return;
+    if (!recipientCheckAccess) {
+      prewarmNoventiaConnection();
+      return;
+    }
+    recipientCheckAccess.granted().then(
+      (granted) => {
+        if (granted) prewarmNoventiaConnection();
+      },
+      () => undefined
+    );
+  }, [blockchain, recipientCheckAccess]);
+
   const reset = useCallback(() => {
     setFee(null);
     feeRequestedFor.current = null;
+    setChecks({});
+    setSentAnywayFor(null);
+    checksAskedFor.current = new Set();
     setToken(null);
     setRecipient(null);
     setAmountState('');
@@ -238,6 +365,36 @@ export function useSendFlowState({
     clearRequest,
     /** Translation key of the warning about an off-curve recipient, or null. */
     recipientWarning,
+    /**
+     * Noventia's advice on this transfer: a `review` or a `block`. Null while
+     * not asked, when off, on `allow`, and when the check failed or was slow.
+     */
+    recipientCheck,
+    /**
+     * Noventia's note on an `allow`: the recipient is a new address and this
+     * is the first payment to it. Null otherwise. Holds nothing.
+     */
+    recipientCheckNote,
+    /**
+     * Where the check of this transfer is: `off` (not asked, or off),
+     * `checking`, `clear` (an `allow`), `note` (an `allow` with a note, see
+     * `recipientCheckNote`), `advice` (see `recipientCheck`) or `unavailable`
+     * (slow, failed or unreadable: the review says so).
+     */
+    recipientCheckStatus,
+    /** The amount screen calls it when it opens: warms the connection to Noventia. */
+    prewarmRecipientCheck,
+    /** Asks for the check once per transfer; the review calls it, as it asks the fee. */
+    runRecipientCheck,
+    /**
+     * Called from the tap that opens the review: lets the platform ask the
+     * user, once, for the access the check needs. A no-op without one.
+     */
+    requestRecipientCheckAccess,
+    /** True while a `block` waits for "Send anyway"; Confirm stays disabled until then. */
+    recipientCheckHoldsConfirm,
+    /** The user read the block and sends anyway. */
+    sendAnyway,
   };
 }
 

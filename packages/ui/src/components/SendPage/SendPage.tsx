@@ -70,6 +70,7 @@ export function SendPage({
   onSuccess,
   loading = false,
   onFlowLockChange,
+  recipientCheckAccess,
 }: SendPageProps) {
   const { t } = useTranslation();
   const semantic = useSemantic();
@@ -80,7 +81,13 @@ export function SendPage({
   // screen floats in only once something has actually moved.
   const [stepped, setStepped] = useState(false);
 
-  const flow = useSendFlowState({ account, blockchain, tokens, initialTokenAddress });
+  const flow = useSendFlowState({
+    account,
+    blockchain,
+    tokens,
+    initialTokenAddress,
+    recipientCheckAccess,
+  });
   const { token, setToken, recipient, setRecipient, amount, setAmount, sendHook, txId, submit } =
     flow;
 
@@ -145,10 +152,24 @@ export function SendPage({
     return () => onFlowLockChange?.(false);
   }, [ownsScreen, onFlowLockChange]);
 
-  const goToStep = useCallback((next: SendStep) => {
-    setStepped(true);
-    setStep(next);
-  }, []);
+  // The way into a token's review is usually a tap (Review, a pasted
+  // request), the one moment the browser shows its prompt: the recipient
+  // check asks for its permission there. Where there was no tap, the browser
+  // refuses to prompt and that send goes ahead without the check.
+  const { requestRecipientCheckAccess, prewarmRecipientCheck } = flow;
+  // The amount screen opens the connection to Noventia once per visit, so the
+  // review's check reuses it; nothing waits for it.
+  useEffect(() => {
+    if (step === 'amount' && !nft) prewarmRecipientCheck();
+  }, [step, nft, prewarmRecipientCheck]);
+  const goToStep = useCallback(
+    (next: SendStep) => {
+      if (next === 'review' && !nft) requestRecipientCheckAccess();
+      setStepped(true);
+      setStep(next);
+    },
+    [nft, requestRecipientCheckAccess]
+  );
 
   /** Leave the flow: drop its state and go back to the wallet. */
   const handleLeave = useCallback(() => {
@@ -282,6 +303,12 @@ export function SendPage({
             request={flow.request}
             liveBalance={flow.liveBalance}
             recipientWarning={flow.recipientWarning}
+            recipientCheck={flow.recipientCheck}
+            recipientCheckNote={flow.recipientCheckNote}
+            recipientCheckStatus={flow.recipientCheckStatus}
+            runRecipientCheck={flow.runRecipientCheck}
+            recipientCheckHoldsConfirm={flow.recipientCheckHoldsConfirm}
+            onSendAnyway={flow.sendAnyway}
           />
         )}
 

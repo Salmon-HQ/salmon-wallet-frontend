@@ -23,8 +23,19 @@ vi.mock('../contexts/PhraseBackupContext', () => ({
   usePhraseBackup: () => ({ requireBackup }),
 }));
 
+// Off unless a test turns it on, so the rest of the flow runs as without it.
+const checkRecipientOutcome = vi.fn();
+const isRecipientCheckEnabled = vi.fn(() => false);
+const prewarmNoventiaConnection = vi.fn();
+vi.mock('../blockchain/solana/noventia-recipient', () => ({
+  checkRecipientOutcome: (...args: unknown[]) => checkRecipientOutcome(...args),
+  isRecipientCheckEnabled: () => isRecipientCheckEnabled(),
+  prewarmNoventiaConnection: () => prewarmNoventiaConnection(),
+}));
+
 import { SOL_CONSTANTS } from '../utils/balance';
 import { useSendFlowState } from './useSendFlowState';
+import type { RecipientCheckAccess } from '../blockchain/solana/noventia-recipient';
 import type { SendToken } from '../types/ui/send-sheet';
 
 const sol = { address: SOL_CONSTANTS.ADDRESS, symbol: 'SOL', uiAmount: '2.5' } as SendToken;
@@ -368,5 +379,323 @@ describe('the warning about a recipient no key controls', () => {
 
     expect(validateDestinationAccount).not.toHaveBeenCalledWith(OFF_CURVE);
     expect(result.current.recipientWarning).toBeNull();
+  });
+});
+
+describe("Noventia's recipient check", () => {
+  const FROM = 'SenderSyntheticAddress1111111111111111111111';
+  const TO = 'RecipientSyntheticAddress111111111111111111';
+  const withAccount = { ...params, account: { getReceiveAddress: () => FROM } as never };
+  const block = { decision: 'block', reason: { text: 'A token mint.', proofs: [] } };
+  const blockOutcome = { status: 'advice', advice: block };
+  const clear = { status: 'clear' };
+
+  beforeEach(() => {
+    isRecipientCheckEnabled.mockReturnValue(true);
+  });
+
+  async function onReview(recipientCheckAccess?: RecipientCheckAccess) {
+    const hook = renderHook(() => useSendFlowState({ ...withAccount, recipientCheckAccess }));
+    await waitFor(() => expect(hook.result.current.token).not.toBeNull());
+    act(() => hook.result.current.setToken(usdc));
+    act(() => hook.result.current.setRecipient({ address: TO }));
+    act(() => hook.result.current.setAmount('1.5'));
+    return hook;
+  }
+
+  it('asks once per transfer, with the mint and the amount in base units', async () => {
+    checkRecipientOutcome.mockResolvedValue(clear);
+    const { result } = await onReview();
+
+    act(() => result.current.runRecipientCheck());
+    act(() => result.current.runRecipientCheck());
+
+    expect(checkRecipientOutcome).toHaveBeenCalledTimes(1);
+    expect(checkRecipientOutcome).toHaveBeenCalledWith({
+      from: FROM,
+      to: TO,
+      mint: 'USDC',
+      amount: '1500000',
+    });
+  });
+
+  it('asks nothing when the check is off', async () => {
+    isRecipientCheckEnabled.mockReturnValue(false);
+    const { result } = await onReview();
+    act(() => result.current.runRecipientCheck());
+    expect(checkRecipientOutcome).not.toHaveBeenCalled();
+    expect(result.current.recipientCheck).toBeNull();
+    expect(result.current.recipientCheckHoldsConfirm).toBe(false);
+  });
+
+  it('holds Confirm on a block until the user sends anyway', async () => {
+    checkRecipientOutcome.mockResolvedValue(blockOutcome);
+    const { result } = await onReview();
+
+    act(() => result.current.runRecipientCheck());
+    await waitFor(() => expect(result.current.recipientCheck).toEqual(block));
+    expect(result.current.recipientCheckHoldsConfirm).toBe(true);
+
+    act(() => result.current.sendAnyway());
+    expect(result.current.recipientCheckHoldsConfirm).toBe(false);
+  });
+
+  it('is clear on an allow: nothing shown, nothing held', async () => {
+    checkRecipientOutcome.mockResolvedValue(clear);
+    const { result } = await onReview();
+
+    act(() => result.current.runRecipientCheck());
+    await waitFor(() => expect(result.current.recipientCheckStatus).toBe('clear'));
+    expect(result.current.recipientCheck).toBeNull();
+    expect(result.current.recipientCheckNote).toBeNull();
+    expect(result.current.recipientCheckHoldsConfirm).toBe(false);
+  });
+
+  it('carries the note of an allow for a new address, and holds nothing', async () => {
+    const note = {
+      reason: { text: 'This is a new address and the first payment to it.', proofs: [] },
+    };
+    checkRecipientOutcome.mockResolvedValue({ status: 'note', note });
+    const { result } = await onReview();
+
+    act(() => result.current.runRecipientCheck());
+    await waitFor(() => expect(result.current.recipientCheckStatus).toBe('note'));
+    expect(result.current.recipientCheckNote).toEqual(note);
+    expect(result.current.recipientCheck).toBeNull();
+    expect(result.current.recipientCheckHoldsConfirm).toBe(false);
+  });
+
+  it('says checking while the answer is on its way, without holding Confirm', async () => {
+    let answer: (o: unknown) => void = () => undefined;
+    checkRecipientOutcome.mockReturnValue(new Promise((r) => (answer = r)));
+    const { result } = await onReview();
+
+    expect(result.current.recipientCheckStatus).toBe('off');
+    act(() => result.current.runRecipientCheck());
+    expect(result.current.recipientCheckStatus).toBe('checking');
+    expect(result.current.recipientCheckHoldsConfirm).toBe(false);
+
+    await act(async () => answer(blockOutcome));
+    expect(result.current.recipientCheckStatus).toBe('advice');
+  });
+
+  it('says the check is unavailable when it failed or was slow, and holds nothing', async () => {
+    checkRecipientOutcome.mockResolvedValue({ status: 'unavailable' });
+    const { result } = await onReview();
+
+    act(() => result.current.runRecipientCheck());
+    await waitFor(() => expect(result.current.recipientCheckStatus).toBe('unavailable'));
+    expect(result.current.recipientCheck).toBeNull();
+    expect(result.current.recipientCheckHoldsConfirm).toBe(false);
+  });
+
+  describe('the pre-warm from the amount screen', () => {
+    it('opens the connection on Solana when the check is on', async () => {
+      const { result } = await onReview();
+      act(() => result.current.prewarmRecipientCheck());
+      expect(prewarmNoventiaConnection).toHaveBeenCalledTimes(1);
+    });
+
+    it('opens nothing when the check is off', async () => {
+      isRecipientCheckEnabled.mockReturnValue(false);
+      const { result } = await onReview();
+      act(() => result.current.prewarmRecipientCheck());
+      expect(prewarmNoventiaConnection).not.toHaveBeenCalled();
+    });
+
+    it('opens nothing on another chain', async () => {
+      const { result } = renderHook(() =>
+        useSendFlowState({ ...withAccount, blockchain: 'bitcoin' as never })
+      );
+      act(() => result.current.prewarmRecipientCheck());
+      expect(prewarmNoventiaConnection).not.toHaveBeenCalled();
+    });
+
+    it('waits for the browser permission (the extension), and asks the user nothing', async () => {
+      const denied = { granted: vi.fn(async () => false), request: vi.fn(async () => true) };
+      const first = await onReview(denied);
+      act(() => first.result.current.prewarmRecipientCheck());
+      await act(async () => {});
+      expect(prewarmNoventiaConnection).not.toHaveBeenCalled();
+      expect(denied.request).not.toHaveBeenCalled();
+
+      const allowed = { granted: vi.fn(async () => true), request: vi.fn(async () => true) };
+      const second = await onReview(allowed);
+      act(() => second.result.current.prewarmRecipientCheck());
+      await act(async () => {});
+      expect(prewarmNoventiaConnection).toHaveBeenCalledTimes(1);
+      expect(allowed.request).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('behind a browser permission (the extension)', () => {
+    const access = (granted: boolean[], request: boolean) => {
+      const answers = [...granted];
+      return {
+        granted: vi.fn(async () => answers.shift() ?? granted[granted.length - 1]),
+        request: vi.fn(async () => request),
+      };
+    };
+    /** Lets the access answers and the state they set land. */
+    const settle = () => act(async () => {});
+
+    it('asks Noventia nothing without the permission, and the review stays as it is', async () => {
+      const gate = access([false], false);
+      const { result } = await onReview(gate);
+
+      act(() => result.current.runRecipientCheck());
+      await settle();
+
+      expect(gate.granted).toHaveBeenCalled();
+      expect(checkRecipientOutcome).not.toHaveBeenCalled();
+      expect(result.current.recipientCheck).toBeNull();
+      expect(result.current.recipientCheckHoldsConfirm).toBe(false);
+    });
+
+    it('asks Noventia once the user grants it from the tap that opened the review', async () => {
+      checkRecipientOutcome.mockResolvedValue(blockOutcome);
+      const gate = access([false, true], true);
+      const { result } = await onReview(gate);
+
+      // The tap asks the browser; the review it opens runs the check at once.
+      act(() => result.current.requestRecipientCheckAccess());
+      act(() => result.current.runRecipientCheck());
+      await settle();
+      expect(gate.request).toHaveBeenCalledTimes(1);
+
+      // The grant re-creates the callback, and the review runs it again.
+      act(() => result.current.runRecipientCheck());
+      await waitFor(() => expect(result.current.recipientCheck).toEqual(block));
+      expect(checkRecipientOutcome).toHaveBeenCalledTimes(1);
+    });
+
+    it('asks the browser nothing when the check is off', async () => {
+      isRecipientCheckEnabled.mockReturnValue(false);
+      const gate = access([false], true);
+      const { result } = await onReview(gate);
+
+      act(() => result.current.requestRecipientCheckAccess());
+      await settle();
+
+      expect(gate.request).not.toHaveBeenCalled();
+    });
+
+    it('asks the browser nothing on another chain', async () => {
+      const gate = access([false], true);
+      const { result } = renderHook(() =>
+        useSendFlowState({
+          ...withAccount,
+          blockchain: 'bitcoin' as never,
+          recipientCheckAccess: gate,
+        })
+      );
+
+      act(() => result.current.requestRecipientCheckAccess());
+      await settle();
+
+      expect(gate.request).not.toHaveBeenCalled();
+    });
+
+    it('leaves the review as it is when the user declines', async () => {
+      const gate = access([false], false);
+      const { result } = await onReview(gate);
+
+      act(() => result.current.requestRecipientCheckAccess());
+      act(() => result.current.runRecipientCheck());
+      await settle();
+      act(() => result.current.runRecipientCheck());
+      await settle();
+
+      expect(checkRecipientOutcome).not.toHaveBeenCalled();
+      expect(result.current.recipientCheckHoldsConfirm).toBe(false);
+    });
+  });
+
+  it('drops an answer that belongs to an earlier transfer', async () => {
+    checkRecipientOutcome.mockResolvedValue(blockOutcome);
+    const { result } = await onReview();
+
+    act(() => result.current.runRecipientCheck());
+    await waitFor(() => expect(result.current.recipientCheck).toEqual(block));
+
+    act(() => result.current.setAmount('2'));
+    expect(result.current.recipientCheck).toBeNull();
+    expect(result.current.recipientCheckHoldsConfirm).toBe(false);
+  });
+
+  it('keeps a block when a slower answer for an earlier transfer lands after it', async () => {
+    let answerEarlier: (o: unknown) => void = () => undefined;
+    checkRecipientOutcome.mockReturnValueOnce(new Promise((r) => (answerEarlier = r)));
+    checkRecipientOutcome.mockResolvedValueOnce(blockOutcome);
+    const { result } = await onReview();
+
+    act(() => result.current.runRecipientCheck());
+    act(() => result.current.setAmount('2'));
+    act(() => result.current.runRecipientCheck());
+    await waitFor(() => expect(result.current.recipientCheckHoldsConfirm).toBe(true));
+
+    await act(async () => answerEarlier(clear));
+    expect(result.current.recipientCheck).toEqual(block);
+    expect(result.current.recipientCheckHoldsConfirm).toBe(true);
+  });
+
+  it('finds the block again on the way back to a transfer, and asks once for each', async () => {
+    checkRecipientOutcome.mockResolvedValueOnce(blockOutcome);
+    checkRecipientOutcome.mockResolvedValue(clear);
+    const { result } = await onReview();
+
+    act(() => result.current.runRecipientCheck());
+    await waitFor(() => expect(result.current.recipientCheckHoldsConfirm).toBe(true));
+    const amount = result.current.amount;
+
+    act(() => result.current.setAmount('2'));
+    act(() => result.current.runRecipientCheck());
+    await waitFor(() => expect(result.current.recipientCheckStatus).toBe('clear'));
+    expect(result.current.recipientCheckHoldsConfirm).toBe(false);
+
+    act(() => result.current.setAmount(amount));
+    act(() => result.current.runRecipientCheck());
+    expect(result.current.recipientCheck).toEqual(block);
+    expect(result.current.recipientCheckHoldsConfirm).toBe(true);
+    expect(checkRecipientOutcome).toHaveBeenCalledTimes(2);
+  });
+
+  it('keeps the block when the same amount is typed another way', async () => {
+    checkRecipientOutcome.mockResolvedValueOnce(blockOutcome);
+    checkRecipientOutcome.mockResolvedValue({ status: 'unavailable' });
+    const { result } = await onReview();
+
+    act(() => result.current.runRecipientCheck());
+    await waitFor(() => expect(result.current.recipientCheckHoldsConfirm).toBe(true));
+    const { amount } = result.current;
+
+    act(() => result.current.setAmount(amount.includes('.') ? `${amount}0` : `${amount}.0`));
+    act(() => result.current.runRecipientCheck());
+    expect(result.current.amount).not.toBe(amount);
+    expect(result.current.recipientCheck).toEqual(block);
+    expect(result.current.recipientCheckHoldsConfirm).toBe(true);
+    expect(checkRecipientOutcome).toHaveBeenCalledTimes(1);
+  });
+
+  it('drops an answer that lands after the user left the flow', async () => {
+    let answerEarlier: (o: unknown) => void = () => undefined;
+    checkRecipientOutcome.mockReturnValueOnce(new Promise((r) => (answerEarlier = r)));
+    checkRecipientOutcome.mockResolvedValueOnce(blockOutcome);
+    const { result } = await onReview();
+    const { token, recipient, amount } = result.current;
+
+    act(() => result.current.runRecipientCheck());
+    act(() => result.current.reset());
+    act(() => {
+      result.current.setToken(token);
+      result.current.setRecipient(recipient);
+      result.current.setAmount(amount);
+    });
+    act(() => result.current.runRecipientCheck());
+    await waitFor(() => expect(result.current.recipientCheckHoldsConfirm).toBe(true));
+
+    await act(async () => answerEarlier({ status: 'unavailable' }));
+    expect(result.current.recipientCheck).toEqual(block);
+    expect(result.current.recipientCheckHoldsConfirm).toBe(true);
   });
 });

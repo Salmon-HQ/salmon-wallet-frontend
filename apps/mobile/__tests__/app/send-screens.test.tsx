@@ -108,6 +108,12 @@ const mockFlow = {
   startFromRequest: jest.fn(),
   clearRequest: jest.fn(),
   recipientWarning: null as string | null,
+  recipientCheck: null as unknown,
+  recipientCheckStatus: 'off' as string,
+  runRecipientCheck: jest.fn(),
+  prewarmRecipientCheck: jest.fn(),
+  recipientCheckHoldsConfirm: false,
+  sendAnyway: jest.fn(),
 };
 
 /** The last `onScan` the recipient screen handed the scanner, and whether it was up. */
@@ -546,6 +552,84 @@ describe('the review screen — a recipient no key controls', () => {
   });
 });
 
+describe("the review screen — Noventia's recipient check", () => {
+  const advice = (decision: 'review' | 'block') => ({
+    decision,
+    reason: {
+      code: 'look_alike_address',
+      decision,
+      messageCode: 'verdict.recipient.look_alike_address',
+      text: 'Same first and last characters as an address you paid before.',
+      params: {},
+      factIds: [],
+      proofs: [],
+    },
+  });
+
+  beforeEach(() => {
+    mockFlow.request = null;
+    mockFlow.token = SOL_TOKEN;
+    mockFlow.amount = '1';
+    mockFlow.liveBalance = 2.5;
+  });
+
+  afterEach(() => {
+    mockFlow.recipientCheck = null;
+    mockFlow.recipientCheckStatus = 'off';
+    mockFlow.recipientCheckHoldsConfirm = false;
+  });
+
+  it('renders at once and says the check is under way while it runs', () => {
+    mockFlow.recipientCheckStatus = 'checking';
+    render(<SendReviewScreen />);
+    expect(screen.getByTestId('send-review-noventia-checking')).toBeTruthy();
+    expect(screen.getByTestId('send-confirm-button').props.accessibilityState.disabled).toBe(false);
+  });
+
+  it('says the address was not checked when the check is unavailable, and keeps Confirm open', () => {
+    mockFlow.recipientCheckStatus = 'unavailable';
+    render(<SendReviewScreen />);
+    expect(screen.getByTestId('send-review-noventia-unavailable')).toBeTruthy();
+    expect(screen.getByTestId('send-confirm-button').props.accessibilityState.disabled).toBe(false);
+  });
+
+  it('asks for the check when the review opens', () => {
+    render(<SendReviewScreen />);
+    expect(mockFlow.runRecipientCheck).toHaveBeenCalledTimes(1);
+  });
+
+  it('shows nothing and keeps Confirm as it was without an answer', () => {
+    render(<SendReviewScreen />);
+    expect(screen.queryByTestId('send-review-noventia')).toBeNull();
+    expect(screen.getByTestId('send-confirm-button').props.accessibilityState.disabled).toBe(false);
+  });
+
+  it('shows a review and still lets the user confirm', () => {
+    mockFlow.recipientCheck = advice('review');
+    render(<SendReviewScreen />);
+    expect(screen.getByTestId('send-review-noventia')).toBeTruthy();
+    expect(screen.getByTestId('send-confirm-button').props.accessibilityState.disabled).toBe(false);
+  });
+
+  it('holds Confirm on a block until the user sends anyway', () => {
+    mockFlow.recipientCheck = advice('block');
+    mockFlow.recipientCheckHoldsConfirm = true;
+    render(<SendReviewScreen />);
+    expect(screen.getByTestId('send-review-noventia-address')).toBeTruthy();
+    expect(screen.getByTestId('send-confirm-button').props.accessibilityState.disabled).toBe(true);
+    fireEvent.press(screen.getByTestId('send-review-noventia-send-anyway'));
+    expect(mockFlow.sendAnyway).toHaveBeenCalledTimes(1);
+  });
+
+  it('lets Confirm through on a block once the user has sent anyway', () => {
+    mockFlow.recipientCheck = advice('block');
+    mockFlow.recipientCheckHoldsConfirm = false;
+    render(<SendReviewScreen />);
+    expect(screen.queryByTestId('send-review-noventia-send-anyway')).toBeNull();
+    expect(screen.getByTestId('send-confirm-button').props.accessibilityState.disabled).toBe(false);
+  });
+});
+
 describe('the review screen — the address row', () => {
   afterEach(() => {
     mockFlow.recipient = { address: 'Dest111111111111111111111111111111111111111' };
@@ -749,6 +833,11 @@ describe('the amount screen — the shortcuts', () => {
 });
 
 describe('the amount screen — what the frames put on it', () => {
+  it('opens the connection to Noventia once when it opens', () => {
+    render(<SendAmountScreen />);
+    expect(mockFlow.prewarmRecipientCheck).toHaveBeenCalledTimes(1);
+  });
+
   it('states the balance as a bare row, not inside a card', () => {
     render(<SendAmountScreen />);
 
