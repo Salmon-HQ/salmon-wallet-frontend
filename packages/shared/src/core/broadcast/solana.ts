@@ -22,6 +22,8 @@ import {
 import type { Blockhash, Commitment, Signature, TransactionMessageBytes } from '@solana/kit';
 import {
   assertReceivedTransactionSignable,
+  confirmSolanaSignature,
+  sendExpectingOutcome,
   signTransactionWith,
   SolanaOutcomeUnknownError,
   TransactionRequestError,
@@ -29,7 +31,6 @@ import {
   type SolanaRpcSubscriptions,
   type SolanaSigner,
 } from '../../blockchain';
-import { confirmSolanaSignature, sendExpectingOutcome } from '../../blockchain/solana/confirm';
 import {
   assertSolanaTransactionMatches,
   assertSwapPaysWallet,

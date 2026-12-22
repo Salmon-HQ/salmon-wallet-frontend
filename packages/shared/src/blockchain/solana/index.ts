@@ -228,4 +228,4 @@ export {
   type SeedVaultFailure,
   type SeedVaultRegistration,
 } from './seed-vault-signer';
-export { SolanaOutcomeUnknownError } from './confirm';
+export { confirmSolanaSignature, sendExpectingOutcome, SolanaOutcomeUnknownError } from './confirm';

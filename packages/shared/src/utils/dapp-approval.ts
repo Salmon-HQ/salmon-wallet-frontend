@@ -35,7 +35,6 @@ import {
   signOffchainMessage,
   signSiwsMessage,
 } from '../blockchain/solana';
-import { sendExpectingOutcome } from '../blockchain/solana/confirm';
 import { opensWithAdvanceNonce } from '../blockchain/solana/transaction-request-checks';
 import { assertSiwsTextBoundToOrigin } from '../blockchain/solana/sign-in';
 import {
@@ -50,6 +49,7 @@ import type {
   SolanaSignInInputFields,
   TransactionEffects,
 } from '../blockchain';
+import { sendExpectingOutcome } from '../blockchain';
 import type {
   DAppSignAllTransactionsApprovalPayload,
   DAppSignInApprovalPayload,

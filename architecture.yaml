@@ -612,7 +612,6 @@ rules:
       - packages/shared/src/contexts/DeveloperModeContext.tsx -> packages/shared/src/hooks/useEnsureMirrorNetworks.ts
       - packages/shared/src/contexts/DeveloperModeContext.tsx -> packages/shared/src/hooks/useUserConfig.ts
       - packages/shared/src/contexts/PhraseBackupContext.tsx -> packages/shared/src/hooks/useAccountsMutationHelpers.ts
-      - packages/shared/src/core/broadcast/solana.ts -> packages/shared/src/blockchain/solana/confirm.ts
       - packages/shared/src/factories/account-factory.ts -> packages/shared/src/utils/account-secret.ts
       - packages/shared/src/factories/account-factory.ts -> packages/shared/src/utils/account.ts
       - packages/shared/src/factories/account-factory.ts -> packages/shared/src/utils/avatar.ts
@@ -647,7 +646,6 @@ rules:
       - packages/shared/src/utils/account.ts -> packages/shared/src/blockchain/network-configs.ts
       - packages/shared/src/utils/account.ts -> packages/shared/src/blockchain/solana/index.ts
       - packages/shared/src/utils/dapp-approval.ts -> packages/shared/src/blockchain/network-configs.ts
-      - packages/shared/src/utils/dapp-approval.ts -> packages/shared/src/blockchain/solana/confirm.ts
       - packages/shared/src/utils/dapp-approval.ts -> packages/shared/src/blockchain/solana/index.ts
       - packages/shared/src/utils/dapp-approval.ts -> packages/shared/src/blockchain/solana/sign-in.ts
       - packages/shared/src/utils/dapp-approval.ts -> packages/shared/src/blockchain/solana/signing.ts
