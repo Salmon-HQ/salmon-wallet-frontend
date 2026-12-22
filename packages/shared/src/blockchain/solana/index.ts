@@ -44,6 +44,7 @@ export {
   fetchMerchantTransaction,
   parseTransactionRequestLink,
   setMerchantFetch,
+  SOLANA_PAY_ERROR_KEY,
 } from './transaction-request';
 export type {
   TransactionRequestLink,
@@ -227,3 +228,4 @@ export {
   type SeedVaultFailure,
   type SeedVaultRegistration,
 } from './seed-vault-signer';
+export { SolanaOutcomeUnknownError } from './confirm';

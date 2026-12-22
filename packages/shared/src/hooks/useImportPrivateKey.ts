@@ -10,7 +10,7 @@
  */
 import { useCallback, useMemo, useState } from 'react';
 
-import { parseSolanaPrivateKey, type PrivateKeyErrorReason } from '../crypto/private-key';
+import { parseSolanaPrivateKey, type PrivateKeyErrorReason } from '../crypto';
 import type { Account } from '../types';
 import { collectSolanaAddresses } from '../utils';
 

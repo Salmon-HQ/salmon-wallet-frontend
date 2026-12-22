@@ -20,15 +20,16 @@ import {
   type MerchantDetails,
   type TransactionRequestLink,
   type TransactionRequestRefusal,
-} from '../blockchain/solana/transaction-request';
-import { prepareMerchantTransaction } from '../blockchain/solana/transaction-request-checks';
-import type { SolanaAccount, TransactionEffects } from '../blockchain';
-import { SolanaOutcomeUnknownError } from '../blockchain/solana/confirm';
-import { useRequestReceivedSignature } from '../core/confirmation/received';
+  prepareMerchantTransaction,
+  type SolanaAccount,
+  type TransactionEffects,
+  SolanaOutcomeUnknownError,
+} from '../blockchain';
 import {
+  useRequestReceivedSignature,
   SignatureRequestCancelledError,
   type ReceivedTransactionProposal,
-} from '../core/confirmation/types';
+} from '../core';
 import {
   loadSolanaTransactionApprovalDetails,
   previewSolanaApprovalEffects,

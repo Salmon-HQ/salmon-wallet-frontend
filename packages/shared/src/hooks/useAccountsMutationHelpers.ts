@@ -1,5 +1,4 @@
-import { isKeyCacheValid, type DerivedKeyCache } from '../crypto/encryption';
-import { EncryptionMaterialMissingError } from '../crypto/encrypt-mnemonics';
+import { isKeyCacheValid, type DerivedKeyCache, EncryptionMaterialMissingError } from '../crypto';
 import {
   getCurrentPlatform,
   getStashItem,

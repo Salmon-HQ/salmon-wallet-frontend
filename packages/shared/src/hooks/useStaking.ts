@@ -16,7 +16,7 @@ import {
   type SkrStakeResponse,
   type StakeAccountsResponse,
 } from '../api';
-import { getBlockchainFromNetworkId } from '../config/blockchains';
+import { getBlockchainFromNetworkId } from '../config';
 import { queryKeys } from '../query';
 import type { NetworkId, Token, StakeAccountCard } from '../types';
 import { stakeAccountCards, stakingSummary } from '../utils';

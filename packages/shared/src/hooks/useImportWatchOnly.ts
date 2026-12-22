@@ -9,7 +9,7 @@
  */
 import { useCallback, useMemo, useState } from 'react';
 
-import { parseSolanaPublicKey, type PublicKeyErrorReason } from '../crypto/public-key';
+import { parseSolanaPublicKey, type PublicKeyErrorReason } from '../crypto';
 import type { Account } from '../types';
 import { collectSolanaAddresses } from '../utils';
 

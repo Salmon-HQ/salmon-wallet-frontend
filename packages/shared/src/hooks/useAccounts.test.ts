@@ -69,7 +69,12 @@ vi.mock('../crypto/encrypt-mnemonics', () => ({
   }),
 }));
 
-vi.mock('../blockchain/solana', () => ({
+vi.mock('../blockchain/solana', async () => ({
+  releaseSeedVaultAccess: (
+    await vi.importActual<typeof import('../blockchain/solana/seed-vault-signer')>(
+      '../blockchain/solana/seed-vault-signer'
+    )
+  ).releaseSeedVaultAccess,
   createSolanaAccount: vi.fn(),
   SOLANA_NETWORKS: {
     'solana-mainnet': {
