@@ -15,10 +15,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { TransferRequest } from '../blockchain';
 import type { BlockchainType } from '../config';
-import type { BlockchainAccount } from '../types';
-import type { SendRecipient, SendRequest, SendToken } from '../types';
-import { SOL_CONSTANTS } from '../utils/balance';
-import { withinDecimals } from '../utils/decimals';
+import type { BlockchainAccount, SendRecipient, SendRequest, SendToken } from '../types';
+import { SOL_CONSTANTS, withinDecimals } from '../utils';
 import type { AmountShortcutKey } from './useAmountShortcuts';
 import { useRecipientWarning } from './useRecipientWarning';
 import { useSendTransaction } from './useSendTransaction';

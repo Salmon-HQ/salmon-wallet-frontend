@@ -26,14 +26,17 @@
 import { useState, useCallback, useMemo, useRef } from 'react';
 
 import type { BlockchainType } from '../config';
-import type { BlockchainAccount } from '../types';
-import type { SendTransactionParams, FeeEstimateResult, SendTransactionStatus } from '../types';
-import { isSignableAccount } from '../utils/account';
+import type {
+  BlockchainAccount,
+  SendTransactionParams,
+  FeeEstimateResult,
+  SendTransactionStatus,
+} from '../types';
+import { isSignableAccount, describeTransactionError } from '../utils';
 import { useSettleUntilChanged } from '../query';
 import { usePendingTransactionsOptional } from '../contexts/PendingTransactionsContext';
 import { trackEvent, trackFirstTime } from '../analytics';
 import { STORAGE_KEYS } from '../storage';
-import { describeTransactionError } from '../utils/transaction-errors';
 import { SolanaOutcomeUnknownError } from '../blockchain/solana/confirm';
 
 // ============================================================================

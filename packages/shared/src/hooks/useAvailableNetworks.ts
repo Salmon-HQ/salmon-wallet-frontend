@@ -22,7 +22,7 @@ import type {
   NetworksByBlockchain,
   SolanaNetwork,
 } from '../types';
-import { sortNetworks, visibleNetworkIds } from '../utils/network';
+import { sortNetworks, visibleNetworkIds } from '../utils';
 import { getNetworks } from '../api';
 import { fetchAndMergeNetworkConfigs } from '../blockchain/network-configs';
 

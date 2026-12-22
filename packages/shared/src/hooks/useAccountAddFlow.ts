@@ -24,7 +24,18 @@ import { useAccountsContext } from '../contexts/AccountsContext';
 import { useDeveloperModeSettings } from '../contexts/DeveloperModeContext';
 import { isVaultKeyCached, EncryptionMaterialMissingError } from '../crypto/encrypt-mnemonics';
 import { normalizeMnemonic, validateMnemonic } from '../crypto/mnemonic';
-import { distributePhrase } from '../utils/seed-phrase';
+import {
+  distributePhrase,
+  getAccountMnemonic,
+  generateAccountId,
+  getRandomAvatar,
+  getScanNetworks,
+  getScanNetworksWithMirrors,
+  scanDerivedAccounts,
+  type DerivedAccountInfo,
+  SHORT_PHRASE,
+  isNetworkChosen,
+} from '../utils';
 import {
   createAccount,
   importAccountFromPrivateKey,
@@ -32,20 +43,8 @@ import {
   importSeedVaultAccount,
 } from '../factories';
 import { trackEvent } from '../analytics';
-import { getAccountMnemonic } from '../utils/account-secret';
-import { generateAccountId } from '../utils/account';
-import { getRandomAvatar } from '../utils/avatar';
-import {
-  getScanNetworks,
-  getScanNetworksWithMirrors,
-  scanDerivedAccounts,
-  type DerivedAccountInfo,
-} from '../utils/derived-accounts';
-import { SHORT_PHRASE } from '../utils/seed-phrase';
-import type { Account } from '../types';
-import type { AccountAddStep, SeedVaultAccess, SeedVaultListedAccount } from '../types';
+import type { Account, AccountAddStep, SeedVaultAccess, SeedVaultListedAccount } from '../types';
 import { getBlockchainFromNetworkId } from '../config/blockchains';
-import { isNetworkChosen } from '../utils/network';
 import { isSeedVaultError, type SeedVaultFailure } from '../blockchain/solana/seed-vault-signer';
 import { useImportPrivateKey, type UseImportPrivateKeyResult } from './useImportPrivateKey';
 import { useImportWatchOnly, type UseImportWatchOnlyResult } from './useImportWatchOnly';

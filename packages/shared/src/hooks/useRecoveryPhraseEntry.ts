@@ -9,7 +9,7 @@
  */
 import { useCallback, useMemo, useState } from 'react';
 import { normalizeMnemonic, validateMnemonic } from '../crypto/mnemonic';
-import { SHORT_PHRASE, distributePhrase } from '../utils/seed-phrase';
+import { SHORT_PHRASE, distributePhrase } from '../utils';
 
 export function useRecoveryPhraseEntry() {
   // Twelve to begin with; a paste or a thirteenth typed word grows it to

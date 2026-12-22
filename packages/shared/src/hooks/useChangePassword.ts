@@ -8,7 +8,7 @@
  */
 import { useCallback, useState } from 'react';
 import { PASSWORD_CONSTRAINTS, getPasswordIssue, validatePassword } from '../crypto/password';
-import { passwordCheckErrorKey } from '../utils/unlock-throttle';
+import { passwordCheckErrorKey } from '../utils';
 
 export interface UseChangePasswordParams {
   changePassword: (current: string, next: string) => Promise<boolean>;

@@ -25,7 +25,7 @@ import {
   parsePowerupSwitches,
   toPowerupAllowlist,
   type PowerupAllowlist,
-} from '../utils/powerup-switches';
+} from '../utils';
 
 const lastByNetwork = new Map<string, PowerupAllowlist>();
 /** One question per network at a time: Homes that mount together share it. */

@@ -17,7 +17,7 @@
 
 import { useCallback, useMemo, useState } from 'react';
 import { useCopyFeedback } from './useCopyFeedback';
-import { getAccountMnemonic } from '../utils/account-secret';
+import { getAccountMnemonic } from '../utils';
 import type { Account } from '../types';
 
 /** What a covered cell shows. Same character count for every word, so the

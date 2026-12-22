@@ -29,10 +29,13 @@
 
 import { useCallback, useEffect, useMemo } from 'react';
 import { useInfiniteQuery, useQueryClient } from '@tanstack/react-query';
-import type { BlockchainAccount, NetworkId } from '../types';
-import type { Transaction, TransactionItem } from '../types';
-import { isSolanaAccount, getBlockchainFromNetworkId } from '../utils/account';
-import { transformSolanaTransaction, transformMultichainTransaction } from '../utils/transactions';
+import type { BlockchainAccount, NetworkId, Transaction, TransactionItem } from '../types';
+import {
+  isSolanaAccount,
+  getBlockchainFromNetworkId,
+  transformSolanaTransaction,
+  transformMultichainTransaction,
+} from '../utils';
 import { queryKeys } from '../query';
 
 /**

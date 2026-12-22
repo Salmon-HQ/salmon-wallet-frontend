@@ -9,18 +9,19 @@ import {
   setStorageItem,
   STORAGE_KEYS,
   updateLastActivity,
+  STASH_KEYS,
 } from '../storage';
-import { mainnetReceiveAddresses } from '../utils/account';
-import { toAccountSecret } from '../utils/account-secret';
-import { migrateLegacyWallets } from '../utils/legacy-migration';
 import {
+  mainnetReceiveAddresses,
+  toAccountSecret,
+  migrateLegacyWallets,
   clearUnlockPenalty,
   getUnlockPenalty,
   recordFailedUnlock,
   UnlockThrottledError,
-} from '../utils/unlock-throttle';
+  type SecretVault,
+} from '../utils';
 import type { Account, AccountSecret, StoredAccount } from '../types';
-import type { SecretVault } from '../utils';
 import {
   getStoredMnemonics,
   changeStoredPassword,
@@ -31,7 +32,6 @@ import {
   resolveMnemonicsWithCachedKey,
   resolveMnemonicsWithPassword,
 } from './useAccountsSecurityHelpers';
-import { STASH_KEYS } from '../storage';
 import { withVaultWriteLock } from './useAccountsMutationHelpers';
 
 interface UseAccountsSecurityParams {

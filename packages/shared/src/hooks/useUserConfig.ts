@@ -19,8 +19,12 @@ import {
   type ExplorerWithKey,
 } from '../config';
 import type { UserConfig, ActiveBlockchainAccount } from '../types';
-import { getMainnetSibling, isNetworkChosen } from '../utils/network';
-import { normalizeTokenListPreference, type TokenListPreference } from '../utils/token-list-fold';
+import {
+  getMainnetSibling,
+  isNetworkChosen,
+  normalizeTokenListPreference,
+  type TokenListPreference,
+} from '../utils';
 
 // ============================================================================
 // Types

@@ -15,7 +15,7 @@ import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-quer
 import { queryKeys } from '../query';
 import { getTokenCoinInfo, getTokenMarketChart } from '../api';
 import type { CoinInfo } from '../types';
-import { isMainnetNetworkId } from '../utils/network';
+import { isMainnetNetworkId } from '../utils';
 
 const MARKET_CURRENCY = 'usd';
 

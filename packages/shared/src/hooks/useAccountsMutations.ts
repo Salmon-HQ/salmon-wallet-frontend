@@ -9,13 +9,21 @@ import {
   STASH_KEYS,
   STORAGE_KEYS,
 } from '../storage';
-import type { Account, EditAccountParams, StoredAccount } from '../types';
-import type { CustomTokens } from '../types';
-import type { TrustedApps } from '../types';
-import { resolveActiveSlot } from '../utils/active-selection';
-import { seedVaultAccessToRelease, toAccountSecret, toStoredSecret } from '../utils/account-secret';
+import type {
+  Account,
+  EditAccountParams,
+  StoredAccount,
+  CustomTokens,
+  TrustedApps,
+} from '../types';
+import {
+  resolveActiveSlot,
+  seedVaultAccessToRelease,
+  toAccountSecret,
+  toStoredSecret,
+  findStoredClash,
+} from '../utils';
 import { releaseSeedVaultAccess } from '../blockchain/solana/seed-vault-signer';
-import { findStoredClash } from '../utils/stored-clash';
 import {
   clearAccountsStorage,
   persistActiveSelection,
