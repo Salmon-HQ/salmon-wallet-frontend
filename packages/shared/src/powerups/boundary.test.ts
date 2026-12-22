@@ -306,16 +306,16 @@ describe('closed files through an index', () => {
 
     // A value declared in a closed file, or a namespace (`export * as x`)
     // that holds one.
-    const carries = (symbol: ts.Symbol, depth = 0): boolean => {
+    const carries = (symbol: ts.Symbol, seen = new Set<ts.Symbol>()): boolean => {
       const target =
         symbol.flags & ts.SymbolFlags.Alias ? checker.getAliasedSymbol(symbol) : symbol;
-      if (!(target.flags & ts.SymbolFlags.Value)) return false;
+      if (!(target.flags & ts.SymbolFlags.Value) || seen.has(target)) return false;
+      seen.add(target);
       const declaredIn = target.declarations?.[0]?.getSourceFile().fileName;
       if (declaredIn && closed.has(declaredIn)) return true;
       return (
-        depth < 3 &&
         Boolean(target.flags & ts.SymbolFlags.Module) &&
-        checker.getExportsOfModule(target).some((member) => carries(member, depth + 1))
+        checker.getExportsOfModule(target).some((member) => carries(member, seen))
       );
     };
 
@@ -355,6 +355,8 @@ describe('closed files through an index', () => {
     '../../',
     '@salmon/shared/index',
     '@salmon/shared/src',
+    '@/core',
+    './core',
   ])('closes a carried name from %s', async (from) => {
     expect(await lint(`import { signProposal } from '${from}';\nexport {};`)).toContain(
       'no-restricted-imports'

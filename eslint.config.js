@@ -209,10 +209,11 @@ const POWERUP_DOORS = [
     message: 'A Powerup proposes through useRequestSignature(); the apps mount the provider.',
   },
   {
-    // The same doors by name, from any module above the importing folder
-    // or the package: an index (hooks, core, blockchain, the package root)
-    // re-exports them, and a specifier can be spelled many ways (spec 043).
-    regex: '^(\\./(.*/)?)?\\.\\.(/|$)|^@salmon/shared(/|$)',
+    // The same doors by name, from any module above the importing folder,
+    // the package, or a folder named like an index that carries them
+    // (`@/hooks`): a specifier can be spelled many ways (spec 043).
+    regex:
+      '^(\\./(.*/)?)?\\.\\.(/|$)|^@salmon/shared(/|$)|(^|/)(hooks|core|confirmation|api|services|blockchain(/(solana|bitcoin|ethereum))?)(/index(\\.[cm]?[jt]sx?)?)?$',
     importNames: POWERUP_CLOSED_NAMES,
     message:
       'A Powerup never signs bytes it did not declare: propose through requestSignature() from core/confirmation (spec 043).',
@@ -277,7 +278,7 @@ const powerupBoundary = (files, ownership = [], ignores = []) => ({
       {
         // no-restricted-imports reads import declarations only.
         selector:
-          'ImportExpression, CallExpression[callee.name="require"], TSImportEqualsDeclaration',
+          'ImportExpression, CallExpression[callee.name="require"], TSImportEqualsDeclaration[moduleReference.type="TSExternalModuleReference"]',
         message: 'A Powerup imports with import declarations, which the boundary reads.',
       },
       // A file takes one no-restricted-syntax list: this one replaces the general one.
