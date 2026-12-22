@@ -2,9 +2,12 @@
  * Account utilities for wallet derivation path handling and blockchain type detection.
  */
 
-import type { SolanaAccount, WatchOnlySolanaAccount } from '../blockchain';
-import type { BitcoinAccount } from '../blockchain';
-import type { EthereumAccount } from '../blockchain';
+import type {
+  SolanaAccount,
+  WatchOnlySolanaAccount,
+  BitcoinAccount,
+  EthereumAccount,
+} from '../blockchain';
 import bs58 from 'bs58';
 import {
   createSolanaAccount,
@@ -21,17 +24,14 @@ import {
   ethereumApiFunctions,
   isBackendNetworkEnabled,
 } from '../api';
-import type { BlockchainType } from '../config';
-import type { BlockchainAccount } from '../types';
-import type { Account, AccountSecret } from '../types';
-import type { AccountKeyInfo } from '../types';
-import { getBlockchainFromNetworkId } from '../config/blockchains';
+import { type BlockchainType, getBlockchainFromNetworkId } from '../config';
+import type { BlockchainAccount, Account, AccountSecret, AccountKeyInfo } from '../types';
 import { isSeedVaultAccount } from './account-secret';
 import { isMainnetNetworkId, isNetworkChosen } from './network';
 import { fetchAndMergeNetworkConfigs } from '../blockchain/network-configs';
 
 // Re-export for backward compatibility — canonical definition is in config/blockchains
-export { getBlockchainFromNetworkId } from '../config/blockchains';
+export { getBlockchainFromNetworkId } from '../config';
 
 /**
  * Returns the human-readable display name for a blockchain type.

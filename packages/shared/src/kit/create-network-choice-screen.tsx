@@ -8,10 +8,12 @@
 import React, { useMemo, useRef, useState, type ComponentType, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { saveBitcoinChoice } from '../hooks/useUserConfig';
-import type { OnboardingLayoutPropsBase } from '../types';
-import type { ScreenHeaderPropsBase } from '../types';
-import type { SettingsSelectorListPropsBase } from '../types';
+import { saveBitcoinChoice } from '../hooks';
+import type {
+  OnboardingLayoutPropsBase,
+  ScreenHeaderPropsBase,
+  SettingsSelectorListPropsBase,
+} from '../types';
 
 export interface NetworkChoiceOption {
   key: 'solana-bitcoin' | 'solana-only';

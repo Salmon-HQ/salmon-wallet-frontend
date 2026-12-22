@@ -54,7 +54,7 @@ import {
   getSolanaSignatureOutcomes,
   type SignatureOutcome,
   type SignatureOutcomeLookup,
-} from '../blockchain/solana/signature-status';
+} from '../blockchain';
 import { useSettleAfterTx } from '../query';
 import { getStorageItem, setStorageItem, isStorageInitialized, STORAGE_KEYS } from '../storage';
 
