@@ -11,21 +11,21 @@ import {
   STORAGE_KEYS,
 } from '../storage';
 import type { StoredAccount } from '../types';
-import type { SecretVault } from '../utils';
-import type { ActiveSlot } from '../utils';
 import {
+  type SecretVault,
+  type ActiveSlot,
   clearUnlockPenalty,
   getUnlockPenalty,
   recordFailedUnlock,
   UnlockThrottledError,
-} from '../utils/unlock-throttle';
+} from '../utils';
 import {
   resolveMnemonicsWithCachedKey,
   resolveMnemonicsWithPassword,
   type StoredMnemonics,
 } from './useAccountsSecurityHelpers';
 
-export { DuplicateAccountError } from '../utils/stored-clash';
+export { DuplicateAccountError } from '../utils';
 
 /**
  * A change refused because storage read in a way that contradicts the rest

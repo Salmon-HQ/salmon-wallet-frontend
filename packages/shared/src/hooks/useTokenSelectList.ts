@@ -7,7 +7,7 @@
 import { useMemo } from 'react';
 import { useUnverifiedTokens } from '../contexts/DeveloperModeContext';
 import type { SendToken } from '../types';
-import { formatTokenAmount } from '../utils/formatting';
+import { formatTokenAmount } from '../utils';
 import { useTokenSearch, type UseTokenSearchResult } from './useTokenSearch';
 
 export interface UseTokenSelectListOptions<T extends SendToken> {

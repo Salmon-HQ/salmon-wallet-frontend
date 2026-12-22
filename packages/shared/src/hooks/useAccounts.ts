@@ -35,20 +35,23 @@ import {
   createBlockchainAccountFromPrivateKey,
   createBlockchainAccountForWatchOnly,
   createBlockchainAccountForSeedVault,
+  getRandomAvatar,
+  sealAccountSecret,
 } from '../utils';
-import { getRandomAvatar } from '../utils/avatar';
-import { sealAccountSecret } from '../utils/account-secret';
-import type { BlockchainAccount } from '../types';
 import type {
+  BlockchainAccount,
   NetworksAccounts,
   StoredAccount,
   Account,
   EditAccountParams,
   RestoreAccountOptions,
   AccountSecret,
+  TrustedApp,
+  TrustedApps,
+  TokenInfo,
+  CustomTokens,
+  TokenToImport,
 } from '../types';
-import type { TrustedApp, TrustedApps } from '../types';
-import type { TokenInfo, CustomTokens, TokenToImport } from '../types';
 
 // ============================================================================
 // Types & Interfaces

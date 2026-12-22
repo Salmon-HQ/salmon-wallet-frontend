@@ -7,7 +7,7 @@
  */
 import { useMemo } from 'react';
 
-import { describeTransactionRow, transactionVerbKey } from '../utils/transaction-display';
+import { describeTransactionRow, transactionVerbKey } from '../utils';
 import type { Transaction } from '../types';
 
 /**

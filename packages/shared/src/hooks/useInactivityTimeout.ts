@@ -14,7 +14,7 @@
 
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { updateLastActivity, getLastActivity, isSessionTimedOut } from '../storage';
-import { isWebEnvironment } from '../utils/platform';
+import { isWebEnvironment } from '../utils';
 
 // ============================================================================
 // Constants

@@ -11,7 +11,7 @@
  */
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { ChipOption } from '../types';
-import { fromBaseUnits, toBaseUnits } from '../utils/decimals';
+import { fromBaseUnits, toBaseUnits } from '../utils';
 
 /** Whole percents of the balance, so a fill is computed on integers; `100` is MAX. */
 export const AMOUNT_SHORTCUTS = [

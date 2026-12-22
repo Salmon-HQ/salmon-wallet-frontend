@@ -11,7 +11,7 @@ import { useCallback, useMemo, useState } from 'react';
 
 import { parseSolanaPublicKey, type PublicKeyErrorReason } from '../crypto/public-key';
 import type { Account } from '../types';
-import { collectSolanaAddresses } from '../utils/account';
+import { collectSolanaAddresses } from '../utils';
 
 /** Networks an address can be watched on. Solana only, for now. */
 const WATCH_ONLY_NETWORK_ID = 'solana-mainnet';

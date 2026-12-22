@@ -23,6 +23,7 @@ export {
   serializeSignedTransactionFromApproval,
   TransactionLookalikeMessageError,
   UnsupportedTransactionVersionError,
+  readSolanaBatch,
 } from './dapp-approval';
 export type { SolanaTransactionApprovalDetails } from './dapp-approval';
 export {
@@ -78,6 +79,7 @@ export {
   getAccountKeysForNetwork,
   getAccountAddress,
   getActiveSolanaApprovalAccount,
+  mainnetReceiveAddresses,
 } from './account';
 
 // Active selection — the network and slot a wallet can be read on
@@ -98,6 +100,7 @@ export {
   isWatchOnlyAccount,
   seedVaultAccessToRelease,
   isSeedVaultAccount,
+  sealAccountSecret,
 } from './account-secret';
 export type { StoredSecret, SecretVault } from './account-secret';
 
@@ -206,6 +209,9 @@ export {
   // BTC conversions
   btcToSatoshis,
   satoshisToBtc,
+  toBaseUnits,
+  fromBaseUnits,
+  resolveUiAmount,
 } from './decimals';
 
 // Token utilities
@@ -248,6 +254,7 @@ export {
   formatFiatChange,
   formatFiatPrecise,
   formatFiatIntl,
+  roundToCurrency,
 } from './currency-formatting';
 
 // Date utilities
@@ -294,6 +301,7 @@ export {
   getChainSelectorTrigger,
   getChainSelectorOptions,
   getChainSelectorTabs,
+  isNetworkChosen,
 } from './network';
 export type {
   VisibleNetworkIdsParams,
@@ -387,6 +395,7 @@ export {
   transactionStatusDisplayFor,
   transactionTypeDisplayFor,
   withPlatformGlyphs,
+  transactionVerbKey,
 } from './transaction-display';
 export type {
   ConfirmationTone,
@@ -458,3 +467,6 @@ export type { TokenListPreference } from './token-list-fold';
 export { stakeAccountsBlocks, stakingSectionBlocks } from './staking-blocks';
 export { powerupBadgeTier } from './powerup-badge-tier';
 export type { PowerupBadgeLook } from './powerup-badge-tier';
+export { createPersistedStore } from './persisted-store';
+export { DuplicateAccountError, findStoredClash } from './stored-clash';
+export type { TokenSelectorToken } from './tokens';
