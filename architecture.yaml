@@ -546,7 +546,6 @@ rules:
       - shared-blockchain <-> shared-utils
       - shared-contexts <-> shared-hooks
       - shared-crypto <-> shared-storage
-      - shared-crypto <-> shared-utils
       - shared-factories <-> shared-utils
       - shared-hooks <-> shared-powerups
     allowed:

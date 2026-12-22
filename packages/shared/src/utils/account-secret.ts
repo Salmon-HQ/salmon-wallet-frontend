@@ -11,13 +11,9 @@
  * @module utils/account-secret
  */
 
-import type { Account, AccountSecret } from '../types';
+import type { Account, AccountSecret, SecretVault, StoredSecret } from '../types';
 
-/** A secret as it sits inside the encrypted vault. */
-export type StoredSecret = string | AccountSecret;
-
-/** The decrypted vault: account id to secret. */
-export type SecretVault = Record<string, StoredSecret>;
+export type { SecretVault, StoredSecret };
 
 /**
  * Reads a vault entry into the in-memory secret model.
