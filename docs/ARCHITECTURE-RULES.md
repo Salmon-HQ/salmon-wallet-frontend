@@ -362,7 +362,7 @@ Allowed by design (1): the rule's finder reports these and they stay.
 
 ### deep import between shared folders
 
-A folder of packages/shared is reached from another folder through its index, so what is inside can move without rewriting importers. A sub-folder's own index (../blockchain/solana) is a file inside the folder for this rule, so the folder's top index is the door. An entry of the list covers every statement from that file to that target. A Powerup is not judged, because its boundary (POWERUP_DOORS in eslint.config.js) closes doors by file path and an import from a folder's index would hide the file from it.
+A folder of packages/shared is reached from another folder through its index, so what is inside can move without rewriting importers. A sub-folder's own index (../blockchain/solana) is a file inside the folder for this rule, so the folder's top index is the door. An entry of the list covers every statement from that file to that target. A Powerup is not judged, because its boundary (POWERUP_DOORS in eslint.config.js) closes doors by file path and an import from a folder's index would hide the file from it. So a Powerup may import any file of another shared folder that the boundary leaves open.
 
 Fix: Import from the folder's index (../utils, not ../utils/decimals); export the name there if it is missing.
 

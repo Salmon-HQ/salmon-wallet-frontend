@@ -555,7 +555,7 @@ rules:
   - id: folder-index
     kind: imports
     label: deep import between shared folders
-    statement: A folder of packages/shared is reached from another folder through its index, so what is inside can move without rewriting importers. A sub-folder's own index (../blockchain/solana) is a file inside the folder for this rule, so the folder's top index is the door. An entry of the list covers every statement from that file to that target. A Powerup is not judged, because its boundary (POWERUP_DOORS in eslint.config.js) closes doors by file path and an import from a folder's index would hide the file from it.
+    statement: A folder of packages/shared is reached from another folder through its index, so what is inside can move without rewriting importers. A sub-folder's own index (../blockchain/solana) is a file inside the folder for this rule, so the folder's top index is the door. An entry of the list covers every statement from that file to that target. A Powerup is not judged, because its boundary (POWERUP_DOORS in eslint.config.js) closes doors by file path and an import from a folder's index would hide the file from it. So a Powerup may import any file of another shared folder that the boundary leaves open.
     fix: Import from the folder's index (../utils, not ../utils/decimals); export the name there if it is missing.
     within:
       - shared

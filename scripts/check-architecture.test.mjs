@@ -1635,6 +1635,11 @@ const ROWS = [
     field: 'rules.backend-calls.within',
   },
   {
+    row: 'imports within and except naming the same area',
+    change: (b) => b.rules.push({ ...DOORS, ...BAN_UI, within: ['ui'], except: ['ui'] }),
+    field: 'rules.doors.except',
+  },
+  {
     row: 'text within and except naming the same area',
     change: (b) => (ruleOf(b, 'backend-calls').within = ['shared-api']),
     field: 'rules.backend-calls.except',
@@ -1795,6 +1800,35 @@ test('imports except: files in the listed areas are not judged', () => {
   assert.deepEqual(firstLines(check(repo(files, blueprint))), [
     'door: packages/shared/src/utils/b.ts -> packages/ui/src/kit.ts',
   ]);
+});
+
+test('imports except inside within: an import into the excepted area from outside it is still judged', () => {
+  const blueprint = plus([
+    {
+      ...DOORS,
+      entries: { 'shared-api': ['index.ts'], 'shared-blockchain': ['index.ts'] },
+      within: ['shared'],
+      except: ['shared-api'],
+    },
+  ]);
+  const files = {
+    'packages/shared/src/api/index.ts': EMPTY,
+    'packages/shared/src/api/client.ts': 'export const c = 1;\n',
+    'packages/shared/src/api/a.ts': "import { d } from '../blockchain/deep';\n",
+    'packages/shared/src/blockchain/index.ts': EMPTY,
+    'packages/shared/src/blockchain/deep.ts': 'export const d = 1;\n',
+    'packages/shared/src/blockchain/b.ts': "import { c } from '../api/client';\n",
+  };
+  assert.deepEqual(firstLines(check(repo(files, blueprint))), [
+    'door: packages/shared/src/blockchain/b.ts -> packages/shared/src/api/client.ts',
+  ]);
+});
+
+test('grownLists: an area added to the except of an imports rule is a new exemption', () => {
+  assert.deepEqual(
+    grownAfter((b) => ruleOf(b, 'folder-index').except.push('shared-kit')),
+    ['folder-index except: shared-kit']
+  );
 });
 
 test('imports valuesFree: a value import into the area is not judged, a type-only one is', () => {

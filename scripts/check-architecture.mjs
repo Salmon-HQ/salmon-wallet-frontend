@@ -555,6 +555,23 @@ const namesShape = (rule, field, areas) => {
   return errors;
 };
 
+/** `within` and `except` of a rule: existing areas, each once, and no area in both. */
+const reachShape = (rule, field, areas) => {
+  const errors = [];
+  for (const key of ['within', 'except'])
+    if (key in rule) errors.push(...areaListShape(rule[key], `${field}.${key}`, areas));
+  if (isTextList(rule.within) && isTextList(rule.except))
+    if (rule.except.some((area) => rule.within.includes(area)))
+      errors.push(
+        bad(
+          `${field}.except`,
+          'names an area within names too.',
+          'Name each area in within or in except, not both.'
+        )
+      );
+  return errors;
+};
+
 const importsShape = (rule, field, areas) => {
   const errors = [];
   if (!['flow', 'bans', 'entries'].some((key) => key in rule))
@@ -564,8 +581,7 @@ const importsShape = (rule, field, areas) => {
   if ('flow' in rule) errors.push(...flowShape(rule.flow, `${field}.flow`, areas));
   if ('bans' in rule) errors.push(...bansShape(rule.bans, `${field}.bans`, areas));
   if ('entries' in rule) errors.push(...entriesShape(rule.entries, `${field}.entries`, areas));
-  for (const key of ['within', 'except'])
-    if (key in rule) errors.push(...areaListShape(rule[key], `${field}.${key}`, areas));
+  errors.push(...reachShape(rule, field, areas));
   if ('valuesFree' in rule) {
     const keys = isMapping(rule.entries) ? Object.keys(rule.entries) : [];
     const found = areaListShape(rule.valuesFree, `${field}.valuesFree`, areas);
@@ -594,17 +610,7 @@ const textShape = (rule, field, areas) => {
   const errors = [];
   if ('match' in rule) errors.push(...patternsShape(rule.match, `${field}.match`, true));
   if ('unless' in rule) errors.push(...patternsShape(rule.unless, `${field}.unless`, false));
-  for (const key of ['within', 'except'])
-    if (key in rule) errors.push(...areaListShape(rule[key], `${field}.${key}`, areas));
-  if (isTextList(rule.within) && isTextList(rule.except))
-    if (rule.except.some((area) => rule.within.includes(area)))
-      errors.push(
-        bad(
-          `${field}.except`,
-          'names an area within names too.',
-          'Name each area in within or in except, not both.'
-        )
-      );
+  errors.push(...reachShape(rule, field, areas));
   return errors;
 };
 
