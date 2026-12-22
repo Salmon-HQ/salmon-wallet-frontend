@@ -15,8 +15,8 @@ import { useCallback, useEffect, useMemo, useRef, type Dispatch, type SetStateAc
 
 import { trackEvent } from '../analytics';
 import { setStorageItem, STORAGE_KEYS } from '../storage';
-import type { Account } from '../types/account';
-import type { BlockchainAccount } from '../types/blockchain';
+import type { Account } from '../types';
+import type { BlockchainAccount } from '../types';
 import { getHeldPathIndex, isSlotResolved, resolveActiveSlot } from '../utils/active-selection';
 
 interface UseAccountsSelectionParams {

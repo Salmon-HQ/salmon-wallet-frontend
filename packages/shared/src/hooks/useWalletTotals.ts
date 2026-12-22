@@ -11,14 +11,15 @@
  * number the home balance shows for the active wallet — one chain, one source
  * (DESIGN.md §Chain identity: every surface reads the chain from `networkId`).
  * Like Home's, it counts what the wallet has staked (`useStaking`'s reads);
- * a stake read that fails adds nothing.
+ * a stake read that fails adds nothing, and a wallet has no total until its
+ * stake reads have answered.
  */
 import { useMemo } from 'react';
 import { useQueries } from '@tanstack/react-query';
 
-import { queryKeys } from '../query/keys';
-import type { Account } from '../types/account';
-import type { NetworkId } from '../types/blockchain';
+import { queryKeys } from '../query';
+import type { Account } from '../types';
+import type { NetworkId } from '../types';
 import { getBlockchainFromNetworkId } from '../config/blockchains';
 import { stakingSummary } from '../utils/staking';
 import { fetchBalanceForAccount } from './useBalance';
@@ -39,8 +40,10 @@ export interface UseWalletTotalsParams {
 export interface UseWalletTotalsResult {
   /** Wallet id → fiat total, or `undefined` while it has no answer yet. */
   totals: Record<string, number | undefined>;
-  /** True while at least one wallet is still without a number. */
+  /** True while a balance or staking read of any wallet is still out. */
   loading: boolean;
+  /** The wallets whose staked amount came without a price, so their total leaves it out. */
+  unpriced: string[];
 }
 
 /**
@@ -107,23 +110,30 @@ export function useWalletTotals({
   });
 
   // The query arrays are fresh every render; their identity is not a signal.
-  const updated = [...results, ...stakes, ...skr].map((r) => r.dataUpdatedAt).join(',');
+  const updated = [...results, ...stakes, ...skr]
+    .map((r) => `${r.dataUpdatedAt}${r.isLoading}`)
+    .join(',');
 
   return useMemo(() => {
     const totals: Record<string, number | undefined> = {};
     let loading = false;
+    const unpriced: string[] = [];
     entries.forEach(({ walletId }, index) => {
       const result = results[index];
       const liquid = result?.data?.usdTotal;
-      const { stakedUsd } = stakingSummary({
+      const summary = stakingSummary({
         stakes: stakes[index]?.data,
         skr: skr[index]?.data,
         labels: NO_LABELS,
       });
-      totals[walletId] = withStakes(liquid, stakedUsd);
-      if (result?.isPending) loading = true;
+      if (summary.unpriced) unpriced.push(walletId);
+      const stakesPending = !!(stakes[index]?.isLoading || skr[index]?.isLoading);
+      totals[walletId] = withStakes(liquid, summary.stakedUsd, stakesPending);
+      // `isLoading`, not `isPending`: a wallet with no address on this network
+      // has a disabled query, which stays pending for good.
+      if (result?.isLoading || stakesPending) loading = true;
     });
-    return { totals, loading };
+    return { totals, loading, unpriced };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [entries, updated, results.length]);
 }

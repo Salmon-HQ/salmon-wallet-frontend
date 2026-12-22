@@ -21,7 +21,7 @@ import type {
   EthereumOnChainWalletBalance,
   BalanceLookupToken,
   EthereumTokenBalanceResult,
-} from '../../types/balance';
+} from '../../types';
 
 // Re-export canonical types from types/balance
 export type {

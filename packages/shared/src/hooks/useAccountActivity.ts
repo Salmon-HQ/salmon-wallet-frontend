@@ -17,8 +17,8 @@
 import { useEffect } from 'react';
 import { address } from '@solana/kit';
 
-import { useSettleAfterTx } from '../query/invalidation';
-import type { BlockchainAccount } from '../types/blockchain';
+import { useSettleAfterTx } from '../query';
+import type { BlockchainAccount } from '../types';
 import { isSolanaAccount } from '../utils/account';
 
 /** A burst of notifications (one transaction, several logs) is one refresh. */

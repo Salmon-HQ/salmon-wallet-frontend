@@ -14,9 +14,11 @@ export type { UseAccountsState, UseAccountsActions } from './useAccounts';
 export {
   DuplicateAccountError,
   isOwnStoredAccountsWrite,
+  storedAccountsChange,
   VaultReadRefusedError,
   withVaultWriteLock,
 } from './useAccountsMutationHelpers';
+export { useStoredKeyCacheUnlock } from './useStoredKeyCacheUnlock';
 
 // User configuration hook
 export { saveBitcoinChoice, useUserConfig } from './useUserConfig';
@@ -42,7 +44,7 @@ export { useUnlockThrottle } from './useUnlockThrottle';
 export type { UseUnlockThrottleResult } from './useUnlockThrottle';
 
 // Available networks hook
-export { useAvailableNetworks, fetchAndMergeNetworkConfigs } from './useAvailableNetworks';
+export { useAvailableNetworks } from './useAvailableNetworks';
 export type { UseAvailableNetworksResult } from './useAvailableNetworks';
 
 // Balance hook
@@ -80,11 +82,7 @@ export type {
 
 // Send transaction hook
 export { usePendingActivity } from './usePendingActivity';
-export type {
-  PendingActivityItem,
-  PendingActivityKind,
-  UsePendingActivityResult,
-} from './usePendingActivity';
+export type { UsePendingActivityResult } from './usePendingActivity';
 
 export { useSendTransaction } from './useSendTransaction';
 export type { UseSendTransactionParams, UseSendTransactionResult } from './useSendTransaction';
@@ -190,6 +188,7 @@ export { useAddressAddPanel, useAddressEditPanel } from './useAddressBookPanel';
 export { useValidationDirty } from './useValidationDirty';
 export { useSettledPaymentLink, PAYMENT_LINK_SETTLE_MS } from './useSettledPaymentLink';
 export {
+  solanaPaySheetAction,
   useSolanaPayRequest,
   useSolanaPayTransactionRequest,
 } from './useSolanaPayTransactionRequest';
@@ -202,7 +201,7 @@ export type {
 export { useAvatarPicker } from './useAvatarPicker';
 export type { AvatarPickerTab } from './useAvatarPicker';
 export type { UseAddressBookPanelResult } from './useAddressBookPanel';
-export type { AddressBookFormInitial, UseAddressBookFormResult } from './useAddressBookForm';
+export type { AddressBookFormInitial } from './useAddressBookForm';
 
 // Avatar NFTs hook (shared between mobile & extension)
 export { useAvatarNfts } from './useAvatarNfts';
@@ -238,7 +237,7 @@ export type { UseAnalyticsConsentResult } from './useAnalyticsConsent';
 
 // Currency context (re-export for discoverability)
 export { useCurrencyContext } from '../contexts/CurrencyContext';
-export type { CurrencyState, CurrencyActions } from '../contexts/CurrencyContext';
+export type { CurrencyState, CurrencyActions } from '../contexts';
 
 // Home sub-tab order (persisted arrangement + reconciliation)
 export { useHomeTabOrder, reconcileTabOrder } from './useHomeTabOrder';
@@ -251,7 +250,6 @@ export type { UseHomeTabOrderResult } from './useHomeTabOrder';
 // Derived-account scan (finds a seed's funded paths; the user picks)
 export { useDerivedAccountsScan, findDerivedAccounts } from './useDerivedAccountsScan';
 export type {
-  DerivedAccountFind,
   UseDerivedAccountsScanOptions,
   UseDerivedAccountsScanResult,
 } from './useDerivedAccountsScan';
@@ -268,7 +266,12 @@ export { usePhraseBackupSheet } from './usePhraseBackupSheet';
 export type { PhraseBackupStep, UsePhraseBackupSheetResult } from './usePhraseBackupSheet';
 export type { PasswordConfirmState, UsePasswordConfirmParams } from './usePasswordConfirm';
 export { useNftsGrid } from './useNftsGrid';
-export type { UseNftsGridParams } from './useNftsGrid';
+export type { NftSpamNotice, UseNftsGridParams } from './useNftsGrid';
+export { useCreateWallet } from './useCreateWallet';
+export type { CreateWalletErrorWording } from './useCreateWallet';
+export { useNewRecoveryPhrase } from './useNewRecoveryPhrase';
+export { usePasswordStrengthLabel } from './usePasswordStrengthLabel';
+export { usePendingPhrase } from './usePendingPhrase';
 export { useRecoveryPhraseEntry } from './useRecoveryPhraseEntry';
 export { useSetupPasswordForm } from './useSetupPasswordForm';
 export type { UseSetupPasswordFormParams } from './useSetupPasswordForm';
@@ -324,7 +327,11 @@ export type { UseDeveloperModeTogglesResult } from './useDeveloperModeToggles';
 export { useTokenListFold, useTokenListLabels } from './useTokenListPreference';
 
 // Home Powerups (installed-ids -> sub-tabs, and the catalogue drawer's state)
-export { useHomePowerupTabs, useHomePowerupsCatalog } from './useHomePowerups';
+export {
+  hasInstalledPowerupTab,
+  useHomePowerupTabs,
+  useHomePowerupsCatalog,
+} from './useHomePowerups';
 export type {
   UseHomePowerupTabsParams,
   UseHomePowerupsCatalogParams,
@@ -363,5 +370,13 @@ export type { SendCommitState } from './useSendCommitState';
 export { useRecipientOptions } from './useRecipientOptions';
 export type { UseRecipientOptionsParams, UseRecipientOptionsResult } from './useRecipientOptions';
 export { useFiatLine } from './useFiatLine';
+export { useTotalNote } from './useTotalNote';
 export { useDeferredFeeEstimate } from './useDeferredFeeEstimate';
 export { useHeldSheetSize } from './useHeldSheetSize';
+
+// The confirmation window's state, controls and receipt, read by both hosts
+export { useSignatureRequestHost } from './useSignatureRequestHost';
+export type { SignatureRequestHost } from './useSignatureRequestHost';
+
+// The Sign-In With Solana message an approval previews, built as it is signed
+export { useSignInMessage } from './useSignInMessage';

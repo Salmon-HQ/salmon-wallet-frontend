@@ -10,9 +10,9 @@ import {
   STASH_KEYS,
   STORAGE_KEYS,
 } from '../storage';
-import type { StoredAccount } from '../types/account';
-import type { SecretVault } from '../utils/account-secret';
-import type { ActiveSlot } from '../utils/active-selection';
+import type { StoredAccount } from '../types';
+import type { SecretVault } from '../utils';
+import type { ActiveSlot } from '../utils';
 import {
   clearUnlockPenalty,
   getUnlockPenalty,
@@ -212,6 +212,11 @@ export function isOwnStoredAccountsWrite(ids: readonly string[]): boolean {
   const own = ownAccountsWrite === idsKey(ids);
   ownAccountsWrite = null;
   return own;
+}
+
+/** The change of the stored wallet list in a storage change event, if it holds one. */
+export function storedAccountsChange<C>(changes: Record<string, C>): C | undefined {
+  return changes[STORAGE_KEYS.ACCOUNTS];
 }
 
 /**

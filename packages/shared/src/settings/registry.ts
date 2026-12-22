@@ -8,7 +8,7 @@
  * stays free of React and of either platform.
  */
 import { LANGUAGE_NAMES, type LanguageCode } from '../locales';
-import type { SettingsScreen } from '../types/settings';
+import type { SettingsScreen } from '../types';
 
 /** A glyph the row's leading well shows; resolved per platform. */
 export type SettingsIconName =

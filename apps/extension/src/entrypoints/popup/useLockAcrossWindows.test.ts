@@ -177,6 +177,32 @@ describe('useLockAcrossWindows — a wallet list changed in another window', () 
     expect(writer.reload).not.toHaveBeenCalled();
   });
 
+  it('ignores a change of any other stored key', async () => {
+    const sidePanel = openWindow({ ready: true, locked: false, accountIds: ['W'] });
+
+    await fakeBrowser.storage.local.set({ salmon_other: JSON.stringify([{ id: 'X' }]) });
+    await fakeBrowser.storage.local.remove('salmon_other');
+    await settle();
+
+    expect(sidePanel.reload).not.toHaveBeenCalled();
+    expect(sidePanel.forget).not.toHaveBeenCalled();
+    expect(sidePanel.lock).not.toHaveBeenCalled();
+  });
+
+  it('reads the wallet list only from local storage', async () => {
+    const sidePanel = openWindow({ ready: true, locked: false, accountIds: ['W'] });
+
+    await fakeBrowser.storage.session.set({
+      salmon_accounts: JSON.stringify([{ id: 'W' }, { id: 'X' }]),
+    });
+    await fakeBrowser.storage.session.remove('salmon_accounts');
+    await settle();
+
+    expect(sidePanel.reload).not.toHaveBeenCalled();
+    expect(sidePanel.forget).not.toHaveBeenCalled();
+    expect(sidePanel.lock).not.toHaveBeenCalled();
+  });
+
   it('reads only string ids from the stored list', async () => {
     const sidePanel = openWindow({ ready: true, locked: false, accountIds: ['W'] });
 

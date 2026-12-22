@@ -10,7 +10,7 @@ import { cleanup, fireEvent, screen } from '@testing-library/react';
 import { createSemantic } from '@salmon/shared';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { asRenderedColor, renderInMode } from '../../test/renderInMode';
+import { asRenderedColor, renderInMode } from '../../../test/render-in-mode';
 import { ListRow } from './ListRow';
 
 afterEach(cleanup);
@@ -110,5 +110,19 @@ describe('ListRow', () => {
 
     renderInMode('dark', row());
     expect(screen.getByTestId('row').hasAttribute('aria-expanded')).toBe(false);
+  });
+
+  it('lets a title wrap whole when asked, and cuts it otherwise', () => {
+    renderInMode(
+      'dark',
+      <>
+        <ListRow leading={null} title="wallet.salmon.io.attacker.example" titleWraps />
+        <ListRow leading={null} title="Ana" />
+      </>
+    );
+    const host = screen.getByText('wallet.salmon.io.attacker.example');
+    expect(host.style.whiteSpace).toBe('pre-wrap');
+    expect(host.style.textOverflow).toBe('');
+    expect(screen.getByText('Ana').style.textOverflow).toBe('ellipsis');
   });
 });

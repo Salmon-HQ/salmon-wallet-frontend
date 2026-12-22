@@ -25,10 +25,12 @@ import {
 
 import { secretClipboard } from '../../hooks/useSecretClipboard';
 import { useSemantic } from '../../theme/ThemeProvider';
-import { PrimaryButton, SecondaryButton, TextButton } from '../Button';
+import { PrimaryButton } from '../PrimaryButton';
+import { SecondaryButton } from '../SecondaryButton';
+import { TextButton } from '../TextButton';
 import { ConfirmDialog } from '../ConfirmDialog';
 import { RevealCover } from '../RevealCover';
-import { SeedWordGrid } from '../SeedPhrase';
+import { SeedWordGrid } from '../SeedWordGrid';
 import { SettingsPanelContent } from '../SettingsPanelContent';
 import { WarningNotice } from '../WarningNotice';
 import type { BackupPanelProps } from './types';

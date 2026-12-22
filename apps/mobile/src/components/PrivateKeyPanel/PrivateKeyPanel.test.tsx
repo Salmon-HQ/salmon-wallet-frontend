@@ -26,7 +26,7 @@ jest.mock('@salmon/shared', () =>
   require('../../../test-utils/sharedWith').sharedWith({
     ...jest.requireActual('@salmon/shared/src/hooks/useCopyFeedback'),
     ...jest.requireActual('@salmon/shared/src/hooks/usePrivateKeyPanelLogic'),
-    ...jest.requireActual('@salmon/shared/src/utils/networkDisplay'),
+    ...jest.requireActual('@salmon/shared/src/utils/network-display'),
     // The real design tokens: the panel composes kit blocks that read far more
     // of them than a hand-listed subset can keep up with.
     ...jest.requireActual('../../../test-utils/themeTokens'),
@@ -85,15 +85,18 @@ jest.mock('../SettingsScreenLayout', () => {
   };
 });
 
-jest.mock('../Button', () => {
+jest.mock('../PrimaryButton', () => {
   const { Text: RNText, TouchableOpacity: RNTouchable } = require('react-native');
   const Button = ({ children, onPress, disabled, testID }: Record<string, any>) => (
     <RNTouchable onPress={onPress} disabled={disabled} testID={testID}>
       <RNText>{children}</RNText>
     </RNTouchable>
   );
-  return { PrimaryButton: Button, SecondaryButton: Button };
+  return { PrimaryButton: Button };
 });
+jest.mock('../SecondaryButton', () => ({
+  SecondaryButton: jest.requireMock('../PrimaryButton').PrimaryButton,
+}));
 
 // Stand-in for the real sheet: it only has to prove the panel routes the
 // reveal through a password check before showing anything.
@@ -264,8 +267,7 @@ describe('PrivateKeyPanel network gate', () => {
   });
 
   it('marks each row with its own chain, not four identical globes', () => {
-    const { BitcoinSvgIcon, EthereumSvgIcon, SolanaSvgIcon } =
-      jest.requireActual('../Icon/SvgIcons');
+    const { BitcoinSvgIcon, EthereumSvgIcon, SolanaSvgIcon } = jest.requireActual('../Icon/Icon');
     const { GlobeIcon } = jest.requireActual('../../icons');
     const view = renderPanel({ networks: MULTI_NETWORKS });
 

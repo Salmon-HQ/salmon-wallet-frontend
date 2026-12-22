@@ -62,7 +62,7 @@ jest.mock('../BottomSheetContainer', () => ({
 
 // Buttons and the password field are Reanimated-backed; stubbed to plain RN so
 // this suite can exercise the sheet's gate without a native runtime.
-jest.mock('../Button/PrimaryButton', () => ({
+jest.mock('../PrimaryButton/PrimaryButton', () => ({
   PrimaryButton: ({ children, onPress, disabled, testID }: any) => {
     const RN = require('react-native');
     const R = require('react');
@@ -74,7 +74,7 @@ jest.mock('../Button/PrimaryButton', () => ({
   },
 }));
 
-jest.mock('../Button/SecondaryButton', () => ({
+jest.mock('../SecondaryButton/SecondaryButton', () => ({
   SecondaryButton: ({ children, onPress, disabled, testID }: any) => {
     const RN = require('react-native');
     const R = require('react');

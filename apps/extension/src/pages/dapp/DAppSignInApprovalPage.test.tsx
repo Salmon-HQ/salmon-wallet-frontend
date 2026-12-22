@@ -15,12 +15,18 @@ vi.mock('@salmon/shared', async () => ({
   // The real analytics client: the test reads what leaves the window.
   ...(await vi.importActual<object>('@salmon/shared/analytics')),
   useDAppMetadata: (origin: string) => mockUseDAppMetadata(origin),
-  prepareSignInMessage: (...args: unknown[]) => mockPrepareSignInMessage(...args),
+  ...(await vi.importActual<object>('../../../../../packages/shared/src/hooks/useSignInMessage')),
   approveSolanaSignIn: (...args: unknown[]) => mockApproveSolanaSignIn(...args),
-}));
-
-vi.mock('@salmon/shared/utils/account', () => ({
   isSolanaAccount: () => true,
+  isSignableSolanaAccount: () => true,
+}));
+// The preview is built inside the package: its builder and the account check stand in by file.
+vi.mock('../../../../../packages/shared/src/blockchain/solana/sign-in', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  prepareSignInMessage: (...args: unknown[]) => mockPrepareSignInMessage(...args),
+}));
+vi.mock('../../../../../packages/shared/src/utils/account', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
   isSignableSolanaAccount: () => true,
 }));
 
@@ -58,6 +64,7 @@ const baseProps = {
   request: baseRequest,
   account: fakeAccount,
   onDismiss: vi.fn(),
+  onConnect: vi.fn().mockResolvedValue(undefined),
 };
 
 function stubChrome() {
@@ -132,6 +139,41 @@ describe('DAppSignInApprovalPage', () => {
     });
   });
 
+  it('leaves the site connected after an approved sign-in', async () => {
+    // A site that logs in with sign-in alone never ran a connect. Without the
+    // grant its next request to sign is refused with no window.
+    stubChrome();
+    const onDismiss = vi.fn();
+    const onConnect = vi.fn().mockResolvedValue(undefined);
+    mockApproveSolanaSignIn.mockResolvedValue({ signature: 'b64sig' });
+
+    const { getByTestId } = render(
+      <DAppSignInApprovalPage {...baseProps} onDismiss={onDismiss} onConnect={onConnect} />
+    );
+    fireEvent.click(getByTestId('approve-button'));
+    await waitFor(() => expect(onDismiss).toHaveBeenCalledWith(true));
+
+    expect(onConnect).toHaveBeenCalledTimes(1);
+    expect(onConnect.mock.calls[0][0]).toBe(baseProps.origin);
+  });
+
+  it('does not connect the site when the sign-in fails', async () => {
+    stubChrome();
+    const onDismiss = vi.fn();
+    const onConnect = vi.fn().mockResolvedValue(undefined);
+    mockApproveSolanaSignIn.mockRejectedValue(new Error('boom'));
+    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
+
+    const { getByTestId } = render(
+      <DAppSignInApprovalPage {...baseProps} onDismiss={onDismiss} onConnect={onConnect} />
+    );
+    fireEvent.click(getByTestId('approve-button'));
+    await waitFor(() => expect(onDismiss).toHaveBeenCalledWith(false));
+
+    expect(onConnect).not.toHaveBeenCalled();
+    consoleError.mockRestore();
+  });
+
   it('sends only the fixed protocol string when sign-in fails, never the raw error', async () => {
     const sendMessage = stubChrome();
     const onDismiss = vi.fn();
@@ -150,6 +192,21 @@ describe('DAppSignInApprovalPage', () => {
     expect(JSON.stringify(sendMessage.mock.calls)).not.toContain('some internal RPC detail');
     expect(consoleError).toHaveBeenCalledWith('[dapp-approval]', expect.any(Error));
     consoleError.mockRestore();
+  });
+
+  it('shows the sign-in message built from the request, the site and the account', async () => {
+    const { prepareSignInMessage } = await vi.importActual<
+      typeof import('../../../../../packages/shared/src/blockchain/solana/sign-in')
+    >('../../../../../packages/shared/src/blockchain/solana/sign-in');
+    mockPrepareSignInMessage.mockImplementation(prepareSignInMessage);
+
+    const { getByTestId } = render(<DAppSignInApprovalPage {...baseProps} />);
+
+    expect(getByTestId('sign-in-view').getAttribute('data-message')).toBe(
+      'dapp.example wants you to sign in with your Solana account:\n' +
+        'Address1111111111111111111111111111111111111\n\n' +
+        'Sign in to Example'
+    );
   });
 });
 

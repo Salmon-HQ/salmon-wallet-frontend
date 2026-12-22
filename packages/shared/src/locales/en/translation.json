@@ -94,7 +94,7 @@
     "siws_domain_mismatch_title": "Domain mismatch",
     "siws_domain": "Domain",
     "sign_in_title": "Sign In",
-    "sign_in_subtitle": "This app is requesting you to sign in with your Solana account. This will not submit a transaction.",
+    "sign_in_subtitle": "This app is requesting you to sign in with your Solana account. This will not submit a transaction. Approving also connects this site to your wallet.",
     "sign_in_hint": "Salmon built this sign-in message from the site you are actually visiting, so it cannot impersonate another site.",
     "sign_in_message_label": "Sign-in message",
     "sign_in_domain_mismatch": "This app asked to sign in for \"{{requested}}\" but the request came from this site. Salmon has refused to sign it.",
@@ -161,6 +161,11 @@
     "batch_item_instructions_one": "{{count}} instruction",
     "batch_item_instructions_other": "{{count}} instructions",
     "batch_fee_payer_varies": "Different in each transaction",
+    "batch_simulated": "Simulation: {{line}}",
+    "batch_can_move": "Can move: {{assets}}",
+    "batch_up_to": "up to {{amount}} {{asset}}",
+    "batch_reach_empty": "Cannot move this account's SOL or tokens.",
+    "batch_reach_caveat": "Salmon cannot see other things your signature controls, such as staked SOL.",
     "mwa_refused_title": "Request refused",
     "mwa_unverified": "Salmon could not confirm that this request comes from {{origin}}. Approve only if you opened that app or site yourself.",
     "mwa_unverified_origin": "Unverified app claiming to be {{origin}}",
@@ -228,6 +233,7 @@
     "currency_subtitle": "Choose the currency balances show in.",
     "currency_search": "Search currency",
     "currency_no_match": "No currencies match",
+    "currency_rates_unavailable": "Rates unavailable, amounts in USD",
     "appearance": "Appearance",
     "appearance_subtitle": "Choose light, dark, or system.",
     "appearance_options": {
@@ -860,7 +866,11 @@
   "collectibles": {
     "no_account_for_network": "No account available for this network.",
     "load_error": "Your collectibles couldn't be loaded right now.",
-    "partial_error": "Some of your collectibles could not be loaded. Pull to refresh to try again."
+    "partial_error": "Some of your collectibles could not be loaded. Pull to refresh to try again.",
+    "spam_hidden_one": "{{count}} hidden as spam · Show",
+    "spam_hidden_other": "{{count}} hidden as spam · Show",
+    "spam_shown_one": "Showing {{count}} marked as spam · Hide",
+    "spam_shown_other": "Showing {{count}} marked as spam · Hide"
   },
   "common": {
     "coming_soon": "Coming soon...",
@@ -974,6 +984,8 @@
     }
   },
   "powerups": {
+    "unverified": "We couldn't check your Powerups.",
+    "unverified_retry": "Try again",
     "browse_title": "Powerups",
     "browse_subtitle": "Add-ons that give your wallet new abilities.",
     "empty_section": "Nothing here yet",
@@ -993,8 +1005,10 @@
       "networks": "Networks",
       "uses": "Uses"
     },
+    "save_failed": "Couldn't save. Try again.",
     "disabled": {
       "region": "{{name}} isn't available in this region.",
+      "region_unknown": "We couldn't check your region, so {{name}} isn't available right now.",
       "maintenance": "This Powerup is paused for maintenance. Check back soon.",
       "deprecated": "This Powerup has been retired. You can remove it from Home."
     },
@@ -1018,7 +1032,8 @@
     "confirm": "Confirm",
     "confirmCountdown": "Confirm ({{seconds}})",
     "refreshQuote": "Refresh Quote",
-    "expiredDismiss": "Expired — Dismiss"
+    "expiredDismiss": "Expired — Dismiss",
+    "mismatch": "We stopped this: what you were about to sign didn't match what you saw. Nothing moved."
   },
   "updates": {
     "required_title": "Update Salmon to continue",
@@ -1029,6 +1044,7 @@
     "title": "Staking",
     "staked_sol": "Staked SOL",
     "staked_skr": "Staked SKR",
+    "unpriced_total": "Price unavailable: staking isn't included",
     "detail": {
       "title": "Stake accounts",
       "subtitle": "SOL delegated to validators, and what each epoch paid.",
@@ -1049,6 +1065,8 @@
   "solanaPay": {
     "contacting": "Contacting merchant…",
     "preparing": "Preparing payment…",
+    "shareAddress": "Your address will be shared with {{merchant}}",
+    "claimsName": "Says it is: {{name}}",
     "reviewTitle": "Review payment",
     "paying": "Paying {{label}}",
     "receiptTitle": "Payment sent",

@@ -72,7 +72,7 @@ import {
 
 import { useSemantic, useThemedStyles } from '../../theme/useThemedStyles';
 import { timing } from '../../utils/motion';
-import { CHROME_SCALE, floatEntering, sinkExiting } from '../../utils/sinkAndFloat';
+import { CHROME_SCALE, floatEntering, sinkExiting } from '../../utils/sink-and-float';
 import type { UnderlineTabsProps, UnderlineTabsSize } from './types';
 
 const UNDERLINE_WIDTH = 48;

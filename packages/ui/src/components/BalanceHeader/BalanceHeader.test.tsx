@@ -14,7 +14,7 @@ import { act, cleanup, fireEvent, screen } from '@testing-library/react';
 import { CurrencyProvider, type BlockchainBalance } from '@salmon/shared';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { renderInMode } from '../../test/renderInMode';
+import { renderInMode } from '../../../test/render-in-mode';
 import { BalanceHeader } from './BalanceHeader';
 
 vi.mock('react-i18next', () => ({
@@ -190,6 +190,18 @@ describe('BalanceHeader', () => {
     // The page still turns; it just does not travel.
     expect(onBlockchainChange).toHaveBeenCalledWith('bitcoin', 1);
     expect(animate).not.toHaveBeenCalled();
+  });
+
+  it('shows the note under the change row, and no line without one', () => {
+    stubDom();
+    stubMatchMedia(false);
+
+    const view = render('dark', <BalanceHeader blockchains={CHAINS} activeIndex={0} />);
+    expect(screen.queryByTestId('balance-note')).toBeNull();
+    view.unmount();
+
+    render('dark', <BalanceHeader blockchains={CHAINS} activeIndex={0} note="Price unavailable" />);
+    expect(screen.getByTestId('balance-note').textContent).toBe('Price unavailable');
   });
 
   it('prints the native quantity, with an em-dash for the unpriced 24h change', () => {

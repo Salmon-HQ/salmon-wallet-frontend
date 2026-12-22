@@ -174,6 +174,64 @@ describe('useTransactions (react-query infinite)', () => {
     expect(result.current.hasMore).toBe(false);
   });
 
+  it('keeps loading past a page the server emptied until it finds rows', async () => {
+    const account = {
+      getRecentTransactions: vi
+        .fn()
+        .mockResolvedValueOnce({ data: [], pageToken: 'cursor-1', hidden: 20 })
+        .mockResolvedValueOnce({ data: [{ id: 'tx-9' }], pageToken: undefined }),
+    };
+
+    const { wrapper } = makeWrapper();
+    const { result } = renderHook(
+      () =>
+        useTransactions({
+          address: 'wallet-1',
+          networkId: 'solana-mainnet',
+          account: account as any,
+        }),
+      { wrapper }
+    );
+
+    // Never "loaded and empty" while older pages exist: that is the empty state.
+    const seen: boolean[] = [];
+    await waitFor(() => {
+      seen.push(!result.current.loading && result.current.transactions.length === 0);
+      expect(result.current.transactions.map((tx) => tx.id)).toEqual(['tx-9']);
+    });
+
+    expect(seen).not.toContain(true);
+    expect(result.current.loading).toBe(false);
+    expect(result.current.hiddenCount).toBe(20);
+    expect(account.getRecentTransactions).toHaveBeenLastCalledWith({
+      nextPageToken: 'cursor-1',
+      pageSize: 20,
+    });
+  });
+
+  it('stops walking after ten pages without a row', async () => {
+    const account = {
+      getRecentTransactions: vi
+        .fn()
+        .mockResolvedValue({ data: [], pageToken: 'again', hidden: 20 }),
+    };
+
+    const { wrapper } = makeWrapper();
+    const { result } = renderHook(
+      () =>
+        useTransactions({
+          address: 'wallet-1',
+          networkId: 'solana-mainnet',
+          account: account as any,
+        }),
+      { wrapper }
+    );
+
+    await waitFor(() => expect(result.current.loading).toBe(false));
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(account.getRecentTransactions).toHaveBeenCalledTimes(10);
+  });
+
   it('refresh invalidates and refetches from page 0', async () => {
     const account = {
       getRecentTransactions: vi

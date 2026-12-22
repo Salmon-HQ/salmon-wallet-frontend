@@ -1,9 +1,6 @@
 import bs58 from 'bs58';
-import type { TrustedApp, TrustedApps } from '../types/trusted-app';
-import type {
-  DAppSignAllTransactionsRequest,
-  DAppSignAndSendTransactionRequest,
-} from '../types/dapp-approval';
+import type { TrustedApp, TrustedApps } from '../types';
+import type { DAppSignAllTransactionsRequest, DAppSignAndSendTransactionRequest } from '../types';
 import {
   getBase58Decoder,
   getTransactionDecoder,
@@ -35,6 +32,19 @@ export function mwaChainToNetworkId(
 }
 
 const LOOPBACK = new Set(['localhost', '127.0.0.1', '[::1]']);
+
+/**
+ * A site reached over plain http outside this machine: what it shows and asks
+ * can be changed on the way, so the approval window warns about it.
+ */
+export function isInsecureOrigin(origin: string): boolean {
+  try {
+    const url = new URL(origin);
+    return url.protocol === 'http:' && !LOOPBACK.has(url.hostname);
+  } catch {
+    return false;
+  }
+}
 
 /**
  * Origin of the identity URI a dApp declares; null when missing, not https, or

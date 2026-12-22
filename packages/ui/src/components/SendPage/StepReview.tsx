@@ -16,6 +16,7 @@ import {
   formatTokenAmount,
   getShortAddress,
   isSendRequestUnderfunded,
+  recipientCheckNotice,
   sendRequestReviewRows,
   spacing,
   type NftData,
@@ -28,7 +29,8 @@ import {
 } from '@salmon/shared';
 
 import { useSemantic } from '../../theme/ThemeProvider';
-import { PrimaryButton, SecondaryButton } from '../Button';
+import { PrimaryButton } from '../PrimaryButton';
+import { SecondaryButton } from '../SecondaryButton';
 import { Card } from '../Card';
 import { KeyValueRow } from '../KeyValueRow';
 import { NftMedia } from '../NftMedia';
@@ -114,6 +116,11 @@ export function StepReview({
   // it blocks the commit — the wallet never substitutes another token
   // (spec 033 FR-021, FR-023).
   const requestRows = sendRequestReviewRows(request);
+  const checkNotice = recipientCheckNotice(
+    recipientCheck,
+    recipientCheckNote,
+    recipientCheckStatus
+  );
   const insufficient = isSendRequestUnderfunded(request, amount, liveBalance);
 
   // What the transfer will actually pay. When a domain was typed, the
@@ -333,28 +340,14 @@ export function StepReview({
         />
       )}
 
-      {!nft &&
-        (recipientCheck ||
-          recipientCheckNote ||
-          recipientCheckStatus === 'checking' ||
-          recipientCheckStatus === 'unavailable') && (
-          <RecipientCheckNotice
-            status={
-              recipientCheck
-                ? 'advice'
-                : recipientCheckNote
-                  ? 'note'
-                  : recipientCheckStatus === 'checking'
-                    ? 'checking'
-                    : 'unavailable'
-            }
-            advice={recipientCheck}
-            note={recipientCheckNote}
-            address={destinationAddress}
-            holdsConfirm={recipientCheckHoldsConfirm}
-            onSendAnyway={() => onSendAnyway?.()}
-          />
-        )}
+      {!nft && checkNotice && (
+        <RecipientCheckNotice
+          {...checkNotice}
+          address={destinationAddress}
+          holdsConfirm={recipientCheckHoldsConfirm}
+          onSendAnyway={() => onSendAnyway?.()}
+        />
+      )}
 
       <TokenPickerSheet
         visible={pickerOpen}

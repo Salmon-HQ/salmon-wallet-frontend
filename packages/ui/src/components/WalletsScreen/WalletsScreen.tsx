@@ -27,6 +27,7 @@ import {
   tabularNums,
   useAccountsContext,
   useCurrencyContext,
+  useTotalNote,
   useWalletsScreen,
   useWalletCardDerived,
   type Account,
@@ -92,6 +93,7 @@ export function WalletsScreen({
     includedCount,
     families,
     aggregated,
+    stakingUnpriced,
     toggleInclude,
   } = useWalletsScreen({
     accounts,
@@ -99,6 +101,7 @@ export function WalletsScreen({
     activeBlockchainAccount,
     includeSpam: showUnverifiedTokens,
   });
+  const totalNote = useTotalNote(stakingUnpriced);
 
   const [keepOneNotice, setKeepOneNotice] = useState(false);
 
@@ -195,6 +198,20 @@ export function WalletsScreen({
             total: accounts.length,
           })}
         </span>
+        {totalNote && (
+          <span
+            data-testid="wallets-total-note"
+            style={{
+              color: tokens.text.tertiary,
+              fontFamily: fontFamily.sans,
+              fontWeight: fontWeight.medium,
+              fontSize: fontSize.micro,
+              whiteSpace: 'pre-line',
+            }}
+          >
+            {totalNote}
+          </span>
+        )}
       </Card>
 
       <div

@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
-  SignatureRequestProvider,
+  WalletSignatureRequestProvider,
   isSignableSolanaAccount,
   useAccountsContext,
   useAnalyticsConsent,
@@ -8,15 +8,12 @@ import {
   useSettleAfterTx,
   useWaitExit,
   useWaitGate,
-  DerivedKeyCache,
-  getStashItem,
-  isKeyCacheValid,
-  STASH_KEYS,
-  withVaultWriteLock,
+  useStoredKeyCacheUnlock,
+  type DerivedKeyCache,
   type NetworkId,
   type TrustedApp,
+  getActiveSolanaApprovalAccount,
 } from '@salmon/shared';
-import { getActiveSolanaApprovalAccount } from '@salmon/shared/utils/account';
 import {
   ConfirmationHost,
   LoadingScreen,
@@ -46,7 +43,7 @@ import { NetworkChoicePage } from '../../pages/auth/NetworkChoicePage';
 import { PasswordPage } from '../../pages/auth/PasswordPage';
 import { SuccessPage } from '../../pages/auth/SuccessPage';
 import { AnalyticsConsentPage } from '../../pages/auth/AnalyticsConsentPage';
-import { clearSessionKey } from '../../utils/sessionKeyCache';
+import { clearSessionKey } from '../../utils/session-key-cache';
 import { useLockAcrossWindows } from './useLockAcrossWindows';
 import { isDAppApprovalLaunch } from '../../analytics';
 
@@ -243,17 +240,7 @@ function App() {
   // cached key; without one this window cannot re-read, and is locked instead.
   // Every wallet removed elsewhere is forgotten here too.
   const accountIds = useMemo(() => accounts.map(({ id }) => id), [accounts]);
-  // Read inside a write turn of its own: a save holds the lock, and one landing
-  // between the vault read and the list read would fail the reload and lock
-  // the window. Nothing on this path takes the lock again.
-  const reloadWallets = useCallback(
-    () =>
-      withVaultWriteLock(async () => {
-        const keyCache = await getStashItem<DerivedKeyCache>(STASH_KEYS.DERIVED_KEY);
-        return isKeyCacheValid(keyCache) ? actions.unlockWithCachedKey(keyCache) : false;
-      }),
-    [actions]
-  );
+  const reloadWallets = useStoredKeyCacheUnlock(actions);
   useLockAcrossWindows({
     ready,
     locked,
@@ -588,6 +575,7 @@ function App() {
           request={pendingDAppSignMessageRequest.request}
           account={solanaApprovalAccount}
           onDismiss={dismissApprovalWithRefresh}
+          onConnect={handleDAppApprove}
         />
       );
     }
@@ -650,11 +638,11 @@ function App() {
       ? activeBlockchainAccount
       : null;
   return (
-    <SignatureRequestProvider account={signingAccount}>
+    <WalletSignatureRequestProvider account={signingAccount}>
       <HomePage onAddAccount={handleAddAccountFromHome} />
       <ConfirmationHost />
       <PhraseBackupSheet />
-    </SignatureRequestProvider>
+    </WalletSignatureRequestProvider>
   );
 }
 

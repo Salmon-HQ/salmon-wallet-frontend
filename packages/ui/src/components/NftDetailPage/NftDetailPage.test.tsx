@@ -6,7 +6,7 @@ import { cleanup, fireEvent, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createSemantic, ThemeProvider } from '@salmon/shared';
 
-import { asRenderedColor, renderInMode } from '../../test/renderInMode';
+import { asRenderedColor, renderInMode } from '../../../test/render-in-mode';
 
 vi.mock('react-i18next', () => ({
   useTranslation: () => ({

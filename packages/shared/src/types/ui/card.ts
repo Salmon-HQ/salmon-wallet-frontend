@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 
-import type { Semantic } from '../../theme/semantic';
-import { borderRadius, spacing } from '../../theme/spacing';
+import type { Semantic } from '../../theme';
+import { borderRadius, spacing } from '../../theme';
 
 import type { Testable } from './testable';
 

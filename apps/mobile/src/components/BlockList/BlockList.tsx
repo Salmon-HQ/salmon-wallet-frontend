@@ -9,7 +9,7 @@ import { StyleSheet, View } from 'react-native';
 import { borderWidth, createBlockList, s, spacing, vs, type Semantic } from '@salmon/shared';
 
 import { BarChart } from '../BarChart';
-import { SecondaryButton } from '../Button';
+import { SecondaryButton } from '../SecondaryButton';
 import { Card } from '../Card';
 import { FactsCard } from '../FactsCard';
 import { IconBubble } from '../IconBubble';

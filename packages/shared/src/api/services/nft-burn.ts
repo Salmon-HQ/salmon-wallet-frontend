@@ -8,11 +8,11 @@
  */
 
 import { apiClient } from '../client';
-import type { SolanaNetworkId } from '../../types/blockchain';
+import type { SolanaNetworkId } from '../../types';
 import type {
   BurnNftParams,
   PreparedNftTransactionResponse as TransactionResponse,
-} from '../../types/nft';
+} from '../../types';
 
 /**
  * Create a transaction to burn an NFT

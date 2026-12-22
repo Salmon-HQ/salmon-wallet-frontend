@@ -63,6 +63,7 @@ export const PowerupsCatalog: React.FC<PowerupsCatalogProps> = ({
   entries,
   onInstall,
   onUninstall,
+  saveFailed,
   focusId,
   height,
   style,
@@ -136,6 +137,8 @@ export const PowerupsCatalog: React.FC<PowerupsCatalogProps> = ({
           trailing={renderToggle(entry, name, 'detail')}
         />
 
+        {saveNotice('detail')}
+
         {/* Switched off by the backend: one state per reason, before anything
             else, so the user reads why the surface is gone (spec 029 §5.2). */}
         {entry.disabledReason ? (
@@ -186,8 +189,19 @@ export const PowerupsCatalog: React.FC<PowerupsCatalogProps> = ({
     );
   };
 
+  // The list stays mounted under an open detail, so each place has its own id.
+  const saveNotice = (where: 'list' | 'detail') =>
+    saveFailed ? (
+      <WarningNotice
+        tone="warning"
+        testID={`powerups-save-failed-${where}`}
+        title={t('powerups.save_failed')}
+      />
+    ) : null;
+
   const renderList = () => (
     <View style={styles.sections}>
+      {saveNotice('list')}
       {TIERS.map((tier) => {
         const rows = entries.filter((entry) => entry.tier === tier);
         return (

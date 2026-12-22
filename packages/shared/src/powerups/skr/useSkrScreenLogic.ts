@@ -12,8 +12,8 @@ import { useSkrStake } from '../../hooks/useStaking';
 import type { PriceChartPeriod } from '../../types';
 import { formatPercentage } from '../../utils/formatting';
 import { PERIOD_TO_DAYS } from '../../utils/price-constants';
-import type { SkrMarket, SkrScreenInput } from './skrBlocks';
-import { skrView, type SkrView } from './skrView';
+import type { SkrMarket, SkrScreenInput } from './skr-blocks';
+import { skrView, type SkrView } from './skr-view';
 
 export interface UseSkrScreenLogicParams {
   publicKey: string;
@@ -67,9 +67,12 @@ export function useSkrScreenLogic({ publicKey }: UseSkrScreenLogicParams): UseSk
     const first = chartData[0]?.price;
     const last = chartData[chartData.length - 1]?.price;
     const change = first && last !== undefined ? ((last - first) / first) * 100 : null;
+    // The position's price when it has one, so the header and the staked
+    // amounts never show two prices; the market's only until it arrives.
+    const usd = query.data?.usdPrice ?? data?.currentPrice;
     return {
       ...(coin.coinInfo?.image ? { logo: coin.coinInfo.image } : {}),
-      price: data?.currentPrice === undefined ? null : formatPrice(data.currentPrice),
+      price: usd === undefined ? null : formatPrice(usd),
       change:
         change === null
           ? null
@@ -80,7 +83,7 @@ export function useSkrScreenLogic({ publicKey }: UseSkrScreenLogicParams): UseSk
       totalSupply: data?.totalSupply ?? null,
       circulatingSupply: data?.circulatingSupply ?? null,
     };
-  }, [coin.coinInfo, chartData, formatPrice, i18n.language, period]);
+  }, [coin.coinInfo, query.data?.usdPrice, chartData, formatPrice, i18n.language, period]);
 
   const { refetch } = query;
   const refresh = useCallback(async () => {
@@ -93,6 +96,7 @@ export function useSkrScreenLogic({ publicKey }: UseSkrScreenLogicParams): UseSk
     view,
     market,
     refresh,
+    stale: view !== null && query.isError,
     rewardsExpanded,
     expandRewards,
     chart: {

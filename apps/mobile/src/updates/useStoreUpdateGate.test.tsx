@@ -3,7 +3,7 @@ import { act, renderHook, waitFor } from '@testing-library/react-native';
 // The barrel drags the Solana stack in; the gate needs one pure helper.
 jest.mock('@salmon/shared', () =>
   require('../../test-utils/sharedWith').sharedWith(
-    jest.requireActual('../../../../packages/shared/src/utils/storeRelease')
+    jest.requireActual('../../../../packages/shared/src/utils/store-release')
   )
 );
 
@@ -48,6 +48,19 @@ describe('useStoreUpdateGate', () => {
     expect(global.fetch).toHaveBeenCalledWith(
       STORE_RELEASE_URL,
       expect.objectContaining({ cache: 'no-store' })
+    );
+  });
+
+  it('sends a plain GET with no header, body or credentials beyond the abort signal', async () => {
+    global.fetch = publish({ ios: { minimumVersion: '1.0.0' } });
+
+    const { result } = renderHook(() => useStoreUpdateGate());
+
+    await waitFor(() => expect(result.current.checking).toBe(false));
+    expect(global.fetch).toHaveBeenCalledTimes(1);
+    expect(global.fetch).toHaveBeenCalledWith(
+      'https://www.salmonwallet.io/app/mobile-release.json',
+      { signal: expect.any(AbortSignal), cache: 'no-store' }
     );
   });
 

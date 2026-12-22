@@ -4,6 +4,193 @@ import typescriptParser from '@typescript-eslint/parser';
 import react from 'eslint-plugin-react';
 import reactHooks from 'eslint-plugin-react-hooks';
 
+// The ownership table in AGENTS.md, as lint patterns. Flat config replaces a
+// same-named rule wholesale, so every block that sets `no-restricted-imports`
+// for a package's files has to include that package's patterns.
+const SHARED_OWNERSHIP = [
+  {
+    group: ['react-native', 'react-native/*', 'expo', 'expo-*', 'react-dom', 'react-dom/*'],
+    message:
+      'packages/shared is imported by mobile and by the extension. Platform code goes in a *.native.* file here, or in the app that owns the platform.',
+  },
+  {
+    group: ['@salmon/ui', '@salmon/ui/*', '@salmon/mobile', '@salmon/extension'],
+    message: 'packages/shared sits below the apps and the DOM kit; it imports neither.',
+  },
+];
+
+const UI_OWNERSHIP = [
+  {
+    group: ['react-native', 'react-native/*', 'expo', 'expo-*'],
+    message: 'packages/ui is the DOM kit. The React Native twin lives in apps/mobile.',
+  },
+  {
+    group: ['@salmon/mobile', '@salmon/extension'],
+    message: 'packages/ui sits below the apps; it imports neither.',
+  },
+];
+
+const MOBILE_OWNERSHIP = [
+  {
+    group: ['@salmon/ui', '@salmon/ui/*'],
+    message:
+      '@salmon/ui is DOM-only and breaks the native bundle. Use apps/mobile components or the cross-platform contracts in @salmon/shared/types/ui.',
+  },
+];
+
+const POWERUP_DOORS = [
+  {
+    group: [
+      '**/core/signing',
+      '**/core/signing/**',
+      '**/core/broadcast',
+      '**/core/broadcast/**',
+      '**/core/prepared-transactions',
+      '**/core/prepared-transactions.*',
+      // Core's received-transaction door and the flow that uses it
+      // sign bytes no declaration describes (spec 043).
+      '**/core/confirmation/received',
+      '**/core/confirmation/received.*',
+      '**/hooks/useSolanaPayTransactionRequest',
+      '**/hooks/useSolanaPayTransactionRequest.*',
+      '**/hooks/useSignatureRequestHost',
+      '**/hooks/useSignatureRequestHost.*',
+      '**/hooks/useNftBurn',
+      '**/hooks/useNftBurn.*',
+      '**/hooks/useNftTransfer',
+      '**/hooks/useNftTransfer.*',
+      // The wallet-setup hooks: the new recovery phrase, the phrase kept
+      // between setup screens, and the account created from it.
+      '**/hooks/useNewRecoveryPhrase',
+      '**/hooks/useNewRecoveryPhrase.*',
+      '**/hooks/usePendingPhrase',
+      '**/hooks/usePendingPhrase.*',
+      '**/hooks/useCreateWallet',
+      '**/hooks/useCreateWallet.*',
+      // Unlocks the wallets through the key cached in the stash.
+      '**/hooks/useStoredKeyCacheUnlock',
+      '**/hooks/useStoredKeyCacheUnlock.*',
+      '**/SolanaPayRequestSheet',
+      '**/SolanaPayRequestSheet/**',
+      '**/crypto',
+      '**/crypto/**',
+      '**/storage',
+      '**/storage/**',
+      '**/utils/session-key-cache',
+      '**/utils/session-key-cache.*',
+      '**/utils/storage-compat',
+      '**/utils/storage-compat.*',
+      '**/blockchain/*/*-account',
+      '**/blockchain/*/*-account.*',
+      // The rates shown when the backend fails: one object every screen reads.
+      '**/api/services/exchange-rates',
+      '**/api/services/exchange-rates.*',
+      '@solana/transaction-confirmation',
+    ],
+    message:
+      'A Powerup never signs, stores or broadcasts: propose through requestSignature() from core/confirmation (spec 027 §2).',
+  },
+  {
+    group: [
+      '**/core/confirmation/SignatureRequestContext',
+      '**/core/confirmation/SignatureRequestContext.*',
+    ],
+    importNames: ['SignatureRequestProvider'],
+    message: 'A Powerup proposes through useRequestSignature(); the apps mount the provider.',
+  },
+  {
+    // The same doors by name through a barrel (hooks, core, api, the
+    // package root, a relative parent), should one ever re-export
+    // them (spec 043).
+    regex:
+      '(^|/)(hooks|core|confirmation|api|services)(/index(\\.[cm]?[jt]sx?)?)?$|^@salmon/shared$|^\\.\\.(/\\.\\.)*(/index(\\.[cm]?[jt]sx?)?)?$',
+    importNames: [
+      'useRequestReceivedSignature',
+      'ReceivedSignatureContext',
+      'useSolanaPayTransactionRequest',
+      'useSolanaPayRequest',
+      'signAndSendPreparedSolanaTransactions',
+      'useNftBurn',
+      'useNftTransfer',
+      'SignatureRequestProvider',
+      'useSignatureRequestHost',
+      'useNewRecoveryPhrase',
+      'usePendingPhrase',
+      'useCreateWallet',
+      'useStoredKeyCacheUnlock',
+      'FALLBACK_RATES',
+    ],
+    message:
+      'A Powerup never signs bytes it did not declare: propose through requestSignature() from core/confirmation (spec 043).',
+  },
+  {
+    // The merchant flow's twin mounts that door: not through a
+    // components barrel (the app's, the kit's, a parent) either.
+    regex: '(^|/)components(/index)?$|^@salmon/ui$|^\\.\\.?(/\\.\\.)*(/index)?$',
+    importNames: ['SolanaPayRequest', 'SolanaPayRequestSheet'],
+    message:
+      'A Powerup never signs bytes it did not declare: propose through requestSignature() from core/confirmation (spec 043).',
+  },
+];
+
+// One Powerups-boundary block per package, because a file gets only the last
+// `no-restricted-imports` config that matches it: each block carries the
+// Powerup doors plus the ownership patterns of the package its files live in.
+// no-restricted-imports does not visit TSImportType, so it misses
+// `import('@solana/web3.js').Commitment`.
+const WEB3_IMPORT_TYPE = {
+  selector: 'TSImportType[source.value="@solana/web3.js"]',
+  message: "'@solana/web3.js' import is restricted from being used by a pattern.",
+};
+
+const powerupBoundary = (files, ownership = [], ignores = []) => ({
+  files,
+  ignores: ['**/*.test.{ts,tsx}', ...ignores],
+  rules: {
+    'no-restricted-imports': [
+      'error',
+      {
+        patterns: [...ownership, ...POWERUP_DOORS],
+        paths: [
+          {
+            name: '@solana/kit',
+            importNames: [
+              'partiallySignTransaction',
+              'signTransaction',
+              'signTransactionMessageWithSigners',
+              'partiallySignTransactionMessageWithSigners',
+              'createKeyPairSignerFromBytes',
+              'createKeyPairSignerFromPrivateKeyBytes',
+              'createKeyPairFromBytes',
+              'createKeyPairFromPrivateKeyBytes',
+              'sendAndConfirmTransactionFactory',
+              'sendTransactionWithoutConfirmingFactory',
+            ],
+            message:
+              'A Powerup never signs or sends: propose through requestSignature() from core/confirmation (spec 027 §2).',
+          },
+        ],
+      },
+    ],
+    'no-restricted-syntax': [
+      'error',
+      {
+        selector:
+          'MemberExpression[property.name=/^(signer|keyPair|seed|retrieveSecurePrivateKey|getAccountMnemonic|signTransaction|signMessage|signAllTransactions)$/]',
+        message:
+          'A Powerup never touches key material or signs: propose through requestSignature() (spec 027 §2).',
+      },
+      {
+        // no-restricted-imports reads import declarations only.
+        selector: 'ImportExpression, CallExpression[callee.name="require"]',
+        message: 'A Powerup imports with import declarations, which the boundary reads.',
+      },
+      // A file takes one no-restricted-syntax list: this one replaces the general one.
+      WEB3_IMPORT_TYPE,
+    ],
+  },
+});
+
 export default [
   js.configs.recommended,
   {
@@ -171,44 +358,18 @@ export default [
       'no-restricted-imports': [
         'error',
         {
-          patterns: [
-            {
-              group: [
-                'react-native',
-                'react-native/*',
-                'expo',
-                'expo-*',
-                'react-dom',
-                'react-dom/*',
-              ],
-              message:
-                'packages/shared is imported by mobile and by the extension. Platform code goes in a *.native.* file here, or in the app that owns the platform.',
-            },
-            {
-              group: ['@salmon/ui', '@salmon/ui/*', '@salmon/mobile', '@salmon/extension'],
-              message: 'packages/shared sits below the apps and the DOM kit; it imports neither.',
-            },
-          ],
+          patterns: SHARED_OWNERSHIP,
         },
       ],
     },
   },
   {
-    files: ['packages/ui/src/**/*.{ts,tsx}'],
+    files: ['packages/ui/src/**/*.{ts,tsx}', 'packages/ui/test/**/*.{ts,tsx}'],
     rules: {
       'no-restricted-imports': [
         'error',
         {
-          patterns: [
-            {
-              group: ['react-native', 'react-native/*', 'expo', 'expo-*'],
-              message: 'packages/ui is the DOM kit. The React Native twin lives in apps/mobile.',
-            },
-            {
-              group: ['@salmon/mobile', '@salmon/extension'],
-              message: 'packages/ui sits below the apps; it imports neither.',
-            },
-          ],
+          patterns: UI_OWNERSHIP,
         },
       ],
     },
@@ -219,13 +380,7 @@ export default [
       'no-restricted-imports': [
         'error',
         {
-          patterns: [
-            {
-              group: ['@salmon/ui', '@salmon/ui/*'],
-              message:
-                '@salmon/ui is DOM-only and breaks the native bundle. Use apps/mobile components or the cross-platform contracts in @salmon/shared/types/ui.',
-            },
-          ],
+          patterns: MOBILE_OWNERSHIP,
         },
       ],
     },
@@ -272,13 +427,7 @@ export default [
     plugins: { '@typescript-eslint': typescript },
     rules: {
       '@typescript-eslint/no-restricted-imports': ['error', { patterns: ['@solana/web3.js'] }],
-      'no-restricted-syntax': [
-        'error',
-        {
-          selector: 'TSImportType[source.value="@solana/web3.js"]',
-          message: "'@solana/web3.js' import is restricted from being used by a pattern.",
-        },
-      ],
+      'no-restricted-syntax': ['error', WEB3_IMPORT_TYPE],
     },
   },
   // A mobile test that mocks `@salmon/shared` starts from the real package
@@ -308,99 +457,29 @@ export default [
   //
   // A Powerup's screens live outside `powerups/`: each app's Powerups entry
   // registers them (mobile `src/powerups/index.ts`, the kit `src/powerups.ts`,
-  // the extension `pages/home/powerupBodies.tsx`), so they are listed here.
-  {
-    files: [
-      '**/powerups/**/*.{ts,tsx}',
+  // the extension `pages/home/powerup-bodies.tsx`), so they are listed here.
+  powerupBoundary([
+    '**/powerups/**/*.{ts,tsx}',
+    'apps/extension/src/pages/home/powerup-bodies.tsx',
+  ]),
+  powerupBoundary(['packages/shared/src/**/powerups/**/*.{ts,tsx}'], SHARED_OWNERSHIP, [
+    '**/*.native.{ts,tsx}',
+  ]),
+  powerupBoundary(
+    [
+      'packages/ui/src/**/powerups/**/*.{ts,tsx}',
       'packages/ui/src/powerups.ts',
       'packages/ui/src/components/{PowerupsPage,MemoPage,SwapPage,SkrPage,PaymentsPage}/**/*.{ts,tsx}',
+    ],
+    UI_OWNERSHIP
+  ),
+  powerupBoundary(
+    [
+      'apps/mobile/**/powerups/**/*.{ts,tsx}',
       'apps/mobile/src/screens/{MemoTab,PaymentsTab,SwapTab,SkrTab}.tsx',
       'apps/mobile/src/components/PowerupsCatalog/**/*.{ts,tsx}',
-      'apps/extension/src/pages/home/powerupBodies.tsx',
+      'apps/mobile/src/components/{MemoScreen,PaymentsScreen,SkrScreen,SwapScreen}/**/*.{ts,tsx}',
     ],
-    ignores: ['**/*.test.{ts,tsx}'],
-    rules: {
-      'no-restricted-imports': [
-        'error',
-        {
-          patterns: [
-            {
-              group: [
-                '**/core/signing',
-                '**/core/signing/**',
-                '**/core/broadcast',
-                '**/core/broadcast/**',
-                // Core's received-transaction door and the flow that uses it
-                // sign bytes no declaration describes (spec 043).
-                '**/core/confirmation/received',
-                '**/hooks/useSolanaPayTransactionRequest',
-                '**/SolanaPayRequestSheet',
-                '**/SolanaPayRequestSheet/**',
-                '**/crypto',
-                '**/crypto/**',
-                '**/storage',
-                '**/storage/**',
-                '**/blockchain/*/*Account',
-                '**/blockchain/*/*Account.*',
-                '@solana/transaction-confirmation',
-              ],
-              message:
-                'A Powerup never signs, stores or broadcasts: propose through requestSignature() from core/confirmation (spec 027 §2).',
-            },
-            {
-              // The same doors by name through a barrel (hooks, core, the
-              // package root, a relative parent), should one ever re-export
-              // them (spec 043).
-              regex:
-                '(^|/)(hooks|core|confirmation)(/index)?$|^@salmon/shared$|^\\.\\.(/\\.\\.)*(/index)?$',
-              importNames: [
-                'useRequestReceivedSignature',
-                'ReceivedSignatureContext',
-                'useSolanaPayTransactionRequest',
-                'useSolanaPayRequest',
-              ],
-              message:
-                'A Powerup never signs bytes it did not declare: propose through requestSignature() from core/confirmation (spec 043).',
-            },
-            {
-              // The merchant flow's twin mounts that door: not through a
-              // components barrel (the app's, the kit's, a parent) either.
-              regex: '(^|/)components(/index)?$|^@salmon/ui$|^\\.\\.?(/\\.\\.)*(/index)?$',
-              importNames: ['SolanaPayRequest', 'SolanaPayRequestSheet'],
-              message:
-                'A Powerup never signs bytes it did not declare: propose through requestSignature() from core/confirmation (spec 043).',
-            },
-          ],
-          paths: [
-            {
-              name: '@solana/kit',
-              importNames: [
-                'partiallySignTransaction',
-                'signTransaction',
-                'signTransactionMessageWithSigners',
-                'partiallySignTransactionMessageWithSigners',
-                'createKeyPairSignerFromBytes',
-                'createKeyPairSignerFromPrivateKeyBytes',
-                'createKeyPairFromBytes',
-                'createKeyPairFromPrivateKeyBytes',
-                'sendAndConfirmTransactionFactory',
-                'sendTransactionWithoutConfirmingFactory',
-              ],
-              message:
-                'A Powerup never signs or sends: propose through requestSignature() from core/confirmation (spec 027 §2).',
-            },
-          ],
-        },
-      ],
-      'no-restricted-syntax': [
-        'error',
-        {
-          selector:
-            'MemberExpression[property.name=/^(signer|keyPair|seed|retrieveSecurePrivateKey|getAccountMnemonic|signTransaction|signMessage|signAllTransactions)$/]',
-          message:
-            'A Powerup never touches key material or signs: propose through requestSignature() (spec 027 §2).',
-        },
-      ],
-    },
-  },
+    MOBILE_OWNERSHIP
+  ),
 ];

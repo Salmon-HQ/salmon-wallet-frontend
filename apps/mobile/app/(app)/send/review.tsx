@@ -28,6 +28,7 @@ import {
   getShortAddress,
   isSendRequestUnderfunded,
   s,
+  recipientCheckNotice,
   sendRequestReviewRows,
   spacing,
   vs,
@@ -86,6 +87,11 @@ export default function SendReviewScreen() {
   // not cover the request blocks the commit — the wallet never substitutes
   // another token (spec 033 FR-021, FR-023).
   const requestRows = sendRequestReviewRows(request);
+  const checkNotice = recipientCheckNotice(
+    recipientCheck,
+    recipientCheckNote,
+    recipientCheckStatus
+  );
   const insufficient = isSendRequestUnderfunded(request, amount, liveBalance);
 
   const [pickerOpen, setPickerOpen] = useState(false);
@@ -252,22 +258,9 @@ export default function SendReviewScreen() {
           />
         )}
 
-        {(recipientCheck ||
-          recipientCheckNote ||
-          recipientCheckStatus === 'checking' ||
-          recipientCheckStatus === 'unavailable') && (
+        {checkNotice && (
           <RecipientCheckNotice
-            status={
-              recipientCheck
-                ? 'advice'
-                : recipientCheckNote
-                  ? 'note'
-                  : recipientCheckStatus === 'checking'
-                    ? 'checking'
-                    : 'unavailable'
-            }
-            advice={recipientCheck}
-            note={recipientCheckNote}
+            {...checkNotice}
             address={destinationAddress}
             holdsConfirm={recipientCheckHoldsConfirm}
             onSendAnyway={sendAnyway}

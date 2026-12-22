@@ -14,6 +14,8 @@
 /**
  * Supported blockchain types for explorers.
  */
+import { getBlockchainFromNetworkId } from './blockchains';
+
 export type Blockchain = 'SOLANA' | 'BITCOIN' | 'ETHEREUM';
 
 /**
@@ -226,6 +228,20 @@ export function getTransactionUrl(
     return null;
   }
   return explorer.url.replace('{txId}', txId);
+}
+
+/**
+ * The transaction's page on the default explorer of the chain `networkId`
+ * belongs to, or null when that network has none.
+ */
+export function getDefaultTransactionUrl(networkId: string, txId: string): string | null {
+  const blockchain = getBlockchainFromNetworkId(networkId).toUpperCase() as Blockchain;
+  return getTransactionUrl(
+    blockchain,
+    networkId as NetworkEnvironment,
+    getDefaultExplorer(blockchain),
+    txId
+  );
 }
 
 /**

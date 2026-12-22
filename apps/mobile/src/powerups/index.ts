@@ -4,6 +4,7 @@
  * submission build carries no catalogue and no Powerup surface (spec 027 §3).
  */
 import type { ComponentType } from 'react';
+import type { HomeSubTabKey } from '@salmon/shared';
 import type { PowerupsCatalogProps } from '../components/PowerupsCatalog';
 import { PowerupsCatalog as PowerupsCatalogImpl } from '../components/PowerupsCatalog';
 import MemoTabImpl from '../screens/MemoTab';
@@ -44,7 +45,7 @@ export interface PowerupTabProps {
 export const PowerupsCatalog: ComponentType<PowerupsCatalogProps> | null = PowerupsCatalogImpl;
 
 /** An installed Powerup's Home surface, by id. Home never names one itself. */
-export function getPowerupTab(id: string): ComponentType<PowerupTabProps> | null {
+export function getPowerupTab(id: HomeSubTabKey): ComponentType<PowerupTabProps> | null {
   if (id === 'memo') return MemoTabImpl;
   if (id === 'payments') return PaymentsTabImpl;
   if (id === 'swap') return SwapTabImpl;

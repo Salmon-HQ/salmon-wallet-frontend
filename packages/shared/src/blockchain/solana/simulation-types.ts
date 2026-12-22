@@ -234,6 +234,28 @@ export interface UndeterminedEffects {
   readonly known?: EffectDetails;
 }
 
+/**
+ * What a transaction is able to move, read from the accounts it declares and
+ * without running it: a transaction cannot change an account it does not list
+ * as writable. A ceiling, never a forecast, and only of what the account
+ * holds when it is read.
+ */
+export interface TransactionReach {
+  /**
+   * The SOL within reach: the account's own when it signs as writable (the fee
+   * alone can take it), plus what each of its token accounts the transaction
+   * may write holds, which closing one hands over. `null` when none is.
+   */
+  readonly lamports: bigint | null;
+  /** The balance of each token account of the owner the transaction may write. */
+  readonly tokens: readonly Omit<TokenChange, 'tokenAccount'>[];
+}
+
+/** What the approval screen can say about one transaction of a batch. */
+export type BatchItemReading =
+  | { readonly kind: 'simulated'; readonly effects: TransactionEffects }
+  | ({ readonly kind: 'reach' } & TransactionReach);
+
 // ============================================================================
 // Snapshot types (decoded account state the derivation diffs)
 // ============================================================================

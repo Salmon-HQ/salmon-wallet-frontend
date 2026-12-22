@@ -10,7 +10,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { trackEvent } from '../analytics';
 import { getStorage, STORAGE_KEYS } from '../storage';
-import type { StoredAddress, Address, AddressInput, NetworkAdapter } from '../types/address';
+import type { StoredAddress, Address, AddressInput, NetworkAdapter } from '../types';
 
 // ============================================================================
 // Types

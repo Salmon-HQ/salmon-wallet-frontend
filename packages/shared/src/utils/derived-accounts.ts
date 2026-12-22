@@ -8,21 +8,21 @@
  * @module utils/derived-accounts
  */
 
-import { deriveBlockchainAccount } from '../factories/account-factory';
-import type { BlockchainAccount } from '../types/blockchain';
+import { deriveBlockchainAccount } from '../factories';
+import type { BlockchainAccount } from '../types';
 import { SolanaAccount } from '../blockchain/solana';
 import { BitcoinAccount } from '../blockchain/bitcoin';
 import { EthereumAccount } from '../blockchain/ethereum';
 import { SOL_CONSTANTS } from './balance';
 import { SATOSHIS_PER_BTC, WEI_PER_ETH_BIGINT, resolveUiAmount } from './decimals';
-import { getEnabledNetworkIds } from '../api/services/network';
+import { getEnabledNetworkIds } from '../api';
 import { MIRROR_NETWORK_IDS, getMainnetSibling } from './network';
 import { getAccountMnemonic } from './account-secret';
 
 const isNativeSol = (mint: string | undefined): boolean => !mint || mint === SOL_CONSTANTS.ADDRESS;
-import { NETWORK_DISPLAY } from './networkDisplay';
-import type { Account } from '../types/account';
-import { fetchAndMergeNetworkConfigs } from '../hooks/useAvailableNetworks';
+import { NETWORK_DISPLAY } from './network-display';
+import type { Account } from '../types';
+import { fetchAndMergeNetworkConfigs } from '../blockchain/network-configs';
 
 // ============================================================================
 // Constants
@@ -55,8 +55,8 @@ const SCAN_NETWORK_CANDIDATES: readonly string[] = [
   'ethereum-mainnet',
 ] as const;
 
-export { NETWORK_DISPLAY } from './networkDisplay';
-export type { NetworkDisplayInfo } from './networkDisplay';
+export { NETWORK_DISPLAY } from './network-display';
+export type { NetworkDisplayInfo } from './network-display';
 
 // ============================================================================
 // Types

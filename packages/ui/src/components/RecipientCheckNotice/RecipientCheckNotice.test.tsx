@@ -10,7 +10,7 @@ import { cleanup, fireEvent, screen } from '@testing-library/react';
 import type { RecipientAdvice } from '@salmon/shared';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { renderInMode } from '../../test/renderInMode';
+import { renderInMode } from '../../../test/render-in-mode';
 import { RecipientCheckNotice } from './RecipientCheckNotice';
 
 vi.mock('react-i18next', () => ({

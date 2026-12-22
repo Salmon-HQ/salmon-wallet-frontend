@@ -19,10 +19,10 @@ import {
 } from '@salmon/shared';
 import { Card } from '../Card';
 import { TextField } from '../TextInput';
-import { PrimaryButton } from '../Button';
+import { PrimaryButton } from '../PrimaryButton';
 import { QRScanner } from '../QRScanner';
 import type { QRScanResult } from '../QRScanner';
-import { RecipientInput } from '../Send';
+import { RecipientInput } from '../RecipientInput';
 import { SettingsScreenLayout } from '../SettingsScreenLayout';
 import { useThemedStyles } from '../../theme/useThemedStyles';
 import type { AddressFormProps } from './types';

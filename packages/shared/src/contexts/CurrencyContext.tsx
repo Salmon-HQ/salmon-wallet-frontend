@@ -27,8 +27,8 @@ import {
   type CurrencyCode,
   type CurrencyInfo,
   type ExchangeRates,
-} from '../types/currency';
-import { getExchangeRates, FALLBACK_RATES } from '../api/services/exchangeRates';
+} from '../types';
+import { getExchangeRates, FALLBACK_RATES } from '../api';
 import { AccountsContext } from './AccountsContext';
 import { getStorage, STORAGE_KEYS } from '../storage';
 import {
@@ -38,7 +38,7 @@ import {
   formatFiatChange,
   formatFiatPrecise,
   getCurrencySymbol,
-} from '../utils/currencyFormatting';
+} from '../utils/currency-formatting';
 
 // ============================================================================
 // Types
@@ -56,12 +56,19 @@ export interface CurrencyState {
   /** Whether rates are being loaded */
   isLoading: boolean;
   /**
-   * True when amounts are not in the chosen currency: the rates are the
-   * offline fallback, or they carry no rate for it (an older backend). The
+   * True when amounts are not in the chosen currency: the user chose one other
+   * than US dollars and the rates are the offline fallback, or they carry no
+   * rate for it (an older backend). The
    * formatters then show US dollars with the dollar sign, never a dollar figure
    * under another currency's symbol.
    */
   isFallback: boolean;
+  /**
+   * True while the first rates are on their way for a user who chose a
+   * currency other than US dollars: the formatters show no figure, since a
+   * dollar one would be replaced a moment later.
+   */
+  isPending: boolean;
 }
 
 export interface CurrencyActions {
@@ -130,7 +137,10 @@ export function CurrencyProvider({ children }: CurrencyProviderProps) {
   const shown: CurrencyCode = chosenRate === undefined ? 'usd' : currency;
   const exchangeRate = chosenRate ?? 1;
   const currencyInfo = CURRENCY_MAP[currency];
-  const isFallback = rates === FALLBACK_RATES || (rates !== null && chosenRate === undefined);
+  const isFallback =
+    currency !== 'usd' &&
+    (rates === FALLBACK_RATES || (rates !== null && chosenRate === undefined));
+  const isPending = currency !== 'usd' && rates === null && isLoading;
 
   // --------------------------------------------------
   // Load saved currency from storage
@@ -158,7 +168,8 @@ export function CurrencyProvider({ children }: CurrencyProviderProps) {
   const fetchRates = useCallback(async () => {
     try {
       const data = await getExchangeRates();
-      setRates(data);
+      // The fallback means this refresh failed; it replaces nothing real.
+      setRates((held) => (data === FALLBACK_RATES && held ? held : data));
     } catch (error) {
       console.error('[CurrencyContext] Failed to fetch exchange rates:', error);
     } finally {
@@ -195,23 +206,27 @@ export function CurrencyProvider({ children }: CurrencyProviderProps) {
   const convert = useCallback((usdAmount: number) => usdAmount * exchangeRate, [exchangeRate]);
 
   const formatValue = useCallback(
-    (usdAmount: number | null | undefined) => formatFiatValue(usdAmount, shown, exchangeRate),
-    [shown, exchangeRate]
+    (usdAmount: number | null | undefined) =>
+      formatFiatValue(isPending ? null : usdAmount, shown, exchangeRate),
+    [shown, exchangeRate, isPending]
   );
 
   const formatPrice = useCallback(
-    (usdAmount: number | null | undefined) => formatFiatPrice(usdAmount, shown, exchangeRate),
-    [shown, exchangeRate]
+    (usdAmount: number | null | undefined) =>
+      formatFiatPrice(isPending ? null : usdAmount, shown, exchangeRate),
+    [shown, exchangeRate, isPending]
   );
 
   const formatLarge = useCallback(
-    (usdAmount: number | null | undefined) => formatFiatLarge(usdAmount, shown, exchangeRate),
-    [shown, exchangeRate]
+    (usdAmount: number | null | undefined) =>
+      formatFiatLarge(isPending ? null : usdAmount, shown, exchangeRate),
+    [shown, exchangeRate, isPending]
   );
 
   const formatChange = useCallback(
-    (usdAmount: number | null | undefined) => formatFiatChange(usdAmount, shown, exchangeRate),
-    [shown, exchangeRate]
+    (usdAmount: number | null | undefined) =>
+      formatFiatChange(isPending ? null : usdAmount, shown, exchangeRate),
+    [shown, exchangeRate, isPending]
   );
 
   const formatPrecise = useCallback(
@@ -232,7 +247,7 @@ export function CurrencyProvider({ children }: CurrencyProviderProps) {
   // --------------------------------------------------
   const value = useMemo<CurrencyContextValue>(
     () => [
-      { currency, currencyInfo, exchangeRate, rates, isLoading, isFallback },
+      { currency, currencyInfo, exchangeRate, rates, isLoading, isFallback, isPending },
       {
         changeCurrency,
         convert,
@@ -252,6 +267,7 @@ export function CurrencyProvider({ children }: CurrencyProviderProps) {
       rates,
       isLoading,
       isFallback,
+      isPending,
       changeCurrency,
       convert,
       formatValue,

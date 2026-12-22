@@ -49,6 +49,10 @@ export type {
   PendingTransactionsProviderProps,
 } from './PendingTransactionsContext';
 
+// Core's signature request with the phrase check and the pending banner above it
+export { WalletSignatureRequestProvider } from './WalletSignatureRequestProvider';
+export type { WalletSignatureRequestProviderProps } from './WalletSignatureRequestProvider';
+
 // Task chrome (a task flow's grip on the shell; the surface count Home keys on)
 export { TaskChromeProvider, useTaskChrome, useTaskChromeClaim } from './TaskChromeContext';
 

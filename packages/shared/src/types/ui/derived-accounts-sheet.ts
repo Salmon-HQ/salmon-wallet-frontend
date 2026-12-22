@@ -1,5 +1,21 @@
-import type { DerivedAccountFind } from '../../hooks/useDerivedAccountsScan';
 import type { Testable } from './testable';
+
+/**
+ * One path the scan found funded and nobody holds yet.
+ *
+ * The derivation index is carried because the import needs it; it is never
+ * shown — a user reads wallets by name, not by position in a tree.
+ */
+export interface DerivedAccountFind {
+  /** Derivation index the wallet would be created at. Never rendered. */
+  index: number;
+  /** Receive address on the network the find was made on. */
+  address: string;
+  /** Native balance already formatted for that network, e.g. "0.0500 SOL". */
+  balanceFormatted: string;
+  /** Token positions with a balance on the path, native excluded. */
+  tokenCount: number;
+}
 
 /**
  * The sheet that asks which of a seed's funded paths become wallets.

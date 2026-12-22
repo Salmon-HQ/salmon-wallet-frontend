@@ -14,8 +14,10 @@ jest.mock('@salmon/shared', () =>
 
 jest.mock('react-i18next', () => ({
   useTranslation: () => ({
-    t: (key: string, values?: { message?: string }) =>
-      values?.message ? `${key}: ${values.message}` : key,
+    t: (key: string, values?: { message?: string; merchant?: string; name?: string }) => {
+      const value = values?.message ?? values?.merchant ?? values?.name;
+      return value ? `${key}: ${value}` : key;
+    },
   }),
 }));
 
@@ -41,8 +43,8 @@ function mockButton({
     R.createElement(RN.Text, null, children)
   );
 }
-jest.mock('../Button/SecondaryButton', () => ({ SecondaryButton: mockButton }));
-jest.mock('../Button/PrimaryButton', () => ({ PrimaryButton: mockButton }));
+jest.mock('../SecondaryButton/SecondaryButton', () => ({ SecondaryButton: mockButton }));
+jest.mock('../PrimaryButton/PrimaryButton', () => ({ PrimaryButton: mockButton }));
 jest.mock('../Spinner', () => ({ Spinner: () => null }));
 jest.mock('../../../hooks/useBottomSheetChrome', () => ({
   useBottomSheetChrome: () => ({ compactContentBottomPadding: 0 }),
@@ -154,6 +156,31 @@ describe('SolanaPayRequestSheet', () => {
     fireEvent.press(getByTestId('solana-pay-retry'));
     expect(onRetry).toHaveBeenCalledTimes(1);
     expect(getByText('solanaPay.retry')).toBeTruthy();
+  });
+
+  it('asks before the address is shared, naming the domain it goes to', () => {
+    const onContinue = jest.fn();
+    const { getByTestId, getByText, queryByTestId, onClose } = renderSheet({
+      phase: 'consent',
+      merchant: { domain: 'merchant.example', label: 'Corner Café' },
+      onContinue,
+    });
+    expect(getByTestId('solana-pay-consent').props.children).toBe(
+      'solanaPay.shareAddress: merchant.example'
+    );
+    expect(queryByTestId('solana-pay-status')).toBeNull();
+
+    fireEvent.press(getByTestId('solana-pay-continue'));
+    expect(onContinue).toHaveBeenCalledTimes(1);
+
+    expect(getByText('actions.cancel')).toBeTruthy();
+    fireEvent.press(getByTestId('solana-pay-close'));
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('offers no Continue while it contacts the merchant', () => {
+    const { queryByTestId } = renderSheet();
+    expect(queryByTestId('solana-pay-continue')).toBeNull();
   });
 
   it('closes on its button', () => {

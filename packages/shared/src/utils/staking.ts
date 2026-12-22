@@ -3,13 +3,9 @@
  * the USD the Home total adds (spec 038). Rows are `Token`s so the token
  * list's own row renders them; their `address` is a fixed key, not a mint.
  */
-import type {
-  SkrStakeResponse,
-  StakeAccount,
-  StakeAccountsResponse,
-} from '../api/services/staking';
-import type { Token } from '../types/ui';
-import type { FactsCardRow } from '../types/ui/facts-card';
+import type { SkrStakeResponse, StakeAccount, StakeAccountsResponse } from '../api';
+import type { Token } from '../types';
+import type { StakeAccountCard } from '../types';
 import { getShortAddress } from './address';
 import { formatTokenAmountSignificant } from './formatting';
 
@@ -43,6 +39,8 @@ export interface StakingSummary {
   tokens: Token[];
   /** USD of what could be priced; never a guess. */
   stakedUsd: number;
+  /** True when a staked amount came without a price, so `stakedUsd` leaves it out. */
+  unpriced: boolean;
 }
 
 export function stakingSummary({
@@ -88,14 +86,7 @@ export function stakingSummary({
     );
   }
   const stakedUsd = tokens.reduce((sum, t) => sum + (t.usdBalance ?? 0), 0);
-  return { tokens, stakedUsd };
-}
-
-/** One stake account as the detail screen's facts card (spec 038). */
-export interface StakeAccountCard {
-  key: string;
-  title: string;
-  rows: FactsCardRow[];
+  return { tokens, stakedUsd, unpriced: tokens.some((t) => t.usdBalance === null) };
 }
 
 type Translate = (key: string, options?: Record<string, unknown>) => string;

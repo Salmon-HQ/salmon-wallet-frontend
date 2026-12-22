@@ -3,17 +3,12 @@ import { lock, unlock, type LockedVault } from '../crypto/encryption';
 import { SOLANA_NETWORKS } from '../blockchain/solana';
 import { BITCOIN_NETWORKS } from '../blockchain/bitcoin';
 import { ETHEREUM_NETWORKS } from '../blockchain/ethereum';
-import type { SolanaNetwork, BitcoinNetwork, EthereumNetwork } from '../types/blockchain';
+import type { SolanaNetwork, BitcoinNetwork, EthereumNetwork } from '../types';
 import { getPathIndex, mainnetReceiveAddresses } from './account';
-import type { AnyNetwork } from '../types/blockchain';
-import type {
-  NetworkPathIndexes,
-  StoredAccount,
-  Account,
-  RestoreAccountOptions,
-} from '../types/account';
-import type { TrustedApp, TrustedApps } from '../types/trusted-app';
-import type { TokenInfo, CustomTokens } from '../types/token';
+import type { AnyNetwork } from '../types';
+import type { NetworkPathIndexes, StoredAccount, Account, RestoreAccountOptions } from '../types';
+import type { TrustedApp, TrustedApps } from '../types';
+import type { TokenInfo, CustomTokens } from '../types';
 
 // ============================================================================
 // Private Helpers

@@ -128,7 +128,7 @@ export default defineConfig({
       'https://d1fh2pwo7kzely.cloudfront.net/*',
     ],
     // Noventia's recipient check on the send review: optional, asked for the
-    // first time a review would run it (apps/extension/src/lib/recipientCheckAccess.ts),
+    // first time a review would run it (apps/extension/src/lib/recipient-check-access.ts),
     // so an update disables the extension for no one. Same host as
     // NOVENTIA_API_HOST_PATTERN; Firefox's MV2 build lists optional hosts in
     // optional_permissions.

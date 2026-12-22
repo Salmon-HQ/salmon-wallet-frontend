@@ -1,12 +1,12 @@
 // Bitcoin Account
-export { BitcoinAccount } from './BitcoinAccount';
+export { BitcoinAccount } from './bitcoin-account';
 // Note: SATOSHIS_PER_BTC is now canonical in utils/decimals
 export type {
   BitcoinAccountOptions,
   BitcoinAccountBalance,
   BitcoinKeyPair,
   BitcoinWalletBalance,
-} from './BitcoinAccount';
+} from './bitcoin-account';
 // Note: BitcoinBalanceItem, TransactionPaging, AccountTransaction,
 // AccountTransactionListResponse, FetchBitcoin*Fn, BitcoinAccountApiFunctions
 // are canonical in types/transfer — import from there directly

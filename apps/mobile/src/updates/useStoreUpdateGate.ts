@@ -19,18 +19,17 @@
  *   says and must open regardless.
  *
  * The store links the screen opens are constants here, never read from the
- * file — see `storeRelease.ts` in packages/shared for why.
+ * file — see `store-release.ts` in packages/shared for why.
  */
 
 import Constants from 'expo-constants';
 import { Platform } from 'react-native';
 import { useEffect, useState } from 'react';
-import { isUpdateRequired, type StorePlatform } from '@salmon/shared';
+import { isUpdateRequired, readPublishedStoreRelease, type StorePlatform } from '@salmon/shared';
 
 import { UPDATE_GATE_TIMEOUT_MS, withTimeout } from './useMandatoryUpdate';
 
-/** The team's published minimum, one entry per platform. */
-export const STORE_RELEASE_URL = 'https://www.salmonwallet.io/app/mobile-release.json';
+export { STORE_RELEASE_URL } from '@salmon/shared';
 
 /** Where the update button sends the user; fixed in the binary on purpose. */
 export const STORE_URLS: Record<StorePlatform, string> = {
@@ -50,13 +49,6 @@ function storePlatform(): StorePlatform | null {
   return Platform.OS === 'ios' || Platform.OS === 'android' ? Platform.OS : null;
 }
 
-/** Fetches and parses the published file; `null` on any failure. */
-async function readPublishedFile(signal: AbortSignal): Promise<unknown> {
-  const response = await fetch(STORE_RELEASE_URL, { signal, cache: 'no-store' });
-  if (!response.ok) return null;
-  return response.json();
-}
-
 export function useStoreUpdateGate(): StoreUpdateGate {
   const enabled = !__DEV__ && storePlatform() !== null;
   const [checking, setChecking] = useState(enabled);
@@ -71,7 +63,7 @@ export function useStoreUpdateGate(): StoreUpdateGate {
     const run = async () => {
       try {
         const file = await withTimeout(
-          readPublishedFile(controller.signal),
+          readPublishedStoreRelease(controller.signal),
           UPDATE_GATE_TIMEOUT_MS
         );
         if (cancelled || file === null) return;

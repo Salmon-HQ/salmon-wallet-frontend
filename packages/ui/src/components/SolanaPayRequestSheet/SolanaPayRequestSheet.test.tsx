@@ -5,14 +5,16 @@ import React from 'react';
 import { cleanup, fireEvent, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { renderInMode } from '../../test/renderInMode';
+import { renderInMode } from '../../../test/render-in-mode';
 import { SolanaPayRequestSheet } from './SolanaPayRequestSheet';
 import type { SolanaPayRequestSheetProps } from './types';
 
 vi.mock('react-i18next', () => ({
   useTranslation: () => ({
-    t: (key: string, values?: { message?: string }) =>
-      values?.message ? `${key}: ${values.message}` : key,
+    t: (key: string, values?: { message?: string; merchant?: string; name?: string }) => {
+      const value = values?.message ?? values?.merchant ?? values?.name;
+      return value ? `${key}: ${value}` : key;
+    },
   }),
 }));
 
@@ -97,6 +99,32 @@ describe('SolanaPayRequestSheet', () => {
     fireEvent.click(screen.getByTestId('solana-pay-retry'));
     expect(onRetry).toHaveBeenCalledTimes(1);
     expect(screen.getByTestId('solana-pay-retry').textContent).toContain('solanaPay.retry');
+  });
+
+  it('asks before the address is shared, naming the domain it goes to', () => {
+    const onContinue = vi.fn();
+    const { onClose } = renderSheet({
+      phase: 'consent',
+      merchant: { domain: 'merchant.example', label: 'Corner Café' },
+      onContinue,
+    });
+    expect(screen.getByTestId('solana-pay-consent').textContent).toBe(
+      'solanaPay.shareAddress: merchant.example'
+    );
+    expect(screen.queryByTestId('solana-pay-status')).toBeNull();
+
+    fireEvent.click(screen.getByTestId('solana-pay-continue'));
+    expect(onContinue).toHaveBeenCalledTimes(1);
+
+    const cancel = screen.getByTestId('solana-pay-close');
+    expect(cancel.textContent).toContain('actions.cancel');
+    fireEvent.click(cancel);
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('offers no Continue while it contacts the merchant', () => {
+    renderSheet();
+    expect(screen.queryByTestId('solana-pay-continue')).toBeNull();
   });
 
   it('closes on its button', () => {

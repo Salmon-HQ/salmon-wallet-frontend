@@ -127,7 +127,14 @@ import { fileURLToPath } from 'node:url';
 // 2026-11-25, later: 2264 → 2265. Spec 045: the Bitcoin switch's
 // `currencyBtc` glyph in both settings icon tables, data with no logic; the
 // switch, its confirmation and its copy live in `useDeveloperModeToggles`.
-export const CROSS_PLATFORM_CLONE_LINES_MAX = 2265;
+// 2026-12-15: 2265 → 2277 (staging measured 2263), owner's call. The requester
+// row leads with the domain: it is made once in shared (`createRequesterRow`)
+// and both `RequesterRow` twins shrank to the imports and the kit they hand
+// it, which now read the same (11 lines); one more line is `titleWraps` in
+// both `ListRow` twins. No logic is left in either twin.
+// 2026-12-18: 2277 → 2278, owner's call. One folder per button turns the one
+// line that imported two buttons into two, the same on both sides.
+export const CROSS_PLATFORM_CLONE_LINES_MAX = 2278;
 
 /**
  * The ceiling for every clone that is not cross-platform, in lines (same
@@ -139,11 +146,13 @@ export const SAME_SIDE_CLONE_LINES_MAX = 870;
 
 /** Twins whose folders are not named the same. mobile folder → DOM folder(s). */
 export const MAP = {
-  Activity: ['ActivityPage'],
+  ActivityStates: ['ActivityPage'],
+  TransactionItem: ['ActivityPage'],
   ConfirmSheet: ['ConfirmDialog'],
   Icon: ['Icon'],
   LockOverlay: ['LockScreen'],
-  Send: ['SendPage', 'InputAddress'],
+  RecipientInput: ['InputAddress'],
+  SendFailure: ['SendPage'],
   MemoScreen: ['MemoPage'],
   SkrScreen: ['SkrPage'],
   SwapScreen: ['SwapPage'],
@@ -157,20 +166,33 @@ export const MOBILE_ONLY = {
   QRScanner: 'camera — the side panel has no scanner; paste is the DOM path',
   SubAccountSelector: 'NftSectionHeader chips — mobile-only per spec 025 §Wallets',
   BottomSheetTitleHeader: 'RN sheet chrome; the DOM sheet is a <dialog> with SheetTitle inside',
-  InputAddress: 'the DOM twin is RecipientInput inside InputAddress (mapped from Send)',
   NetworkSelector: 'RN network switcher; the DOM side panel has no network-switch surface',
   UpdateRequiredScreen:
     'the store update gate; the browser store updates the extension itself, so the DOM has no screen to mirror',
+  HoldToCopyButton: 'press-and-hold copy; the DOM copies with a click and CopyTick',
 };
 
 /** DOM-only components, with the reason (spec 028 "DOM alternatives" or extension runtime). */
 export const DOM_ONLY = {
-  DAppApproval: 'extension-only surface (lot 5)',
+  AppIdentity: 'extension-only surface (lot 5)',
+  CardHead: 'extension-only surface (lot 5)',
+  DAppConnectApprovalView: 'extension-only surface (lot 5)',
+  DAppSignInApprovalView: 'extension-only surface (lot 5)',
+  DAppSignMessageApprovalView: 'extension-only surface (lot 5)',
+  DAppTransactionApprovalView: 'extension-only surface (lot 5)',
+  TransactionEffectsCard: 'extension-only surface (lot 5)',
   Hostname:
     'the unclipped counterparty hostname on dApp signing and trusted-app screens — extension-only surfaces',
   HoldToApproveButton:
-    'no mobile twin; mobile Button/HoldToCopyButton is a different control (copy, not approve)',
-  AuthFlow: 'onboarding screens are routes on mobile (app/(auth)); components on the DOM',
+    'no mobile twin; mobile HoldToCopyButton is a different control (copy, not approve)',
+  AnalyticsConsentPage:
+    'onboarding screens are routes on mobile (app/(auth)); components on the DOM',
+  CreateWalletPage: 'onboarding screens are routes on mobile (app/(auth)); components on the DOM',
+  NetworkChoicePage: 'onboarding screens are routes on mobile (app/(auth)); components on the DOM',
+  PasswordPage: 'onboarding screens are routes on mobile (app/(auth)); components on the DOM',
+  RecoverWalletPage: 'onboarding screens are routes on mobile (app/(auth)); components on the DOM',
+  SelectOptionsPage: 'onboarding screens are routes on mobile (app/(auth)); components on the DOM',
+  SuccessPage: 'onboarding screens are routes on mobile (app/(auth)); components on the DOM',
   WaterColumn:
     'the DOM ground composer; mobile mounts DepthBackground + ScalesBackground in the tab shell',
   SinkFloat: 'WAAPI sink/float wrapper — mobile uses Reanimated entering/exiting inline',
@@ -206,14 +228,15 @@ export const SCREENS = {
   '(app)/staking': 'packages/ui/src/components/StakeAccountsPage/StakeAccountsPage.tsx',
   '(app)/settings/index': 'packages/ui/src/components/SettingsPanelStack/SettingsPanelStack.tsx',
   '(app)/settings/[panel]': 'packages/ui/src/components/SettingsPanelStack/SettingsPanelStack.tsx',
-  '(auth)/index': 'packages/ui/src/components/AuthFlow/SelectOptionsPage.tsx',
-  '(auth)/create': 'packages/ui/src/components/AuthFlow/CreateWalletPage.tsx',
-  '(auth)/seed-warning': 'packages/ui/src/components/AuthFlow/CreateWalletPage.tsx',
-  '(auth)/recover': 'packages/ui/src/components/AuthFlow/RecoverWalletPage.tsx',
-  '(auth)/networks': 'packages/ui/src/components/AuthFlow/NetworkChoicePage.tsx',
-  '(auth)/password': 'packages/ui/src/components/AuthFlow/PasswordPage.tsx',
-  '(auth)/success': 'packages/ui/src/components/AuthFlow/SuccessPage.tsx',
-  '(auth)/analytics-consent': 'packages/ui/src/components/AuthFlow/AnalyticsConsentPage.tsx',
+  '(auth)/index': 'packages/ui/src/components/SelectOptionsPage/SelectOptionsPage.tsx',
+  '(auth)/create': 'packages/ui/src/components/CreateWalletPage/CreateWalletPage.tsx',
+  '(auth)/seed-warning': 'packages/ui/src/components/CreateWalletPage/CreateWalletPage.tsx',
+  '(auth)/recover': 'packages/ui/src/components/RecoverWalletPage/RecoverWalletPage.tsx',
+  '(auth)/networks': 'packages/ui/src/components/NetworkChoicePage/NetworkChoicePage.tsx',
+  '(auth)/password': 'packages/ui/src/components/PasswordPage/PasswordPage.tsx',
+  '(auth)/success': 'packages/ui/src/components/SuccessPage/SuccessPage.tsx',
+  '(auth)/analytics-consent':
+    'packages/ui/src/components/AnalyticsConsentPage/AnalyticsConsentPage.tsx',
 };
 
 /** Mobile-only routes, with the reason. */

@@ -5,7 +5,7 @@ import React from 'react';
 import { cleanup, fireEvent, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { renderInMode } from '../../test/renderInMode';
+import { renderInMode } from '../../../test/render-in-mode';
 import { NftsTab } from './NftsTab';
 
 vi.mock('react-i18next', () => ({
@@ -30,6 +30,7 @@ const nftsResult = {
   loading: false,
   error: null as string | null,
   partial: false,
+  hiddenSpam: 0,
   refresh: vi.fn(async () => {}),
 };
 
@@ -64,6 +65,7 @@ beforeEach(() => {
   nftsResult.loading = false;
   nftsResult.error = null;
   nftsResult.partial = false;
+  nftsResult.hiddenSpam = 0;
 });
 
 afterEach(() => {
@@ -113,5 +115,16 @@ describe('NftsTab', () => {
 
     fireEvent.scroll(screen.getByTestId('nfts-tab'));
     expect(onScroll).toHaveBeenCalled();
+  });
+
+  it('ends with a line when NFTs were left out as spam, also beside the empty state', () => {
+    renderInMode('dark', <NftsTab />);
+    expect(screen.queryByTestId('collectibles-spam-toggle')).toBeNull();
+
+    cleanup();
+    nftsResult.hiddenSpam = 2;
+    renderInMode('dark', <NftsTab />);
+    expect(screen.getByTestId('collectibles-empty')).toBeTruthy();
+    expect(screen.getByTestId('collectibles-spam-toggle')).toBeTruthy();
   });
 });

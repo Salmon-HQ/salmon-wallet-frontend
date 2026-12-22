@@ -7,73 +7,33 @@
  * one storage key holds a record keyed by Powerup id, and each Powerup reads
  * and writes its own slice through this hook, never the key.
  *
- * Same shape as `useInstalledPowerups`: a module-level store with subscribers,
- * because the same slice is read by more than one mounted surface (a list and
- * the sheet open over it), and a `useState` per caller would let one write
- * what the other never hears about. Writes are immutable and write-through.
+ * Same store as `useInstalledPowerups` (`utils/persisted-store`): the same slice is
+ * read by more than one mounted surface (a list and the sheet open over it),
+ * and a `useState` per caller would let one write what the other never hears
+ * about. The record is saved whole, and only once it has been read.
  *
  * @module hooks/usePowerupState
  */
 
 import { useCallback, useSyncExternalStore } from 'react';
 
-import { getStorage, STORAGE_KEYS } from '../storage';
+import { STORAGE_KEYS } from '../storage';
+
+import { createPersistedStore } from '../utils/persisted-store';
 
 type PowerupStateRecord = Readonly<Record<string, unknown>>;
 
 const EMPTY: PowerupStateRecord = Object.freeze({});
 
-let record: PowerupStateRecord = EMPTY;
-let loaded = false;
-const listeners = new Set<() => void>();
+const store = createPersistedStore<PowerupStateRecord>({
+  key: STORAGE_KEYS.POWERUP_STATE,
+  label: 'usePowerupState',
+  empty: EMPTY,
+  isValid: (stored): stored is PowerupStateRecord =>
+    typeof stored === 'object' && stored !== null && !Array.isArray(stored),
+});
 
-function emit(): void {
-  for (const listener of listeners) listener();
-}
-
-function isRecord(value: unknown): value is PowerupStateRecord {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
-
-function subscribe(listener: () => void): () => void {
-  listeners.add(listener);
-  if (!loaded) {
-    loaded = true;
-    void (async () => {
-      try {
-        const stored = await getStorage().getItem<unknown>(STORAGE_KEYS.POWERUP_STATE);
-        if (isRecord(stored)) {
-          record = stored;
-          emit();
-        }
-      } catch (error) {
-        console.error('[usePowerupState] Failed to read the Powerup state:', error);
-      }
-    })();
-  }
-  return () => {
-    listeners.delete(listener);
-  };
-}
-
-function persist(next: PowerupStateRecord): void {
-  record = next;
-  emit();
-  void (async () => {
-    try {
-      await getStorage().setItem(STORAGE_KEYS.POWERUP_STATE, next);
-    } catch (error) {
-      console.error('[usePowerupState] Failed to persist the Powerup state:', error);
-    }
-  })();
-}
-
-/** Test seam: drop the cache so the next subscriber re-reads storage. */
-export function resetPowerupStateForTest(): void {
-  record = EMPTY;
-  loaded = false;
-  listeners.clear();
-}
+export const resetPowerupStateForTest = store.resetForTest;
 
 export type PowerupStateUpdater<T> = T | ((previous: T) => T);
 
@@ -86,19 +46,16 @@ export function usePowerupState<T>(
   powerupId: string,
   initial: T
 ): [T, (update: PowerupStateUpdater<T>) => void] {
-  const current = useSyncExternalStore(
-    subscribe,
-    () => record,
-    () => EMPTY
-  );
+  const current = useSyncExternalStore(store.subscribe, store.getValue, () => EMPTY);
   const slice = (powerupId in current ? current[powerupId] : initial) as T;
 
   const setSlice = useCallback(
     (update: PowerupStateUpdater<T>) => {
-      // Read from the module, not the render: two writes in one tick compose.
-      const previous = (powerupId in record ? record[powerupId] : initial) as T;
-      const next = typeof update === 'function' ? (update as (p: T) => T)(previous) : update;
-      persist({ ...record, [powerupId]: next });
+      void store.update((record) => {
+        const previous = (powerupId in record ? record[powerupId] : initial) as T;
+        const next = typeof update === 'function' ? (update as (p: T) => T)(previous) : update;
+        return { ...record, [powerupId]: next };
+      });
     },
     [powerupId, initial]
   );

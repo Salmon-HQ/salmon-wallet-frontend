@@ -20,13 +20,14 @@ import {
   getShortAddress,
   noventiaAddressUrl,
   noventiaProofUrl,
+  recipientAdviceDisplay,
   s,
   type NoventiaProof,
   type Semantic,
 } from '@salmon/shared';
 
 import { useThemedStyles } from '../../theme/useThemedStyles';
-import { TextButton } from '../Button';
+import { TextButton } from '../TextButton';
 import { WarningNotice } from '../WarningNotice';
 import type { RecipientCheckNoticeProps } from './types';
 
@@ -100,15 +101,15 @@ export function RecipientCheckNotice({
     );
   }
 
-  const blocks = advice.decision === 'block';
+  const display = recipientAdviceDisplay(advice, holdsConfirm);
   return (
     <WarningNotice
-      tone={blocks ? 'error' : 'warning'}
-      title={t(blocks ? 'send.noventia.blockTitle' : 'send.noventia.reviewTitle')}
+      tone={display.tone}
+      title={t(display.titleKey)}
       testID={testID}
       style={style}
       action={
-        blocks && holdsConfirm ? (
+        display.offersSendAnyway ? (
           <TextButton testID={`${testID}-send-anyway`} onPress={onSendAnyway}>
             {t('send.noventia.sendAnyway')}
           </TextButton>
@@ -116,7 +117,7 @@ export function RecipientCheckNotice({
       }
     >
       <Text testID={`${testID}-reason`}>{advice.reason.text}</Text>
-      {blocks && (
+      {display.showsAddress && (
         <Text testID={`${testID}-address`} style={styles.address}>
           {'\n'}
           {chunkAddress(address)}

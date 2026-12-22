@@ -54,6 +54,7 @@ import {
   STAKED_SOL_KEY,
   stakingSectionBlocks,
   useHomeStaking,
+  useTotalNote,
   useTokenListFold,
   usePhraseBackup,
   type HomeSubTabKey,
@@ -67,6 +68,7 @@ import {
   type PriceChartPeriod,
   type Token,
   useFocusModePhase,
+  hasInstalledPowerupTab,
   useNetworkPowerups,
   allowlistForDevice,
   EMPTY_POWERUP_ALLOWLIST,
@@ -110,7 +112,7 @@ import { useDeveloperMode, useUnverifiedTokens } from '../../../src/contexts/Dev
 import { useTaskChrome } from '../../../src/contexts/TaskChromeContext';
 import { useDeviceCapabilities } from '../../../src/seed-vault/useDeviceCapabilities';
 import { BitcoinColumn } from '../../../src/screens/home/BitcoinColumn';
-import { TOP_FADE_SCROLL_RANGE, stylesFor } from '../../../src/screens/home/homeStyles';
+import { TOP_FADE_SCROLL_RANGE, stylesFor } from '../../../src/screens/home/home-styles';
 import { useHomeBitcoinMarket } from '../../../src/screens/home/useHomeBitcoinMarket';
 import { useSemantic, useThemedStyles } from '../../../src/theme/useThemedStyles';
 import {
@@ -118,7 +120,7 @@ import {
   floatEntering,
   sinkExiting,
   useCoverFloat,
-} from '../../../src/utils/sinkAndFloat';
+} from '../../../src/utils/sink-and-float';
 import { useTabChrome } from '../../../hooks/useTabChrome';
 
 /** The in-page sub-tabs — the shell's key, kept under its old local name. */
@@ -156,7 +158,7 @@ function PowerupTabBody({
   onNavigateHome,
   sheetHeight,
 }: {
-  tabKey: string;
+  tabKey: HomeSubTabKey;
   onNavigateHome: () => void;
   sheetHeight?: number;
 }) {
@@ -244,7 +246,13 @@ export default function HomeScreen() {
   // What this device has installed. Nothing is installed out of the box, so
   // Home starts with Portfolio and NFTs and gains a tab only when the user
   // adds one from the catalogue.
-  const { installed, install, uninstall, hydrated: powerupsHydrated } = useInstalledPowerups();
+  const {
+    installed,
+    install,
+    uninstall,
+    hydrated: powerupsHydrated,
+    saveFailed: powerupsSaveFailed,
+  } = useInstalledPowerups();
 
   // Get account state and actions from shared context
   const [accountState, accountActions] = useAccountsContext();
@@ -345,6 +353,7 @@ export default function HomeScreen() {
     tokens,
     usdTotal,
   });
+  const totalNote = useTotalNote(staking.unpriced);
 
   // Warm the chains the user is not looking at, so the first swipe of the
   // session lands on a number instead of a skeleton. One request per inactive
@@ -381,7 +390,11 @@ export default function HomeScreen() {
   // A Powerup that needs more than a network (SKR: Seed Vault) is left out
   // on a device without it (spec 040). A watch-only account holds no key, so
   // it sees its assets and NFTs and no Powerup: no tab, no catalogue entry.
-  const networkAllowlist = useNetworkPowerups(networkId ?? null);
+  const {
+    allowlist: networkAllowlist,
+    unverified: availabilityUnverified,
+    retry: retryAvailability,
+  } = useNetworkPowerups(networkId ?? null);
   const deviceCapabilities = useDeviceCapabilities();
   const watchOnly = isWatchOnlyAccount(activeAccount);
   const powerupAllowlist = useMemo(
@@ -391,6 +404,12 @@ export default function HomeScreen() {
         : allowlistForDevice(networkAllowlist, POWERUPS, deviceCapabilities),
     [watchOnly, networkAllowlist, deviceCapabilities]
   );
+  // The check failed with no answer held: an installed Powerup's tab is
+  // missing and nothing else says why.
+  const powerupsUnverified =
+    availabilityUnverified &&
+    !watchOnly &&
+    hasInstalledPowerupTab(POWERUPS, installed, networkId ?? null);
   const powerupTabs = useHomePowerupTabs({
     installed,
     powerups: POWERUPS,
@@ -424,7 +443,8 @@ export default function HomeScreen() {
       nativeAmount,
       changePercent,
       changeAmount,
-      hasData,
+      // The skeleton stays until staking answers, so the total does not jump.
+      hasData: hasData && !staking.pending,
     },
     isTaskEngaged,
     surfaceKey,
@@ -631,12 +651,12 @@ export default function HomeScreen() {
       if (token.address === STAKED_SOL_KEY) router.push('/staking');
       else if (token.address === STAKED_SKR_KEY) {
         if (skrTabOffered) setActiveSubTab('skr');
-        else openCatalogAt('skr');
+        else openCatalogAt('skr' satisfies PowerupId);
       }
     },
     [router, setActiveSubTab, skrTabOffered, openCatalogAt]
   );
-  const skrOffered = powerupAllowlist.enabled.includes('skr');
+  const skrOffered = powerupAllowlist.enabled.includes('skr' satisfies PowerupId);
   const stakingBlocks = stakingSectionBlocks(
     {
       tokens: staking.tokens,
@@ -718,6 +738,7 @@ export default function HomeScreen() {
         onReceivePress={handleReceivePress}
         onActivityPress={handleActivityPress}
         sendDisabled={watchOnly}
+        note={totalNote}
       />
     </View>
   );
@@ -915,6 +936,24 @@ export default function HomeScreen() {
                     </View>
                   )}
 
+                  {powerupsUnverified && (
+                    <View style={styles.balanceErrorBanner} testID="powerups-unverified">
+                      <WarningNotice
+                        tone="warning"
+                        title={t('powerups.unverified')}
+                        actionPlacement="trailing"
+                        action={
+                          <TextButton
+                            onPress={retryAvailability}
+                            testID="powerups-unverified-retry"
+                          >
+                            {t('powerups.unverified_retry')}
+                          </TextButton>
+                        }
+                      />
+                    </View>
+                  )}
+
                   {balanceError && balanceState === 'ready' && !switchingNetwork && (
                     <View style={styles.balanceErrorBanner} testID="balance-load-error">
                       <WarningNotice
@@ -1055,6 +1094,7 @@ export default function HomeScreen() {
           entries={catalogEntries}
           onInstall={handleInstall}
           onUninstall={uninstall}
+          saveFailed={powerupsSaveFailed}
           focusId={catalogFocusId}
           height={catalogHeight}
         />

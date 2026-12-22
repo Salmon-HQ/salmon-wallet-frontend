@@ -28,7 +28,7 @@ vi.mock('@salmon/shared', async (importOriginal) => ({
 }));
 
 import { createSemantic } from '@salmon/shared';
-import { asRenderedColor, renderInMode } from '../../test/renderInMode';
+import { asRenderedColor, renderInMode } from '../../../test/render-in-mode';
 import { TransactionDetail } from './TransactionDetail';
 
 const TRANSFER = {

@@ -137,7 +137,7 @@ vi.mock('../../components', () => ({
   PriceChart: () => null,
 }));
 
-vi.mock('../../utils/sessionKeyCache', () => ({ clearSessionKey: vi.fn() }));
+vi.mock('../../utils/session-key-cache', () => ({ clearSessionKey: vi.fn() }));
 vi.mock('./BitcoinColumn', () => ({ BitcoinColumn: () => <div data-testid="bitcoin-column" /> }));
 
 // The Powerups entry is a build-time alias; Home only reads the flag, the
@@ -223,6 +223,7 @@ vi.mock('@salmon/shared', async () => {
   >('@salmon/shared/blockchain/solana/noventia-recipient');
   return {
     NOVENTIA_API_HOST_PATTERN: noventia.NOVENTIA_API_HOST_PATTERN,
+    isSignableSolanaAccount: () => false,
     useAccountActivity: vi.fn(),
     usePhraseBackup: phraseBackup.usePhraseBackup,
     ...focusMode,
@@ -374,6 +375,7 @@ vi.mock('@salmon/shared', async () => {
     }),
     ...settings,
     useHomeShell: homeShell.useHomeShell,
+    useTotalNote: () => undefined,
     useHomeStaking: ({ usdTotal }: { usdTotal: number | undefined }) => ({
       tokens: wallet.staked,
       totalWithStakes: usdTotal,
@@ -388,7 +390,11 @@ vi.mock('@salmon/shared', async () => {
     STAKED_SKR_KEY: 'staked-skr',
     useHomePowerupTabs: homePowerups.useHomePowerupTabs,
     useHomePowerupsCatalog: homePowerups.useHomePowerupsCatalog,
-    useNetworkPowerups: () => ({ enabled: ['memo'], disabled: {}, providers: {} }),
+    useNetworkPowerups: () => ({
+      allowlist: { enabled: ['memo'], disabled: {}, providers: {} },
+      unverified: false,
+      retry: () => undefined,
+    }),
     allowlistForDevice: (allowlist: unknown) => allowlist,
     EMPTY_POWERUP_ALLOWLIST: { enabled: [], disabled: {}, providers: {} },
     useInstalledPowerups: () => ({
@@ -423,10 +429,6 @@ vi.mock('@salmon/shared/contexts/CurrencyContext', async (importOriginal) => ({
     { currency: 'usd', exchangeRate: 1 },
     { convert: (usd: number) => usd },
   ],
-}));
-
-vi.mock('@salmon/shared/utils/account', () => ({
-  isSignableSolanaAccount: () => false,
 }));
 
 const { HomePage } = await import('./HomePage');

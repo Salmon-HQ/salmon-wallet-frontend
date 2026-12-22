@@ -8,13 +8,21 @@
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import { fontFamilyNative, fontSize, s, spacing, vs, type Semantic } from '@salmon/shared';
+import {
+  solanaPaySheetAction,
+  fontFamilyNative,
+  fontSize,
+  s,
+  spacing,
+  vs,
+  type Semantic,
+} from '@salmon/shared';
 
 import { useBottomSheetChrome } from '../../../hooks/useBottomSheetChrome';
 import { useSemantic, useThemedStyles } from '../../theme/useThemedStyles';
 import { BottomSheetContainer } from '../BottomSheetContainer';
-import { PrimaryButton } from '../Button/PrimaryButton';
-import { SecondaryButton } from '../Button/SecondaryButton';
+import { PrimaryButton } from '../PrimaryButton/PrimaryButton';
+import { SecondaryButton } from '../SecondaryButton/SecondaryButton';
 import { Spinner } from '../Spinner';
 import { RequesterRow } from '../TransactionConfirmation/RequesterRow';
 import { WarningNotice } from '../WarningNotice';
@@ -26,9 +34,11 @@ export function SolanaPayRequestSheet({
   phase,
   error,
   onRetry,
+  onContinue,
   onClose,
 }: SolanaPayRequestSheetProps) {
   const { t } = useTranslation();
+  const primary = solanaPaySheetAction({ onContinue, onRetry });
   const styles = useThemedStyles(stylesFor);
   const semantic = useSemantic();
   const { compactContentBottomPadding } = useBottomSheetChrome();
@@ -51,6 +61,10 @@ export function SolanaPayRequestSheet({
                 : null}
             </WarningNotice>
           </View>
+        ) : phase === 'consent' ? (
+          <Text style={styles.consent} testID="solana-pay-consent">
+            {t('solanaPay.shareAddress', { merchant: merchant.domain })}
+          </Text>
         ) : (
           <View style={styles.status} testID="solana-pay-status" accessibilityRole="progressbar">
             <Spinner color={semantic.text.secondary} />
@@ -60,14 +74,14 @@ export function SolanaPayRequestSheet({
           </View>
         )}
 
-        {onRetry ? (
-          <PrimaryButton testID="solana-pay-retry" onPress={onRetry}>
-            {t('solanaPay.retry')}
+        {primary ? (
+          <PrimaryButton testID={primary.testID} onPress={primary.onPress}>
+            {t(primary.labelKey)}
           </PrimaryButton>
         ) : null}
 
         <SecondaryButton testID="solana-pay-close" onPress={onClose}>
-          {t('actions.close')}
+          {t(phase === 'consent' ? 'actions.cancel' : 'actions.close')}
         </SecondaryButton>
       </View>
     </BottomSheetContainer>
@@ -86,6 +100,12 @@ const stylesFor = (t: Semantic) =>
       alignItems: 'center',
       justifyContent: 'center',
       gap: s(spacing.sm),
+    },
+    consent: {
+      fontFamily: fontFamilyNative.medium,
+      fontSize: s(fontSize.body),
+      color: t.text.primary,
+      textAlign: 'center',
     },
     statusText: {
       fontFamily: fontFamilyNative.medium,

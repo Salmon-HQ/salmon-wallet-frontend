@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import i18n from 'i18next';
 import {
+  amountToSend,
   SWAP_CODES,
   assertEnvelopeMatches,
   buildSwapProposal,
@@ -223,6 +224,19 @@ describe('swap — the proposal core signs', () => {
         'If it executes at a better price than quoted, 0x keeps the difference'
       );
     });
+  });
+
+  // The backend reads digits on both sides of the dot and no more places than
+  // the token has; the field lets "1." and ".5" through while typing.
+  it.each([
+    ['1.', 9, '1'],
+    ['.5', 9, '0.5'],
+    ['0.1234567891', 9, '0.123456789'],
+    ['12.50', 6, '12.50'],
+    ['7', 0, '7'],
+    ['7.9', 0, '7'],
+  ])('sends %s for a token of %i decimals as %s', (typed, decimals, sent) => {
+    expect(amountToSend(typed, decimals)).toBe(sent);
   });
 
   it('keeps the refresh so core can rebuild an expired quote', async () => {

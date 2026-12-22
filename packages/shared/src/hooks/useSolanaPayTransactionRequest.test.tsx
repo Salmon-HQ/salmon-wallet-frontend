@@ -6,7 +6,7 @@
  * core's review. The merchant's server, the RPC preview and core's received
  * entry are stand-ins; the transaction and its checks are real.
  */
-import { StrictMode } from 'react';
+import { StrictMode, useEffect } from 'react';
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { classifyScanPayload } from '../utils/scan-payload';
@@ -47,7 +47,8 @@ vi.mock('../core/confirmation/received', () => ({
 vi.mock('../contexts/AccountsContext', () => ({
   useAccountsContext: () => [{ activeAccount: { name: 'Main' } }, {}],
 }));
-vi.mock('./useTokenCatalog', () => ({
+vi.mock('./useTokenCatalog', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('./useTokenCatalog')>()),
   useTokenCatalog: () => ({ tokens: [] }),
 }));
 vi.mock('react-i18next', () => ({
@@ -116,6 +117,21 @@ function account({
   } as never;
 }
 
+/** The flow with a user who agrees to share the address as soon as the sheet asks. */
+function useAgreeing(params: Parameters<typeof useSolanaPayTransactionRequest>[0]) {
+  const flow = useSolanaPayTransactionRequest(params);
+  const agree = flow.sheet.onContinue;
+  useEffect(() => agree?.(), [agree]);
+  return flow;
+}
+
+function useAgreeingRequest(props: Parameters<typeof useSolanaPayRequest>[0]) {
+  const sheet = useSolanaPayRequest(props);
+  const agree = sheet.onContinue;
+  useEffect(() => agree?.(), [agree]);
+  return sheet;
+}
+
 /** A promise the test settles by hand, to read the states in between. */
 function deferred<T>() {
   let resolve!: (value: T) => void;
@@ -144,7 +160,7 @@ describe('useSolanaPayTransactionRequest — sponsored payment', () => {
     mocks.fetchMerchantTransaction.mockReturnValue(transaction.promise);
     const preview = deferred<TransactionEffects>();
     mocks.preview.mockReturnValue(preview.promise);
-    const { result } = renderHook(() => useSolanaPayTransactionRequest({ account: account() }));
+    const { result } = renderHook(() => useAgreeing({ account: account() }));
 
     act(() => result.current.start(LINK));
     expect(result.current.state).toEqual({
@@ -185,9 +201,7 @@ describe('useSolanaPayTransactionRequest — sponsored payment', () => {
   it('hands core the exact merchant bytes, the address it posted and the dApp review', async () => {
     // Core holds the review open until the user decides.
     mocks.requestReceived.mockReturnValue(new Promise(() => undefined));
-    const { result } = renderHook(() =>
-      useSolanaPayTransactionRequest({ account: account(), accountName: 'Main' })
-    );
+    const { result } = renderHook(() => useAgreeing({ account: account(), accountName: 'Main' }));
 
     act(() => result.current.start(LINK));
     await waitFor(() => expect(mocks.requestReceived).toHaveBeenCalledTimes(1));
@@ -242,7 +256,7 @@ describe('useSolanaPayTransactionRequest — sponsored payment', () => {
       error: 'InsufficientFundsForFee',
       logs: [],
     });
-    const { result } = renderHook(() => useSolanaPayTransactionRequest({ account: account() }));
+    const { result } = renderHook(() => useAgreeing({ account: account() }));
 
     act(() => result.current.start(LINK));
     await waitFor(() => expect(mocks.requestReceived).toHaveBeenCalledTimes(1));
@@ -254,7 +268,7 @@ describe('useSolanaPayTransactionRequest — sponsored payment', () => {
 
   it('goes back to idle when the user backs out of the review', async () => {
     mocks.requestReceived.mockRejectedValue(new SignatureRequestCancelledError());
-    const { result } = renderHook(() => useSolanaPayTransactionRequest({ account: account() }));
+    const { result } = renderHook(() => useAgreeing({ account: account() }));
 
     act(() => result.current.start(LINK));
 
@@ -264,7 +278,7 @@ describe('useSolanaPayTransactionRequest — sponsored payment', () => {
 
   it('ends quietly when the review leaves an unknown outcome behind', async () => {
     mocks.requestReceived.mockRejectedValue(new SolanaOutcomeUnknownError('sig-1' as never));
-    const { result } = renderHook(() => useSolanaPayTransactionRequest({ account: account() }));
+    const { result } = renderHook(() => useAgreeing({ account: account() }));
 
     act(() => result.current.start(LINK));
 
@@ -276,7 +290,7 @@ describe('useSolanaPayTransactionRequest — sponsored payment', () => {
     'shows why when core does not open the review (%s)',
     async (key) => {
       mocks.requestReceived.mockRejectedValue(new Error(key));
-      const { result } = renderHook(() => useSolanaPayTransactionRequest({ account: account() }));
+      const { result } = renderHook(() => useAgreeing({ account: account() }));
 
       act(() => result.current.start(LINK));
 
@@ -291,7 +305,7 @@ describe('useSolanaPayTransactionRequest — sponsored payment', () => {
   );
 
   it('is done once the receipt is dismissed', async () => {
-    const { result } = renderHook(() => useSolanaPayTransactionRequest({ account: account() }));
+    const { result } = renderHook(() => useAgreeing({ account: account() }));
 
     act(() => result.current.start(LINK));
 
@@ -300,7 +314,7 @@ describe('useSolanaPayTransactionRequest — sponsored payment', () => {
 
   it('shows a refusal on the sheet for an account that cannot sign, asking nothing', () => {
     const watchOnly = { canSign: false, getRpc: () => ({}) } as never;
-    const { result } = renderHook(() => useSolanaPayTransactionRequest({ account: watchOnly }));
+    const { result } = renderHook(() => useAgreeing({ account: watchOnly }));
 
     act(() => result.current.start(LINK));
 
@@ -311,6 +325,70 @@ describe('useSolanaPayTransactionRequest — sponsored payment', () => {
       merchant: { domain: 'merchant.example' },
       error: { key: 'solanaPay.errors.watchOnly' },
     });
+  });
+});
+
+describe('useSolanaPayTransactionRequest — the address is shared only after Continue', () => {
+  it('stops once the merchant is known and posts the address only on Continue', async () => {
+    const { result } = renderHook(() => useSolanaPayTransactionRequest({ account: account() }));
+
+    act(() => result.current.start(LINK));
+    await waitFor(() => expect(result.current.state.phase).toBe('awaitingConsent'));
+    expect(result.current.sheet).toMatchObject({
+      visible: true,
+      phase: 'consent',
+      merchant: { domain: 'merchant.example', label: 'Corner Café' },
+    });
+    expect(mocks.fetchMerchantTransaction).not.toHaveBeenCalled();
+
+    act(() => result.current.sheet.onContinue?.());
+    await waitFor(() => expect(result.current.state.phase).toBe('done'));
+    expect(mocks.fetchMerchantTransaction).toHaveBeenCalledWith(
+      LINK,
+      user.address,
+      expect.anything()
+    );
+    expect(mocks.fetchMerchantDetails).toHaveBeenCalledTimes(1);
+  });
+
+  it('offers Continue only while it asks', async () => {
+    const { result } = renderHook(() => useSolanaPayTransactionRequest({ account: account() }));
+    expect(result.current.sheet.onContinue).toBeUndefined();
+
+    act(() => result.current.start(LINK));
+    expect(result.current.sheet.onContinue).toBeUndefined();
+    await waitFor(() => expect(result.current.sheet.onContinue).toBeDefined());
+  });
+
+  it('posts nothing when the sheet is closed at the question', async () => {
+    const { result } = renderHook(() => useSolanaPayTransactionRequest({ account: account() }));
+
+    act(() => result.current.start(LINK));
+    await waitFor(() => expect(result.current.state.phase).toBe('awaitingConsent'));
+    const agree = result.current.sheet.onContinue;
+    act(() => result.current.close());
+
+    expect(result.current.state).toEqual({ phase: 'idle' });
+    // A press that was already on its way does nothing either.
+    act(() => agree?.());
+    expect(result.current.state).toEqual({ phase: 'idle' });
+    expect(mocks.fetchMerchantTransaction).not.toHaveBeenCalled();
+  });
+
+  it('does not ask again when a failed POST is retried', async () => {
+    mocks.fetchMerchantTransaction.mockRejectedValueOnce(
+      new TransactionRequestError('unreachable')
+    );
+    const { result } = renderHook(() => useSolanaPayTransactionRequest({ account: account() }));
+
+    act(() => result.current.start(LINK));
+    await waitFor(() => expect(result.current.sheet.onContinue).toBeDefined());
+    act(() => result.current.sheet.onContinue?.());
+    await waitFor(() => expect(result.current.sheet.onRetry).toBeDefined());
+    act(() => result.current.sheet.onRetry?.());
+
+    await waitFor(() => expect(result.current.state.phase).toBe('done'));
+    expect(mocks.fetchMerchantTransaction).toHaveBeenCalledTimes(2);
   });
 });
 
@@ -335,7 +413,7 @@ describe('useSolanaPayTransactionRequest — refusals and retry', () => {
 
   it('a GET refusal keeps only the domain and offers no retry for a malformed icon', async () => {
     mocks.fetchMerchantDetails.mockRejectedValue(new TransactionRequestError('malformedIcon'));
-    const { result } = renderHook(() => useSolanaPayTransactionRequest({ account: account() }));
+    const { result } = renderHook(() => useAgreeing({ account: account() }));
 
     act(() => result.current.start(LINK));
 
@@ -359,7 +437,7 @@ describe('useSolanaPayTransactionRequest — refusals and retry', () => {
     mocks.fetchMerchantTransaction.mockRejectedValue(
       new TransactionRequestError('merchantError', 'Out of stock')
     );
-    const { result } = renderHook(() => useSolanaPayTransactionRequest({ account: account() }));
+    const { result } = renderHook(() => useAgreeing({ account: account() }));
 
     act(() => result.current.start(LINK));
 
@@ -384,7 +462,7 @@ describe('useSolanaPayTransactionRequest — refusals and retry', () => {
     'an unsafe transaction (%s) stops before the review, with no retry',
     async (reason, makeWire) => {
       mocks.fetchMerchantTransaction.mockResolvedValue({ transaction: await makeWire() });
-      const { result } = renderHook(() => useSolanaPayTransactionRequest({ account: account() }));
+      const { result } = renderHook(() => useAgreeing({ account: account() }));
 
       act(() => result.current.start(LINK));
 
@@ -400,7 +478,7 @@ describe('useSolanaPayTransactionRequest — refusals and retry', () => {
     'retry after a %s GET asks for the details again, then goes on',
     async (reason) => {
       mocks.fetchMerchantDetails.mockRejectedValueOnce(new TransactionRequestError(reason));
-      const { result } = renderHook(() => useSolanaPayTransactionRequest({ account: account() }));
+      const { result } = renderHook(() => useAgreeing({ account: account() }));
 
       act(() => result.current.start(LINK));
       await waitFor(() => expect(result.current.sheet.onRetry).toBeDefined());
@@ -425,7 +503,7 @@ describe('useSolanaPayTransactionRequest — refusals and retry', () => {
         return true;
       },
     });
-    const { result } = renderHook(() => useSolanaPayTransactionRequest({ account: paying }));
+    const { result } = renderHook(() => useAgreeing({ account: paying }));
 
     act(() => result.current.start(LINK));
 
@@ -435,11 +513,38 @@ describe('useSolanaPayTransactionRequest — refusals and retry', () => {
     expect(result.current.sheet.onRetry).toBeDefined();
   });
 
+  it('a node that never answers while the payment is prepared blames the network, with a retry', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    try {
+      mocks.preview.mockReturnValue(new Promise(() => undefined));
+      const { result } = renderHook(() => useAgreeing({ account: account() }));
+
+      act(() => result.current.start(LINK));
+      // The checks before the preview verify signatures off the timer queue:
+      // let them finish so the preview is the step left waiting.
+      while (mocks.preview.mock.calls.length === 0) {
+        await act(() => new Promise<void>((resolve) => setImmediate(resolve)));
+      }
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(19_000);
+      });
+      expect(result.current.state.phase).toBe('preparing');
+
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(2_000);
+      });
+      expect(result.current.state).toMatchObject({ phase: 'failed', reason: 'networkUnavailable' });
+      expect(result.current.sheet.onRetry).toBeDefined();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('retry after a failed POST repeats only the POST', async () => {
     mocks.fetchMerchantTransaction.mockRejectedValueOnce(
       new TransactionRequestError('unreachable')
     );
-    const { result } = renderHook(() => useSolanaPayTransactionRequest({ account: account() }));
+    const { result } = renderHook(() => useAgreeing({ account: account() }));
 
     act(() => result.current.start(LINK));
     await waitFor(() => expect(result.current.sheet.onRetry).toBeDefined());
@@ -457,7 +562,7 @@ describe('useSolanaPayTransactionRequest — refusals and retry', () => {
       reason: 'simulation-unavailable',
       detail: 'node down',
     });
-    const { result } = renderHook(() => useSolanaPayTransactionRequest({ account: account() }));
+    const { result } = renderHook(() => useAgreeing({ account: account() }));
 
     act(() => result.current.start(LINK));
     await waitFor(() => expect(mocks.requestReceived).toHaveBeenCalledTimes(1));
@@ -492,7 +597,7 @@ describe('useSolanaPayTransactionRequest — no sponsor, the user pays the fee',
   });
 
   it("shows the fee as the user's own cost", async () => {
-    const { result } = renderHook(() => useSolanaPayTransactionRequest({ account: account() }));
+    const { result } = renderHook(() => useAgreeing({ account: account() }));
 
     act(() => result.current.start(LINK));
     await waitFor(() => expect(mocks.requestReceived).toHaveBeenCalledTimes(1));
@@ -510,7 +615,7 @@ describe('useSolanaPayTransactionRequest — no sponsor, the user pays the fee',
 
   it('cannot be confirmed when the SOL held does not cover the fee and what leaves', async () => {
     const { result } = renderHook(() =>
-      useSolanaPayTransactionRequest({ account: account({ lamports: 1_004_999n }) })
+      useAgreeing({ account: account({ lamports: 1_004_999n }) })
     );
 
     act(() => result.current.start(LINK));
@@ -523,7 +628,7 @@ describe('useSolanaPayTransactionRequest — no sponsor, the user pays the fee',
 
   it('can be confirmed with exactly enough SOL', async () => {
     const { result } = renderHook(() =>
-      useSolanaPayTransactionRequest({ account: account({ lamports: 1_005_000n }) })
+      useAgreeing({ account: account({ lamports: 1_005_000n }) })
     );
 
     act(() => result.current.start(LINK));
@@ -536,7 +641,7 @@ describe('useSolanaPayTransactionRequest — no sponsor, the user pays the fee',
 describe('useSolanaPayTransactionRequest — the merchant transaction goes stale', () => {
   async function reviewedProposal(paying = account()) {
     mocks.requestReceived.mockReturnValue(new Promise(() => undefined));
-    const { result } = renderHook(() => useSolanaPayTransactionRequest({ account: paying }));
+    const { result } = renderHook(() => useAgreeing({ account: paying }));
     act(() => result.current.start(LINK));
     await waitFor(() => expect(mocks.requestReceived).toHaveBeenCalledTimes(1));
     return mocks.requestReceived.mock.calls[0][0] as ReceivedTransactionProposal;
@@ -597,7 +702,7 @@ describe('useSolanaPayTransactionRequest — the merchant transaction goes stale
   ])('tells %s apart', async (_, error, reason) => {
     const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
     mocks.loadDetails.mockRejectedValueOnce(error);
-    const { result } = renderHook(() => useSolanaPayTransactionRequest({ account: account() }));
+    const { result } = renderHook(() => useAgreeing({ account: account() }));
 
     act(() => result.current.start(LINK));
 
@@ -625,7 +730,7 @@ describe('useSolanaPayTransactionRequest — the merchant transaction goes stale
 
   it('says the payment expired when the flow was closed during the rebuild', async () => {
     mocks.requestReceived.mockReturnValue(new Promise(() => undefined));
-    const { result } = renderHook(() => useSolanaPayTransactionRequest({ account: account() }));
+    const { result } = renderHook(() => useAgreeing({ account: account() }));
     act(() => result.current.start(LINK));
     await waitFor(() => expect(mocks.requestReceived).toHaveBeenCalledTimes(1));
     const proposal = mocks.requestReceived.mock.calls[0][0] as ReceivedTransactionProposal;
@@ -648,7 +753,7 @@ describe('useSolanaPayTransactionRequest — accounts that cannot sign', () => {
       getReceiveAddress: () => user.address,
       getRpc: () => ({}),
     } as never;
-    const { result } = renderHook(() => useSolanaPayTransactionRequest({ account: watchOnly }));
+    const { result } = renderHook(() => useAgreeing({ account: watchOnly }));
 
     act(() => result.current.start(LINK));
 
@@ -674,7 +779,7 @@ describe('useSolanaPayRequest — one payment, mounted while its link is open', 
     const onDone = vi.fn();
     const onCancel = vi.fn();
     const { result } = renderHook(() =>
-      useSolanaPayRequest({ link: LINK, account: account(), onDone, onCancel })
+      useAgreeingRequest({ link: LINK, account: account(), onDone, onCancel })
     );
 
     expect(result.current).toMatchObject({ visible: true, phase: 'contacting' });
@@ -692,7 +797,7 @@ describe('useSolanaPayRequest — one payment, mounted while its link is open', 
     mocks.requestReceived.mockRejectedValue(new SignatureRequestCancelledError());
     const onDone = vi.fn();
     const onCancel = vi.fn();
-    renderHook(() => useSolanaPayRequest({ link: LINK, account: account(), onDone, onCancel }));
+    renderHook(() => useAgreeingRequest({ link: LINK, account: account(), onDone, onCancel }));
 
     await waitFor(() => expect(onCancel).toHaveBeenCalledTimes(1));
     expect(onDone).not.toHaveBeenCalled();
@@ -703,7 +808,7 @@ describe('useSolanaPayRequest — one payment, mounted while its link is open', 
     mocks.fetchMerchantDetails.mockReturnValue(details.promise);
     const onCancel = vi.fn();
     const { result } = renderHook(() =>
-      useSolanaPayRequest({ link: LINK, account: account(), onDone: vi.fn(), onCancel })
+      useAgreeingRequest({ link: LINK, account: account(), onDone: vi.fn(), onCancel })
     );
 
     act(() => result.current.onClose());
@@ -718,7 +823,7 @@ describe('useSolanaPayRequest — one payment, mounted while its link is open', 
   it('reaches the review under StrictMode', async () => {
     const onDone = vi.fn();
     const { result } = renderHook(
-      () => useSolanaPayRequest({ link: LINK, account: account(), onDone, onCancel: vi.fn() }),
+      () => useAgreeingRequest({ link: LINK, account: account(), onDone, onCancel: vi.fn() }),
       { wrapper: StrictMode }
     );
 

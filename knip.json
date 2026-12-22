@@ -2,7 +2,8 @@
   "$schema": "https://unpkg.com/knip@6/schema.json",
   "workspaces": {
     ".": {
-      "entry": ["scripts/*.{mjs,cjs}", "store-assets/**/*.mjs"]
+      "entry": ["scripts/*.{mjs,cjs}", "store-assets/**/*.mjs"],
+      "ignoreDependencies": ["expo"]
     },
     "apps/extension": {
       "entry": [
@@ -51,7 +52,7 @@
     }
   },
   "ignoreIssues": {
-    "apps/mobile/src/analytics/appAnalytics.ts": ["exports"],
+    "apps/mobile/src/analytics/app-analytics.ts": ["exports"],
     "apps/mobile/src/components/ReceiptScreen/TransferReceipt.tsx": ["exports"]
   }
 }

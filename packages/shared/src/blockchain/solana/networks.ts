@@ -1,6 +1,6 @@
 import { createSolanaRpc } from '@solana/kit';
 import type { Rpc, RpcSubscriptions, SolanaRpcApi, SolanaRpcSubscriptionsApi } from '@solana/kit';
-import type { SolanaNetwork, SolanaNetworkId } from '../../types/blockchain';
+import type { SolanaNetwork, SolanaNetworkId } from '../../types';
 
 /** The kit RPC client this package talks to Solana through. */
 export type SolanaRpc = Rpc<SolanaRpcApi>;

@@ -140,6 +140,21 @@ describe('bitcoin service', () => {
       expect(mockFetch).toHaveBeenCalledTimes(1);
     });
 
+    it.each([408, 429])(
+      'reads a %i as a relay that could not take the request, and tries the fallback',
+      async (status) => {
+        // Rate limited or timed out: the relay never judged the transaction.
+        mockFetch
+          .mockResolvedValueOnce(relayResponse(status, 'slow down'))
+          .mockResolvedValueOnce(relayResponse(200, TXID));
+
+        const result = await broadcastTransaction('bitcoin-mainnet', 'bc1-address', HEX);
+
+        expect(result).toEqual({ txId: TXID, success: true });
+        expect(mockFetch.mock.calls[1][0]).toBe(MAINNET_FALLBACK);
+      }
+    );
+
     it('falls back to the second relay when the primary cannot be reached', async () => {
       mockFetch
         .mockRejectedValueOnce(new Error('Network request failed'))
@@ -163,6 +178,30 @@ describe('bitcoin service', () => {
         message: 'transaction.errors.broadcastUnknown',
       });
       expect(mockFetch).toHaveBeenCalledTimes(2);
+    });
+
+    it('reads "already known" from the fallback as an unknown outcome when the primary never answered', async () => {
+      // The primary may have relayed it before going quiet: the fallback
+      // refusing a duplicate means the network holds it, not that it failed.
+      mockFetch
+        .mockRejectedValueOnce(new Error('Network request failed'))
+        .mockResolvedValueOnce(
+          relayResponse(400, 'sendrawtransaction RPC error -27: Transaction already in block chain')
+        );
+
+      await expect(
+        broadcastTransaction('bitcoin-mainnet', 'bc1-address', HEX)
+      ).rejects.toMatchObject({ code: 'BROADCAST_OUTCOME_UNKNOWN' });
+    });
+
+    it('still reports any other refusal from the fallback as a rejection', async () => {
+      mockFetch
+        .mockRejectedValueOnce(new Error('Network request failed'))
+        .mockResolvedValueOnce(relayResponse(400, 'min relay fee not met'));
+
+      await expect(
+        broadcastTransaction('bitcoin-mainnet', 'bc1-address', HEX)
+      ).rejects.toMatchObject({ status: 400, message: 'min relay fee not met' });
     });
 
     it('does not treat a 2xx body that is not a txid as success', async () => {

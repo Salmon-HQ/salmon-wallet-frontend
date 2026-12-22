@@ -1,5 +1,6 @@
 import type { ComponentType, ReactNode } from 'react';
 
+import type { IconBubbleRadius, IconBubbleShape, IconBubbleTone } from '../../theme';
 import type { Testable } from './testable';
 
 /**
@@ -8,22 +9,6 @@ import type { Testable } from './testable';
  * design decision rather than a call-site one.
  */
 export type IconBubbleSize = 24 | 36 | 38 | 40 | 42 | 44 | 48 | 76 | 88;
-
-/** `rounded` takes a card corner (see `IconBubbleRadius`); `circle` is the pill. */
-export type IconBubbleShape = 'circle' | 'rounded';
-
-/**
- * The two card corners a rounded bubble can take, named as `Card` names them:
- * `lg` = 12, `xl` = 16. Ignored when `shape` is `circle`.
- */
-export type IconBubbleRadius = 'lg' | 'xl';
-
-/**
- * The seven grounds a bubble can take. Each one also decides the ink drawn on
- * it, so a call site never picks a colour — it picks a role.
- */
-export type IconBubbleTone =
-  'ink' | 'accent' | 'accent-tint' | 'surface' | 'success-tint' | 'outline' | 'ghost';
 
 /** The shape of a glyph component (Phosphor, on either platform). */
 export interface IconGlyphProps {

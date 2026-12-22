@@ -135,3 +135,20 @@ export const fixtureNftCard = (page: Page) =>
     .getByTestId(/^nft-card-/)
     .filter({ hasText: 'Salmon Test NFT' })
     .first();
+
+/**
+ * Lays `fields` over the backend's real JSON answer for the requests `matches`
+ * picks: how a fault spec shows a notice a healthy backend never causes (the
+ * extension's counterpart of the mobile fault proxy's `merge`). Top-level
+ * fields are replaced whole. Set it before the screen first asks.
+ */
+export async function layOverAnswer(
+  page: Page,
+  matches: (url: URL) => boolean,
+  fields: Record<string, unknown>
+): Promise<void> {
+  await page.route(matches, async (route) => {
+    const response = await route.fetch();
+    await route.fulfill({ response, json: { ...(await response.json()), ...fields } });
+  });
+}

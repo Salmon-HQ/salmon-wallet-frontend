@@ -21,10 +21,10 @@ export {
   toLanguageItems,
   toTrustedAppItems,
 } from './items';
-export { ACCOUNT_EDIT_SECTIONS, buildAccountEditActions } from './accountEdit';
+export { ACCOUNT_EDIT_SECTIONS, buildAccountEditActions } from './account-edit';
 export type {
   AccountEditAction,
   AccountEditIconName,
   AccountEditSection,
   AccountEditActionHandlers,
-} from './accountEdit';
+} from './account-edit';

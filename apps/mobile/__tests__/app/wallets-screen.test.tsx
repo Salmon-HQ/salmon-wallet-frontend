@@ -121,7 +121,7 @@ jest.mock('../../../../packages/shared/src/hooks/useUserConfig', () => ({
   useUserConfig: () => ({ excludedFromTotal: mockExcluded, setIncludedInTotal: jest.fn() }),
 }));
 jest.mock('../../../../packages/shared/src/hooks/useWalletTotals', () => ({
-  useWalletTotals: () => ({ totals: { w1: 10, w2: 5, w3: 3 } }),
+  useWalletTotals: () => ({ totals: { w1: 10, w2: 5, w3: 3 }, unpriced: [] }),
   sumIncludedTotals: () => 18,
 }));
 
@@ -138,7 +138,7 @@ jest.mock('@salmon/shared', () => {
     // hook runs here, it is a leaf with no platform reach.
     ...jest.requireActual('../../../../packages/shared/src/hooks/useDerivedFindRows'),
     // The card order is real: parent, then its derived wallets, is what this suite reads.
-    ...jest.requireActual('../../../../packages/shared/src/utils/walletCards'),
+    ...jest.requireActual('../../../../packages/shared/src/utils/wallet-cards'),
     // The screen's own aggregation and per-card derived logic — real, composed
     // on top of the three hooks mocked above.
     ...jest.requireActual('../../../../packages/shared/src/hooks/useWalletsScreen'),
@@ -154,6 +154,7 @@ jest.mock('@salmon/shared', () => {
       mockAccountState,
       { changeAccount: mockChangeAccount, changePathIndex: mockChangePathIndex },
     ],
+    useTotalNote: () => undefined,
     useCurrencyContext: () => [
       {},
       { formatValue: (value: number | undefined) => `$${value ?? 0}` },

@@ -13,7 +13,7 @@ import { useBottomSheetChrome } from '../../../hooks/useBottomSheetChrome';
 import { useKeyboardLift } from '../../../hooks/useKeyboardHeight';
 import { AmountEntryCard } from '../AmountEntryCard';
 import { BottomSheetContainer, SheetTitle } from '../BottomSheetContainer';
-import { PrimaryButton } from '../Button';
+import { PrimaryButton } from '../PrimaryButton';
 import { ChipGroup } from '../Chip';
 import { KeyValueRow } from '../KeyValueRow';
 import { SectionLabel } from '../SectionLabel';

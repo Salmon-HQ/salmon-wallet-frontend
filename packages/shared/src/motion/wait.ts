@@ -4,7 +4,7 @@
  * every platform.
  */
 
-import { FLOAT_DELAY_MS, FLOAT_IN_MS } from './sinkFloat';
+import { FLOAT_DELAY_MS, FLOAT_IN_MS } from './sink-float';
 
 /**
  * When the content has landed, and the earliest the impact loop may begin.

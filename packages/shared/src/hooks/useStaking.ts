@@ -10,13 +10,14 @@ import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { useCallback, useMemo } from 'react';
 
-import { getSkrStake, getStakeAccounts } from '../api/services/staking';
-import type { SkrStakeResponse, StakeAccountsResponse } from '../api/services/staking';
+import { getSkrStake, getStakeAccounts } from '../api';
+import type { SkrStakeResponse, StakeAccountsResponse } from '../api';
 import { getBlockchainFromNetworkId } from '../config/blockchains';
-import { queryKeys } from '../query/keys';
-import type { NetworkId } from '../types/blockchain';
-import type { Token } from '../types/ui';
-import { stakeAccountCards, stakingSummary, type StakeAccountCard } from '../utils/staking';
+import { queryKeys } from '../query';
+import type { NetworkId } from '../types';
+import type { Token } from '../types';
+import type { StakeAccountCard } from '../types';
+import { stakeAccountCards, stakingSummary } from '../utils/staking';
 
 // Stake amounts and rewards move once an epoch (about two days).
 const STALE_MS = 5 * 60 * 1000;
@@ -33,8 +34,12 @@ export interface UseStakingResult {
   tokens: Token[];
   /** USD of what is staked and priced. */
   stakedUsd: number;
+  /** True when a staked amount came without a price. */
+  unpriced: boolean;
   stakeAccounts: StakeAccountsResponse | undefined;
   skr: SkrStakeResponse | undefined;
+  /** True until both reads have answered or failed. */
+  pending: boolean;
 }
 
 export function useStaking({ publicKey, networkId, logos }: UseStakingParams): UseStakingResult {
@@ -56,15 +61,25 @@ export function useStaking({ publicKey, networkId, logos }: UseStakingParams): U
     [stakes.data, skr.data, t, logosKey]
   );
 
-  return { ...summary, stakeAccounts: stakes.data, skr: skr.data };
+  return {
+    ...summary,
+    stakeAccounts: stakes.data,
+    skr: skr.data,
+    pending: stakes.isLoading || skr.isLoading,
+  };
 }
 
 /**
  * A wallet's total with what it has staked: the one sum Home's balance and
  * each card of the wallets screen (`useWalletTotals`) show, so they agree.
+ * There is no total while a staking read is still out: a total shown without
+ * it jumps when the read lands.
  */
-export const withStakes = (usdTotal: number | undefined, stakedUsd: number) =>
-  usdTotal === undefined ? undefined : usdTotal + stakedUsd;
+export const withStakes = (
+  usdTotal: number | undefined,
+  stakedUsd: number,
+  stakesPending = false
+) => (usdTotal === undefined || stakesPending ? undefined : usdTotal + stakedUsd);
 
 /**
  * Home's staking, once for both Homes: the Staking section's rows, and the
@@ -78,7 +93,7 @@ export function useHomeStaking({
 }: Pick<UseStakingParams, 'publicKey' | 'networkId'> & {
   tokens: readonly { symbol: string; logo?: string }[];
   usdTotal: number | undefined;
-}): { tokens: Token[]; totalWithStakes: number | undefined } {
+}): { tokens: Token[]; totalWithStakes: number | undefined; pending: boolean; unpriced: boolean } {
   const logos = useMemo(
     () => Object.fromEntries(tokens.map((token) => [token.symbol, token.logo])),
     [tokens]
@@ -86,7 +101,9 @@ export function useHomeStaking({
   const staking = useStaking({ publicKey, networkId, logos });
   return {
     tokens: staking.tokens,
-    totalWithStakes: withStakes(usdTotal, staking.stakedUsd),
+    totalWithStakes: withStakes(usdTotal, staking.stakedUsd, staking.pending),
+    pending: staking.pending,
+    unpriced: staking.unpriced,
   };
 }
 

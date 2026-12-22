@@ -6,7 +6,7 @@
  * @module utils/validation
  */
 
-import type { ValidationResult, ValidationState } from '../types/validation';
+import type { ValidationResult, ValidationState } from '../types';
 
 /**
  * Validation result code to message mapping.

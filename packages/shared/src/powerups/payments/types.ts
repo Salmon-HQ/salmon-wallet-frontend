@@ -1,5 +1,5 @@
-import type { TransferRequestSettlement } from '../../blockchain/solana/transfer-request-settlement';
-import type { SolanaNetworkId } from '../../types/blockchain';
+import type { TransferRequestSettlement } from '../../blockchain';
+import type { SolanaNetworkId } from '../../types';
 
 /**
  * What the receiver keeps: one request, on the device that made it. `status`
@@ -27,6 +27,10 @@ export interface PaymentRequest {
   status: 'pending' | 'paid';
   settlement?: TransferRequestSettlement;
   lastCheckedAt?: number;
+  /** The last signature a check ruled out; the next check starts after it. */
+  checkedThrough?: string;
+  /** How far down the checks got in a list longer than one can walk, newest first; the next goes on from the last. */
+  walkMarks?: string[];
   lastCheckError?: boolean;
 }
 

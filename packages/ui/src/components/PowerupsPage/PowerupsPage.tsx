@@ -47,6 +47,7 @@ export function PowerupsPage({
   entries,
   onInstall,
   onUninstall,
+  saveFailed,
   onBack,
   focusId,
   style,
@@ -119,6 +120,16 @@ export function PowerupsPage({
     </span>
   );
 
+  // The list stays mounted under an open detail, so each place has its own id.
+  const saveNotice = (where: 'list' | 'detail') =>
+    saveFailed ? (
+      <WarningNotice
+        tone="warning"
+        testID={`powerups-save-failed-${where}`}
+        title={t('powerups.save_failed')}
+      />
+    ) : null;
+
   const renderDetail = (entry: PowerupsCatalogEntry) => {
     const name = t(entry.nameKey);
     const { details } = entry;
@@ -146,6 +157,8 @@ export function PowerupsPage({
             trailingFill
             trailing={renderToggle(entry, name, 'detail')}
           />
+
+          {saveNotice('detail')}
 
           {/* Switched off by the backend: one state per reason, before anything
               else, so the user reads why the surface is gone (spec 029 §5.2). */}
@@ -209,6 +222,7 @@ export function PowerupsPage({
         data-testid="powerups-catalog-scroll"
         style={{ display: 'flex', flexDirection: 'column', gap: spacing.xl }}
       >
+        {saveNotice('list')}
         {TIERS.map((tier) => {
           const rows = entries.filter((entry) => entry.tier === tier);
           return (

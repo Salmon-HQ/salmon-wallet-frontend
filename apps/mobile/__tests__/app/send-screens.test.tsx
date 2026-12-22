@@ -156,13 +156,13 @@ jest.mock('@salmon/shared', () =>
     ...jest.requireActual('../../../../packages/shared/src/utils/decimals'),
     ...jest.requireActual('../../../../packages/shared/src/utils/send-failure-report'),
     // What the review shows about a payment request is real: the suite pins it.
-    ...jest.requireActual('../../../../packages/shared/src/utils/sendRequestReview'),
+    ...jest.requireActual('../../../../packages/shared/src/utils/send-request-review'),
     readSettledPaymentLink: (raw: string, chain: string) => mockReadSettledPaymentLink(raw, chain),
     // The components barrel is imported whole, so exports that have nothing to
     // do with these screens still have to exist.
     ...jest.requireActual('../../../../packages/shared/src/motion/crest'),
     // The recipient groups are real: recents, address book and own wallets.
-    ...jest.requireActual('../../../../packages/shared/src/utils/recipientOptions'),
+    ...jest.requireActual('../../../../packages/shared/src/utils/recipient-options'),
     // The balance fills are real: the suite exercises their truncation.
     ...jest.requireActual('../../../../packages/shared/src/hooks/useAmountShortcuts'),
     // The derivations both twins render are real: the commit state (over the
@@ -170,7 +170,7 @@ jest.mock('@salmon/shared', () =>
     ...jest.requireActual('../../../../packages/shared/src/hooks/useSendCommitState'),
     ...jest.requireActual('../../../../packages/shared/src/hooks/useRecipientOptions'),
     ...jest.requireActual('../../../../packages/shared/src/hooks/useDeferredFeeEstimate'),
-    ...jest.requireActual('../../../../packages/shared/src/utils/sendReceiptRows'),
+    ...jest.requireActual('../../../../packages/shared/src/utils/send-receipt-rows'),
     useFiatLine: (amount: string, price?: number) =>
       `≈ ${String((parseFloat(amount) || 0) * (price ?? 0))} USD`,
     SOL_CONSTANTS: { ADDRESS: 'So11111111111111111111111111111111111111112' },

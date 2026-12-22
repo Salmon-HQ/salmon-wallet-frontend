@@ -1,4 +1,4 @@
-import type { EthereumNetwork } from '../../types/blockchain';
+import type { EthereumNetwork } from '../../types';
 
 /**
  * Pre-defined network configurations for common Ethereum networks.

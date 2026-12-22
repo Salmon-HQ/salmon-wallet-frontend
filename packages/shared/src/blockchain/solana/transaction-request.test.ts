@@ -101,6 +101,19 @@ describe('fetchMerchantDetails', () => {
     expect(details.icon).toBe('http://merchant.example/logo.PNG');
     expect(details.iconToRender).toBeNull();
   });
+
+  it.each([
+    ['an IP address', 'https://192.168.1.10/logo.png'],
+    ['an IPv6 literal', 'https://[fd00::1]/logo.png'],
+    ['a single-label name', 'https://printer/logo.png'],
+    ['a .local name', 'https://router.local/logo.png'],
+  ])('never renders an icon at %s', async (_, icon) => {
+    mockFetch(jsonResponse({ label: 'Corner Café', icon }));
+
+    const details = await fetchMerchantDetails(LINK);
+
+    expect(details.iconToRender).toBeNull();
+  });
 });
 
 describe('fetchMerchantTransaction', () => {

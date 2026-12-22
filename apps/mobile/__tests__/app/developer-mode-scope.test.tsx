@@ -82,7 +82,7 @@ jest.mock('@salmon/shared', () =>
     }),
     // The confirmation provider and host are core's own (their own suites);
     // the layout only has to mount them.
-    SignatureRequestProvider: ({ children }: { children: React.ReactNode }) => children,
+    WalletSignatureRequestProvider: ({ children }: { children: React.ReactNode }) => children,
     isSignableSolanaAccount: () => false,
     useUserConfig: userConfig,
     MIRROR_NETWORK_IDS: { 'solana-mainnet': 'solana-devnet' },
@@ -103,7 +103,11 @@ jest.mock('@salmon/shared', () =>
     ...jest.requireActual('@salmon/shared/src/contexts/DeveloperModeContext'),
     useHomeShell: jest.requireActual('@salmon/shared/src/hooks/useHomeShell').useHomeShell,
     // Nothing installed: the Powerup tabs are their own suite.
-    useNetworkPowerups: () => ({ enabled: ['memo'], disabled: {}, providers: {} }),
+    useNetworkPowerups: () => ({
+      allowlist: { enabled: ['memo'], disabled: {}, providers: {} },
+      unverified: false,
+      retry: () => undefined,
+    }),
     allowlistForDevice: (allowlist: unknown) => allowlist,
     useInstalledPowerups: () => ({
       installed: [],
@@ -136,7 +140,7 @@ jest.mock('../../src/contexts/BiometricContext', () => ({
   }),
 }));
 
-jest.mock('../../src/utils/sinkAndFloat', () => ({ FLOAT_DELAY_MS: 0 }));
+jest.mock('../../src/utils/sink-and-float', () => ({ FLOAT_DELAY_MS: 0 }));
 
 jest.mock('react-native-reanimated', () => ({
   __esModule: true,

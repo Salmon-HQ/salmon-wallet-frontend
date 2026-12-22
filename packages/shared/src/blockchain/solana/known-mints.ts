@@ -3,7 +3,7 @@
  * list, because a lookup by symbol would accept any token that calls itself
  * "USDC". The pair is the one Salmon Pay's `lib/config.ts` uses.
  */
-import type { SolanaNetworkId } from '../../types/blockchain';
+import type { SolanaNetworkId } from '../../types';
 
 /** Circle's USDC mint per cluster. */
 export const USDC_MINT_BY_NETWORK: Readonly<Record<SolanaNetworkId, string>> = {

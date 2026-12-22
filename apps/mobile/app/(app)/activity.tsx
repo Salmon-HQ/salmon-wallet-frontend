@@ -17,6 +17,7 @@ import { useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import {
+  getDefaultTransactionUrl,
   s,
   spacing,
   useAccountsContext,
@@ -116,10 +117,8 @@ export default function ActivityScreen() {
 
   const handleShare = useCallback(
     async (transaction: Transaction) => {
-      const explorerUrl =
-        explorerNetworkId === 'solana-devnet'
-          ? `https://solscan.io/tx/${transaction.id}?cluster=devnet`
-          : `https://solscan.io/tx/${transaction.id}`;
+      const explorerUrl = getDefaultTransactionUrl(explorerNetworkId, transaction.id);
+      if (!explorerUrl) return;
       try {
         await Share.share({
           message: t('transactions.share_message', {

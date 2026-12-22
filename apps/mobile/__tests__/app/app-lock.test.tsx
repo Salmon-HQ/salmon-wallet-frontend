@@ -56,7 +56,7 @@ jest.mock('@salmon/shared', () =>
     }),
     // The confirmation provider and host are core's own (their own suites);
     // the layout only has to mount them.
-    SignatureRequestProvider: ({ children }: { children: React.ReactNode }) => children,
+    WalletSignatureRequestProvider: ({ children }: { children: React.ReactNode }) => children,
     isSignableSolanaAccount: () => false,
     // The providers the layout mounts live in shared now; the task chrome is the
     // real one, developer mode is pass-through (its flags are mocked below).
@@ -121,7 +121,7 @@ jest.mock('../../src/contexts/BiometricContext', () => ({
   }),
 }));
 
-jest.mock('../../src/utils/sinkAndFloat', () => ({ FLOAT_DELAY_MS: 0 }));
+jest.mock('../../src/utils/sink-and-float', () => ({ FLOAT_DELAY_MS: 0 }));
 
 jest.mock('react-native-reanimated', () => ({
   __esModule: true,

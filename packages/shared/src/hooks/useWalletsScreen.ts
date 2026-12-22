@@ -20,9 +20,9 @@
 import { useCallback, useMemo } from 'react';
 
 import { getAccountMnemonic } from '../utils/account-secret';
-import { groupWalletFamilies, type WalletFamily } from '../utils/walletCards';
-import type { Account, ActiveBlockchainAccount } from '../types/account';
-import type { NetworkId } from '../types/blockchain';
+import { groupWalletFamilies, type WalletFamily } from '../utils/wallet-cards';
+import type { Account, ActiveBlockchainAccount } from '../types';
+import type { NetworkId } from '../types';
 import { useBalance } from './useBalance';
 import { useUserConfig } from './useUserConfig';
 import { sumIncludedTotals, useWalletTotals } from './useWalletTotals';
@@ -45,6 +45,8 @@ export interface UseWalletsScreenResult {
   includedCount: number;
   families: WalletFamily<Account>[];
   aggregated: number;
+  /** True when an included wallet's staked amount came without a price. */
+  stakingUnpriced: boolean;
   /**
    * Toggles a wallet's inclusion, unless it is the last included one — the
    * total can never be empty. Returns `true` when refused, so the caller
@@ -83,7 +85,7 @@ export function useWalletsScreen({
     skip: true,
   });
 
-  const { totals } = useWalletTotals({
+  const { totals, unpriced } = useWalletTotals({
     accounts,
     networkId: (networkId ?? undefined) as NetworkId | undefined,
     includeSpam,
@@ -93,6 +95,8 @@ export function useWalletsScreen({
     (walletId: string) => !excludedFromTotal.includes(walletId),
     [excludedFromTotal]
   );
+
+  const stakingUnpriced = unpriced.some(isIncluded);
 
   const includedCount = accounts.filter((a) => isIncluded(a.id)).length;
 
@@ -127,6 +131,7 @@ export function useWalletsScreen({
     includedCount,
     families,
     aggregated,
+    stakingUnpriced,
     toggleInclude,
   };
 }

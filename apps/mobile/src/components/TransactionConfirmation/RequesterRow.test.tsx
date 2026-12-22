@@ -9,8 +9,15 @@ jest.mock('@salmon/shared', () =>
   require('../../../test-utils/sharedWith').sharedWith({
     ...jest.requireActual('../../../test-utils/themeTokens'),
     ...jest.requireActual('@salmon/shared/src/types/ui/transaction-confirmation'),
+    ...jest.requireActual('@salmon/shared/src/kit/create-requester-row'),
   })
 );
+
+jest.mock('react-i18next', () => ({
+  useTranslation: () => ({
+    t: (key: string, values?: { name?: string }) => (values?.name ? `${key}: ${values.name}` : key),
+  }),
+}));
 
 jest.mock('expo-image', () => {
   const ReactActual = require('react');
@@ -45,15 +52,15 @@ jest.mock('../ListRow', () => {
     }: {
       leading: React.ReactNode;
       title: string;
-      subtitle: React.ReactNode;
+      subtitle?: string;
       testID?: string;
     }) =>
       ReactActual.createElement(
         View,
         { testID },
         leading,
-        ReactActual.createElement(Text, null, title),
-        subtitle
+        ReactActual.createElement(Text, { testID: 'row-title' }, title),
+        subtitle ? ReactActual.createElement(Text, { testID: 'row-subtitle' }, subtitle) : null
       ),
   };
 });
@@ -62,8 +69,8 @@ jest.mock('../../icons', () => ({ GlobeIcon: () => null }));
 import { RequesterRow } from './RequesterRow';
 
 describe('RequesterRow', () => {
-  it('draws the merchant icon over https, with its label and domain', () => {
-    const { getByTestId, getByText, queryByTestId } = render(
+  it('draws the merchant icon over https, the domain as the title and the label as a claim under it', () => {
+    const { getByTestId, queryByTestId } = render(
       <RequesterRow
         name="Corner Café"
         icon="https://merchant.example/logo.svg"
@@ -73,8 +80,8 @@ describe('RequesterRow', () => {
     expect(getByTestId('requester-icon').props.source).toEqual({
       uri: 'https://merchant.example/logo.svg',
     });
-    expect(getByText('Corner Café')).toBeTruthy();
-    expect(getByTestId('requester-domain').props.children).toBe('merchant.example');
+    expect(getByTestId('row-title').props.children).toBe('merchant.example');
+    expect(getByTestId('row-subtitle').props.children).toBe('solanaPay.claimsName: Corner Café');
     expect(queryByTestId('requester-globe')).toBeNull();
   });
 
@@ -104,7 +111,8 @@ describe('RequesterRow', () => {
   });
 
   it('shows the domain alone when the merchant gave no name', () => {
-    const { getAllByText } = render(<RequesterRow domain="merchant.example" />);
-    expect(getAllByText('merchant.example')).toHaveLength(2);
+    const { getByTestId, queryByTestId } = render(<RequesterRow domain="merchant.example" />);
+    expect(getByTestId('row-title').props.children).toBe('merchant.example');
+    expect(queryByTestId('row-subtitle')).toBeNull();
   });
 });

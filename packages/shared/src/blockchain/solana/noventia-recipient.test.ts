@@ -11,8 +11,6 @@ import {
   RECIPIENT_CHECK_TIMEOUT_MS,
   checkRecipientOutcome,
   isRecipientCheckEnabled,
-  noventiaAddressUrl,
-  noventiaProofUrl,
   prewarmNoventiaConnection,
   toRecipientAdvice,
   type NoventiaDecision,
@@ -264,23 +262,5 @@ describe('prewarmNoventiaConnection', () => {
     });
     expect(() => prewarmNoventiaConnection()).not.toThrow();
     await Promise.resolve();
-  });
-});
-
-describe('the links the notice opens', () => {
-  it('opens a transaction, or the account it was read at, on Solana Explorer', () => {
-    expect(noventiaProofUrl(TX_PROOF)).toBe(
-      `https://explorer.solana.com/tx/${TX_PROOF.kind === 'solana-tx' ? TX_PROOF.signature : ''}`
-    );
-    expect(noventiaProofUrl({ kind: 'solana-account', address: TO, slot: 1 })).toBe(
-      `https://explorer.solana.com/address/${TO}`
-    );
-  });
-
-  it("opens Noventia's check of the address on its site", () => {
-    expect(noventiaAddressUrl(TO)).toBe(`https://noventia.app/check/recipient#recipient=${TO}`);
-    expect(noventiaAddressUrl('a/../b')).toBe(
-      'https://noventia.app/check/recipient#recipient=a%2F..%2Fb'
-    );
   });
 });

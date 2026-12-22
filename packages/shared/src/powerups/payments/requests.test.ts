@@ -1,6 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { parseTransferRequest } from '../../blockchain/solana/transfer-request';
-import { formatAtomic, remaining, requestIdFor, stateOf, uriFor, validateAmount } from './requests';
+import {
+  formatAtomic,
+  paidLate,
+  remaining,
+  requestIdFor,
+  stateOf,
+  uriFor,
+  validateAmount,
+} from './requests';
 import type { PaymentRequest } from './types';
 
 const request: PaymentRequest = {
@@ -69,6 +77,22 @@ describe('stateOf', () => {
     expect(stateOf(request, request.expiresAt - 1)).toBe('pending');
     expect(stateOf(request, request.expiresAt + 1)).toBe('expired');
     expect(stateOf({ ...request, status: 'paid' }, request.expiresAt + 1)).toBe('paid');
+  });
+});
+
+describe('paidLate', () => {
+  const paid = (blockTime: number | null): PaymentRequest => ({
+    ...request,
+    status: 'paid',
+    settlement: { signature: 'sig', payer: 'payer', blockTime, receivedAtomic: '12500000' },
+  });
+
+  it('is true only for a payment the chain dates after the deadline', () => {
+    const deadline = request.expiresAt / 1000;
+    expect(paidLate(paid(deadline + 60))).toBe(true);
+    expect(paidLate(paid(deadline - 60))).toBe(false);
+    expect(paidLate(paid(null))).toBe(false);
+    expect(paidLate(request)).toBe(false);
   });
 });
 

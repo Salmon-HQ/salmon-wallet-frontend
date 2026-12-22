@@ -11,7 +11,7 @@
  * @module utils/account-secret
  */
 
-import type { Account, AccountSecret } from '../types/account';
+import type { Account, AccountSecret } from '../types';
 
 /** A secret as it sits inside the encrypted vault. */
 export type StoredSecret = string | AccountSecret;

@@ -90,6 +90,18 @@ jobs:
       - name: Dead code and undeclared dependencies
         run: pnpm check:dead-code
 
+      # No copied block the base branch does not already have
+      # (scripts/check-duplication.mjs). Runs on pull requests into staging;
+      # a release pull request into main carries copies staging accepted.
+      - name: Duplicated code
+        if: github.event_name == 'pull_request' && github.base_ref == 'staging'
+        env:
+          DUP_BASE_REF: origin/staging
+        run: |
+          node --test scripts/check-duplication.test.mjs
+          git fetch --no-tags --depth=1 origin staging
+          pnpm check:duplicates
+
       # No module reaches itself through its own imports at run time; type-only
       # imports are not counted (.madgerc).
       - name: Import cycles
@@ -100,11 +112,35 @@ jobs:
       - name: One Solana kit
         run: pnpm check:single-kit
 
+      # The rules of architecture.yaml, each with a list of today's exceptions
+      # that only shrinks, and docs/ARCHITECTURE-RULES.md generated from it.
+      # The check's own fixtures run first so it cannot silently stop catching.
+      - name: Architecture rules
+        run: |
+          node --test scripts/check-architecture.test.mjs
+          node scripts/check-architecture.mjs
+
+      # Each Powerup's contract says what its code reaches (backend routes,
+      # node reads, what leaves the device), both ways. Fixtures run first.
+      - name: Feature contracts
+        run: |
+          node --test scripts/check-contracts.test.mjs
+          node scripts/check-contracts.mjs
+
+      # Every backend route a contract here says the apps call is served by a
+      # backend contract under the same name, read from the backend's staging
+      # branch (public, no token). Backend first, then frontend.
+      - name: Backend serves every route the contracts call
+        run: |
+          node --test scripts/check-backend-routes.test.mjs
+          node scripts/check-backend-routes.mjs
+
       # Every selector the e2e suites use still exists (spec 035): a flow on a
       # removed element fails here, naming it, not minutes into a device run.
       - name: e2e selector audit
         run: |
           node --test scripts/check-e2e-selectors.test.mjs
+          node --test scripts/e2e-fault-proxy.test.mjs
           node scripts/check-e2e-selectors.mjs
 
       # Every step above reads the tree and takes seconds; they run first so a

@@ -247,6 +247,26 @@ else
   ok "$FIXTURE_OUT"
 fi
 
+# ----------------------------------------------------------------- faults ----
+# A flow under flows/faults makes one backend request fail and asserts what the
+# screen says. That needs the fault proxy between the app and the backend: with
+# no proxy the request succeeds and the flow fails on its notice, reading like
+# an app bug. Rules left by a run that died would fail every later flow, so
+# they are cleared before the run and when it ends.
+FAULT_PROXY_URL="${FAULT_PROXY_URL:-http://127.0.0.1:3101}"
+clear_faults() { curl -s -o /dev/null -w '%{http_code}' --max-time 5 -X DELETE "$FAULT_PROXY_URL/__faults" 2>/dev/null || true; }
+for arg in "${PASSTHROUGH[@]}"; do
+  if [[ $arg == *flows/faults/* ]]; then
+    [[ "$(clear_faults)" == "204" ]] || die "fault proxy not running at $FAULT_PROXY_URL.
+    Start it (node scripts/e2e-fault-proxy.mjs) and start Metro with
+    EXPO_PUBLIC_API_URL=$FAULT_PROXY_URL so the app talks to the backend through it."
+    export MAESTRO_FAULT_PROXY_URL="$FAULT_PROXY_URL"
+    trap 'clear_faults >/dev/null; rm -rf "$LOCK_DIR"' EXIT
+    ok "fault proxy running, rules cleared"
+    break
+  fi
+done
+
 # ------------------------------------------------------------------- run -----
 CMD=(maestro)
 [[ -n "$DEVICE" ]] && CMD+=(--device "$DEVICE")
@@ -258,13 +278,23 @@ RUN_LIMIT="${SALMON_MAESTRO_TIMEOUT:-900}"
 TIMEOUT_BIN="$(command -v timeout || command -v gtimeout || true)"
 [[ -n "$TIMEOUT_BIN" ]] || warn "no timeout command (brew install coreutils): a hung run will not be stopped"
 
+# Maestro 2 writes what `takeScreenshot` captures under its own run folder
+# (~/.maestro/tests/<run>/<flow>/takeScreenshot/<path>), not under the cwd.
+# Copy this run's captures to ./screenshots, where the flows say they go.
+RUN_MARK="$(mktemp -t salmon-maestro-run)"
+collect_screenshots() {
+  find "$HOME/.maestro/tests" -type d -path '*/takeScreenshot/screenshots' -newer "$RUN_MARK" 2>/dev/null |
+    while read -r dir; do cp -R "$dir/." "$SUITE_DIR/screenshots/"; done
+  rm -f "$RUN_MARK"
+}
+
 printf '%s→ maestro test %s%s\n' "$DIM" "${PASSTHROUGH[*]}" "$OFF"
+code=0
 if [[ -n "$TIMEOUT_BIN" ]]; then
-  "$TIMEOUT_BIN" "$RUN_LIMIT" "${CMD[@]}" || {
-    code=$?
-    [[ $code -eq 124 ]] && die "the run passed ${RUN_LIMIT}s and was stopped (SALMON_MAESTRO_TIMEOUT raises the limit)"
-    exit $code
-  }
+  "$TIMEOUT_BIN" "$RUN_LIMIT" "${CMD[@]}" || code=$?
 else
-  "${CMD[@]}"
+  "${CMD[@]}" || code=$?
 fi
+collect_screenshots
+[[ $code -eq 124 ]] && die "the run passed ${RUN_LIMIT}s and was stopped (SALMON_MAESTRO_TIMEOUT raises the limit)"
+exit $code

@@ -4,7 +4,7 @@
  * the codes its own folder declares. Everything else falls to the generic
  * build failure or, for transport, to the busy-network copy.
  */
-import { ApiError } from '../../api/client';
+import { ApiError } from '../../api';
 
 /** A translation key, or a key plus the params it interpolates. */
 export type PowerupErrorMessage = string | { key: string; params: Record<string, string> };

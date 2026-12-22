@@ -6,7 +6,7 @@ import { act, cleanup, fireEvent, screen } from '@testing-library/react';
 import { ThemeProvider } from '@salmon/shared';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { renderInMode } from '../../test/renderInMode';
+import { renderInMode } from '../../../test/render-in-mode';
 import { WalletHeader } from './WalletHeader';
 
 vi.mock('react-i18next', () => ({
@@ -18,7 +18,7 @@ vi.mock('react-i18next', () => ({
 
 const { motionMs } = await import('../../../../shared/src/theme/durations');
 const { CHROME_SCALE, SINK_EXIT_SCALE, SINK_FLOAT_TRAVEL, SINK_FLOAT_STAGGER_MS } =
-  await import('../../../../shared/src/motion/sinkFloat');
+  await import('../../../../shared/src/motion/sink-float');
 
 const FIRST_ADDRESS = '7xKXtg2CW87d97TXJSDpbD5jBkheTqA83TZRuJosgAsU';
 const SECOND_ADDRESS = '9WzDXwBbmkg8ZTbNMqUxvQRAyrZzDsGYdLVL9zYtAWWM';

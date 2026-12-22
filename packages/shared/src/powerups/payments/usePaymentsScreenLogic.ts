@@ -8,7 +8,7 @@
  * `usePowerupState`, the reference is a fresh public key, and the settlement
  * check is a read of the network at `finalized`.
  */
-import type { PaymentRequestRow } from '../../types/ui/payments-screen';
+import type { PaymentRequestRow } from '../../types';
 export type { PaymentRequestRow };
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import i18n from 'i18next';
@@ -18,22 +18,25 @@ import { trackEvent } from '../../analytics';
 import { USDC_DECIMALS, USDC_MINT_BY_NETWORK } from '../../blockchain/solana/known-mints';
 import { solanaRpcFor } from '../../blockchain/solana/networks';
 import { getShortAddress } from '../../utils/address';
-import { findTransferRequestSettlement } from '../../blockchain/solana/transfer-request-settlement';
+import {
+  findTransferRequestSettlement,
+  type TransferRequestResumePoint,
+} from '../../blockchain/solana/transfer-request-settlement';
 import { useAccountsContext } from '../../contexts/AccountsContext';
 import { useCopyFeedback } from '../../hooks/useCopyFeedback';
 import { useFiatLine } from '../../hooks/useFiatLine';
 import { useBalance } from '../../hooks/useBalance';
 import { usePowerupState } from '../../hooks/usePowerupState';
-import type { NetworkId, SolanaNetworkId } from '../../types/blockchain';
+import type { NetworkId, SolanaNetworkId } from '../../types';
 import type {
   FactsCardRow,
   IconBubbleSize,
   PaymentRequestSheetPropsBase,
   PaymentRequestStatusView,
   PaymentsFormView,
-} from '../../types/ui/index';
+} from '../../types';
 import { isSignableAccount } from '../../utils/account';
-import { componentSizes } from '../../theme/spacing';
+import { componentSizes } from '../../theme';
 import { copyToClipboard } from '../../utils/clipboard';
 import {
   DEFAULT_EXPIRY,
@@ -41,6 +44,7 @@ import {
   PAYMENTS_COUNTDOWN_TICK_MS,
   PAYMENTS_ID,
   PAYMENTS_NOTE_MAX_LENGTH,
+  PAYMENTS_REFRESH_CUTOFF_MS,
   PAYMENTS_STATUS_POLL_MS,
 } from './constants';
 import {
@@ -50,6 +54,7 @@ import {
   requestIdFor,
   settlementQueryFor,
   stateOf,
+  statusLabelOf,
   uriFor,
   validateAmount,
 } from './requests';
@@ -184,11 +189,19 @@ export function statusViewFor(request: PaymentRequest, now: number): PaymentRequ
   rows.push({
     key: 'status',
     label: t('payments.sheet.status'),
-    value: t(`payments.status.${state}`),
+    value: t(`payments.status.${statusLabelOf(request, now)}`),
     valueTone: state === 'paid' ? 'success' : state === 'expired' ? 'secondary' : 'primary',
   });
   const settlement = request.settlement;
   if (state === 'paid' && settlement) {
+    const received = settlement.receivedAtomic;
+    if (received && BigInt(received) > BigInt(request.amountAtomic)) {
+      rows.push({
+        key: 'received',
+        label: t('payments.sheet.received'),
+        value: `${formatAtomic(received, request.decimals)} ${request.symbol}`,
+      });
+    }
     rows.push({
       key: 'paidBy',
       label: t('payments.sheet.paidBy'),
@@ -293,6 +306,9 @@ export function usePaymentsScreenLogic({
     [key, setState]
   );
 
+  // The key whose saved list already had its opening check (see the effect below).
+  const refreshedKey = useRef<string | null>(null);
+
   const create = useCallback(async () => {
     if (!key || !token || !mint || !solanaNetworkId || !accountId || !validation?.ok) return;
     setIsCreating(true);
@@ -317,6 +333,9 @@ export function usePaymentsScreenLogic({
         expiresAt: createdAt + option.ms,
         status: 'pending',
       };
+      // A request made here is polled by its own sheet; it is not a saved row
+      // waiting for the opening check.
+      if (list.length === 0) refreshedKey.current = key;
       setState((previous) => ({
         requests: {
           ...previous.requests,
@@ -336,7 +355,19 @@ export function usePaymentsScreenLogic({
     } finally {
       setIsCreating(false);
     }
-  }, [key, token, mint, solanaNetworkId, accountId, validation, expiry, publicKey, note, setState]);
+  }, [
+    key,
+    token,
+    mint,
+    solanaNetworkId,
+    accountId,
+    validation,
+    expiry,
+    publicKey,
+    note,
+    setState,
+    list.length,
+  ]);
 
   const remove = useCallback(
     (id: string) => {
@@ -354,25 +385,42 @@ export function usePaymentsScreenLogic({
 
   const open = useMemo(() => list.find((request) => request.id === openId) ?? null, [list, openId]);
 
-  // The poll and the list refresh can check the same request at once; both
-  // see it unpaid, so this set keeps the payment to one report.
+  // The list refresh can check a request from a copy made before the poll
+  // marked it paid; it still reads as unpaid there, so this set keeps the
+  // payment to one report.
   const reportedPaid = useRef(new Set<string>());
+  // One check can take many node reads. A request with a check still out is
+  // not asked about again, whoever asks: the poll or the list refresh.
+  const checking = useRef(new Set<string>());
 
   // One check of a pending request; a failure keeps the last known state.
+  // The poll resumes where its last check stopped. `fromStart` reads the whole
+  // list again and leaves the resume point alone: a node can answer one check
+  // with a list that lacks an entry, and a resumed check never looks back.
   const check = useCallback(
-    async (request: PaymentRequest) => {
-      if (!solanaNetworkId) return;
+    async (request: PaymentRequest, fromStart = false) => {
+      if (!solanaNetworkId || checking.current.has(request.id)) return;
+      checking.current.add(request.id);
       try {
+        let resume: TransferRequestResumePoint | undefined;
         const settlement = await seams.current.findSettlement(
           solanaRpcFor(solanaNetworkId),
-          settlementQueryFor(request)
+          {
+            ...settlementQueryFor(request),
+            ...(fromStart ? {} : { after: request.checkedThrough, marks: request.walkMarks }),
+          },
+          fromStart ? undefined : (point) => (resume = point)
         );
         const lastCheckedAt = seams.current.now();
         update(
           request.id,
           settlement
             ? { status: 'paid', settlement, lastCheckedAt, lastCheckError: false }
-            : { lastCheckedAt, lastCheckError: false }
+            : {
+                lastCheckedAt,
+                lastCheckError: false,
+                ...(resume ? { checkedThrough: resume.after, walkMarks: resume.marks } : {}),
+              }
         );
         if (settlement && request.status !== 'paid' && !reportedPaid.current.has(request.id)) {
           reportedPaid.current.add(request.id);
@@ -380,6 +428,8 @@ export function usePaymentsScreenLogic({
         }
       } catch {
         update(request.id, { lastCheckError: true });
+      } finally {
+        checking.current.delete(request.id);
       }
     },
     [solanaNetworkId, update]
@@ -420,14 +470,37 @@ export function usePaymentsScreenLogic({
   // The list refreshes its unpaid rows once when it mounts, so a payment that
   // landed while the app was away is reflected without opening each one —
   // including one that landed after the request's own deadline.
-  const listRef = useRef(list);
-  listRef.current = list;
+  // The saved list is read from storage after the first mount of an app run,
+  // so the refresh waits for rows instead of running once on an empty list.
+  // The rows are checked one after another: all at once, a long list of old
+  // requests would spend the node's rate limit in one burst. A request long
+  // expired is left alone: checked at every opening, it would cost forever.
   useEffect(() => {
-    if (!key) return;
-    for (const request of listRef.current) {
-      if (request.status !== 'paid') void checkRef.current(request);
-    }
-  }, [key]);
+    if (!key || list.length === 0 || refreshedKey.current === key) return;
+    refreshedKey.current = key;
+    void (async () => {
+      const cutoff = seams.current.now() - PAYMENTS_REFRESH_CUTOFF_MS;
+      for (const request of list) {
+        if (request.status !== 'paid' && request.expiresAt >= cutoff) {
+          await checkRef.current(request, true);
+        }
+      }
+    })();
+  }, [key, list]);
+
+  // With no sheet open nothing ticks, so one timer waits for the next deadline
+  // among the unpaid rows and re-judges the list when it passes.
+  useEffect(() => {
+    const at = seams.current.now();
+    const next = Math.min(
+      ...list
+        .filter((request) => request.status !== 'paid' && request.expiresAt >= at)
+        .map((request) => request.expiresAt)
+    );
+    if (!Number.isFinite(next)) return undefined;
+    const timer = setTimeout(() => setClock(seams.current.now()), next - at + 1);
+    return () => clearTimeout(timer);
+  }, [list, clock]);
 
   const requests = useMemo<readonly PaymentRequestRow[]>(() => {
     const at = seams.current.now();
@@ -449,14 +522,14 @@ export function usePaymentsScreenLogic({
         },
         trailing: {
           label: '',
-          value: t(`payments.status.${state}`),
+          value: t(`payments.status.${statusLabelOf(request, at)}`),
           valueTone: state === 'paid' ? 'success' : state === 'expired' ? 'secondary' : 'primary',
         },
         bubble: { size: 40, shape: 'rounded', tone: 'accent-tint', iconWeight: 'bold' },
       } as PaymentRequestRow;
     });
-    // `clock` re-judges expiry while a sheet is open; opening or closing one
-    // re-judges the list, so a request that expired meanwhile reads as such.
+    // `clock` re-judges expiry: it ticks while a sheet is open and at each
+    // row's deadline; opening or closing a sheet re-judges the list too.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [list, clock, openId, scope]);
 

@@ -72,7 +72,7 @@ jest.mock('../hooks/useTabChrome', () => ({
 }));
 // The verb itself is covered by its own suite; here the helpers only have to
 // say WHICH wrapper was handed the gesture, and with what beat.
-jest.mock('../src/utils/sinkAndFloat', () => ({
+jest.mock('../src/utils/sink-and-float', () => ({
   useCoverFloat: () => ({}),
   FLOAT_DELAY_MS: 120,
   floatEntering: (_reduceMotion: boolean, options?: { delayMs?: number }) => ({
@@ -208,6 +208,7 @@ jest.mock('@salmon/shared', () =>
     // cover the logic, and Home is rendered here with what they hand back.
     ...jest.requireActual('@salmon/shared/src/contexts/TaskChromeContext'),
     useHomeShell: jest.requireActual('@salmon/shared/src/hooks/useHomeShell').useHomeShell,
+    useTotalNote: () => undefined,
     useHomeStaking: ({ usdTotal }: { usdTotal: number | undefined }) => ({
       tokens: [],
       totalWithStakes: usdTotal,
@@ -227,7 +228,11 @@ jest.mock('@salmon/shared', () =>
     useHomePowerupsCatalog: jest.requireActual('@salmon/shared/src/hooks/useHomePowerups')
       .useHomePowerupsCatalog,
     // Nothing installed: the Powerup tabs are their own suite.
-    useNetworkPowerups: () => ({ enabled: ['memo'], disabled: {}, providers: {} }),
+    useNetworkPowerups: () => ({
+      allowlist: { enabled: ['memo'], disabled: {}, providers: {} },
+      unverified: false,
+      retry: () => undefined,
+    }),
     allowlistForDevice: (allowlist: unknown) => allowlist,
     useInstalledPowerups: () => ({
       installed: [],

@@ -13,6 +13,12 @@ export const EXPIRY_OPTIONS: readonly { key: ExpiryKey; ms: number; labelKey: st
 
 export const DEFAULT_EXPIRY: ExpiryKey = 'h24';
 
+/**
+ * A request expired for longer than this is no longer checked when the list
+ * opens; opening the request itself still checks it.
+ */
+export const PAYMENTS_REFRESH_CUTOFF_MS = 7 * 24 * HOUR_MS;
+
 /** One light RPC read per tick while a pending request is on screen (research §R5). */
 export const PAYMENTS_STATUS_POLL_MS = 5_000;
 

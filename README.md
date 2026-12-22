@@ -223,6 +223,9 @@ pnpm check:dead-code                    # no unused export or file, every import
 pnpm check:cycles                       # no import cycle at run time (madge)
 pnpm check:audit                        # no high or critical advisory in the lockfile
 pnpm check:single-kit                   # one version of @solana/kit and of each @solana-program client in the lockfile
+pnpm check:architecture                 # backend calls only under shared/api, fetch and axios only under shared/api and shared/blockchain
+pnpm check:contracts                    # each Powerup's contract matches the backend routes, node reads and parties its code reaches
+pnpm generate:contracts                 # rebuild docs/features/ from the contracts (never edit those pages by hand)
 pnpm check:manifest                     # extension permissions match the reviewed baseline (after an extension build)
 pnpm check:no-secrets                   # nothing that looks like a seed phrase or a keypair in tracked files
 pnpm check:hidden-unicode               # no zero-width, bidirectional or tag character in tracked files
@@ -297,6 +300,14 @@ docs/ARCHITECTURE.md
 
 Analytics are pseudonymous and opt-in; the event catalog and privacy posture are documented in [`docs/ANALYTICS.md`](docs/ANALYTICS.md).
 
+### Solana integration reports
+
+How the wallet's Solana features are built, and how to verify each one:
+
+- [`docs/SOLANA_KIT_MIGRATION.md`](docs/SOLANA_KIT_MIGRATION.md): the Solana stack on `@solana/kit`. [Announcement on X](https://x.com/salmonwallet/status/2088035108230246610).
+- [`docs/OFF_CHAIN_MESSAGE_SIGNING.md`](docs/OFF_CHAIN_MESSAGE_SIGNING.md): off-chain message signing (OCMS v1) and the transaction-lookalike guard. [Video and thread on X](https://x.com/salmonwallet/status/2086803241094754650).
+- [`docs/SOLANA_FOUNDATION_MILESTONE_1.md`](docs/SOLANA_FOUNDATION_MILESTONE_1.md): Mobile Wallet Adapter and Seed Vault on the Solana Seeker, v1 transactions, and the durable nonce warning.
+
 ---
 
 ## Contributing
@@ -319,6 +330,8 @@ pnpm check:parity
 pnpm check:dead-code
 pnpm check:cycles
 pnpm check:single-kit
+pnpm check:architecture
+pnpm check:contracts
 ```
 
 For user-facing copy, update both English and Spanish translations in:

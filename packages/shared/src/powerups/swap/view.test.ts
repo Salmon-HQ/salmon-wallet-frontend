@@ -34,6 +34,12 @@ const logic = (overrides: Partial<UseSwapScreenLogicResult> = {}): UseSwapScreen
 });
 
 describe('swapScreenView', () => {
+  it("limits the amount field to the pay token's decimals", () => {
+    expect(swapScreenView(logic(), t).amountCard.maxDecimals).toBe(9);
+    const none = swapScreenView(logic({ pay: side({ token: null }) }), t);
+    expect(none.amountCard.maxDecimals).toBeUndefined();
+  });
+
   it('names a side by its token, or asks for one', () => {
     const view = swapScreenView(logic(), t);
     expect(view.payRow.title).toBe('SOL');

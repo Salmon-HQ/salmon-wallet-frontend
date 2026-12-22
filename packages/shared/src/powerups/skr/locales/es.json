@@ -10,6 +10,7 @@
     }
   },
   "history": {
+    "unavailable": "No pudimos cargar tus recompensas.",
     "empty": "Salmon registra tus recompensas desde el {{date}}. La primera aparece acá después del próximo pago.",
     "emptyToday": "Salmon registra tus recompensas desde hoy. La primera aparece acá después del próximo pago."
   },
@@ -20,7 +21,11 @@
   "error": {
     "title": "No se pudo cargar tu SKR."
   },
+  "price": {
+    "unavailable": "Precio no disponible"
+  },
   "header": {
+    "stale": "Puede estar desactualizado",
     "subtitle": "Seeker · Posición en staking"
   },
   "apy": "{{value}} APY",

@@ -23,8 +23,12 @@ Refines the repo-root `AGENTS.md` (canonical rules) for this package.
 - Preserve export stability: inspect all consumers before removing or
   renaming shared contracts — every export here has up to three readers
   (mobile, the extension, `packages/ui`).
-- Signing, key material and storage never move into a flow hook — the hook
-  receives them; see the security-sensitive areas in the root `AGENTS.md`.
+- Screens reach key material, the recovery phrase, storage and signing only
+  through the hooks that own them (`useNewRecoveryPhrase`, `usePendingPhrase`,
+  `useCreateWallet`, `useSignatureRequestHost`) — each is written and tested
+  once, and the `screen-reach` rule checks it. Powerup code may not import the
+  wallet-setup hooks, as it may not import `crypto/` or `storage/`; see the
+  security-sensitive areas in the root `AGENTS.md`.
 
 ## Testing
 

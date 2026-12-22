@@ -5,12 +5,37 @@
  * Layout is the platform's own — a virtualized list of rows on mobile, a CSS
  * grid in the extension — and so is what a press on a card does.
  */
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useMemo, useState, useSyncExternalStore } from 'react';
 import { useAccountsContext } from '../contexts/AccountsContext';
-import type { SolanaNetworkId } from '../types/blockchain';
-import type { Nft } from '../types/nft';
-import { canonicalNftToSolanaNftData, type SolanaNftData } from '../utils/nft';
+import type { SolanaNetworkId } from '../types';
+import type { Nft } from '../types';
+import type { SolanaNftData } from '../types';
+import { canonicalNftToSolanaNftData } from '../utils/nft';
 import { useSolanaNfts } from './useSolanaNfts';
+
+// "Show" on the spam line lasts until the app closes and is never saved. It
+// lives outside the hook because Home remounts the grid on every tab change.
+let spamRevealed = false;
+const spamListeners = new Set<() => void>();
+const subscribeSpam = (listener: () => void) => {
+  spamListeners.add(listener);
+  return () => void spamListeners.delete(listener);
+};
+const readSpamRevealed = () => spamRevealed;
+const toggleSpamRevealed = () => {
+  spamRevealed = !spamRevealed;
+  spamListeners.forEach((listener) => listener());
+};
+
+const isMarkedSpam = (nft: Nft) => nft.blacklisted === true || (nft.spamScore ?? 0) > 0;
+
+export interface NftSpamNotice {
+  /** True while the grid shows what the backend marks as spam. */
+  revealed: boolean;
+  /** NFTs left out as spam, or, once revealed, NFTs on screen marked as spam. */
+  count: number;
+  toggle: () => void;
+}
 
 export interface UseNftsGridParams {
   /** Also show what an airdrop left behind. */
@@ -33,11 +58,27 @@ export function useNftsGrid({ includeSpam = false, subAccountIndex = 0 }: UseNft
     [activeAccount, activeNetworkId, subAccountIndex]
   );
 
-  const { nfts, loading, error, partial, refresh } = useSolanaNfts({
+  const revealed = useSyncExternalStore(subscribeSpam, readSpamRevealed, readSpamRevealed);
+
+  const { nfts, loading, error, partial, hiddenSpam, refresh } = useSolanaNfts({
     publicKey: ready ? ownerAddress : undefined,
     networkId: activeNetworkId,
-    includeSpam,
+    includeSpam: includeSpam || revealed,
   });
+
+  // The setting already lists everything, and it also changes what the totals
+  // count: the line is only for a user who keeps it off.
+  const spamNotice = useMemo<NftSpamNotice | null>(() => {
+    if (includeSpam) return null;
+    if (revealed) {
+      return {
+        revealed,
+        count: (nfts as Nft[]).filter(isMarkedSpam).length,
+        toggle: toggleSpamRevealed,
+      };
+    }
+    return hiddenSpam > 0 ? { revealed, count: hiddenSpam, toggle: toggleSpamRevealed } : null;
+  }, [includeSpam, revealed, nfts, hiddenSpam]);
 
   const cards = useMemo<SolanaNftData[]>(
     () => (nfts as Nft[]).map(canonicalNftToSolanaNftData),
@@ -70,6 +111,7 @@ export function useNftsGrid({ includeSpam = false, subAccountIndex = 0 }: UseNft
     // that render, so the empty state stays out of it.
     isEmpty: !loading && !loadError && cards.length === 0,
     partial: !!partial,
+    spamNotice,
     refreshing,
     handleRefresh,
   };

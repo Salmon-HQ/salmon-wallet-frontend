@@ -566,6 +566,30 @@ describe('useSendTransaction', () => {
     expect(trackEvent).not.toHaveBeenCalledWith('send_completed', expect.anything());
   });
 
+  it('locks after a Bitcoin unknown outcome too: a second send does not reach the account', async () => {
+    // Bitcoin reports it as a plain error carrying the same key.
+    mockAccount.transfer.mockRejectedValueOnce(new Error('transaction.errors.broadcastUnknown'));
+    const params = {
+      token: { address: TOKEN_ADDRESS, decimals: 6, symbol: 'USDC' },
+      recipientAddress: RAW_RECIPIENT,
+      amount: AMOUNT,
+    };
+    const { result } = renderHook(
+      () => useSendTransaction({ account: mockAccount as any, blockchain: 'solana' }),
+      { wrapper: makeWrapper() }
+    );
+
+    await act(async () => {
+      await result.current.sendTransaction(params).catch(() => undefined);
+    });
+    await act(async () => {
+      await expect(result.current.sendTransaction(params)).rejects.toThrow(
+        'transaction.errors.broadcastUnknown'
+      );
+    });
+    expect(mockAccount.transfer).toHaveBeenCalledTimes(1);
+  });
+
   // The review screen re-estimates when its fee is missing; that estimate used
   // to clear the failure and re-enable Confirm, so a press sent the funds twice.
   it('after an unknown outcome, neither an estimate nor a second send gets through until reset', async () => {
@@ -751,6 +775,43 @@ describe('useSendTransaction', () => {
 
       expect(memoAccount.requiresMemo).toHaveBeenCalledWith(RESOLVED_RECIPIENT, TOKEN_ADDRESS);
       expect(memoAccount.transfer).toHaveBeenCalled();
+    });
+
+    it('a second Confirm while the first is still being prepared sends once', async () => {
+      // The note check is a node read. While it is pending the status has not
+      // moved yet, so a second tap reaches the hook; it must join the send in
+      // flight, never start its own.
+      let answer: (required: boolean) => void = () => {};
+      memoAccount.requiresMemo.mockReturnValue(
+        new Promise<boolean>((resolve) => {
+          answer = resolve;
+        })
+      );
+      const { result } = mount();
+
+      await act(async () => {
+        const first = send(result);
+        const second = send(result);
+        answer(false);
+        await expect(first).resolves.toEqual(TX_RESULT);
+        await expect(second).resolves.toEqual(TX_RESULT);
+      });
+
+      expect(memoAccount.transfer).toHaveBeenCalledTimes(1);
+    });
+
+    it('accepts a new send once the previous one has finished', async () => {
+      memoAccount.requiresMemo.mockResolvedValue(false);
+      const { result } = mount();
+
+      await act(async () => {
+        await send(result);
+      });
+      await act(async () => {
+        await send(result);
+      });
+
+      expect(memoAccount.transfer).toHaveBeenCalledTimes(2);
     });
 
     it('does not block the send when the check itself fails', async () => {

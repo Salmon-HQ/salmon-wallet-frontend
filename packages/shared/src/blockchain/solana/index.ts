@@ -1,10 +1,10 @@
 // Solana Account
-export { SolanaAccount } from './SolanaAccount';
-export type { SolanaAccountOptions, SolanaBalance, SolanaSigningKey } from './SolanaAccount';
-export { SolanaReadAccount } from './SolanaReadAccount';
-export type { SolanaReadAccountOptions } from './SolanaReadAccount';
-export { WatchOnlySolanaAccount } from './WatchOnlySolanaAccount';
-export type { WatchOnlySolanaAccountOptions } from './WatchOnlySolanaAccount';
+export { SolanaAccount } from './solana-account';
+export type { SolanaAccountOptions, SolanaBalance, SolanaSigningKey } from './solana-account';
+export { SolanaReadAccount } from './solana-read-account';
+export type { SolanaReadAccountOptions } from './solana-read-account';
+export { WatchOnlySolanaAccount } from './watch-only-solana-account';
+export type { WatchOnlySolanaAccountOptions } from './watch-only-solana-account';
 
 // Factory functions and utilities
 export {
@@ -111,12 +111,6 @@ export {
 
 // Transaction history functions
 export {
-  getPreparedSolanaTransactions,
-  signAndSendPreparedSolanaTransactions,
-} from './prepared-transactions';
-export type { SignAndSendPreparedSolanaTransactionsOptions } from './prepared-transactions';
-
-export {
   getRecentTransactions,
   isTransferTransaction,
   isNftTransaction,
@@ -147,11 +141,12 @@ export type {
 
 // Validation functions
 export { validateDestinationAccount } from './validation';
-// Noventia recipient check (the send review): links its notice opens
+// Noventia recipient check (the send review)
 export {
   NOVENTIA_API_HOST_PATTERN,
-  noventiaAddressUrl,
-  noventiaProofUrl,
+  checkRecipientOutcome,
+  isRecipientCheckEnabled,
+  prewarmNoventiaConnection,
 } from './noventia-recipient';
 export type {
   NoventiaProof,
@@ -198,6 +193,7 @@ export {
   decodeAccountState,
   deriveEffects,
   previewTransactionEffects,
+  readTransactionReach,
 } from './simulation';
 export type {
   AccountState,
@@ -212,8 +208,10 @@ export type {
   ResolveSymbolFn,
   SolChange,
   TokenAccountState,
+  BatchItemReading,
   TokenChange,
   TransactionEffects,
+  TransactionReach,
   TransactionWouldFail,
   UndeterminedEffects,
   UndeterminedReason,

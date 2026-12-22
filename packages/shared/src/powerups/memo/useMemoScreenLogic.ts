@@ -11,7 +11,7 @@ import {
   SignatureRequestCancelledError,
   type TransactionProposal,
 } from '../../core/confirmation/types';
-import type { SolanaNetworkId } from '../../types/blockchain';
+import type { SolanaNetworkId } from '../../types';
 import { buildPowerup, type BuildPowerupFn } from '../backend/api';
 import { describePowerupBuildError, type PowerupErrorMessage } from '../backend/errors';
 import { toPowerupProposal } from '../backend/proposal';

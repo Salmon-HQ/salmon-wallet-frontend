@@ -56,7 +56,7 @@ import {
   SINK_EXIT_SCALE,
   SINK_FLOAT_TRAVEL,
   floatEntering,
-} from '../../utils/sinkAndFloat';
+} from '../../utils/sink-and-float';
 import { ChainSelector } from './ChainSelector';
 import { IconBubble } from '../IconBubble';
 import { ValueActionsRow } from '../ValueActionsRow';
@@ -88,6 +88,7 @@ export const BalanceHeader: React.FC<BalanceHeaderProps> = ({
   onReceivePress,
   onActivityPress,
   sendDisabled = false,
+  note,
   style,
   testID,
 }) => {
@@ -435,6 +436,11 @@ export const BalanceHeader: React.FC<BalanceHeaderProps> = ({
               </>
             }
           />
+          {note ? (
+            <Text testID="balance-note" style={styles.note}>
+              {note}
+            </Text>
+          ) : null}
         </View>
       </View>
     </GestureDetector>
@@ -479,5 +485,10 @@ const stylesFor = (t: Semantic) =>
       fontFamily: fontFamilyNative.bold,
       letterSpacing: letterSpacing.change,
       ...TABULAR,
+    },
+    note: {
+      fontSize: ms(fontSize.caption),
+      fontFamily: fontFamilyNative.medium,
+      color: t.text.secondary,
     },
   });

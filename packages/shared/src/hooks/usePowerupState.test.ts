@@ -92,4 +92,55 @@ describe('usePowerupState', () => {
     await waitFor(() => expect(mockStorage.getItem).toHaveBeenCalled());
     expect(result.current[0]).toBe(INITIAL);
   });
+
+  it('applies a write made before storage answered on top of what was stored', async () => {
+    let answer: (value: unknown) => void = () => {};
+    mockStorage.getItem.mockReturnValue(new Promise((resolve) => (answer = resolve)));
+    const { result } = renderHook(() => usePowerupState('payments', INITIAL));
+
+    act(() => result.current[1]((previous) => ({ requests: [...previous.requests, 'b'] })));
+    await act(async () => answer({ payments: { requests: ['a'] }, swap: { kept: true } }));
+
+    await waitFor(() =>
+      expect(mockStorage.setItem).toHaveBeenCalledWith('salmon_powerup_state', {
+        payments: { requests: ['a', 'b'] },
+        swap: { kept: true },
+      })
+    );
+  });
+
+  it('never writes over a stored state it could not read', async () => {
+    // A failed read leaves nothing in memory. Saving that would replace every
+    // Powerup's stored state with the one new slice.
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    mockStorage.getItem.mockRejectedValue(new Error('storage unavailable'));
+    const { result } = renderHook(() => usePowerupState('payments', INITIAL));
+    await waitFor(() => expect(mockStorage.getItem).toHaveBeenCalledTimes(1));
+
+    await act(async () => result.current[1]({ requests: ['b'] }));
+
+    expect(mockStorage.getItem).toHaveBeenCalledTimes(2);
+    expect(mockStorage.setItem).not.toHaveBeenCalled();
+    expect(result.current[0]).toEqual({ requests: ['b'] });
+    error.mockRestore();
+  });
+
+  it('saves again once the stored state can be read', async () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    mockStorage.getItem.mockRejectedValueOnce(new Error('storage unavailable'));
+    mockStorage.getItem.mockResolvedValue({ payments: { requests: ['a'] } });
+    const { result } = renderHook(() => usePowerupState('payments', INITIAL));
+    await waitFor(() => expect(mockStorage.getItem).toHaveBeenCalledTimes(1));
+
+    await act(async () =>
+      result.current[1]((previous) => ({ requests: [...previous.requests, 'b'] }))
+    );
+
+    await waitFor(() =>
+      expect(mockStorage.setItem).toHaveBeenCalledWith('salmon_powerup_state', {
+        payments: { requests: ['a', 'b'] },
+      })
+    );
+    error.mockRestore();
+  });
 });

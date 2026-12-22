@@ -22,12 +22,13 @@ import {
   getShortAddress,
   noventiaAddressUrl,
   noventiaProofUrl,
+  recipientAdviceDisplay,
   spacing,
   type NoventiaProof,
 } from '@salmon/shared';
 
 import { useSemantic } from '../../theme/ThemeProvider';
-import { TextButton } from '../Button';
+import { TextButton } from '../TextButton';
 import { WarningNotice } from '../WarningNotice';
 import type { RecipientCheckNoticeProps } from './types';
 
@@ -122,16 +123,16 @@ export function RecipientCheckNotice({
     );
   }
 
-  const blocks = advice.decision === 'block';
+  const display = recipientAdviceDisplay(advice, holdsConfirm);
   return (
     <WarningNotice
-      tone={blocks ? 'error' : 'warning'}
-      title={t(blocks ? 'send.noventia.blockTitle' : 'send.noventia.reviewTitle')}
+      tone={display.tone}
+      title={t(display.titleKey)}
       testID={testID}
       style={style}
       className={className}
       action={
-        blocks && holdsConfirm ? (
+        display.offersSendAnyway ? (
           <TextButton testID={`${testID}-send-anyway`} onPress={onSendAnyway}>
             {t('send.noventia.sendAnyway')}
           </TextButton>
@@ -139,7 +140,7 @@ export function RecipientCheckNotice({
       }
     >
       <div data-testid={`${testID}-reason`}>{advice.reason.text}</div>
-      {blocks && (
+      {display.showsAddress && (
         <div
           data-testid={`${testID}-address`}
           style={{ fontFamily: fontFamily.mono, fontSize: fontSize.mono, marginTop: spacing.xxs }}

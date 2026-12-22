@@ -29,10 +29,10 @@ import { useAmountShortcuts, type UseAmountShortcutsResult } from '../../hooks/u
 import { useBalance } from '../../hooks/useBalance';
 import { useFiatLine } from '../../hooks/useFiatLine';
 import { useTokenCatalog } from '../../hooks/useTokenCatalog';
-import { searchTokens } from '../../api/services/tokens';
-import type { NetworkId, SolanaNetworkId } from '../../types/blockchain';
-import type { CatalogToken, TokenMetadata } from '../../types/token';
-import type { SendToken } from '../../types/ui/send-sheet';
+import { searchTokens } from '../../api';
+import type { NetworkId, SolanaNetworkId } from '../../types';
+import type { CatalogToken, TokenMetadata } from '../../types';
+import type { SendToken } from '../../types';
 import { SOL_CONSTANTS } from '../../utils/balance';
 import { formatTokenAmount } from '../../utils/formatting';
 import { getSolShortfall } from '../../utils/sol-fees';
@@ -203,6 +203,17 @@ export function sortNativeFirst(tokens: SwapToken[]): SwapToken[] {
 }
 
 const uiAmountOf = (amount: string, decimals: number): number => Number(amount) / 10 ** decimals;
+
+/**
+ * The typed amount as the backend reads one: digits on both sides of the dot
+ * and no more places than the token has. Extra places are cut, never rounded,
+ * the same way `toBaseUnits` reads the amount the build is checked against.
+ */
+export function amountToSend(typed: string, decimals: number): string {
+  const [whole, fraction = ''] = typed.split('.');
+  const kept = fraction.slice(0, Math.max(0, decimals));
+  return kept ? `${whole || '0'}.${kept}` : whole || '0';
+}
 
 const withSymbol = (value: number, symbol: string | undefined): string =>
   `${formatTokenAmount(value)} ${symbol ?? ''}`.trim();
@@ -586,7 +597,7 @@ export function useSwapScreenLogic({
       inputMint: payToken.address,
       outputMint: receiveToken.address,
       publicKey,
-      uiAmount: amount,
+      uiAmount: amountToSend(amount, payToken.decimals),
     };
     const facts = { payToken, receiveToken, amount };
     const propose = async (): Promise<TransactionProposal> => {

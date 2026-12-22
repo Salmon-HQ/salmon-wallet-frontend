@@ -15,6 +15,7 @@ import {
   mwaAuthorizedAccount,
   mwaDisplayName,
   mwaIconUrl,
+  isInsecureOrigin,
   mwaIdentityOrigin,
   mwaNetworkSwitch,
   mwaPrecheck,
@@ -59,6 +60,20 @@ describe('mwaChainToNetworkId', () => {
 
   it.each(['solana:testnet', 'testnet', 'ethereum:1', '', undefined])('refuses %s', (chain) => {
     expect(mwaChainToNetworkId(chain)).toBeNull();
+  });
+});
+
+describe('isInsecureOrigin', () => {
+  it.each([
+    ['http://dapp.example', true],
+    ['http://192.168.1.20:8080', true],
+    ['https://dapp.example', false],
+    ['http://localhost:5173', false],
+    ['http://127.0.0.1:3000', false],
+    ['http://[::1]:3000', false],
+    ['not an origin', false],
+  ])('%s → %s', (origin, insecure) => {
+    expect(isInsecureOrigin(origin)).toBe(insecure);
   });
 });
 

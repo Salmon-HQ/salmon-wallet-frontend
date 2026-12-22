@@ -38,4 +38,53 @@ describe('useAmountShortcuts', () => {
     expect(setAmount).toHaveBeenLastCalledWith('9');
     expect(result.current.selected).toBe('');
   });
+
+  describe('with a fee the send pays out of the same balance', () => {
+    const mount = (balance: number, decimals: number, reserve?: number) => {
+      const setAmount = vi.fn();
+      const view = renderHook(
+        ({ fee }: { fee?: number }) =>
+          useAmountShortcuts({ balance, decimals, setAmount, maxLabel: 'Max', reserve: fee }),
+        { initialProps: { fee: reserve } }
+      );
+      return { ...view, setAmount };
+    };
+
+    it('Max fills what is left after the fee', () => {
+      const { result, setAmount } = mount(0.001, 8, 0.00000452);
+      act(() => result.current.select('max'));
+      expect(setAmount).toHaveBeenLastCalledWith('0.00099548', 'max');
+    });
+
+    it('a fraction that still leaves the fee is not touched', () => {
+      const { result, setAmount } = mount(0.001, 8, 0.00000452);
+      act(() => result.current.select('50'));
+      expect(setAmount).toHaveBeenLastCalledWith('0.0005', '50');
+    });
+
+    it('refills a lit Max when the fee becomes known after the tap', () => {
+      // The fee is estimated only once the field holds an amount.
+      const { result, setAmount, rerender } = mount(0.001, 8, undefined);
+      act(() => result.current.select('max'));
+      expect(setAmount).toHaveBeenLastCalledWith('0.001', 'max');
+
+      rerender({ fee: 0.00000452 });
+
+      expect(setAmount).toHaveBeenLastCalledWith('0.00099548', 'max');
+      expect(result.current.selected).toBe('max');
+    });
+
+    it('does not touch an amount the user typed when the fee arrives', () => {
+      const { result, setAmount, rerender } = mount(0.001, 8, undefined);
+      act(() => result.current.onAmountChange('0.0002'));
+      rerender({ fee: 0.00000452 });
+      expect(setAmount).toHaveBeenLastCalledWith('0.0002');
+    });
+
+    it('fills zero, never a negative amount, when the fee is more than the balance', () => {
+      const { result, setAmount } = mount(0.000001, 8, 0.00000452);
+      act(() => result.current.select('max'));
+      expect(setAmount).toHaveBeenLastCalledWith('0', 'max');
+    });
+  });
 });

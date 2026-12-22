@@ -2,10 +2,10 @@
   "catalog": {
     "name": "Swap",
     "description": "Exchange one token for another",
-    "about": "Exchanges one Solana token for another in a single transaction you sign. Salmon prepares the transaction from the quote of a routing provider and shows you every number before you confirm; the swap runs on the network, between you and its programs. Salmon charges a 0.5% fee, shown as its own line.",
+    "about": "Exchanges one Solana token for another in a single transaction you sign. Salmon prepares the transaction from the quote of a routing provider and shows you every number before you confirm; the swap runs on the network, between you and its programs. Salmon's fee is shown on its own line before you confirm.",
     "usage": "Pick what you pay with, what you receive and how much. Review the quote, then sign.",
     "actions": {
-      "swap": "Exchange one token for another with a 0.5% Salmon fee"
+      "swap": "Exchange one token for another, with Salmon's fee shown on its own line"
     }
   },
   "pay_label": "You pay",

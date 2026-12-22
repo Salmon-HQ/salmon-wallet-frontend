@@ -17,14 +17,20 @@ import { useQuery } from '@tanstack/react-query';
 import {
   loadSolanaTransactionApprovalDetails,
   previewSolanaApprovalEffects,
+  readSolanaBatch,
 } from '../utils/dapp-approval';
-import type { SolanaTransactionApprovalDetails } from '../utils/dapp-approval';
-import { useTokenCatalog } from './useTokenCatalog';
-import type { EffectDetails, ResolveSymbolFn, TransactionEffects } from '../blockchain/solana';
-import type { SolanaAccount } from '../blockchain/solana';
-import type { DAppTransactionRequest } from '../types/dapp-approval';
-import type { DAppBatchItem } from '../types/ui/dapp-approval';
-import type { SolanaNetworkId } from '../types/blockchain';
+import type { SolanaTransactionApprovalDetails } from '../utils';
+import { useTokenCatalog, verifiedSymbolsByMint } from './useTokenCatalog';
+import type {
+  BatchItemReading,
+  EffectDetails,
+  ResolveSymbolFn,
+  TransactionEffects,
+} from '../blockchain';
+import type { SolanaAccount } from '../blockchain';
+import type { DAppTransactionRequest } from '../types';
+import type { DAppBatchItem } from '../types';
+import type { SolanaNetworkId } from '../types';
 import { formatBaseUnits } from '../utils/formatting';
 
 export interface UseSolanaTransactionApprovalParams {
@@ -90,6 +96,24 @@ export function applySymbols(
   return effects;
 }
 
+/** The same tickers, for one transaction of a batch. */
+function nameReading(
+  reading: BatchItemReading | null | undefined,
+  resolveSymbol: ResolveSymbolFn
+): BatchItemReading | null {
+  if (!reading) return null;
+  if (reading.kind === 'simulated') {
+    return { ...reading, effects: applySymbols(reading.effects, resolveSymbol)! };
+  }
+  return {
+    ...reading,
+    tokens: reading.tokens.map((token) => ({
+      ...token,
+      symbol: resolveSymbol(token.mint) ?? null,
+    })),
+  };
+}
+
 /** Lamports as a trimmed SOL string, or `null` when the amount is not known. */
 function formatLamports(lamports: number | null | undefined): string | null {
   if (lamports == null) return null;
@@ -143,6 +167,14 @@ export function useSolanaTransactionApproval({
     staleTime: Infinity,
   });
 
+  const readings = useQuery({
+    queryKey: ['dapp-approval-batch', { accountId, fingerprint }],
+    queryFn: () => readSolanaBatch(account as SolanaAccount, request as DAppTransactionRequest),
+    enabled: isEnabled && request?.method === 'signAllTransactions',
+    retry: false,
+    staleTime: Infinity,
+  });
+
   // The verified-token catalogue: cached, shared, and free here.
   // A preview never waits for it, and never fails because of it.
   const { tokens } = useTokenCatalog({
@@ -150,11 +182,15 @@ export function useSolanaTransactionApproval({
     enabled: isEnabled,
   });
 
-  const namedEffects = useMemo(() => {
-    if (resolveSymbol) return applySymbols(effects.data ?? null, resolveSymbol);
-    const catalog = new Map(tokens.map((token) => [token.address, token.symbol]));
-    return applySymbols(effects.data ?? null, (mint) => catalog.get(mint));
-  }, [effects.data, resolveSymbol, tokens]);
+  const symbolOf = useMemo<ResolveSymbolFn>(() => {
+    if (resolveSymbol) return resolveSymbol;
+    const catalog = verifiedSymbolsByMint(tokens);
+    return (mint) => catalog.get(mint);
+  }, [resolveSymbol, tokens]);
+  const namedEffects = useMemo(
+    () => applySymbols(effects.data ?? null, symbolOf),
+    [effects.data, symbolOf]
+  );
 
   const feeSol = useMemo(
     () => formatLamports(details.data?.feeLamports),
@@ -170,12 +206,13 @@ export function useSolanaTransactionApproval({
   const batch = useMemo(
     () =>
       transactions && transactions.length > 1
-        ? transactions.map(({ instructionCount, feeLamports }) => ({
+        ? transactions.map(({ instructionCount, feeLamports }, index) => ({
             instructionCount,
             feeSol: formatLamports(feeLamports),
+            reading: nameReading(readings.data?.[index], symbolOf),
           }))
         : null,
-    [transactions]
+    [transactions, readings.data, symbolOf]
   );
 
   return {

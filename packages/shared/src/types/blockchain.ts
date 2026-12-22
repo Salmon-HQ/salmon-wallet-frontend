@@ -9,19 +9,11 @@
  * @module types/blockchain
  */
 
-import type { SolanaAccount, WatchOnlySolanaAccount } from '../blockchain/solana';
-import type { BitcoinAccount } from '../blockchain/bitcoin';
-import type { EthereumAccount } from '../blockchain/ethereum';
+import type { SolanaAccount, WatchOnlySolanaAccount } from '../blockchain';
+import type { BitcoinAccount } from '../blockchain';
+import type { EthereumAccount } from '../blockchain';
+import type { BlockchainType } from '../config';
 import type { NetworkCapabilities } from './settings';
-
-/**
- * Supported blockchain identifiers.
- *
- * Previously duplicated as `BlockchainType` (useAddressValidation, useAddressbook,
- * useBalance, useTransactions), `ChainType` (useMultiChainTokens),
- * `SendBlockchainType` (useSendTransaction).
- */
-export type BlockchainType = 'solana' | 'bitcoin' | 'ethereum';
 
 /**
  * Unified blockchain account type that can represent accounts from any
@@ -207,8 +199,13 @@ export interface DataAttribution {
   url: string;
 }
 
-/** Why a Powerup the backend lists is switched off (spec 029 §5.2). */
-export type PowerupDisabledReason = 'region' | 'maintenance' | 'deprecated';
+/**
+ * Why a Powerup the backend lists is switched off (spec 029 §5.2).
+ * `region_unknown` is the wallet's own reading of `region` with the backend's
+ * `countryUnknown` flag: the country could not be worked out, so no region
+ * was decided.
+ */
+export type PowerupDisabledReason = 'region' | 'region_unknown' | 'maintenance' | 'deprecated';
 
 /** One entry of a network's Powerups kill switch. */
 export interface NetworkPowerupSwitch {

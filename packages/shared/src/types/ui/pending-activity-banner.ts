@@ -5,7 +5,24 @@
  * state survives navigation, lock and restart, and this is where the user can
  * see that it did.
  */
-import type { PendingActivityItem } from '../../hooks/usePendingActivity';
+import type { SignatureOutcome } from '../../blockchain';
+
+export type PendingActivityKind = 'send';
+
+export interface PendingActivityItem {
+  /** Stable identity: a signature. */
+  id: string;
+  kind: PendingActivityKind;
+  /** The type `PendingTransactionStatus` stands for, so the row and the context stay in step. */
+  status: SignatureOutcome;
+  /**
+   * Amounts, symbols or a reference id — never prose, so it can sit beside
+   * translated copy without needing translation itself.
+   */
+  detail?: string;
+  /** Whether the user may clear this row. */
+  dismissible: boolean;
+}
 
 export interface PendingActivityBannerPropsBase<TStyle> {
   /** Rows to show, in-flight and recently resolved. Empty renders nothing. */

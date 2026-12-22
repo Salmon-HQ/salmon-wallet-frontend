@@ -24,12 +24,12 @@ import {
 } from '@salmon/shared';
 import { useAnnounce } from '../../../hooks/useAnnounce';
 import { useBottomSheetChrome } from '../../../hooks/useBottomSheetChrome';
-import { sheetBodyStyles } from '../BottomSheetContainer/sheetBodyStyles';
+import { sheetBodyStyles } from '../BottomSheetContainer/sheet-body-styles';
 import { BottomSheetContainer, SheetTitle } from '../BottomSheetContainer';
 import { Card } from '../Card';
-import { HoldToApproveButton } from '../Button/HoldToCopyButton';
-import { PrimaryButton } from '../Button/PrimaryButton';
-import { SecondaryButton } from '../Button/SecondaryButton';
+import { HoldToApproveButton } from '../HoldToCopyButton/HoldToCopyButton';
+import { PrimaryButton } from '../PrimaryButton/PrimaryButton';
+import { SecondaryButton } from '../SecondaryButton/SecondaryButton';
 import { PasswordInput } from '../PasswordInput';
 import { useSemantic, useThemedStyles } from '../../theme/useThemedStyles';
 

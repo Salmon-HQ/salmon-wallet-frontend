@@ -7,8 +7,8 @@
  * bare address on any chain classifies as it always did.
  */
 import { isAddress } from '@solana/kit';
-import { BitcoinAccount } from '../blockchain/bitcoin/BitcoinAccount';
-import { EthereumAccount } from '../blockchain/ethereum/EthereumAccount';
+import { BitcoinAccount } from '../blockchain/bitcoin/bitcoin-account';
+import { EthereumAccount } from '../blockchain/ethereum/ethereum-account';
 import {
   isTransferRequestUri,
   parseTransferRequest,
@@ -19,7 +19,7 @@ import {
   parseTransactionRequestLink,
   type TransactionRequestLink,
 } from '../blockchain/solana/transaction-request';
-import type { BlockchainType } from '../types/blockchain';
+import type { BlockchainType } from '../config';
 
 const VALIDATORS: Record<BlockchainType, (address: string) => boolean> = {
   solana: (address) => isAddress(address),

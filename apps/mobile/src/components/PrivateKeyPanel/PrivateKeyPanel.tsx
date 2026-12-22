@@ -33,7 +33,8 @@ import {
   type Semantic,
 } from '@salmon/shared';
 import { useThemedStyles } from '../../theme/useThemedStyles';
-import { PrimaryButton, SecondaryButton } from '../Button';
+import { PrimaryButton } from '../PrimaryButton';
+import { SecondaryButton } from '../SecondaryButton';
 import { Card } from '../Card';
 import { Chip } from '../Chip';
 import { ConfirmSheet } from '../ConfirmSheet';
@@ -45,7 +46,7 @@ import { WarningNotice } from '../WarningNotice';
 import { SettingsScreenLayout } from '../SettingsScreenLayout';
 import { secretClipboard } from '../../../hooks/useSecretClipboard';
 import { useSecretScreen } from '../../../hooks/useSecretScreen';
-import { BitcoinSvgIcon, EthereumSvgIcon, SolanaSvgIcon } from '../Icon/SvgIcons';
+import { BitcoinSvgIcon, EthereumSvgIcon, SolanaSvgIcon } from '../Icon/Icon';
 
 // ============================================================================
 // Chain identity

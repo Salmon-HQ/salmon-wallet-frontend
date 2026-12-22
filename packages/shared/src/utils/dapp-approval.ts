@@ -26,11 +26,12 @@ import type {
   V1TransactionConfig,
 } from '@solana/kit';
 import { address } from '@solana/addresses';
-import { fetchAndMergeNetworkConfigs } from '../hooks/useAvailableNetworks';
+import { fetchAndMergeNetworkConfigs } from '../blockchain/network-configs';
 import {
   buildOffchainMessageV1,
   parseOffchainMessageV1,
   previewTransactionEffects,
+  readTransactionReach,
   signOffchainMessage,
   signSiwsMessage,
 } from '../blockchain/solana';
@@ -43,11 +44,12 @@ import {
   signTransactionsWith,
 } from '../blockchain/solana/signing';
 import type {
+  BatchItemReading,
   ResolveSymbolFn,
   SolanaAccount,
   SolanaSignInInputFields,
   TransactionEffects,
-} from '../blockchain/solana';
+} from '../blockchain';
 import type {
   DAppSignAllTransactionsApprovalPayload,
   DAppSignInApprovalPayload,
@@ -56,7 +58,7 @@ import type {
   DAppSignTransactionApprovalPayload,
   DAppSignAndSendTransactionApprovalPayload,
   DAppTransactionRequest,
-} from '../types/dapp-approval';
+} from '../types';
 
 export interface DecodedDAppMessage {
   text: string;
@@ -472,7 +474,25 @@ async function previewApprovalEffects(
     };
   }
 
-  const encodedMessage = encodedMessages[0] ?? '';
+  return previewEncodedMessage(account, encodedMessages[0] ?? '', options);
+}
+
+/** The message with every signature slot empty, as the node takes it for a preview. */
+function unsignedWireTransaction(encodedMessage: string): Base64EncodedWireTransaction {
+  const { messageBytes, message } = buildTransactionFromEncodedMessage(encodedMessage);
+  const unsigned = getTransactionEncoder().encode({
+    messageBytes: messageBytes as ReadonlyUint8Array as TransactionMessageBytes,
+    signatures: emptySignatureMap(message),
+  });
+  return getBase64Decoder().decode(unsigned) as Base64EncodedWireTransaction;
+}
+
+async function previewEncodedMessage(
+  account: SolanaAccount,
+  encodedMessage: string,
+  options: { resolveSymbol?: ResolveSymbolFn }
+): Promise<TransactionEffects> {
+  const previewedAccount = address(account.getReceiveAddress());
   if (!encodedMessage) {
     return {
       kind: 'undetermined',
@@ -484,12 +504,7 @@ async function previewApprovalEffects(
 
   let wireTransaction: Base64EncodedWireTransaction;
   try {
-    const { messageBytes, message } = buildTransactionFromEncodedMessage(encodedMessage);
-    const unsigned = getTransactionEncoder().encode({
-      messageBytes: messageBytes as ReadonlyUint8Array as TransactionMessageBytes,
-      signatures: emptySignatureMap(message),
-    });
-    wireTransaction = getBase64Decoder().decode(unsigned) as Base64EncodedWireTransaction;
+    wireTransaction = unsignedWireTransaction(encodedMessage);
   } catch (error) {
     return {
       kind: 'undetermined',
@@ -507,6 +522,56 @@ async function previewApprovalEffects(
     ...options,
     strict: true,
   });
+}
+
+/**
+ * What can be said about each transaction of a batch, in signing order; empty
+ * for a single transaction.
+ *
+ * The first runs on the state the chain is in, so it is simulated like a lone
+ * transaction. Each later one runs on whatever the ones before it leave, which
+ * no simulation of it alone can know, so it gets the ceiling instead: what it
+ * is able to move, read from the accounts it declares. `null` where neither
+ * could be read; the screen then says only what the message itself shows.
+ */
+export async function readSolanaBatch(
+  account: SolanaAccount,
+  request: DAppTransactionRequest,
+  options: { resolveSymbol?: ResolveSymbolFn } = {}
+): Promise<(BatchItemReading | null)[]> {
+  const encodedMessages =
+    request.method === 'signAllTransactions' ? (request.params?.messages ?? []) : [];
+  if (encodedMessages.length < 2) return [];
+  // A signature that never expires lands on a state nobody can read today.
+  if (encodedMessages.some(usesDurableNonce)) return encodedMessages.map(() => null);
+  await fetchAndMergeNetworkConfigs();
+  const owner = address(account.getReceiveAddress());
+
+  return Promise.all(
+    encodedMessages.map(async (encodedMessage, index): Promise<BatchItemReading | null> => {
+      // The same cap as the fee reads: the size of a batch is the site's choice.
+      if (index >= MAX_FEE_READS) return null;
+      try {
+        // Whatever the simulation answers is the first one's line, a reason
+        // it could not tell included: a ceiling would word that reason away.
+        if (index === 0) {
+          return {
+            kind: 'simulated',
+            effects: await previewEncodedMessage(account, encodedMessage, options),
+          };
+        }
+        const reach = await readTransactionReach(
+          account.getRpc(),
+          unsignedWireTransaction(encodedMessage),
+          owner
+        );
+        return reach && { kind: 'reach', ...reach };
+      } catch (error) {
+        console.warn('[dapp-approval] batch reading failed', error);
+        return null;
+      }
+    })
+  );
 }
 
 export async function approveSolanaSignMessage(

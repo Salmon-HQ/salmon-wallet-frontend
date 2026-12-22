@@ -3,7 +3,7 @@
  * transaction (spec 043, data-model.md §MerchantPaymentState).
  *
  * The link names the merchant; this hook asks it for its label and icon,
- * posts the user's address, checks the transaction it gets back, previews it
+ * waits for the user to agree, posts the user's address, checks the transaction it gets back, previews it
  * as a dApp transaction, and hands core's confirmation screen a received
  * proposal. Every decision lives here, so the twins only draw the sheet this
  * returns. Lint-blocked for Powerups: it reaches core's received door.
@@ -22,7 +22,7 @@ import {
   type TransactionRequestRefusal,
 } from '../blockchain/solana/transaction-request';
 import { prepareMerchantTransaction } from '../blockchain/solana/transaction-request-checks';
-import type { SolanaAccount } from '../blockchain/solana/SolanaAccount';
+import type { SolanaAccount } from '../blockchain';
 import { SolanaOutcomeUnknownError } from '../blockchain/solana/confirm';
 import { useRequestReceivedSignature } from '../core/confirmation/received';
 import {
@@ -36,17 +36,14 @@ import {
 import { dappTransactionDisplay, dappTransactionGate } from '../utils/dapp-transaction-display';
 import { formatBaseUnits } from '../utils/formatting';
 import { isSignableSolanaAccount } from '../utils/account';
-import type { BlockchainAccount } from '../types/blockchain';
-import type { TransactionEffects } from '../blockchain/solana/simulation-types';
-import type { SolanaNetworkId } from '../types/blockchain';
-import type { DAppSignAndSendTransactionRequest } from '../types/dapp-approval';
-import type {
-  SolanaPayRequestPropsBase,
-  SolanaPayRequestSheetPropsBase,
-} from '../types/ui/solana-pay-request-sheet';
+import type { BlockchainAccount } from '../types';
+import type { TransactionEffects } from '../blockchain';
+import type { SolanaNetworkId } from '../types';
+import type { DAppSignAndSendTransactionRequest } from '../types';
+import type { SolanaPayRequestPropsBase, SolanaPayRequestSheetPropsBase } from '../types';
 import { useAccountsContext } from '../contexts/AccountsContext';
 import { applySymbols } from './useSolanaTransactionApproval';
-import { useTokenCatalog } from './useTokenCatalog';
+import { useTokenCatalog, verifiedSymbolsByMint } from './useTokenCatalog';
 
 export interface MerchantIdentity {
   domain: string;
@@ -58,6 +55,8 @@ export type MerchantPaymentState =
   | { phase: 'idle' }
   | { phase: 'refused'; reason: TransactionRequestRefusal; merchant: MerchantIdentity }
   | { phase: 'loadingDetails'; merchant: MerchantIdentity }
+  /** The merchant is known; the address goes to it only once the user agrees. */
+  | { phase: 'awaitingConsent'; merchant: MerchantIdentity }
   | { phase: 'loadingTransaction'; merchant: MerchantIdentity }
   | { phase: 'preparing'; merchant: MerchantIdentity }
   | { phase: 'reviewing'; merchant: MerchantIdentity }
@@ -94,6 +93,8 @@ function sheetPhase(state: MerchantPaymentState): SolanaPayRequestSheetPropsBase
     case 'loadingDetails':
     case 'loadingTransaction':
       return 'contacting';
+    case 'awaitingConsent':
+      return 'consent';
     case 'preparing':
       return 'preparing';
     case 'failed':
@@ -127,6 +128,22 @@ async function lacksSolForFee(
   } catch {
     return false;
   }
+}
+
+/**
+ * How long the wallet's own node may take over one preparation (the checks,
+ * the fee, the preview, the balance). They are reads, so giving up is safe,
+ * and the node client has no limit of its own.
+ */
+const NODE_TIMEOUT_MS = 20_000;
+
+/** `work`, or a plain failure once the limit passes: read as the network failing. */
+function withinNodeTimeout<T>(work: Promise<T>): Promise<T> {
+  let timer: ReturnType<typeof setTimeout>;
+  const limit = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => reject(new Error('Solana node timed out')), NODE_TIMEOUT_MS);
+  });
+  return Promise.race([work, limit]).finally(() => clearTimeout(timer));
 }
 
 /** Tells two builds of one payment apart, even within the same millisecond. */
@@ -170,6 +187,21 @@ function asRefusal(error: unknown): TransactionRequestError {
   return new TransactionRequestError('networkUnavailable');
 }
 
+/**
+ * The sheet's one main button: Continue while it asks, Try again after a
+ * failure a second try can cure. The hook offers one or the other, never both.
+ */
+export function solanaPaySheetAction({
+  onContinue,
+  onRetry,
+}: Pick<SolanaPayRequestSheetPropsBase, 'onContinue' | 'onRetry'>) {
+  if (onContinue) {
+    return { testID: 'solana-pay-continue', labelKey: 'actions.continue', onPress: onContinue };
+  }
+  if (onRetry) return { testID: 'solana-pay-retry', labelKey: 'solanaPay.retry', onPress: onRetry };
+  return null;
+}
+
 function identity(details: MerchantDetails): MerchantIdentity {
   return { domain: details.domain, label: details.label, icon: details.iconToRender };
 }
@@ -187,6 +219,11 @@ export function useSolanaPayTransactionRequest({
     null
   );
 
+  /** What Continue goes on with, while the sheet asks. */
+  const consentRef = useRef<{ link: TransactionRequestLink; details: MerchantDetails } | null>(
+    null
+  );
+
   const solanaAccount: SolanaAccount | null =
     account && isSignableSolanaAccount(account) ? account : null;
   const networkId = solanaAccount?.network?.id as SolanaNetworkId | undefined;
@@ -194,7 +231,7 @@ export function useSolanaPayTransactionRequest({
   const { tokens } = useTokenCatalog({ networkId, enabled: !!solanaAccount });
   const catalogRef = useRef(new Map<string, string>());
   useEffect(() => {
-    catalogRef.current = new Map(tokens.map((token) => [token.address, token.symbol]));
+    catalogRef.current = verifiedSymbolsByMint(tokens);
   }, [tokens]);
 
   useEffect(() => () => attemptRef.current?.abort(), []);
@@ -203,6 +240,7 @@ export function useSolanaPayTransactionRequest({
     attemptRef.current?.abort();
     attemptRef.current = null;
     retryRef.current = null;
+    consentRef.current = null;
     setState({ phase: 'idle' });
   }, []);
 
@@ -228,7 +266,9 @@ export function useSolanaPayTransactionRequest({
         if (signal.aborted) return null;
         onAnswer();
 
-        const prepared = await prepareMerchantTransaction(rpc, signer, response.transaction);
+        const prepared = await withinNodeTimeout(
+          prepareMerchantTransaction(rpc, signer, response.transaction)
+        );
         if (signal.aborted) return null;
         const request: DAppSignAndSendTransactionRequest = {
           id: `solana-pay-${Date.now()}-${(buildCount += 1)}`,
@@ -240,16 +280,20 @@ export function useSolanaPayTransactionRequest({
         };
         // The review opens only once the preview answered: the merchant
         // controls the bytes, so "still simulating" is never signable.
-        const [approval, rawEffects] = await Promise.all([
-          loadSolanaTransactionApprovalDetails(wallet, request),
-          previewSolanaApprovalEffects(wallet, request),
-        ]);
+        const [approval, rawEffects] = await withinNodeTimeout(
+          Promise.all([
+            loadSolanaTransactionApprovalDetails(wallet, request),
+            previewSolanaApprovalEffects(wallet, request),
+          ])
+        );
         if (signal.aborted) return null;
         const effects = applySymbols(rawEffects, (mint) => catalogRef.current.get(mint));
         const gate = dappTransactionGate({ effects, effectsLoading: false, parsingError: null });
         const short =
           !prepared.sponsored &&
-          (await lacksSolForFee(wallet, signer, BigInt(approval.feeLamports ?? 0), effects));
+          (await withinNodeTimeout(
+            lacksSolForFee(wallet, signer, BigInt(approval.feeLamports ?? 0), effects)
+          ));
         if (signal.aborted) return null;
         const { label } = details;
         const display = {
@@ -324,6 +368,7 @@ export function useSolanaPayTransactionRequest({
     (link: TransactionRequestLink, known: MerchantDetails | null) => {
       attemptRef.current?.abort();
       retryRef.current = null;
+      consentRef.current = null;
       if (!solanaAccount || !networkId) {
         setState({ phase: 'refused', reason: 'watchOnly', merchant: { domain: link.host } });
         return;
@@ -344,7 +389,11 @@ export function useSolanaPayTransactionRequest({
           details = await fetchMerchantDetails(link, { signal });
           // A closed sheet ends the flow: no further request leaves the device.
           if (signal.aborted) return;
-          merchant = identity(details);
+          // The POST carries the address, so it waits for Continue. A retry
+          // of a failed POST comes with the details and is not asked again.
+          consentRef.current = { link, details };
+          update({ phase: 'awaitingConsent', merchant: identity(details) });
+          return;
         }
         update({ phase: 'loadingTransaction', merchant });
         const proposal = await buildProposal(solanaAccount, networkId, link, details, signal, () =>
@@ -393,6 +442,10 @@ export function useSolanaPayTransactionRequest({
   );
 
   const start = useCallback((link: TransactionRequestLink) => attempt(link, null), [attempt]);
+  const agree = useCallback(() => {
+    const asked = consentRef.current;
+    if (asked) attempt(asked.link, asked.details);
+  }, [attempt]);
   const retry = useCallback(() => {
     const resume = retryRef.current;
     if (resume) attempt(resume.link, resume.details);
@@ -418,9 +471,10 @@ export function useSolanaPayTransactionRequest({
         state.phase === 'failed' && 'reason' in state && RETRYABLE.has(state.reason)
           ? retry
           : undefined,
+      onContinue: state.phase === 'awaitingConsent' ? agree : undefined,
       onClose: close,
     };
-  }, [state, close, retry]);
+  }, [state, close, retry, agree]);
 
   return { state, sheet, start, close };
 }

@@ -38,12 +38,15 @@ import {
   loadSolanaTransactionApprovalDetails,
   parseOffchainMessageForApproval,
   previewSolanaApprovalEffects,
+  readSolanaBatch,
   serializeSignedTransactionFromApproval,
   TransactionLookalikeMessageError,
   UnsupportedTransactionVersionError,
 } from './dapp-approval';
 
-vi.mock('../hooks/useAvailableNetworks', () => ({
+import { fetchAndMergeNetworkConfigs } from '../blockchain/network-configs';
+
+vi.mock('../blockchain/network-configs', () => ({
   fetchAndMergeNetworkConfigs: vi.fn().mockResolvedValue(true),
 }));
 
@@ -1342,6 +1345,102 @@ describe('previewSolanaApprovalEffects', () => {
     expect(simulateTransaction).not.toHaveBeenCalled();
   });
 
+  describe('readSolanaBatch', () => {
+    const SYSTEM = '11111111111111111111111111111111';
+    const sol = (lamports: bigint) => ({ lamports, owner: SYSTEM, data: ['', 'base64'] });
+    const holding = (lamports: bigint) => (addresses: readonly string[]) =>
+      addresses.map((key) => sol(key === payer.publicKey.toBase58() ? lamports : 1n));
+    const node = () => ({
+      getMultipleAccounts: vi.fn((addresses: readonly string[]) => ({
+        send: async () => ({ context: { slot: 1n }, value: holding(2_000_000_000n)(addresses) }),
+      })),
+      simulateTransaction: vi.fn(
+        (_wire: unknown, config: { accounts: { addresses: readonly string[] } }) => ({
+          send: async () => ({
+            value: {
+              err: null,
+              logs: [`Program ${SYSTEM} success`],
+              fee: 5_000n,
+              accounts: holding(1_999_994_999n)(config.accounts.addresses),
+            },
+          }),
+        })
+      ),
+    });
+    const batch = (messages: string[]) =>
+      ({ id: 'req-batch', method: 'signAllTransactions', params: { messages } }) as const;
+
+    it('simulates the first transaction and reads what each later one is able to move', async () => {
+      const rpc = node();
+
+      const readings = await readSolanaBatch(
+        account(rpc),
+        batch([encodedMessage(), encodedMessage(), encodedMessage()])
+      );
+
+      expect(readings[0]).toMatchObject({
+        kind: 'simulated',
+        effects: { kind: 'effects', sol: { lamports: -5_001n } },
+      });
+      expect(readings.slice(1)).toEqual([
+        { kind: 'reach', lamports: 2_000_000_000n, tokens: [] },
+        { kind: 'reach', lamports: 2_000_000_000n, tokens: [] },
+      ]);
+      // Only the first runs on the state the chain is in.
+      expect(rpc.simulateTransaction).toHaveBeenCalledTimes(1);
+    });
+
+    it('keeps the first transaction on its simulation even when that could not tell what it does', async () => {
+      const rpc = {
+        ...node(),
+        simulateTransaction: vi.fn(() => ({
+          send: async () => {
+            throw new Error('node down');
+          },
+        })),
+      };
+
+      const [first] = await readSolanaBatch(
+        account(rpc),
+        batch([encodedMessage(), encodedMessage()])
+      );
+
+      expect(first).toMatchObject({ kind: 'simulated', effects: { kind: 'undetermined' } });
+    });
+
+    it('reads nothing for a single transaction, which has its own preview', async () => {
+      expect(
+        await readSolanaBatch(account(node()), {
+          id: 'req-one',
+          method: 'signTransaction',
+          params: { message: encodedMessage() },
+        })
+      ).toEqual([]);
+    });
+
+    it('leaves a transaction without a reading when the node does not answer for it', async () => {
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+      const rpc = {
+        ...node(),
+        getMultipleAccounts: vi.fn(() => ({
+          send: async () => {
+            throw new Error('RPC unavailable');
+          },
+        })),
+      };
+
+      const [first, second] = await readSolanaBatch(
+        account(rpc),
+        batch([encodedMessage(), encodedMessage()])
+      );
+
+      // The first says its simulation could not run; the second says nothing.
+      expect(first).toMatchObject({ kind: 'simulated', effects: { kind: 'undetermined' } });
+      expect(second).toBeNull();
+      warn.mockRestore();
+    });
+  });
+
   it('reports a request with no message as undetermined, never as no-effect', async () => {
     const effects = await previewSolanaApprovalEffects(account(), {
       id: 'req-empty',
@@ -1426,6 +1525,19 @@ describe('previewSolanaApprovalEffects', () => {
     expect(simulateTransaction).not.toHaveBeenCalled();
   });
 
+  it('reads nothing about a batch that carries a never-expiring transaction', async () => {
+    const getMultipleAccounts = vi.fn();
+
+    expect(
+      await readSolanaBatch(account({ getMultipleAccounts }), {
+        id: 'req-nonce-batch',
+        method: 'signAllTransactions',
+        params: { messages: [encodedMessage(), noncedMessage()] },
+      })
+    ).toEqual([null, null]);
+    expect(getMultipleAccounts).not.toHaveBeenCalled();
+  });
+
   it('names a never-expiring transaction inside a batch too', async () => {
     const effects = await previewSolanaApprovalEffects(account(), {
       id: 'req-nonce-batch',
@@ -1483,5 +1595,11 @@ describe('previewSolanaApprovalEffects', () => {
     // The node returned no post-execution state, which is uncertainty and must
     // never collapse into "nothing happens".
     expect(effects.kind).toBe('undetermined');
+  });
+});
+
+describe('the network-config stub', () => {
+  it('replaces the merge, so no test here rewrites the network tables', () => {
+    expect(vi.isMockFunction(fetchAndMergeNetworkConfigs)).toBe(true);
   });
 });

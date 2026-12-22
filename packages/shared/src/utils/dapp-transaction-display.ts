@@ -4,13 +4,9 @@
  * `TransactionEffectsCard`: every balance that moves is named, a token without
  * a ticker shows its mint, and "could not tell" never reads as "nothing happens".
  */
-import type {
-  EffectDetails,
-  TransactionEffects,
-  UndeterminedReason,
-} from '../blockchain/solana/simulation-types';
-import type { ConfirmationRow, ProposalDisplay } from '../core/confirmation/types';
-import type { DAppBatchItem, SigningAccount } from '../types/ui/dapp-approval';
+import type { EffectDetails, TransactionEffects, UndeterminedReason } from '../blockchain';
+import type { ConfirmationRow, ProposalDisplay } from '../core';
+import type { DAppBatchItem, SigningAccount } from '../types';
 import { formatBaseUnits } from './formatting';
 import { getShortAddress } from './address';
 
@@ -119,6 +115,51 @@ function approvalsText(t: Translate, details: EffectDetails): string | undefined
     .join('\n\n');
 }
 
+/**
+ * One transaction of a batch, in a line: what its simulation shows, or what
+ * it is able to move. `null` when there is no reading to word.
+ */
+export function batchItemReadingText(
+  reading: DAppBatchItem['reading'],
+  t: Translate
+): string | null {
+  if (!reading) return null;
+  if (reading.kind === 'reach') {
+    const assets = [
+      ...(reading.lamports
+        ? [{ amount: reading.lamports, decimals: SOL_DECIMALS, asset: 'SOL' }]
+        : []),
+      ...reading.tokens.map((token) => ({
+        amount: token.amount,
+        decimals: token.decimals,
+        asset: token.symbol ?? token.mint,
+      })),
+    ].map(({ amount, decimals, asset }) =>
+      t('dapp.batch_up_to', { amount: formatBaseUnits(amount, decimals), asset })
+    );
+    // The ceiling is of SOL and tokens only, and both wordings say so: a
+    // signature also controls what this reading cannot see.
+    const reach = assets.length
+      ? t('dapp.batch_can_move', { assets: assets.join(', ') })
+      : t('dapp.batch_reach_empty');
+    return `${reach} ${t('dapp.batch_reach_caveat')}`;
+  }
+
+  const { effects } = reading;
+  if (effects.kind === 'no-effect') return t('dapp.effects_none_title');
+  if (effects.kind === 'transaction-would-fail') return t('dapp.effects_would_fail_title');
+  const details = effects.kind === 'effects' ? effects : effects.known;
+  const line = details && simulatedMovementLine(details);
+  return [
+    line && t('dapp.batch_simulated', { line }),
+    details && approvalsText(t, details),
+    // What the simulation could not account for is said beside its numbers.
+    effects.kind === 'undetermined' && t(UNDETERMINED_REASON_KEYS[effects.reason]),
+  ]
+    .filter(Boolean)
+    .join('\n');
+}
+
 export function dappTransactionDisplay(
   input: DAppTransactionDisplayInput,
   t: Translate
@@ -165,6 +206,17 @@ export function dappTransactionDisplay(
       title: t('dapp.effects_undetermined_title'),
       body: `${t(UNDETERMINED_REASON_KEYS[effects.reason])}\n\n${t('dapp.effects_undetermined_body')}`,
     };
+  }
+
+  for (const [index, item] of (input.batch ?? []).entries()) {
+    const reading = batchItemReadingText(item.reading, t);
+    if (reading) {
+      rows.push({
+        label: t('dapp.batch_item', { number: index + 1 }),
+        value: reading,
+        stacked: true,
+      });
+    }
   }
 
   if (input.message) rows.push({ label: t('solanaPay.message'), value: input.message });

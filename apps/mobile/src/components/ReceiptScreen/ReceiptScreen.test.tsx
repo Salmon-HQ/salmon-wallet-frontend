@@ -27,8 +27,8 @@ jest.mock('expo-haptics', () => ({
 jest.mock('@salmon/shared', () =>
   require('../../../test-utils/sharedWith').sharedWith({
     ...jest.requireActual('../../../test-utils/themeTokens'),
-    ...jest.requireActual('@salmon/shared/src/theme/onboardingGrid'),
-    ...jest.requireActual('@salmon/shared/src/motion/sinkFloat'),
+    ...jest.requireActual('@salmon/shared/src/theme/onboarding-grid'),
+    ...jest.requireActual('@salmon/shared/src/motion/sink-float'),
     useWaitGate: (active: boolean) => active,
     useWaitExit: (showWait: boolean) => ({ held: showWait, onExited: () => {} }),
   })
@@ -46,7 +46,7 @@ jest.mock('react-native-reanimated', () => {
   };
 });
 
-jest.mock('../../utils/sinkAndFloat', () => ({
+jest.mock('../../utils/sink-and-float', () => ({
   useCoverFloat: () => ({}),
   floatEntering: () => undefined,
 }));
@@ -59,7 +59,7 @@ jest.mock('../../../hooks/useTabChrome', () => ({
   }),
 }));
 
-jest.mock('../Button', () => {
+jest.mock('../PrimaryButton', () => {
   const { Text } = jest.requireActual('react-native');
   return {
     PrimaryButton: ({ children, testID, onPress, disabled }: Record<string, unknown>) => (
@@ -67,11 +67,21 @@ jest.mock('../Button', () => {
         {children as string}
       </Text>
     ),
+  };
+});
+jest.mock('../SecondaryButton', () => {
+  const { Text } = jest.requireActual('react-native');
+  return {
     SecondaryButton: ({ children, testID, onPress }: Record<string, unknown>) => (
       <Text testID={testID as string} onPress={onPress as () => void}>
         {children as string}
       </Text>
     ),
+  };
+});
+jest.mock('../TextButton', () => {
+  const { Text } = jest.requireActual('react-native');
+  return {
     TextButton: ({ children, testID, onPress }: Record<string, unknown>) => (
       <Text testID={testID as string} onPress={onPress as () => void}>
         {children as string}

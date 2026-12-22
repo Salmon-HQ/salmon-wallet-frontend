@@ -8,7 +8,7 @@
  * Every string here is already in the user's language — the Powerup resolves
  * its own copy, core only lays it out.
  */
-import type { SolanaNetworkId } from '../../types/blockchain';
+import type { SolanaNetworkId } from '../../types';
 import type { DeclaredTransactionEffects } from '../verify';
 
 /** One side of the exchange graphic: the token being sent or received. */
@@ -40,6 +40,8 @@ export interface ConfirmationRow {
   value: string;
   /** True while a refresh may change this value; fixed rows never set it. */
   pending?: boolean;
+  /** Sets the value under its label and lets it wrap: for a sentence that must be read whole. */
+  stacked?: boolean;
 }
 
 export interface ConfirmationWarning {

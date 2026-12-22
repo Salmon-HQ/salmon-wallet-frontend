@@ -94,7 +94,7 @@
     "siws_domain_mismatch_title": "Dominio no coincide",
     "siws_domain": "Dominio",
     "sign_in_title": "Iniciar sesión",
-    "sign_in_subtitle": "Esta app solicita que inicies sesión con tu cuenta de Solana. Esto no enviará una transacción.",
+    "sign_in_subtitle": "Esta app solicita que inicies sesión con tu cuenta de Solana. Esto no enviará una transacción. Al aprobar, este sitio también queda conectado a tu billetera.",
     "sign_in_hint": "Salmon construyó este mensaje de inicio de sesión a partir del sitio que estás visitando realmente, por lo que no puede suplantar a otro sitio.",
     "sign_in_message_label": "Mensaje de inicio de sesión",
     "sign_in_domain_mismatch": "Esta app pidió iniciar sesión para \"{{requested}}\" pero la solicitud proviene de este sitio. Salmon se negó a firmarla.",
@@ -161,6 +161,11 @@
     "batch_item_instructions_one": "{{count}} instrucción",
     "batch_item_instructions_other": "{{count}} instrucciones",
     "batch_fee_payer_varies": "Distinto en cada transacción",
+    "batch_simulated": "Simulación: {{line}}",
+    "batch_can_move": "Puede mover: {{assets}}",
+    "batch_up_to": "hasta {{amount}} {{asset}}",
+    "batch_reach_empty": "No puede mover el SOL ni los tokens de esta cuenta.",
+    "batch_reach_caveat": "Salmon no ve otras cosas que tu firma controla, como SOL en staking.",
     "mwa_refused_title": "Solicitud rechazada",
     "mwa_unverified": "Salmon no pudo confirmar que esta solicitud venga de {{origin}}. Aprobá solo si abriste esa app o sitio vos mismo.",
     "mwa_unverified_origin": "App no verificada que dice ser {{origin}}",
@@ -228,6 +233,7 @@
     "currency_subtitle": "Elegí en qué moneda se muestran tus saldos.",
     "currency_search": "Buscar moneda",
     "currency_no_match": "Ninguna moneda coincide",
+    "currency_rates_unavailable": "Tasas no disponibles, montos en USD",
     "appearance": "Apariencia",
     "appearance_subtitle": "Elegí modo claro, oscuro o automático.",
     "appearance_options": {
@@ -860,7 +866,11 @@
   "collectibles": {
     "no_account_for_network": "No hay una cuenta disponible para esta red.",
     "load_error": "Tus coleccionables no se pudieron cargar en este momento.",
-    "partial_error": "Algunos de tus coleccionables no se pudieron cargar. Deslizá para reintentar."
+    "partial_error": "Algunos de tus coleccionables no se pudieron cargar. Deslizá para reintentar.",
+    "spam_hidden_one": "{{count}} oculto como spam · Mostrar",
+    "spam_hidden_other": "{{count}} ocultos como spam · Mostrar",
+    "spam_shown_one": "Mostrando {{count}} marcado como spam · Ocultar",
+    "spam_shown_other": "Mostrando {{count}} marcados como spam · Ocultar"
   },
   "common": {
     "coming_soon": "Próximamente...",
@@ -974,6 +984,8 @@
     }
   },
   "powerups": {
+    "unverified": "No pudimos verificar tus Powerups.",
+    "unverified_retry": "Reintentar",
     "browse_title": "Powerups",
     "browse_subtitle": "Complementos que le dan nuevas habilidades a tu billetera.",
     "empty_section": "Todavía no hay nada acá",
@@ -993,8 +1005,10 @@
       "networks": "Redes",
       "uses": "Usa"
     },
+    "save_failed": "No se pudo guardar. Probá de nuevo.",
     "disabled": {
       "region": "{{name}} no está disponible en la región en donde te encontrás.",
+      "region_unknown": "No pudimos verificar tu región, así que {{name}} no está disponible por ahora.",
       "maintenance": "Este Powerup está en pausa por mantenimiento. Volvé a probar en un rato.",
       "deprecated": "Este Powerup fue retirado. Podés quitarlo de Home."
     },
@@ -1018,7 +1032,8 @@
     "confirm": "Confirmar",
     "confirmCountdown": "Confirmar ({{seconds}})",
     "refreshQuote": "Actualizar cotización",
-    "expiredDismiss": "Expiró — Descartar"
+    "expiredDismiss": "Expiró — Descartar",
+    "mismatch": "Lo frenamos: lo que ibas a firmar no coincidía con lo que viste en pantalla. No se movió nada."
   },
   "updates": {
     "required_title": "Actualizá Salmon para continuar",
@@ -1029,6 +1044,7 @@
     "title": "Staking",
     "staked_sol": "SOL en staking",
     "staked_skr": "SKR en staking",
+    "unpriced_total": "Precio no disponible: el staking no está sumado",
     "detail": {
       "title": "Cuentas de staking",
       "subtitle": "SOL delegado a validadores, y lo que pagó cada época.",
@@ -1049,6 +1065,8 @@
   "solanaPay": {
     "contacting": "Contactando al comercio…",
     "preparing": "Preparando el pago…",
+    "shareAddress": "Tu dirección se va a compartir con {{merchant}}",
+    "claimsName": "Dice llamarse: {{name}}",
     "reviewTitle": "Revisar pago",
     "paying": "Pagando a {{label}}",
     "receiptTitle": "Pago enviado",

@@ -10,7 +10,7 @@
  * Chrome extension side panels).
  */
 
-import { createScalers, DESIGN_HEIGHT, DESIGN_WIDTH } from './scalingCore';
+import { createScalers, DESIGN_HEIGHT, DESIGN_WIDTH } from './scaling-core';
 
 export { DESIGN_HEIGHT, DESIGN_WIDTH };
 

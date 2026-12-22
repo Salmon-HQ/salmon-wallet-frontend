@@ -23,6 +23,7 @@ import type { ListRowProps } from './types';
 export function ListRow({
   leading,
   title,
+  titleWraps = false,
   titleAccessory,
   subtitle,
   trailing,
@@ -76,7 +77,7 @@ export function ListRow({
             rowGap: spacing.xxs,
           }}
         >
-          <span style={titleStyle(t, emphasis)}>{title}</span>
+          <span style={titleStyle(t, emphasis, titleWraps)}>{title}</span>
           {titleAccessory}
         </div>
         {typeof subtitle === 'string' ? <span style={subtitleStyle(t)}>{subtitle}</span> : subtitle}
@@ -101,7 +102,11 @@ export function ListRow({
   );
 }
 
-const titleStyle = (t: Semantic, emphasis: ListRowProps['emphasis']): React.CSSProperties => {
+const titleStyle = (
+  t: Semantic,
+  emphasis: ListRowProps['emphasis'],
+  wraps: boolean
+): React.CSSProperties => {
   const size = emphasis === 'strong' ? fontSize.heading : fontSize.bodyLg;
   return {
     fontFamily: fontFamily.sans,
@@ -111,9 +116,9 @@ const titleStyle = (t: Semantic, emphasis: ListRowProps['emphasis']): React.CSSP
     color: t.text.primary,
     minWidth: 0,
     flexShrink: 1,
-    overflow: 'hidden',
-    textOverflow: 'ellipsis',
-    whiteSpace: 'nowrap',
+    ...(wraps
+      ? { whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }
+      : { overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }),
   };
 };
 

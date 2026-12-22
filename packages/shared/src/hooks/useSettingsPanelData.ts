@@ -1,8 +1,8 @@
 /**
  * The data every settings panel registry needs, on both platforms.
  *
- * The two registries (`apps/mobile/src/settings/panelRegistry.tsx` and
- * `apps/extension/src/settings/panelRegistry.tsx`) render different widgets
+ * The two registries (`apps/mobile/src/settings/panel-registry.tsx` and
+ * `apps/extension/src/settings/panel-registry.tsx`) render different widgets
  * from the same facts: which explorer is chosen, which networks this wallet
  * may be shown, and the address book keyed to those networks. Those facts are
  * not presentational, so they live here once — the registries keep only the
@@ -18,10 +18,10 @@ import { useAddressBookNetworkAdapter } from './useAddressBookNetworkAdapter';
 import { useAddressbook } from './useAddressbook';
 import { useAvailableNetworks } from './useAvailableNetworks';
 import { useUserConfig } from './useUserConfig';
-import { toAddressBookItems } from '../settings/items';
-import type { NetworkId } from '../types/blockchain';
-import type { AddressBookItem } from '../types/settings';
-import type { Account } from '../types/account';
+import { toAddressBookItems } from '../settings';
+import type { NetworkId } from '../types';
+import type { AddressBookItem } from '../types';
+import type { Account } from '../types';
 
 export interface UseSettingsPanelDataParams {
   /** The wallet whose held networks decide what may be offered. */

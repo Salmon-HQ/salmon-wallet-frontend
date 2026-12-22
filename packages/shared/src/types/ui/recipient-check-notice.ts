@@ -1,8 +1,4 @@
-import type {
-  RecipientAdvice,
-  RecipientCheckOutcome,
-  RecipientNote,
-} from '../../blockchain/solana/noventia-recipient';
+import type { RecipientAdvice, RecipientCheckOutcome, RecipientNote } from '../../blockchain';
 
 /**
  * Where Noventia's check of the transfer on the review is (`useSendFlowState`):

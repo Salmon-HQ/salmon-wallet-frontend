@@ -19,7 +19,7 @@ vi.mock('../../motion', async () => {
   };
 });
 
-import { renderInMode } from '../../test/renderInMode';
+import { renderInMode } from '../../../test/render-in-mode';
 import { PowerupsPage } from './PowerupsPage';
 
 const entries = [
@@ -78,6 +78,21 @@ describe('PowerupsPage', () => {
     setup({ focusId: 'memo' });
 
     expect(screen.getByTestId('powerups-detail-memo')).toBeTruthy();
+  });
+
+  it('says nothing about saving while installs are saved', () => {
+    setup();
+
+    expect(screen.queryByTestId('powerups-save-failed-list')).toBeNull();
+  });
+
+  it.each([
+    ['list', {}],
+    ['detail', { focusId: 'memo' }],
+  ])('says on the %s when an install could not be saved', (where, overrides) => {
+    setup({ saveFailed: true, ...overrides });
+
+    expect(screen.getByTestId(`powerups-save-failed-${where}`)).toBeTruthy();
   });
 
   it('draws Core and Community, and nothing else', () => {

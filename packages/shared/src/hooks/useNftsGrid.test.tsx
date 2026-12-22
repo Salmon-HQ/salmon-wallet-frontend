@@ -11,6 +11,7 @@ const { accounts, nftsResult, useSolanaNfts } = vi.hoisted(() => {
     loading: false,
     error: null as Error | null,
     partial: false,
+    hiddenSpam: 0,
     refresh: async () => {},
   };
   return {
@@ -37,6 +38,7 @@ beforeEach(() => {
     loading: false,
     error: null,
     partial: false,
+    hiddenSpam: 0,
     refresh: async () => {},
   });
   accounts.state = {
@@ -121,5 +123,33 @@ describe('useNftsGrid', () => {
       await pending;
     });
     expect(result.current.refreshing).toBe(false);
+  });
+
+  it('says how many NFTs were left out as spam, shows them on request and hides them again', () => {
+    nftsResult.hiddenSpam = 3;
+    const { result } = renderHook(() => useNftsGrid());
+    expect(result.current.spamNotice).toMatchObject({ revealed: false, count: 3 });
+
+    act(() => result.current.spamNotice?.toggle());
+    expect(useSolanaNfts).toHaveBeenLastCalledWith(expect.objectContaining({ includeSpam: true }));
+
+    // The answer with spam included: nothing hidden, two rows marked.
+    Object.assign(nftsResult, {
+      hiddenSpam: 0,
+      nfts: [{ id: 'a', blacklisted: true }, { id: 'b', spamScore: 2 }, { id: 'c' }],
+    });
+    const again = renderHook(() => useNftsGrid());
+    expect(again.result.current.spamNotice).toMatchObject({ revealed: true, count: 2 });
+
+    act(() => again.result.current.spamNotice?.toggle());
+    expect(useSolanaNfts).toHaveBeenLastCalledWith(expect.objectContaining({ includeSpam: false }));
+  });
+
+  it('has no spam line when nothing was left out, or when the setting already shows everything', () => {
+    expect(renderHook(() => useNftsGrid()).result.current.spamNotice).toBeNull();
+    nftsResult.nfts = [{ id: 'a', blacklisted: true }];
+    expect(
+      renderHook(() => useNftsGrid({ includeSpam: true })).result.current.spamNotice
+    ).toBeNull();
   });
 });
