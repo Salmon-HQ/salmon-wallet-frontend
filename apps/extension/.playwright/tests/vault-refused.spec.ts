@@ -61,5 +61,7 @@ test('a refused save offers the reset, and only its last confirmation erases', a
   await confirm.click();
 
   await expect(popup.getByTestId('select-recover-button')).toBeVisible({ timeout: 30_000 });
-  expect(await listed()).toBe(false);
+  // The keys are forgotten before storage is erased, so this screen can show
+  // while the list is still being removed.
+  await expect.poll(listed).toBe(false);
 });
