@@ -23,7 +23,7 @@ import {
   UnlockThrottledError,
 } from '../utils/unlock-throttle';
 import * as encryption from '../crypto/encryption';
-import { migrateLegacyWallets } from '../utils/legacy-migration';
+import { migrateLegacyWallets } from '../factories/legacy-migration';
 
 // ---------------------------------------------------------------------------
 // Mocks — a stateful storage so persistence across hook instances is testable
@@ -73,7 +73,7 @@ vi.mock('../crypto/encryption', () => ({
   DEFAULT_DIGEST: 'sha512',
 }));
 
-vi.mock('../utils/legacy-migration', () => ({
+vi.mock('../factories/legacy-migration', () => ({
   migrateLegacyWallets: vi.fn(async () => ({ status: 'no-migration' })),
 }));
 

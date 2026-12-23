@@ -347,8 +347,6 @@ export {
 export type { UnlockPenalty } from './unlock-throttle';
 
 // Legacy migration (v2 -> v3)
-export { migrateLegacyWallets } from './legacy-migration';
-export type { MigrationDeps, MigrationResult } from './legacy-migration';
 
 // Price constants & helpers
 export { BLOCKCHAIN_TO_COINGECKO, PERIOD_TO_DAYS, coinInfoToMarketData } from './price-constants';

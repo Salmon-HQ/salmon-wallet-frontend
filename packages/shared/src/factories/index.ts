@@ -6,6 +6,8 @@ export {
   createBlockchainAccountFromPrivateKey,
 } from './blockchain-account';
 export { DuplicateAccountError, findStoredClash } from './stored-clash';
+export { migrateLegacyWallets } from './legacy-migration';
+export type { MigrationDeps, MigrationResult } from './legacy-migration';
 export {
   // Constants
   GAP_LIMIT,
