@@ -89,6 +89,7 @@ jest.mock('@salmon/shared/src/contexts/AccountsContext', () => ({
   ],
 }));
 jest.mock('@salmon/shared/src/utils/scan-networks', () => ({
+  ...jest.requireActual('@salmon/shared/src/utils/scan-networks'),
   getScanNetworks: jest.fn().mockResolvedValue(['solana-mainnet']),
   getScanNetworksWithMirrors: jest.fn().mockResolvedValue(['solana-mainnet', 'solana-devnet']),
 }));
