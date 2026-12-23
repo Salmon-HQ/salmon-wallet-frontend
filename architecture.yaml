@@ -610,7 +610,6 @@ rules:
       - packages/shared/src/contexts/AccountsContext.tsx -> packages/shared/src/hooks/useAccounts.ts
       - packages/shared/src/contexts/DeveloperModeContext.tsx -> packages/shared/src/hooks/useEnsureMirrorNetworks.ts
       - packages/shared/src/contexts/DeveloperModeContext.tsx -> packages/shared/src/hooks/useUserConfig.ts
-      - packages/shared/src/contexts/PhraseBackupContext.tsx -> packages/shared/src/hooks/useAccountsMutationHelpers.ts
       - packages/shared/src/hooks/index.ts -> packages/shared/src/contexts/CurrencyContext.tsx
       - packages/shared/src/hooks/useAccountAddFlow.ts -> packages/shared/src/contexts/AccountsContext.tsx
       - packages/shared/src/hooks/useAccountAddFlow.ts -> packages/shared/src/contexts/DeveloperModeContext.tsx

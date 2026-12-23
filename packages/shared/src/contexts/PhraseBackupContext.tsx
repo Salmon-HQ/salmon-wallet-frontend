@@ -24,9 +24,8 @@ import React, {
   type ReactNode,
 } from 'react';
 
-import { withVaultWriteLock } from '../hooks/useAccountsMutationHelpers';
 import { getStorageItem, setStorageItem, STORAGE_KEYS } from '../storage';
-import { getAccountMnemonic } from '../utils';
+import { getAccountMnemonic, withVaultWriteLock } from '../utils';
 import type { Account } from '../types';
 import { AccountsContext } from './AccountsContext';
 
