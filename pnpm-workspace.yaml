@@ -23,3 +23,15 @@ trustPolicyExclude:
 # A dependency of a dependency may only come from the registry, never from a
 # git URL or a tarball.
 blockExoticSubdeps: true
+
+# Advisories the audit reports and the owner accepts, each with its reason.
+# Both are slow processing of a hostile HTML or XML document in domutils, fixed
+# only in 4.1, while its two users here require 3.x: htmlparser2 inside the
+# extension's build tool, which reads this repo's own HTML, and css-select
+# inside react-native-svg, reached only by the SvgCss, SvgUri and SvgXml
+# components, which no app uses. Review this the day an app renders an SVG it
+# did not ship, and drop it once both users take domutils 4.1.
+auditConfig:
+  ignoreGhsas:
+    - GHSA-42h4-gpjh-8xhf
+    - GHSA-67qx-9g9r-35qr
