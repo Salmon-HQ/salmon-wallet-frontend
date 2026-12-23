@@ -393,7 +393,7 @@ Only files in `shared` are judged.
 
 Files in `shared-powerups` are not judged.
 
-Exceptions (72): Imports that reach inside another shared folder today.
+Exceptions (68): Imports that reach inside another shared folder today.
 
 - `packages/shared/src/api/services/bitcoin.ts -> packages/shared/src/utils/decimals.ts`
 - `packages/shared/src/api/services/ethereum.ts -> packages/shared/src/utils/decimals.ts`
@@ -450,10 +450,6 @@ Exceptions (72): Imports that reach inside another shared folder today.
 - `packages/shared/src/hooks/useTokenSelectList.ts -> packages/shared/src/contexts/DeveloperModeContext.tsx`
 - `packages/shared/src/hooks/useTotalNote.ts -> packages/shared/src/contexts/CurrencyContext.tsx`
 - `packages/shared/src/storage/stash.ts -> packages/shared/src/crypto/encryption.ts`
-- `packages/shared/src/utils/account.ts -> packages/shared/src/blockchain/bitcoin/index.ts`
-- `packages/shared/src/utils/account.ts -> packages/shared/src/blockchain/ethereum/index.ts`
-- `packages/shared/src/utils/account.ts -> packages/shared/src/blockchain/network-configs.ts`
-- `packages/shared/src/utils/account.ts -> packages/shared/src/blockchain/solana/index.ts`
 - `packages/shared/src/utils/dapp-approval.ts -> packages/shared/src/blockchain/network-configs.ts`
 - `packages/shared/src/utils/dapp-approval.ts -> packages/shared/src/blockchain/solana/index.ts`
 - `packages/shared/src/utils/dapp-approval.ts -> packages/shared/src/blockchain/solana/sign-in.ts`

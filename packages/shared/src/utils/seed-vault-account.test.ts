@@ -5,7 +5,8 @@ import type { SolanaAccount } from '../blockchain/solana';
 import { signBytesWith } from '../blockchain/solana/signing';
 import { registerSeedVault, type SeedVaultBridge } from '../blockchain/solana/seed-vault-signer';
 import type { Account, AccountSecret } from '../types/account';
-import { createBlockchainAccountForSeedVault, getAccountKeysForNetwork } from './account';
+import { getAccountKeysForNetwork } from './account';
+import { createBlockchainAccountForSeedVault } from '../factories/blockchain-account';
 
 import { fetchAndMergeNetworkConfigs } from '../blockchain/network-configs';
 

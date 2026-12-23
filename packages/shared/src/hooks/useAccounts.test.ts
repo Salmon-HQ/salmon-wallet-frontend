@@ -156,8 +156,10 @@ vi.mock('../blockchain/network-configs', () => ({
   fetchAndMergeNetworkConfigs: vi.fn().mockResolvedValue(true),
 }));
 
-vi.mock('../utils/account', async () => {
-  const actual = await vi.importActual<typeof import('../utils/account')>('../utils/account');
+vi.mock('../factories/blockchain-account', async () => {
+  const actual = await vi.importActual<typeof import('../factories/blockchain-account')>(
+    '../factories/blockchain-account'
+  );
   return {
     ...actual,
     createBlockchainAccountForNetwork: vi.fn(async (networkId: string) => {
