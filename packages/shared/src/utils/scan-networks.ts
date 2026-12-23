@@ -19,6 +19,7 @@ const SCAN_NETWORK_CANDIDATES: readonly string[] = [
   'ethereum-mainnet',
 ] as const;
 
+/** The scan's mainnets that the backend catalog enables. */
 export async function getScanNetworks(): Promise<string[]> {
   await fetchAndMergeNetworkConfigs();
   const enabledNetworkIds = new Set(await getEnabledNetworkIds());
@@ -26,6 +27,7 @@ export async function getScanNetworks(): Promise<string[]> {
   return SCAN_NETWORK_CANDIDATES.filter((networkId) => enabledNetworkIds.has(networkId));
 }
 
+/** Each enabled mainnet mapped to its mirror, where the catalog enables both. */
 export async function getMirrorNetworks(): Promise<Record<string, string>> {
   await fetchAndMergeNetworkConfigs();
   const enabledNetworkIds = new Set(await getEnabledNetworkIds());
