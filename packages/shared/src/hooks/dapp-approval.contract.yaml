@@ -33,6 +33,7 @@ chains:
       - at: 'packages/shared/src/api/services/dapp.ts#getMetadata'
   - name: solana
     steps:
+      - at: 'packages/shared/src/hooks/useSolanaDAppSigner.ts#useSolanaDAppSigner'
       - at: 'packages/shared/src/utils/dapp-approval.ts#approveSolanaTransactionRequest'
   - name: solana
     steps:
