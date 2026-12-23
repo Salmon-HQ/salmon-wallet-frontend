@@ -6,6 +6,7 @@ import nacl from 'tweetnacl';
 import { renderHook } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { createKeyPairSignerFromPrivateKeyBytes } from '@solana/kit';
+import { parseOffchainMessageV1 } from '../blockchain';
 import type { BlockchainAccount } from '../types';
 import { useSolanaDAppSigner } from './useSolanaDAppSigner';
 
@@ -66,5 +67,35 @@ describe('useSolanaDAppSigner', () => {
     const first = result.current;
     rerender();
     expect(result.current).toBe(first);
+  });
+
+  it('signs with the new account once the account changes', async () => {
+    const first = await solanaAccount(true);
+    const second = await solanaAccount(true);
+    const { result, rerender } = renderHook(({ account }) => useSolanaDAppSigner(account), {
+      initialProps: { account: first },
+    });
+    rerender({ account: second });
+
+    const signed = await result.current.signMessage(TEXT, ORIGIN);
+
+    expect(signed.publicKey).toBe(second.getReceiveAddress());
+  });
+
+  it('signs an off-chain message and a sign-in with the account, for the site that asked', async () => {
+    const account = await solanaAccount(true);
+    const address = account.getReceiveAddress();
+    const { result } = renderHook(() => useSolanaDAppSigner(account));
+
+    const offchain = await result.current.signOffchainMessage(TEXT, [address], ORIGIN);
+    const parsed = parseOffchainMessageV1(bs58.decode(offchain.signedOffchainMessage));
+    expect(parsed.content).toBe('hello');
+    expect(parsed.requiredSignatories).toEqual([{ address }]);
+
+    const signIn = await result.current.signIn({ statement: 'Sign in' }, ORIGIN);
+    expect(signIn.address).toBe(address);
+    expect(new TextDecoder().decode(bs58.decode(signIn.signedMessage))).toBe(
+      `dapp.example wants you to sign in with your Solana account:\n${address}\n\nSign in`
+    );
   });
 });

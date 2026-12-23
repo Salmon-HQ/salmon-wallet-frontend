@@ -329,6 +329,17 @@ describe('DAppTransactionApprovalPage analytics', () => {
       fireEvent.click(getByTestId('approve-button'));
       await waitFor(() => expect(onDismiss).toHaveBeenCalledWith(true));
 
+      // Signed once, with the page's account and the request as it arrived,
+      // and what the signing returned is what the site is answered.
+      expect(mockApproveTransactionRequest).toHaveBeenCalledTimes(1);
+      const [accountArg, requestArg] = mockApproveTransactionRequest.mock.calls[0];
+      expect(accountArg).toBe(fakeAccount);
+      expect(requestArg).toBe(request);
+      expect(chrome.runtime.sendMessage).toHaveBeenCalledWith({
+        channel: 'salmon_extension_background_channel',
+        data: { result: { signatures: ['a', 'b'] }, id: 'req-tx-1' },
+      });
+
       expect(atAnswer).toEqual([[{ event: 'dapp_transaction_signed', props: {} }]]);
       expect(await analytics.sent()).toEqual([{ event: 'dapp_transaction_signed', props: {} }]);
     }

@@ -70,6 +70,11 @@ describe('useDAppMessageReading', () => {
     });
   });
 
+  it('reads nothing from off-chain bytes that are no text', () => {
+    const { result } = renderHook(() => useDAppMessageReading([0xff, 0xfe, 0xfd], [SIGNER]));
+    expect(result.current.offchainParsed).toBeNull();
+  });
+
   it('leaves the transaction check to the raw path', () => {
     const bytes = transactionMessage();
     const { result } = renderHook(() => useDAppMessageReading(bytes, [SIGNER]));

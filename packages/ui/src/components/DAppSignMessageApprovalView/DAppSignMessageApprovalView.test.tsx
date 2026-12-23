@@ -119,6 +119,18 @@ describe('DAppSignMessageApprovalView', () => {
     expect(screen.getByRole('button', { name: 'REJECT' })).not.toBeDisabled();
   });
 
+  it('shows no transaction warning on an off-chain message, whose format rules that reading out', () => {
+    render(
+      <DAppSignMessageApprovalView
+        {...baseProps}
+        data={TRANSACTION_MESSAGE}
+        requiredSigners={['Fg6PaFpoAXY1WYzMFyBQ2GfKcVxVfpJTUAFEEeUMKzXf']}
+      />
+    );
+
+    expect(screen.queryByText('Signing blocked')).not.toBeInTheDocument();
+  });
+
   it('draws the verbatim message on an opaque shelf that follows the mode', () => {
     const light = createSemantic('light');
     const value = {
