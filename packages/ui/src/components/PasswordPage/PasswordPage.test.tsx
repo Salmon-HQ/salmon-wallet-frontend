@@ -58,8 +58,6 @@ vi.mock('react-i18next', () => ({
 vi.mock('@salmon/shared', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@salmon/shared')>()),
   generateAccountName: () => 'Account #1',
-  getScanNetworks: async () => ['solana'],
-  getMirrorNetworks: async () => ({}),
   trackOnboardingEvent: async () => undefined,
   useAccountsContext: () => [
     accountsState,
@@ -73,6 +71,10 @@ vi.mock('@salmon/shared', async (importOriginal) => ({
 }));
 
 // The factory and the error class the wallet creation hook reads.
+// The list of networks comes from the backend's catalog.
+vi.mock('../../../../shared/src/factories/scan-networks', () => ({
+  getScanNetworksWithMirrors: async () => ['solana'],
+}));
 vi.mock('../../../../shared/src/factories/account-factory', async (importOriginal) => ({
   ...(await importOriginal<object>()),
   createAccount: (...args: unknown[]) => mockCreateAccount(...args),

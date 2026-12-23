@@ -42,9 +42,7 @@ import {
   fontFamilyNative,
   generateAccountId,
   generateAccountName,
-  getMirrorNetworks,
   getRandomAvatar,
-  getScanNetworks,
   fontScaleCap,
   fontSize,
   lineHeight,
@@ -325,7 +323,6 @@ export default function PasswordScreen() {
             ...identityRef.current,
             name: accountName,
             mnemonic: mnemonic!,
-            networkIds: [...(await getScanNetworks()), ...Object.values(await getMirrorNetworks())],
             startIndex: 0,
           });
       console.log(`[perf] recovery: createAccount ${Date.now() - t0}ms`);

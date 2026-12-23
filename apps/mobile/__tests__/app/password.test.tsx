@@ -79,13 +79,16 @@ jest.mock('@salmon/shared', () =>
     // The real form hook: the checks and the wait it raises are what the tests assert.
     ...jest.requireActual('../../../../packages/shared/src/hooks/useSetupPasswordForm'),
     generateAccountName: () => 'Account 3',
-    getMirrorNetworks: jest.fn().mockResolvedValue({ 'solana-mainnet': 'solana-devnet' }),
-    getScanNetworks: jest.fn().mockResolvedValue(['solana-mainnet']),
     getPendingSeedVaultSelection: () => mockSeedVaultSelection(),
     trackOnboardingEvent: (...args: unknown[]) => mockTrackOnboarding(...(args as [])),
     useAccountsContext: () => mockUseAccountsContext(),
   })
 );
+
+// The list of networks comes from the backend's catalog.
+jest.mock('../../../../packages/shared/src/factories/scan-networks', () => ({
+  getScanNetworksWithMirrors: jest.fn().mockResolvedValue(['solana-mainnet', 'solana-devnet']),
+}));
 
 // The factory the wallet creation hook builds the account with.
 jest.mock('../../../../packages/shared/src/factories/account-factory', () => ({

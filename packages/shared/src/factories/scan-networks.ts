@@ -2,12 +2,12 @@
  * The networks a wallet's accounts are derived for: the mainnets the scan
  * covers and their mirrors, as far as the backend catalog enables them.
  *
- * @module utils/scan-networks
+ * @module factories/scan-networks
  */
 
 import { getEnabledNetworkIds } from '../api';
 import { fetchAndMergeNetworkConfigs } from '../blockchain';
-import { MIRROR_NETWORK_IDS } from './network';
+import { MIRROR_NETWORK_IDS } from '../utils';
 
 /**
  * Mainnet networks to scan and create accounts for.

@@ -7,6 +7,7 @@ export {
 } from './blockchain-account';
 export { DuplicateAccountError, findStoredClash } from './stored-clash';
 export { migrateLegacyWallets } from './legacy-migration';
+export { getMirrorNetworks, getScanNetworks, getScanNetworksWithMirrors } from './scan-networks';
 export type { MigrationDeps, MigrationResult } from './legacy-migration';
 export {
   // Constants

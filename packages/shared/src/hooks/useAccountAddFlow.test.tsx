@@ -23,7 +23,7 @@ import {
   importWatchOnlyAccount,
 } from '../factories/account-factory';
 import { scanDerivedAccounts } from '../factories/derived-accounts';
-import { getScanNetworks } from '../utils/scan-networks';
+import { getScanNetworks } from '../factories/scan-networks';
 import { useDeveloperModeSettings } from '../contexts/DeveloperModeContext';
 import { trackEvent } from '../analytics/client';
 import { DuplicateAccountError, VaultReadRefusedError } from './useAccountsMutationHelpers';
@@ -47,7 +47,7 @@ vi.mock('../factories/account-factory', () => ({
 }));
 vi.mock('../analytics/client', () => ({ trackEvent: vi.fn() }));
 vi.mock('../factories/derived-accounts', () => ({ scanDerivedAccounts: vi.fn() }));
-vi.mock('../utils/scan-networks', () => ({
+vi.mock('../factories/scan-networks', () => ({
   getScanNetworks: vi.fn(),
   getScanNetworksWithMirrors: vi.fn().mockResolvedValue(['solana-mainnet']),
 }));

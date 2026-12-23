@@ -15,7 +15,7 @@ import { useUserConfig } from './useUserConfig';
 import { createAccount } from '../factories/account-factory';
 import { DuplicateAccountError } from './useAccountsMutationHelpers';
 import { scanDerivedAccounts } from '../factories/derived-accounts';
-import { getScanNetworks, getScanNetworksWithMirrors } from '../utils/scan-networks';
+import { getScanNetworks, getScanNetworksWithMirrors } from '../factories/scan-networks';
 import type { Account, AccountSecret } from '../types/account';
 import type { BlockchainAccount } from '../types/blockchain';
 
@@ -23,7 +23,7 @@ vi.mock('../contexts/AccountsContext', () => ({ useAccountsContext: vi.fn() }));
 vi.mock('./useUserConfig', () => ({ useUserConfig: vi.fn() }));
 vi.mock('../factories/account-factory', () => ({ createAccount: vi.fn() }));
 vi.mock('../factories/derived-accounts', () => ({ scanDerivedAccounts: vi.fn() }));
-vi.mock('../utils/scan-networks', () => ({
+vi.mock('../factories/scan-networks', () => ({
   getScanNetworks: vi.fn(),
   getScanNetworksWithMirrors: vi.fn(),
 }));

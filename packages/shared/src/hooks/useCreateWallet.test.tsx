@@ -20,6 +20,11 @@ vi.mock('../factories/account-factory', async (importOriginal) => ({
   importSeedVaultAccount: (...args: unknown[]) => mockImportSeedVaultAccount(...args),
 }));
 
+// The list of networks comes from the backend's catalog.
+vi.mock('../factories/scan-networks', () => ({
+  getScanNetworksWithMirrors: async () => ['solana-mainnet', 'solana-devnet'],
+}));
+
 const t = (key: string) => key;
 const MOBILE = { seedVault: true, fallback: 'Failed to recover account.' };
 const EXTENSION = { seedVault: false, fallback: 'Failed to create account.' };
@@ -34,20 +39,22 @@ describe('useCreateWallet', () => {
     expect(result.current).toBe(first);
   });
 
-  it('creates the account from the options it is given', async () => {
+  it('creates the account on every network a new wallet holds', async () => {
     const { result } = renderHook(() => useCreateWallet());
     const options = {
       id: 'id-1',
       avatar: 'avatar-1',
       name: 'Account 1',
       mnemonic: 'words',
-      networkIds: ['solana-mainnet'],
       startIndex: 0,
     };
 
     await result.current.create(options);
 
-    expect(mockCreateAccount).toHaveBeenCalledWith(options);
+    expect(mockCreateAccount).toHaveBeenCalledWith({
+      ...options,
+      networkIds: ['solana-mainnet', 'solana-devnet'],
+    });
   });
 
   it('imports the Seed Vault account from the options it is given', async () => {

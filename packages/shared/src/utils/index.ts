@@ -341,7 +341,6 @@ export { BLOCKCHAIN_TO_COINGECKO, PERIOD_TO_DAYS, coinInfoToMarketData } from '.
 export { ENABLED_BLOCKCHAINS, isBlockchainEnabled } from '../config';
 
 export { NETWORK_DISPLAY, readNetworkId, type NetworkDisplayInfo } from './network-display';
-export { getMirrorNetworks, getScanNetworks, getScanNetworksWithMirrors } from './scan-networks';
 
 export { ACTIVITY_FILTER_KEYS, GROUP_LABEL_KEYS, groupByDay, matchesFilter } from './activity-rows';
 export { balanceCues } from './balance-cues';
