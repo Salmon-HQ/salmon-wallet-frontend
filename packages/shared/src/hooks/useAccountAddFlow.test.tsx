@@ -22,7 +22,8 @@ import {
   importSeedVaultAccount,
   importWatchOnlyAccount,
 } from '../factories/account-factory';
-import { getScanNetworks, scanDerivedAccounts } from '../utils/derived-accounts';
+import { scanDerivedAccounts } from '../factories/derived-accounts';
+import { getScanNetworks } from '../utils/scan-networks';
 import { useDeveloperModeSettings } from '../contexts/DeveloperModeContext';
 import { trackEvent } from '../analytics/client';
 import { DuplicateAccountError, VaultReadRefusedError } from './useAccountsMutationHelpers';
@@ -45,10 +46,10 @@ vi.mock('../factories/account-factory', () => ({
   importSeedVaultAccount: vi.fn(),
 }));
 vi.mock('../analytics/client', () => ({ trackEvent: vi.fn() }));
-vi.mock('../utils/derived-accounts', () => ({
+vi.mock('../factories/derived-accounts', () => ({ scanDerivedAccounts: vi.fn() }));
+vi.mock('../utils/scan-networks', () => ({
   getScanNetworks: vi.fn(),
   getScanNetworksWithMirrors: vi.fn().mockResolvedValue(['solana-mainnet']),
-  scanDerivedAccounts: vi.fn(),
 }));
 
 /** What the two import steps hold; each render returns a fresh object, as the real hooks do. */

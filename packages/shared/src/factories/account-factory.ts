@@ -12,15 +12,15 @@
  * @module factories/account-factory
  */
 
-import { getRandomAvatar } from '../utils/avatar';
-import { sealAccountSecret } from '../utils/account-secret';
 import {
+  getRandomAvatar,
+  sealAccountSecret,
   generateAccountId,
   createBlockchainAccountForNetwork,
   createBlockchainAccountFromPrivateKey,
   createBlockchainAccountForWatchOnly,
   createBlockchainAccountForSeedVault,
-} from '../utils/account';
+} from '../utils';
 import type {
   Account,
   NetworksAccounts,
@@ -29,8 +29,8 @@ import type {
   CreateAccountResult,
   ImportAccountOptions,
   ImportWatchOnlyOptions,
+  BlockchainAccount,
 } from '../types';
-import type { BlockchainAccount } from '../types';
 
 /**
  * Creates an Account with derived blockchain accounts.
