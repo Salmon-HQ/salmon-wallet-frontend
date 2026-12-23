@@ -9,6 +9,7 @@ export {
 } from './store-release';
 export type { StorePlatform } from './store-release';
 export { decodeDAppMessage, getDAppTransactionRequestSummary } from './dapp-message';
+export { withVaultWriteLock } from './vault-write-lock';
 export type { DecodedDAppMessage } from './dapp-message';
 export {
   encodeMwaAuthToken,
