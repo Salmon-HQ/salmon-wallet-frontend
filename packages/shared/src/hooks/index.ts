@@ -385,3 +385,6 @@ export type { SignatureRequestHost } from './useSignatureRequestHost';
 
 // The Sign-In With Solana message an approval previews, built as it is signed
 export { useSignInMessage } from './useSignInMessage';
+export { useSolanaDAppSigner } from './useSolanaDAppSigner';
+export type { SolanaDAppSigner } from './useSolanaDAppSigner';
+export { useDAppMessageReading } from './useDAppMessageReading';

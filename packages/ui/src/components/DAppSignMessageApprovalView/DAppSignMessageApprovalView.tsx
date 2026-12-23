@@ -1,12 +1,6 @@
-import React, { useMemo } from 'react';
+import React from 'react';
 import { useTranslation } from 'react-i18next';
-import {
-  formatOrigin,
-  getShortAddress,
-  isTransactionLookalike,
-  parseOffchainMessageForApproval,
-  spacing,
-} from '@salmon/shared';
+import { formatOrigin, getShortAddress, spacing, useDAppMessageReading } from '@salmon/shared';
 
 import { GlobeIcon, LockIcon, PenNibIcon } from '../../icons';
 import { useSemantic } from '../../theme/ThemeProvider';
@@ -47,23 +41,12 @@ export function DAppSignMessageApprovalView({
   const tokens = useSemantic();
   const displayOrigin = formatOrigin(origin);
 
-  const isOffchainMessage = requiredSigners !== undefined;
-
-  const offchainParsed = useMemo(() => {
-    if (!isOffchainMessage || !data) return null;
-    try {
-      return parseOffchainMessageForApproval(data, requiredSigners);
-    } catch {
-      return null;
-    }
-  }, [isOffchainMessage, data, requiredSigners]);
-
-  // The tx-lookalike guard only applies to the legacy raw `sign` path — OCMS's
-  // domain-separated buffer prevents this collision by construction.
-  const isLookalikeTransaction = useMemo(() => {
-    if (isOffchainMessage || !data) return false;
-    return isTransactionLookalike(Uint8Array.from(data));
-  }, [isOffchainMessage, data]);
+  // What the bytes are comes from the hook the wallet reads them with: the
+  // off-chain content as it will be signed, and the transaction-lookalike flag.
+  const { isOffchainMessage, offchainParsed, isLookalikeTransaction } = useDAppMessageReading(
+    data,
+    requiredSigners
+  );
 
   return (
     <OnboardingLayout
