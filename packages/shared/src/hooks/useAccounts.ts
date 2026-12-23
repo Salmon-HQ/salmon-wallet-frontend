@@ -30,14 +30,12 @@ import { useAccountsSelection } from './useAccountsSelection';
 import { useAccountsSecurity } from './useAccountsSecurity';
 import { getStoredMnemonics, resolveMnemonicsWithCachedKey } from './useAccountsSecurityHelpers';
 import {
-  generateAccountId,
   createBlockchainAccountForNetwork,
   createBlockchainAccountFromPrivateKey,
   createBlockchainAccountForWatchOnly,
   createBlockchainAccountForSeedVault,
-  getRandomAvatar,
-  sealAccountSecret,
-} from '../utils';
+} from '../factories';
+import { generateAccountId, getRandomAvatar, sealAccountSecret } from '../utils';
 import type {
   BlockchainAccount,
   NetworksAccounts,

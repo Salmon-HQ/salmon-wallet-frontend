@@ -21,8 +21,8 @@ vi.mock('../crypto/encryption', async (importOriginal) =>
 
 vi.mock('./useAccountsConnection', () => ({ useAccountsConnection: () => undefined }));
 
-vi.mock('../utils/account', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('../utils/account')>()),
+vi.mock('../factories/blockchain-account', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../factories/blockchain-account')>()),
   createBlockchainAccountForNetwork: vi.fn(async () => null),
 }));
 
@@ -260,7 +260,7 @@ describe.each([
       stored(B),
     ]);
     const view = await mount();
-    const { createBlockchainAccountForNetwork } = await import('../utils/account');
+    const { createBlockchainAccountForNetwork } = await import('../factories/blockchain-account');
     vi.mocked(createBlockchainAccountForNetwork).mockImplementationOnce(async () => {
       await helpers.withVaultWriteLock(() => store([A, B, C], 'P1'));
       return null;

@@ -12,15 +12,13 @@
  * @module factories/account-factory
  */
 
+import { getRandomAvatar, sealAccountSecret, generateAccountId } from '../utils';
 import {
-  getRandomAvatar,
-  sealAccountSecret,
-  generateAccountId,
   createBlockchainAccountForNetwork,
   createBlockchainAccountFromPrivateKey,
   createBlockchainAccountForWatchOnly,
   createBlockchainAccountForSeedVault,
-} from '../utils';
+} from './blockchain-account';
 import type {
   Account,
   NetworksAccounts,

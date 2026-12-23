@@ -23,8 +23,8 @@ vi.mock('../crypto/encryption', async (importOriginal) =>
 vi.mock('./useAccountsConnection', () => ({ useAccountsConnection: () => undefined }));
 
 // Loading a wallet derives no address here: the catalog lives on the network.
-vi.mock('../utils/account', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('../utils/account')>()),
+vi.mock('../factories/blockchain-account', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../factories/blockchain-account')>()),
   createBlockchainAccountForNetwork: vi.fn(async () => null),
 }));
 
