@@ -37,4 +37,33 @@ describe('scan networks', () => {
     expect(await getScanNetworksWithMirrors()).toEqual(joined);
     expect(joined).toEqual(['solana-mainnet', 'ethereum-mainnet', 'solana-devnet']);
   });
+
+  it('keeps the mainnets first and the mirrors in the same order when all are on', async () => {
+    mockEnabled.mockResolvedValue([
+      'ethereum-sepolia',
+      'bitcoin-testnet',
+      'solana-devnet',
+      'ethereum-mainnet',
+      'bitcoin-mainnet',
+      'solana-mainnet',
+    ]);
+
+    expect(await getScanNetworksWithMirrors()).toEqual([
+      'solana-mainnet',
+      'bitcoin-mainnet',
+      'ethereum-mainnet',
+      'solana-devnet',
+      'bitcoin-testnet',
+      'ethereum-sepolia',
+    ]);
+    expect([...(await getScanNetworks()), ...Object.values(await getMirrorNetworks())]).toEqual(
+      await getScanNetworksWithMirrors()
+    );
+  });
+
+  it('lists nothing when the catalog enables nothing', async () => {
+    mockEnabled.mockResolvedValue([]);
+
+    expect(await getScanNetworksWithMirrors()).toEqual([]);
+  });
 });

@@ -12,8 +12,9 @@ import { useCreateWallet } from './useCreateWallet';
 
 const mockCreateAccount = vi.fn();
 const mockImportSeedVaultAccount = vi.fn();
+const mockScanNetworks = vi.fn<() => Promise<string[]>>();
 
-// The factory builds the account from the chains and the backend; the hook only hands it on.
+// The factory builds the account from the chains and the backend.
 vi.mock('../factories/account-factory', async (importOriginal) => ({
   ...(await importOriginal<object>()),
   createAccount: (...args: unknown[]) => mockCreateAccount(...args),
@@ -22,7 +23,7 @@ vi.mock('../factories/account-factory', async (importOriginal) => ({
 
 // The list of networks comes from the backend's catalog.
 vi.mock('../factories/scan-networks', () => ({
-  getScanNetworksWithMirrors: async () => ['solana-mainnet', 'solana-devnet'],
+  getScanNetworksWithMirrors: () => mockScanNetworks(),
 }));
 
 const t = (key: string) => key;
@@ -40,6 +41,7 @@ describe('useCreateWallet', () => {
   });
 
   it('creates the account on every network a new wallet holds', async () => {
+    mockScanNetworks.mockResolvedValue(['solana-mainnet', 'solana-devnet']);
     const { result } = renderHook(() => useCreateWallet());
     const options = {
       id: 'id-1',
@@ -55,6 +57,18 @@ describe('useCreateWallet', () => {
       ...options,
       networkIds: ['solana-mainnet', 'solana-devnet'],
     });
+  });
+
+  it('creates nothing when the list of networks cannot be read', async () => {
+    mockCreateAccount.mockClear();
+    const unreachable = new ApiError('Network error: Unable to reach the server', 0);
+    mockScanNetworks.mockRejectedValueOnce(unreachable);
+    const { result } = renderHook(() => useCreateWallet());
+
+    await expect(
+      result.current.create({ name: 'Account 1', mnemonic: 'words', startIndex: 0 })
+    ).rejects.toBe(unreachable);
+    expect(mockCreateAccount).not.toHaveBeenCalled();
   });
 
   it('imports the Seed Vault account from the options it is given', async () => {
