@@ -6,12 +6,8 @@ import React from 'react';
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import {
-  AccountsContext,
-  AccountsProvider,
-  useAccountsContext,
-  type AccountsContextValue,
-} from './AccountsContext';
+import { AccountsContext, useAccountsContext, type AccountsContextValue } from './AccountsContext';
+import { AccountsProvider } from '../providers/AccountsProvider';
 import { PhraseBackupProvider, usePhraseBackup } from './PhraseBackupContext';
 import {
   createLocalStorageAdapter,

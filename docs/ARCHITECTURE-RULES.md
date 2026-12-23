@@ -34,6 +34,7 @@ This page is generated from `architecture.yaml` by `pnpm generate:architecture`.
 | `shared-locales` | `packages/shared/src/locales` | English and Spanish copy |
 | `shared-motion` | `packages/shared/src/motion` | motion constants and timing both platforms read |
 | `shared-powerups` | `packages/shared/src/powerups` | the Powerups, reached only through their entry |
+| `shared-providers` | `packages/shared/src/providers` | providers that run a hook to feed a context; a provider that runs no hook of hooks stays beside its context |
 | `shared-query` | `packages/shared/src/query` | the data-fetching cache client |
 | `shared-settings` | `packages/shared/src/settings` | the settings registry |
 | `shared-storage` | `packages/shared/src/storage` | persistence of the vault and the stash |
@@ -234,29 +235,30 @@ Inside packages/shared a folder never imports a folder above it, and no folder i
 
 Fix: Move the code down to the folder that owns it, or pass the value in from the caller.
 
-Flow: `shared-root` → `shared-kit` → `shared-hooks` / `shared-contexts` / `shared-powerups` → `shared-analytics` / `shared-query` / `shared-settings` / `shared-motion` → `shared-api` / `shared-blockchain` / `shared-config` / `shared-core` / `shared-crypto` / `shared-factories` / `shared-storage` / `shared-theme` / `shared-types` / `shared-utils` / `shared-locales`. A step never imports an earlier step, and may import a later one unless the table below bans it.
+Flow: `shared-root` → `shared-kit` → `shared-providers` → `shared-hooks` / `shared-contexts` / `shared-powerups` → `shared-analytics` / `shared-query` / `shared-settings` / `shared-motion` → `shared-api` / `shared-blockchain` / `shared-config` / `shared-core` / `shared-crypto` / `shared-factories` / `shared-storage` / `shared-theme` / `shared-types` / `shared-utils` / `shared-locales`. A step never imports an earlier step, and may import a later one unless the table below bans it.
 
 | Area | May not import |
 | --- | --- |
-| `shared-analytics` | `shared-root`, `shared-contexts`, `shared-hooks`, `shared-kit`, `shared-powerups` |
-| `shared-api` | `shared-root`, `shared-analytics`, `shared-contexts`, `shared-hooks`, `shared-kit`, `shared-motion`, `shared-powerups`, `shared-query`, `shared-settings` |
-| `shared-blockchain` | `shared-root`, `shared-analytics`, `shared-contexts`, `shared-hooks`, `shared-kit`, `shared-motion`, `shared-powerups`, `shared-query`, `shared-settings` |
-| `shared-config` | `shared-root`, `shared-analytics`, `shared-contexts`, `shared-hooks`, `shared-kit`, `shared-motion`, `shared-powerups`, `shared-query`, `shared-settings` |
-| `shared-contexts` | `shared-root`, `shared-kit` |
-| `shared-core` | `shared-root`, `shared-analytics`, `shared-contexts`, `shared-hooks`, `shared-kit`, `shared-motion`, `shared-powerups`, `shared-query`, `shared-settings` |
-| `shared-crypto` | `shared-root`, `shared-analytics`, `shared-contexts`, `shared-hooks`, `shared-kit`, `shared-motion`, `shared-powerups`, `shared-query`, `shared-settings` |
-| `shared-factories` | `shared-root`, `shared-analytics`, `shared-contexts`, `shared-hooks`, `shared-kit`, `shared-motion`, `shared-powerups`, `shared-query`, `shared-settings` |
-| `shared-hooks` | `shared-root`, `shared-kit` |
+| `shared-analytics` | `shared-root`, `shared-contexts`, `shared-hooks`, `shared-kit`, `shared-powerups`, `shared-providers` |
+| `shared-api` | `shared-root`, `shared-analytics`, `shared-contexts`, `shared-hooks`, `shared-kit`, `shared-motion`, `shared-powerups`, `shared-providers`, `shared-query`, `shared-settings` |
+| `shared-blockchain` | `shared-root`, `shared-analytics`, `shared-contexts`, `shared-hooks`, `shared-kit`, `shared-motion`, `shared-powerups`, `shared-providers`, `shared-query`, `shared-settings` |
+| `shared-config` | `shared-root`, `shared-analytics`, `shared-contexts`, `shared-hooks`, `shared-kit`, `shared-motion`, `shared-powerups`, `shared-providers`, `shared-query`, `shared-settings` |
+| `shared-contexts` | `shared-root`, `shared-kit`, `shared-providers` |
+| `shared-core` | `shared-root`, `shared-analytics`, `shared-contexts`, `shared-hooks`, `shared-kit`, `shared-motion`, `shared-powerups`, `shared-providers`, `shared-query`, `shared-settings` |
+| `shared-crypto` | `shared-root`, `shared-analytics`, `shared-contexts`, `shared-hooks`, `shared-kit`, `shared-motion`, `shared-powerups`, `shared-providers`, `shared-query`, `shared-settings` |
+| `shared-factories` | `shared-root`, `shared-analytics`, `shared-contexts`, `shared-hooks`, `shared-kit`, `shared-motion`, `shared-powerups`, `shared-providers`, `shared-query`, `shared-settings` |
+| `shared-hooks` | `shared-root`, `shared-kit`, `shared-providers` |
 | `shared-kit` | `shared-root` |
-| `shared-locales` | `shared-root`, `shared-analytics`, `shared-contexts`, `shared-hooks`, `shared-kit`, `shared-motion`, `shared-powerups`, `shared-query`, `shared-settings` |
-| `shared-motion` | `shared-root`, `shared-contexts`, `shared-hooks`, `shared-kit`, `shared-powerups` |
-| `shared-powerups` | `shared-root`, `shared-kit` |
-| `shared-query` | `shared-root`, `shared-contexts`, `shared-hooks`, `shared-kit`, `shared-powerups` |
-| `shared-settings` | `shared-root`, `shared-contexts`, `shared-hooks`, `shared-kit`, `shared-powerups` |
-| `shared-storage` | `shared-root`, `shared-analytics`, `shared-contexts`, `shared-hooks`, `shared-kit`, `shared-motion`, `shared-powerups`, `shared-query`, `shared-settings` |
-| `shared-theme` | `shared-root`, `shared-analytics`, `shared-contexts`, `shared-hooks`, `shared-kit`, `shared-motion`, `shared-powerups`, `shared-query`, `shared-settings` |
-| `shared-types` | `shared-root`, `shared-analytics`, `shared-contexts`, `shared-hooks`, `shared-kit`, `shared-motion`, `shared-powerups`, `shared-query`, `shared-settings` |
-| `shared-utils` | `shared-root`, `shared-analytics`, `shared-contexts`, `shared-hooks`, `shared-kit`, `shared-motion`, `shared-powerups`, `shared-query`, `shared-settings` |
+| `shared-locales` | `shared-root`, `shared-analytics`, `shared-contexts`, `shared-hooks`, `shared-kit`, `shared-motion`, `shared-powerups`, `shared-providers`, `shared-query`, `shared-settings` |
+| `shared-motion` | `shared-root`, `shared-contexts`, `shared-hooks`, `shared-kit`, `shared-powerups`, `shared-providers` |
+| `shared-powerups` | `shared-root`, `shared-kit`, `shared-providers` |
+| `shared-providers` | `shared-root`, `shared-kit` |
+| `shared-query` | `shared-root`, `shared-contexts`, `shared-hooks`, `shared-kit`, `shared-powerups`, `shared-providers` |
+| `shared-settings` | `shared-root`, `shared-contexts`, `shared-hooks`, `shared-kit`, `shared-powerups`, `shared-providers` |
+| `shared-storage` | `shared-root`, `shared-analytics`, `shared-contexts`, `shared-hooks`, `shared-kit`, `shared-motion`, `shared-powerups`, `shared-providers`, `shared-query`, `shared-settings` |
+| `shared-theme` | `shared-root`, `shared-analytics`, `shared-contexts`, `shared-hooks`, `shared-kit`, `shared-motion`, `shared-powerups`, `shared-providers`, `shared-query`, `shared-settings` |
+| `shared-types` | `shared-root`, `shared-analytics`, `shared-contexts`, `shared-hooks`, `shared-kit`, `shared-motion`, `shared-powerups`, `shared-providers`, `shared-query`, `shared-settings` |
+| `shared-utils` | `shared-root`, `shared-analytics`, `shared-contexts`, `shared-hooks`, `shared-kit`, `shared-motion`, `shared-powerups`, `shared-providers`, `shared-query`, `shared-settings` |
 
 Any other area may be imported. An import whose file is itself inside a banned area is not judged by that ban.
 
@@ -344,14 +346,13 @@ Two folders of packages/shared never import each other, so a reader can tell whi
 
 Fix: Move the code that makes the smaller direction to the lower folder.
 
-Found by the script's `twoWayPairs` finder. It reads `shared-analytics`, `shared-api`, `shared-blockchain`, `shared-config`, `shared-contexts`, `shared-core`, `shared-crypto`, `shared-factories`, `shared-hooks`, `shared-kit`, `shared-locales`, `shared-motion`, `shared-powerups`, `shared-query`, `shared-settings`, `shared-storage`, `shared-theme`, `shared-types`, `shared-utils`.
+Found by the script's `twoWayPairs` finder. It reads `shared-analytics`, `shared-api`, `shared-blockchain`, `shared-config`, `shared-contexts`, `shared-core`, `shared-crypto`, `shared-factories`, `shared-hooks`, `shared-kit`, `shared-locales`, `shared-motion`, `shared-powerups`, `shared-providers`, `shared-query`, `shared-settings`, `shared-storage`, `shared-theme`, `shared-types`, `shared-utils`.
 
-Exceptions (6): Folder pairs that import each other today.
+Exceptions (5): Folder pairs that import each other today.
 
 - `shared-api <-> shared-utils`
 - `shared-blockchain <-> shared-types`
 - `shared-blockchain <-> shared-utils`
-- `shared-contexts <-> shared-hooks`
 - `shared-crypto <-> shared-storage`
 - `shared-hooks <-> shared-powerups`
 
@@ -382,6 +383,7 @@ From outside an area, an import reaches only one of its entries:
 | `shared-locales` | `packages/shared/src/locales/index.ts` |
 | `shared-motion` | `packages/shared/src/motion/index.ts` |
 | `shared-powerups` | `packages/shared/src/powerups/index.ts` |
+| `shared-providers` | `packages/shared/src/providers/index.ts` |
 | `shared-query` | `packages/shared/src/query/index.ts` |
 | `shared-settings` | `packages/shared/src/settings/index.ts` |
 | `shared-storage` | `packages/shared/src/storage/index.ts` |
@@ -393,7 +395,7 @@ Only files in `shared` are judged.
 
 Files in `shared-powerups` are not judged.
 
-Exceptions (58): Imports that reach inside another shared folder today.
+Exceptions (55): Imports that reach inside another shared folder today.
 
 - `packages/shared/src/api/services/bitcoin.ts -> packages/shared/src/utils/decimals.ts`
 - `packages/shared/src/api/services/ethereum.ts -> packages/shared/src/utils/decimals.ts`
@@ -420,9 +422,6 @@ Exceptions (58): Imports that reach inside another shared folder today.
 - `packages/shared/src/blockchain/solana/transfer.ts -> packages/shared/src/utils/balance.ts`
 - `packages/shared/src/blockchain/solana/transfer.ts -> packages/shared/src/utils/decimals.ts`
 - `packages/shared/src/blockchain/solana/transfer.ts -> packages/shared/src/utils/tokens.ts`
-- `packages/shared/src/contexts/AccountsContext.tsx -> packages/shared/src/hooks/useAccounts.ts`
-- `packages/shared/src/contexts/DeveloperModeContext.tsx -> packages/shared/src/hooks/useEnsureMirrorNetworks.ts`
-- `packages/shared/src/contexts/DeveloperModeContext.tsx -> packages/shared/src/hooks/useUserConfig.ts`
 - `packages/shared/src/hooks/index.ts -> packages/shared/src/contexts/CurrencyContext.tsx`
 - `packages/shared/src/hooks/useAccountAddFlow.ts -> packages/shared/src/contexts/AccountsContext.tsx`
 - `packages/shared/src/hooks/useAccountAddFlow.ts -> packages/shared/src/contexts/DeveloperModeContext.tsx`

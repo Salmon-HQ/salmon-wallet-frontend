@@ -11,16 +11,29 @@
  * *offered*; unverified tokens decide what a list *shows*. They used to be the
  * same boolean (spec 026 D4).
  *
- * Mounting it also completes an older wallet's mirror addresses the first
- * time the flag asks for them (`useEnsureMirrorNetworks`) — on both platforms,
- * so a devnet page is never offered to a wallet that has no devnet account.
+ * This file holds the context, the shape of its value and the hooks that read
+ * it. The provider (`providers/DeveloperModeProvider.tsx`) lives above the hooks.
  */
-import React, { createContext, useContext, useEffect, useMemo } from 'react';
+import { createContext, useContext } from 'react';
 
-import { useEnsureMirrorNetworks } from '../hooks/useEnsureMirrorNetworks';
-import { useUserConfig, type ToggleDeveloperNetworksOptions } from '../hooks/useUserConfig';
-import { isNetworkChosen, DEFAULT_TOKEN_LIST_PREFERENCE, type TokenListPreference } from '../utils';
-import { useAccountsContext } from './AccountsContext';
+import { DEFAULT_TOKEN_LIST_PREFERENCE, type TokenListPreference } from '../utils';
+
+/**
+ * What `toggleDeveloperNetworks` needs to know to leave the session somewhere
+ * reachable when the flag goes off.
+ *
+ * The seam is here rather than in the accounts layer because this hook already
+ * owns the flag and the accounts layer does not read user config at all:
+ * handing it the active network and the switch it already exports is two
+ * optional arguments, while the reverse would make every accounts consumer
+ * load the settings store.
+ */
+export interface ToggleDeveloperNetworksOptions {
+  /** The network the session is standing on. */
+  activeNetworkId?: string | null;
+  /** The accounts layer's `changeNetwork`, awaited before the flag is cleared. */
+  changeNetwork?: (networkId: string) => Promise<void>;
+}
 
 export interface DeveloperModeContextValue {
   developerNetworks: boolean;
@@ -39,7 +52,7 @@ export interface DeveloperModeContextValue {
 
 const noop = async () => {};
 
-const DeveloperModeContext = createContext<DeveloperModeContextValue>({
+export const DeveloperModeContext = createContext<DeveloperModeContextValue>({
   developerNetworks: false,
   showUnverifiedTokens: false,
   toggleDeveloperNetworks: noop,
@@ -50,71 +63,6 @@ const DeveloperModeContext = createContext<DeveloperModeContextValue>({
   // Nothing is stored without the provider.
   setBitcoinEnabled: async () => false,
 });
-
-export function DeveloperModeProvider({ children }: { children: React.ReactNode }) {
-  const [accountState, { changeNetwork }] = useAccountsContext();
-  const { activeBlockchainAccount, networkId } = accountState;
-
-  // `useUserConfig` keys the explorer choice off this shape; the network half
-  // is all it reads.
-  const userConfigAccount = useMemo(
-    () => ({
-      network: {
-        environment: (activeBlockchainAccount
-          ? networkId || 'solana-mainnet'
-          : 'solana-mainnet') as 'solana-mainnet' | 'solana-devnet',
-        blockchain: 'solana',
-      },
-    }),
-    [activeBlockchainAccount, networkId]
-  );
-
-  const {
-    developerNetworks,
-    toggleDeveloperNetworks,
-    showUnverifiedTokens,
-    setShowUnverifiedTokens,
-    tokenListPreference,
-    setTokenListPreference,
-    bitcoinEnabled,
-    setBitcoinEnabled,
-    isLoading,
-  } = useUserConfig({ activeBlockchainAccount: userConfigAccount });
-
-  useEnsureMirrorNetworks(developerNetworks);
-
-  // A session left on Bitcoin with Bitcoin hidden (the app opened that way, or
-  // another extension window turned it off) would keep reading Bitcoin.
-  useEffect(() => {
-    if (isLoading || bitcoinEnabled || !networkId) return;
-    if (!isNetworkChosen(networkId, false)) void changeNetwork('solana-mainnet');
-  }, [isLoading, bitcoinEnabled, networkId, changeNetwork]);
-
-  const value = useMemo<DeveloperModeContextValue>(
-    () => ({
-      developerNetworks,
-      showUnverifiedTokens,
-      toggleDeveloperNetworks,
-      setShowUnverifiedTokens,
-      tokenListPreference,
-      setTokenListPreference,
-      bitcoinEnabled,
-      setBitcoinEnabled,
-    }),
-    [
-      developerNetworks,
-      showUnverifiedTokens,
-      toggleDeveloperNetworks,
-      setShowUnverifiedTokens,
-      tokenListPreference,
-      setTokenListPreference,
-      bitcoinEnabled,
-      setBitcoinEnabled,
-    ]
-  );
-
-  return <DeveloperModeContext.Provider value={value}>{children}</DeveloperModeContext.Provider>;
-}
 
 /** Whether testnet and devnet networks are offered. */
 export function useDeveloperMode(): boolean {

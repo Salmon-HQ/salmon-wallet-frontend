@@ -153,6 +153,9 @@ areas:
   shared-powerups:
     path: packages/shared/src/powerups
     purpose: the Powerups, reached only through their entry
+  shared-providers:
+    path: packages/shared/src/providers
+    purpose: providers that run a hook to feed a context; a provider that runs no hook of hooks stays beside its context
   shared-query:
     path: packages/shared/src/query
     purpose: the data-fetching cache client
@@ -399,6 +402,7 @@ rules:
     flow:
       - shared-root
       - shared-kit
+      - shared-providers
       - - shared-hooks
         - shared-contexts
         - shared-powerups
@@ -533,6 +537,7 @@ rules:
       - shared-locales
       - shared-motion
       - shared-powerups
+      - shared-providers
       - shared-query
       - shared-settings
       - shared-storage
@@ -544,7 +549,6 @@ rules:
       - shared-api <-> shared-utils
       - shared-blockchain <-> shared-types
       - shared-blockchain <-> shared-utils
-      - shared-contexts <-> shared-hooks
       - shared-crypto <-> shared-storage
       - shared-hooks <-> shared-powerups
     allowed:
@@ -574,6 +578,7 @@ rules:
       shared-locales: [index.ts]
       shared-motion: [index.ts]
       shared-powerups: [index.ts]
+      shared-providers: [index.ts]
       shared-query: [index.ts]
       shared-settings: [index.ts]
       shared-storage: [index.ts]
@@ -607,9 +612,6 @@ rules:
       - packages/shared/src/blockchain/solana/transfer.ts -> packages/shared/src/utils/balance.ts
       - packages/shared/src/blockchain/solana/transfer.ts -> packages/shared/src/utils/decimals.ts
       - packages/shared/src/blockchain/solana/transfer.ts -> packages/shared/src/utils/tokens.ts
-      - packages/shared/src/contexts/AccountsContext.tsx -> packages/shared/src/hooks/useAccounts.ts
-      - packages/shared/src/contexts/DeveloperModeContext.tsx -> packages/shared/src/hooks/useEnsureMirrorNetworks.ts
-      - packages/shared/src/contexts/DeveloperModeContext.tsx -> packages/shared/src/hooks/useUserConfig.ts
       - packages/shared/src/hooks/index.ts -> packages/shared/src/contexts/CurrencyContext.tsx
       - packages/shared/src/hooks/useAccountAddFlow.ts -> packages/shared/src/contexts/AccountsContext.tsx
       - packages/shared/src/hooks/useAccountAddFlow.ts -> packages/shared/src/contexts/DeveloperModeContext.tsx
