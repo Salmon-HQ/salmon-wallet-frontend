@@ -447,5 +447,4 @@ export { stakeAccountsBlocks, stakingSectionBlocks } from './staking-blocks';
 export { powerupBadgeTier } from './powerup-badge-tier';
 export type { PowerupBadgeLook } from './powerup-badge-tier';
 export { createPersistedStore } from './persisted-store';
-export { DuplicateAccountError, findStoredClash } from './stored-clash';
 export type { TokenSelectorToken } from './tokens';

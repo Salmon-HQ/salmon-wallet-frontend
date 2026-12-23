@@ -4,15 +4,15 @@
  * a wallet another window added, and the network catalog is never asked: the
  * check runs inside the vault write lock.
  *
- * @module utils/stored-clash
+ * @module factories/stored-clash
  */
 import bs58 from 'bs58';
 import { createKeyPairSignerFromBytes } from '@solana/kit';
-import { generateKeyPair, getSolanaDerivationPath } from '../blockchain/solana/factory';
+import { generateKeyPair, getSolanaDerivationPath } from '../blockchain';
 import { getBlockchainFromNetworkId } from '../config';
 import { clearSeedCache, normalizeMnemonic } from '../crypto';
 import type { Account, AccountSecret, NetworkPathIndexes, StoredAccount } from '../types';
-import { toAccountSecret, type SecretVault } from './account-secret';
+import { toAccountSecret, type SecretVault } from '../utils';
 
 /** A save refused because a stored wallet already holds the same secret. */
 export class DuplicateAccountError extends Error {

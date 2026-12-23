@@ -1,6 +1,6 @@
 # Contract: wallet mutations (spec 046)
 
-The shared API the screens call after this change (`packages/shared/src/hooks`, `contexts`, `utils/stored-clash.ts`). Rows and pre-steps: plan.md §The write orders.
+The shared API the screens call after this change (`packages/shared/src/hooks`, `contexts`, `factories/stored-clash.ts`). Rows and pre-steps: plan.md §The write orders.
 
 ## Rules every mutation follows
 
@@ -62,13 +62,13 @@ Memory, then the stash key, then `clearAccountsStorage()` (now `COUNTER`, `WALLE
 
 ## Errors
 
-`DuplicateAccountError`: defined in `utils/stored-clash.ts`, re-exported from `hooks/useAccountsMutationHelpers.ts` and `hooks/index.ts`; no secret, address or id in its message. The Rule 1 and own-id errors are plain `Error`s with the same restriction. The barrel also exports `withVaultWriteLock`.
+`DuplicateAccountError`: defined in `factories/stored-clash.ts`, re-exported from `hooks/useAccountsMutationHelpers.ts` and `hooks/index.ts`; no secret, address or id in its message. The Rule 1 and own-id errors are plain `Error`s with the same restriction. The barrel also exports `withVaultWriteLock`.
 
 ## Helpers (caller holds the lock)
 
 - `readStoredList(memoryHoldsWallets)`: reads the list; applies Rule 1's list conditions.
 - `readStoredWallets(memoryHoldsWallets, password?)`: `readStoredList` plus raw vault and `WALLETS`; applies the vault conditions; returns the list, whether a vault key exists, and the secrets (opened with a supplied password, whose key becomes the stash key; else the cached key; `{}` after dropping the stash key when there is no vault key or the vault is unparseable with nothing listed, without running the password proof).
-- `findStoredClash(account, list, secrets)` (`utils/stored-clash.ts`): pure; derives Solana addresses only for private-key and watch-only saves; per-index skips; a phrase wallet with no position stored compares at position 0; own id excluded; returns `{ replace: ids }` (possibly empty) or throws `DuplicateAccountError`.
+- `findStoredClash(account, list, secrets)` (`factories/stored-clash.ts`): pure; derives Solana addresses only for private-key and watch-only saves; per-index skips; a phrase wallet with no position stored compares at position 0; own id excluded; returns `{ replace: ids }` (possibly empty) or throws `DuplicateAccountError`.
 - `pruneMarks(list)`: best effort; writes only when a mark is removed.
 - `writeStoredAccounts(list, { own })`: Rule 2 on a throw (read-back on the extension, refusal on mobile); own-write mark only when `own`, cleared on a reject.
 
