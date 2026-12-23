@@ -24,12 +24,11 @@ import i18n from 'i18next';
 
 import { useAccountsContext } from '../contexts/AccountsContext';
 import { useUserConfig } from './useUserConfig';
-import { createAccount } from '../factories';
+import { createAccount, scanDerivedAccounts } from '../factories';
 import {
   getAccountMnemonic,
   getScanNetworks,
   getScanNetworksWithMirrors,
-  scanDerivedAccounts,
   isNetworkChosen,
 } from '../utils';
 import type { Account, DerivedAccountFind } from '../types';

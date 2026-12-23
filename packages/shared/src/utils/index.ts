@@ -361,26 +361,9 @@ export { BLOCKCHAIN_TO_COINGECKO, PERIOD_TO_DAYS, coinInfoToMarketData } from '.
 // Backend `/v1/networks` is the runtime source of truth for enablement.
 export { ENABLED_BLOCKCHAINS, isBlockchainEnabled } from '../config';
 
-export { readNetworkId } from './network-display';
+export { NETWORK_DISPLAY, readNetworkId, type NetworkDisplayInfo } from './network-display';
+export { getMirrorNetworks, getScanNetworks, getScanNetworksWithMirrors } from './scan-networks';
 
-// Derived-accounts scanning utilities (shared between mobile and extension)
-export {
-  // Constants
-  GAP_LIMIT,
-  NETWORK_DISPLAY,
-  // Types
-  type NetworkDisplayInfo,
-  type DerivedAccountInfo,
-  type ScanDerivedAccountsResult,
-  // Functions
-  getAccountFunds,
-  getScanNetworks,
-  getMirrorNetworks,
-  getScanNetworksWithMirrors,
-  ensureMirrorNetworks,
-  formatDerivedAccountBalance,
-  scanDerivedAccounts,
-} from './derived-accounts';
 export { ACTIVITY_FILTER_KEYS, GROUP_LABEL_KEYS, groupByDay, matchesFilter } from './activity-rows';
 export { balanceCues } from './balance-cues';
 export type { BalanceCue, BalanceCues } from './balance-cues';

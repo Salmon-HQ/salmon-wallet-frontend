@@ -35,8 +35,6 @@ import {
   getRandomAvatar,
   getScanNetworks,
   getScanNetworksWithMirrors,
-  scanDerivedAccounts,
-  type DerivedAccountInfo,
   SHORT_PHRASE,
   isNetworkChosen,
 } from '../utils';
@@ -45,6 +43,8 @@ import {
   importAccountFromPrivateKey,
   importWatchOnlyAccount,
   importSeedVaultAccount,
+  scanDerivedAccounts,
+  type DerivedAccountInfo,
 } from '../factories';
 import { trackEvent } from '../analytics';
 import type { Account, AccountAddStep, SeedVaultAccess, SeedVaultListedAccount } from '../types';

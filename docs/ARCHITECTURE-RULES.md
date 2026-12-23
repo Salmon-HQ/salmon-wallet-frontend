@@ -346,14 +346,13 @@ Fix: Move the code that makes the smaller direction to the lower folder.
 
 Found by the script's `twoWayPairs` finder. It reads `shared-analytics`, `shared-api`, `shared-blockchain`, `shared-config`, `shared-contexts`, `shared-core`, `shared-crypto`, `shared-factories`, `shared-hooks`, `shared-kit`, `shared-locales`, `shared-motion`, `shared-powerups`, `shared-query`, `shared-settings`, `shared-storage`, `shared-theme`, `shared-types`, `shared-utils`.
 
-Exceptions (7): Folder pairs that import each other today.
+Exceptions (6): Folder pairs that import each other today.
 
 - `shared-api <-> shared-utils`
 - `shared-blockchain <-> shared-types`
 - `shared-blockchain <-> shared-utils`
 - `shared-contexts <-> shared-hooks`
 - `shared-crypto <-> shared-storage`
-- `shared-factories <-> shared-utils`
 - `shared-hooks <-> shared-powerups`
 
 Allowed by design (1): the rule's finder reports these and they stay.
@@ -394,7 +393,7 @@ Only files in `shared` are judged.
 
 Files in `shared-powerups` are not judged.
 
-Exceptions (79): Imports that reach inside another shared folder today.
+Exceptions (72): Imports that reach inside another shared folder today.
 
 - `packages/shared/src/api/services/bitcoin.ts -> packages/shared/src/utils/decimals.ts`
 - `packages/shared/src/api/services/ethereum.ts -> packages/shared/src/utils/decimals.ts`
@@ -425,9 +424,6 @@ Exceptions (79): Imports that reach inside another shared folder today.
 - `packages/shared/src/contexts/DeveloperModeContext.tsx -> packages/shared/src/hooks/useEnsureMirrorNetworks.ts`
 - `packages/shared/src/contexts/DeveloperModeContext.tsx -> packages/shared/src/hooks/useUserConfig.ts`
 - `packages/shared/src/contexts/PhraseBackupContext.tsx -> packages/shared/src/hooks/useAccountsMutationHelpers.ts`
-- `packages/shared/src/factories/account-factory.ts -> packages/shared/src/utils/account-secret.ts`
-- `packages/shared/src/factories/account-factory.ts -> packages/shared/src/utils/account.ts`
-- `packages/shared/src/factories/account-factory.ts -> packages/shared/src/utils/avatar.ts`
 - `packages/shared/src/hooks/index.ts -> packages/shared/src/contexts/CurrencyContext.tsx`
 - `packages/shared/src/hooks/useAccountAddFlow.ts -> packages/shared/src/contexts/AccountsContext.tsx`
 - `packages/shared/src/hooks/useAccountAddFlow.ts -> packages/shared/src/contexts/DeveloperModeContext.tsx`
@@ -463,10 +459,6 @@ Exceptions (79): Imports that reach inside another shared folder today.
 - `packages/shared/src/utils/dapp-approval.ts -> packages/shared/src/blockchain/solana/sign-in.ts`
 - `packages/shared/src/utils/dapp-approval.ts -> packages/shared/src/blockchain/solana/signing.ts`
 - `packages/shared/src/utils/dapp-approval.ts -> packages/shared/src/blockchain/solana/transaction-request-checks.ts`
-- `packages/shared/src/utils/derived-accounts.ts -> packages/shared/src/blockchain/bitcoin/index.ts`
-- `packages/shared/src/utils/derived-accounts.ts -> packages/shared/src/blockchain/ethereum/index.ts`
-- `packages/shared/src/utils/derived-accounts.ts -> packages/shared/src/blockchain/network-configs.ts`
-- `packages/shared/src/utils/derived-accounts.ts -> packages/shared/src/blockchain/solana/index.ts`
 - `packages/shared/src/utils/legacy-migration.ts -> packages/shared/src/blockchain/bitcoin/index.ts`
 - `packages/shared/src/utils/legacy-migration.ts -> packages/shared/src/blockchain/ethereum/index.ts`
 - `packages/shared/src/utils/legacy-migration.ts -> packages/shared/src/blockchain/solana/index.ts`
