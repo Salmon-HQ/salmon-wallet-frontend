@@ -13,13 +13,13 @@ import {
 import {
   mainnetReceiveAddresses,
   toAccountSecret,
-  migrateLegacyWallets,
   clearUnlockPenalty,
   getUnlockPenalty,
   recordFailedUnlock,
   UnlockThrottledError,
   type SecretVault,
 } from '../utils';
+import { migrateLegacyWallets } from '../factories';
 import type { Account, AccountSecret, StoredAccount } from '../types';
 import {
   getStoredMnemonics,

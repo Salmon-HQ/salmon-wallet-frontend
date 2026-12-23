@@ -1,8 +1,6 @@
 import { getStorageItem, setStorageItem, removeStorageItem, STORAGE_KEYS } from '../storage';
 import { lock, unlock, type LockedVault } from '../crypto';
-import { SOLANA_NETWORKS } from '../blockchain/solana';
-import { BITCOIN_NETWORKS } from '../blockchain/bitcoin';
-import { ETHEREUM_NETWORKS } from '../blockchain/ethereum';
+import { BITCOIN_NETWORKS, ethereum, SOLANA_NETWORKS } from '../blockchain';
 import type {
   SolanaNetwork,
   BitcoinNetwork,
@@ -17,7 +15,9 @@ import type {
   TokenInfo,
   CustomTokens,
 } from '../types';
-import { getPathIndex, mainnetReceiveAddresses } from './account';
+import { getPathIndex, mainnetReceiveAddresses } from '../utils';
+
+const { ETHEREUM_NETWORKS } = ethereum;
 
 // ============================================================================
 // Private Helpers
