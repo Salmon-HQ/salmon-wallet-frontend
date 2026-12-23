@@ -5,6 +5,7 @@ export {
   createBlockchainAccountForWatchOnly,
   createBlockchainAccountFromPrivateKey,
 } from './blockchain-account';
+export { DuplicateAccountError, findStoredClash } from './stored-clash';
 export {
   // Constants
   GAP_LIMIT,

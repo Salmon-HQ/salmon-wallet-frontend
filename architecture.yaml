@@ -649,7 +649,6 @@ rules:
       - packages/shared/src/utils/scan-payload.ts -> packages/shared/src/blockchain/ethereum/ethereum-account.ts
       - packages/shared/src/utils/scan-payload.ts -> packages/shared/src/blockchain/solana/transaction-request.ts
       - packages/shared/src/utils/scan-payload.ts -> packages/shared/src/blockchain/solana/transfer-request.ts
-      - packages/shared/src/utils/stored-clash.ts -> packages/shared/src/blockchain/solana/factory.ts
 
   - id: screen-reach
     kind: imports

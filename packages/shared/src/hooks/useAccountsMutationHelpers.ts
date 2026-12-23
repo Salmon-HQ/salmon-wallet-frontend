@@ -24,7 +24,7 @@ import {
   type StoredMnemonics,
 } from './useAccountsSecurityHelpers';
 
-export { DuplicateAccountError } from '../utils';
+export { DuplicateAccountError } from '../factories';
 
 /**
  * A change refused because storage read in a way that contradicts the rest

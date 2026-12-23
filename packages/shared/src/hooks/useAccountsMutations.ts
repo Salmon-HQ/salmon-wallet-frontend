@@ -21,8 +21,8 @@ import {
   seedVaultAccessToRelease,
   toAccountSecret,
   toStoredSecret,
-  findStoredClash,
 } from '../utils';
+import { findStoredClash } from '../factories';
 import { releaseSeedVaultAccess } from '../blockchain';
 import {
   clearAccountsStorage,
