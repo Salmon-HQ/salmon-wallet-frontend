@@ -5,7 +5,7 @@
  */
 import { useTranslation } from 'react-i18next';
 
-import { useCurrencyContext } from '../contexts/CurrencyContext';
+import { useCurrencyContext } from '../contexts';
 
 export function useTotalNote(stakingUnpriced: boolean): string | undefined {
   const { t } = useTranslation();

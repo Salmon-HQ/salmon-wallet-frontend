@@ -395,7 +395,7 @@ Only files in `shared` are judged.
 
 Files in `shared-powerups` are not judged.
 
-Exceptions (55): Imports that reach inside another shared folder today.
+Exceptions (30): Imports that reach inside another shared folder today.
 
 - `packages/shared/src/api/services/bitcoin.ts -> packages/shared/src/utils/decimals.ts`
 - `packages/shared/src/api/services/ethereum.ts -> packages/shared/src/utils/decimals.ts`
@@ -422,31 +422,6 @@ Exceptions (55): Imports that reach inside another shared folder today.
 - `packages/shared/src/blockchain/solana/transfer.ts -> packages/shared/src/utils/balance.ts`
 - `packages/shared/src/blockchain/solana/transfer.ts -> packages/shared/src/utils/decimals.ts`
 - `packages/shared/src/blockchain/solana/transfer.ts -> packages/shared/src/utils/tokens.ts`
-- `packages/shared/src/hooks/index.ts -> packages/shared/src/contexts/CurrencyContext.tsx`
-- `packages/shared/src/hooks/useAccountAddFlow.ts -> packages/shared/src/contexts/AccountsContext.tsx`
-- `packages/shared/src/hooks/useAccountAddFlow.ts -> packages/shared/src/contexts/DeveloperModeContext.tsx`
-- `packages/shared/src/hooks/useAccountRemoval.ts -> packages/shared/src/contexts/AccountsContext.tsx`
-- `packages/shared/src/hooks/useCheckDerivables.ts -> packages/shared/src/contexts/AccountsContext.tsx`
-- `packages/shared/src/hooks/useDerivedAccountsScan.ts -> packages/shared/src/contexts/AccountsContext.tsx`
-- `packages/shared/src/hooks/useDeveloperModeToggles.ts -> packages/shared/src/contexts/AccountsContext.tsx`
-- `packages/shared/src/hooks/useDeveloperModeToggles.ts -> packages/shared/src/contexts/DeveloperModeContext.tsx`
-- `packages/shared/src/hooks/useEnsureMirrorNetworks.ts -> packages/shared/src/contexts/AccountsContext.tsx`
-- `packages/shared/src/hooks/useFiatLine.ts -> packages/shared/src/contexts/CurrencyContext.tsx`
-- `packages/shared/src/hooks/useNftBurn.ts -> packages/shared/src/contexts/PendingTransactionsContext.tsx`
-- `packages/shared/src/hooks/useNftFlowState.ts -> packages/shared/src/contexts/PhraseBackupContext.tsx`
-- `packages/shared/src/hooks/useNftTransfer.ts -> packages/shared/src/contexts/PendingTransactionsContext.tsx`
-- `packages/shared/src/hooks/useNftsGrid.ts -> packages/shared/src/contexts/AccountsContext.tsx`
-- `packages/shared/src/hooks/usePendingActivity.ts -> packages/shared/src/contexts/PendingTransactionsContext.tsx`
-- `packages/shared/src/hooks/usePhraseBackupSheet.ts -> packages/shared/src/contexts/AccountsContext.tsx`
-- `packages/shared/src/hooks/usePhraseBackupSheet.ts -> packages/shared/src/contexts/PhraseBackupContext.tsx`
-- `packages/shared/src/hooks/useSendContacts.ts -> packages/shared/src/contexts/AccountsContext.tsx`
-- `packages/shared/src/hooks/useSendFlowState.ts -> packages/shared/src/contexts/PhraseBackupContext.tsx`
-- `packages/shared/src/hooks/useSendTransaction.ts -> packages/shared/src/contexts/PendingTransactionsContext.tsx`
-- `packages/shared/src/hooks/useSolanaPayTransactionRequest.ts -> packages/shared/src/contexts/AccountsContext.tsx`
-- `packages/shared/src/hooks/useTokenListPreference.ts -> packages/shared/src/contexts/CurrencyContext.tsx`
-- `packages/shared/src/hooks/useTokenListPreference.ts -> packages/shared/src/contexts/DeveloperModeContext.tsx`
-- `packages/shared/src/hooks/useTokenSelectList.ts -> packages/shared/src/contexts/DeveloperModeContext.tsx`
-- `packages/shared/src/hooks/useTotalNote.ts -> packages/shared/src/contexts/CurrencyContext.tsx`
 - `packages/shared/src/storage/stash.ts -> packages/shared/src/crypto/encryption.ts`
 - `packages/shared/src/utils/scan-payload.ts -> packages/shared/src/blockchain/bitcoin/bitcoin-account.ts`
 - `packages/shared/src/utils/scan-payload.ts -> packages/shared/src/blockchain/ethereum/ethereum-account.ts`

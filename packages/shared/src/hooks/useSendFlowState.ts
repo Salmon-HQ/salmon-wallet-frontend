@@ -20,7 +20,7 @@ import { SOL_CONSTANTS, withinDecimals } from '../utils';
 import type { AmountShortcutKey } from './useAmountShortcuts';
 import { useRecipientWarning } from './useRecipientWarning';
 import { useSendTransaction } from './useSendTransaction';
-import { usePhraseBackup } from '../contexts/PhraseBackupContext';
+import { usePhraseBackup } from '../contexts';
 
 /** Where a request-started Send lands, or why it could not start. */
 export type StartFromRequestResult =

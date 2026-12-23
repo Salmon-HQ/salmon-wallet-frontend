@@ -236,7 +236,7 @@ export { useAnalyticsConsent } from './useAnalyticsConsent';
 export type { UseAnalyticsConsentResult } from './useAnalyticsConsent';
 
 // Currency context (re-export for discoverability)
-export { useCurrencyContext } from '../contexts/CurrencyContext';
+export { useCurrencyContext } from '../contexts';
 export type { CurrencyState, CurrencyActions } from '../contexts';
 
 // Home sub-tab order (persisted arrangement + reconciliation)

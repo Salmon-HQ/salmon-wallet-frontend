@@ -20,8 +20,7 @@ import { useCallback, useMemo, useRef, useState } from 'react';
 import { sha256 } from '@noble/hashes/sha2';
 import { bytesToHex, utf8ToBytes } from '@noble/hashes/utils';
 
-import { useAccountsContext } from '../contexts/AccountsContext';
-import { useDeveloperModeSettings } from '../contexts/DeveloperModeContext';
+import { useAccountsContext, useDeveloperModeSettings } from '../contexts';
 import {
   isVaultKeyCached,
   EncryptionMaterialMissingError,

@@ -15,7 +15,7 @@
  */
 import { useCallback, useEffect, useState } from 'react';
 
-import { useAccountsContext } from '../contexts/AccountsContext';
+import { useAccountsContext } from '../contexts';
 import { EncryptionMaterialMissingError, isVaultKeyCached } from '../crypto';
 import type { Account } from '../types';
 

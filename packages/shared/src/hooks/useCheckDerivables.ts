@@ -9,7 +9,7 @@
  */
 import { useCallback } from 'react';
 
-import { useAccountsContext } from '../contexts/AccountsContext';
+import { useAccountsContext } from '../contexts';
 import type { DerivedAccountsSheetPropsBase } from '../types';
 import { useDerivedAccountsScan } from './useDerivedAccountsScan';
 

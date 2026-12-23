@@ -5,7 +5,7 @@
  */
 import { useMemo } from 'react';
 
-import { useCurrencyContext } from '../contexts/CurrencyContext';
+import { useCurrencyContext } from '../contexts';
 
 export function useFiatLine(amount: string, price: number | undefined): string {
   const [{ currency }, { formatPrecise }] = useCurrencyContext();

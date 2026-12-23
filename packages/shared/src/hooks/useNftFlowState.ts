@@ -33,7 +33,7 @@ import type {
   NftData,
 } from '../types';
 import { classifyTransactionError } from '../utils';
-import { usePhraseBackup } from '../contexts/PhraseBackupContext';
+import { usePhraseBackup } from '../contexts';
 import { useNftBurn } from './useNftBurn';
 import { useNftTransfer } from './useNftTransfer';
 

@@ -5,7 +5,7 @@
  * local over the list in hand, or the catalogue when `onSearch` is given.
  */
 import { useMemo } from 'react';
-import { useUnverifiedTokens } from '../contexts/DeveloperModeContext';
+import { useUnverifiedTokens } from '../contexts';
 import type { SendToken } from '../types';
 import { formatTokenAmount } from '../utils';
 import { useTokenSearch, type UseTokenSearchResult } from './useTokenSearch';

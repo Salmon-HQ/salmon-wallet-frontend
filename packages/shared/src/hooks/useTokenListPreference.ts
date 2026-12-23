@@ -6,8 +6,7 @@
 import { useCallback, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { useCurrencyContext } from '../contexts/CurrencyContext';
-import { useTokenListPreference } from '../contexts/DeveloperModeContext';
+import { useCurrencyContext, useTokenListPreference } from '../contexts';
 import type { Token } from '../types';
 import {
   roundToCurrency,

@@ -34,7 +34,7 @@ import type {
 } from '../types';
 import { isSignableAccount, describeTransactionError } from '../utils';
 import { useSettleUntilChanged } from '../query';
-import { usePendingTransactionsOptional } from '../contexts/PendingTransactionsContext';
+import { usePendingTransactionsOptional } from '../contexts';
 import { trackEvent, trackFirstTime } from '../analytics';
 import { STORAGE_KEYS } from '../storage';
 import { SolanaOutcomeUnknownError } from '../blockchain';
