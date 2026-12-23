@@ -36,8 +36,8 @@ vi.mock('../blockchain/solana/transaction-request', async (importOriginal) => ({
   fetchMerchantDetails: mocks.fetchMerchantDetails,
   fetchMerchantTransaction: mocks.fetchMerchantTransaction,
 }));
-vi.mock('../utils/dapp-approval', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('../utils/dapp-approval')>()),
+vi.mock('../core/dapp-approval', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../core/dapp-approval')>()),
   loadSolanaTransactionApprovalDetails: mocks.loadDetails,
   previewSolanaApprovalEffects: mocks.preview,
 }));

@@ -9,7 +9,8 @@
  * off-chain format rules that collision out by construction.
  */
 import { useMemo } from 'react';
-import { isTransactionLookalike, parseOffchainMessageForApproval } from '../utils';
+import { isTransactionLookalike } from '../blockchain';
+import { parseOffchainMessageForApproval } from '../core';
 
 export function useDAppMessageReading(
   data: number[] | undefined,

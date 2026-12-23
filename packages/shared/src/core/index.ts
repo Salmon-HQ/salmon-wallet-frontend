@@ -12,4 +12,15 @@ export {
   signAndSendPreparedSolanaTransactions,
 } from './prepared-transactions';
 export type { SignAndSendPreparedSolanaTransactionsOptions } from './prepared-transactions';
+export {
+  approveSolanaSignIn,
+  approveSolanaSignMessage,
+  approveSolanaSignOffchainMessage,
+  approveSolanaTransactionRequest,
+  loadSolanaTransactionApprovalDetails,
+  parseOffchainMessageForApproval,
+  previewSolanaApprovalEffects,
+  readSolanaBatch,
+} from './dapp-approval';
+export type { SolanaTransactionApprovalDetails } from './dapp-approval';
 export type { DeclaredTransactionEffects, ProgramInstructionRule } from './verify';

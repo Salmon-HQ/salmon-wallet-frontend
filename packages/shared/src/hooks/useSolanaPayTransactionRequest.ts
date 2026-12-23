@@ -29,10 +29,10 @@ import {
   useRequestReceivedSignature,
   SignatureRequestCancelledError,
   type ReceivedTransactionProposal,
-} from '../core';
-import {
   loadSolanaTransactionApprovalDetails,
   previewSolanaApprovalEffects,
+} from '../core';
+import {
   dappTransactionDisplay,
   dappTransactionGate,
   formatBaseUnits,

@@ -12,7 +12,7 @@
  * a rent-exempt recipient. Devnet only — never point it at mainnet.
  *
  *   RUN_SOLANA_LIVE=1 SOLANA_LIVE_SIGNER_SEED='[1,2,...]' \
- *     pnpm --filter @salmon/shared test -- --run src/utils/dapp-approval.live.test.ts
+ *     pnpm --filter @salmon/shared test -- --run src/core/dapp-approval.live.test.ts
  *
  *   SOLANA_LIVE_SIGNER_SEED — JSON array of the 32-byte ed25519 seed of a
  *                             funded devnet key (a test key; never a user key)

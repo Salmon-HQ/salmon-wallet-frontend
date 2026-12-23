@@ -12,8 +12,8 @@ import {
   approveSolanaSignMessage,
   approveSolanaSignOffchainMessage,
   approveSolanaTransactionRequest,
-  isSignableSolanaAccount,
-} from '../utils';
+} from '../core';
+import { isSignableSolanaAccount } from '../utils';
 
 function signable(account: BlockchainAccount | undefined): SolanaAccount {
   if (!account || !isSignableSolanaAccount(account)) {
