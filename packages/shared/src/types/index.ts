@@ -26,3 +26,4 @@ export * from './ui/index';
 export * from './icons';
 export * from './settings';
 export * from './currency';
+export * from './staking';
