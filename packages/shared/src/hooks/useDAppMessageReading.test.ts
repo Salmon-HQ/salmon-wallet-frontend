@@ -15,7 +15,7 @@ import {
   setTransactionMessageLifetimeUsingBlockhash,
 } from '@solana/kit';
 import { getAddMemoInstruction } from '@solana-program/memo';
-import { parseOffchainMessageForApproval } from '../utils';
+import { parseOffchainMessageForApproval } from '../core';
 import { useDAppMessageReading } from './useDAppMessageReading';
 
 const TEXT = Array.from(new TextEncoder().encode('hello'));

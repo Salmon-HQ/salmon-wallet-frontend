@@ -19,8 +19,8 @@ import {
   previewSolanaApprovalEffects,
   readSolanaBatch,
   type SolanaTransactionApprovalDetails,
-  formatBaseUnits,
-} from '../utils';
+} from '../core';
+import { formatBaseUnits } from '../utils';
 import { useTokenCatalog, verifiedSymbolsByMint } from './useTokenCatalog';
 import type {
   BatchItemReading,

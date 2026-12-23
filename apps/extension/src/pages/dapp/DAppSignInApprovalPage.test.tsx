@@ -27,7 +27,7 @@ vi.mock('../../../../../packages/shared/src/blockchain/solana/sign-in', async (i
   ...(await importOriginal<object>()),
   prepareSignInMessage: (...args: unknown[]) => mockPrepareSignInMessage(...args),
 }));
-vi.mock('../../../../../packages/shared/src/utils/dapp-approval', async (importOriginal) => ({
+vi.mock('../../../../../packages/shared/src/core/dapp-approval', async (importOriginal) => ({
   ...(await importOriginal<object>()),
   approveSolanaSignIn: (...args: unknown[]) => mockApproveSolanaSignIn(...args),
 }));

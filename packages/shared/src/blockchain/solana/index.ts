@@ -55,6 +55,7 @@ export type {
 } from './transaction-request';
 export {
   assertReceivedTransactionSignable,
+  opensWithAdvanceNonce,
   prepareMerchantTransaction,
 } from './transaction-request-checks';
 export type { PreparedMerchantTransaction } from './transaction-request-checks';
@@ -158,8 +159,20 @@ export {
 } from './offchain-message';
 export type { SignedOffchainMessage } from './offchain-message';
 
+// A compiled transaction message as a dApp sends it
+export {
+  buildTransactionFromEncodedMessage,
+  emptySignatureMap,
+  isTransactionLookalike,
+  serializeSignedTransactionFromApproval,
+  TransactionLookalikeMessageError,
+  UnsupportedTransactionVersionError,
+} from './compiled-message';
+export type { ParsedSolanaTransaction } from './compiled-message';
+
 // Sign-In-With-Solana (`solana:signIn`)
 export {
+  assertSiwsTextBoundToOrigin,
   buildSiwsMessageText,
   getSiwsDomain,
   prepareSignInMessage,

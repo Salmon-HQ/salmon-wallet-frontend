@@ -12,7 +12,7 @@ import {
   approveSolanaSignIn,
   approveSolanaSignMessage,
   approveSolanaTransactionRequest,
-} from './dapp-approval';
+} from '../core';
 import {
   toSignAllTransactionsRequest,
   toSignAndSendRequest,

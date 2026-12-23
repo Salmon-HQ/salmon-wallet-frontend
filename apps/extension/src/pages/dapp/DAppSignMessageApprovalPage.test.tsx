@@ -25,7 +25,7 @@ vi.mock('@salmon/shared', async () => ({
 }));
 
 // The signer is the real hook: the signing functions and the account check stand in by file.
-vi.mock('../../../../../packages/shared/src/utils/dapp-approval', async (importOriginal) => ({
+vi.mock('../../../../../packages/shared/src/core/dapp-approval', async (importOriginal) => ({
   ...(await importOriginal<object>()),
   approveSolanaSignMessage: (...args: unknown[]) => mockApproveSolanaSignMessage(...args),
   approveSolanaSignOffchainMessage: (...args: unknown[]) =>

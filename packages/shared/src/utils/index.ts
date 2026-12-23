@@ -8,24 +8,8 @@ export {
   readMinimumVersion,
 } from './store-release';
 export type { StorePlatform } from './store-release';
-export {
-  approveSolanaSignIn,
-  approveSolanaSignMessage,
-  approveSolanaSignOffchainMessage,
-  approveSolanaTransactionRequest,
-  buildTransactionFromEncodedMessage,
-  decodeDAppMessage,
-  getDAppTransactionRequestSummary,
-  isTransactionLookalike,
-  loadSolanaTransactionApprovalDetails,
-  parseOffchainMessageForApproval,
-  previewSolanaApprovalEffects,
-  serializeSignedTransactionFromApproval,
-  TransactionLookalikeMessageError,
-  UnsupportedTransactionVersionError,
-  readSolanaBatch,
-} from './dapp-approval';
-export type { SolanaTransactionApprovalDetails } from './dapp-approval';
+export { decodeDAppMessage, getDAppTransactionRequestSummary } from './dapp-message';
+export type { DecodedDAppMessage } from './dapp-message';
 export {
   encodeMwaAuthToken,
   isMwaAuthorizationValid,
