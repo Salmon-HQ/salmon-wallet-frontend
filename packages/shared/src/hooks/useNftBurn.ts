@@ -14,7 +14,7 @@
 import { useCallback, useRef, useState } from 'react';
 import { type SolanaAccount, SolanaOutcomeUnknownError } from '../blockchain';
 import { signAndSendPreparedSolanaTransactions } from '../core';
-import { usePendingTransactionsOptional } from '../contexts/PendingTransactionsContext';
+import { usePendingTransactionsOptional } from '../contexts';
 import { useSettleUntilChanged } from '../query';
 import { classifyTransactionError } from '../utils';
 

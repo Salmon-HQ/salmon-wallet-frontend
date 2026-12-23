@@ -9,8 +9,7 @@
 import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { useAccountsContext } from '../contexts/AccountsContext';
-import { useDeveloperModeSettings } from '../contexts/DeveloperModeContext';
+import { useAccountsContext, useDeveloperModeSettings } from '../contexts';
 import type { ConfirmSheetPropsBase } from '../types';
 
 export interface UseDeveloperModeTogglesResult {

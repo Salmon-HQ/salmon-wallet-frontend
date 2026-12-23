@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 
-import { useAccountsContext } from '../contexts/AccountsContext';
+import { useAccountsContext } from '../contexts';
 import { ensureMirrorNetworks } from '../factories';
 import { MIRROR_NETWORK_IDS } from '../utils';
 

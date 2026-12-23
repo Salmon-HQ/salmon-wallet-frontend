@@ -11,7 +11,7 @@
  */
 
 import { useMemo } from 'react';
-import { useAccountsContext } from '../contexts/AccountsContext';
+import { useAccountsContext } from '../contexts';
 import { useAvailableNetworks } from './useAvailableNetworks';
 import { useAddressBookNetworkAdapter } from './useAddressBookNetworkAdapter';
 import { useAddressbook } from './useAddressbook';

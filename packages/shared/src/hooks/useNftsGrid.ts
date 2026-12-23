@@ -6,7 +6,7 @@
  * grid in the extension — and so is what a press on a card does.
  */
 import { useCallback, useMemo, useState, useSyncExternalStore } from 'react';
-import { useAccountsContext } from '../contexts/AccountsContext';
+import { useAccountsContext } from '../contexts';
 import type { SolanaNetworkId, Nft, SolanaNftData } from '../types';
 import { canonicalNftToSolanaNftData } from '../utils';
 import { useSolanaNfts } from './useSolanaNfts';

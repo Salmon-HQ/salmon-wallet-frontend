@@ -18,7 +18,7 @@ import { trackEvent } from '../analytics';
 import { createNftTransferTransaction } from '../api';
 import { signAndSendPreparedSolanaTransactions } from '../core';
 import { type SolanaAccount, SolanaOutcomeUnknownError } from '../blockchain';
-import { usePendingTransactionsOptional } from '../contexts/PendingTransactionsContext';
+import { usePendingTransactionsOptional } from '../contexts';
 
 export type NftTransferStatus = 'idle' | 'sending' | 'success' | 'failed';
 
