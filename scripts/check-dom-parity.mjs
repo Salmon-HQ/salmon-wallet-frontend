@@ -142,7 +142,7 @@ export const CROSS_PLATFORM_CLONE_LINES_MAX = 2278;
  * design asks for these to exist twice, so the number only goes down —
  * extract the helper, lower the constant in the same commit.
  */
-export const SAME_SIDE_CLONE_LINES_MAX = 870;
+export const SAME_SIDE_CLONE_LINES_MAX = 813;
 
 /** Twins whose folders are not named the same. mobile folder → DOM folder(s). */
 export const MAP = {

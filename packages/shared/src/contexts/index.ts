@@ -5,9 +5,14 @@
  */
 
 // Accounts context
-export { AccountsContext, AccountsProvider, useAccountsContext } from './AccountsContext';
+export { AccountsContext, useAccountsContext } from './AccountsContext';
 
-export type { AccountsContextValue, AccountsProviderProps } from './AccountsContext';
+export type {
+  AccountsContextValue,
+  AddAccountOptions,
+  UseAccountsActions,
+  UseAccountsState,
+} from './AccountsContext';
 
 // Currency context
 export { CurrencyContext, CurrencyProvider, useCurrencyContext } from './CurrencyContext';
@@ -70,11 +75,14 @@ export { useSheetTurn, type SheetTurn, type SheetTurnMotion } from './useSheetTu
 
 // Developer mode (which networks are offered; whether unverified tokens show)
 export {
-  DeveloperModeProvider,
+  DeveloperModeContext,
   useDeveloperMode,
   useUnverifiedTokens,
   useDeveloperModeSettings,
   useTokenListPreference,
 } from './DeveloperModeContext';
 
-export type { DeveloperModeContextValue } from './DeveloperModeContext';
+export type {
+  DeveloperModeContextValue,
+  ToggleDeveloperNetworksOptions,
+} from './DeveloperModeContext';

@@ -28,7 +28,7 @@ const session = vi.hoisted(() => ({
   changeNetwork: vi.fn(async (_networkId: string) => {}),
 }));
 
-vi.mock('./AccountsContext', () => ({
+vi.mock('../contexts/AccountsContext', () => ({
   useAccountsContext: () => [
     {
       activeBlockchainAccount: { network: { id: session.networkId } },
@@ -42,12 +42,12 @@ vi.mock('./AccountsContext', () => ({
 }));
 
 import {
-  DeveloperModeProvider,
   useDeveloperMode,
   useDeveloperModeSettings,
   useTokenListPreference,
   useUnverifiedTokens,
-} from './DeveloperModeContext';
+} from '../contexts/DeveloperModeContext';
+import { DeveloperModeProvider } from './DeveloperModeProvider';
 import { DEFAULT_TOKEN_LIST_PREFERENCE } from '../utils/token-list-fold';
 
 let mounts = 0;

@@ -74,10 +74,7 @@ async function bestEffort(what: string, write: () => Promise<void>): Promise<voi
   }
 }
 
-export interface AddAccountOptions {
-  /** Created without the phrase check: marked backup-pending before the vault is written. */
-  unconfirmed?: boolean;
-}
+import type { AddAccountOptions } from '../contexts';
 
 interface UseAccountsMutationsResult {
   addAccount: (account: Account, password?: string, options?: AddAccountOptions) => Promise<void>;

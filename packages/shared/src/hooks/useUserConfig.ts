@@ -38,22 +38,9 @@ export interface UseUserConfigParams {
   activeBlockchainAccount: ActiveBlockchainAccount;
 }
 
-/**
- * What `toggleDeveloperNetworks` needs to know to leave the session somewhere
- * reachable when the flag goes off.
- *
- * The seam is here rather than in the accounts layer because this hook already
- * owns the flag and the accounts layer does not read user config at all:
- * handing it the active network and the switch it already exports is two
- * optional arguments, while the reverse would make every accounts consumer
- * load the settings store.
- */
-export interface ToggleDeveloperNetworksOptions {
-  /** The network the session is standing on. */
-  activeNetworkId?: string | null;
-  /** The accounts layer's `changeNetwork`, awaited before the flag is cleared. */
-  changeNetwork?: (networkId: string) => Promise<void>;
-}
+import type { ToggleDeveloperNetworksOptions } from '../contexts';
+
+export type { ToggleDeveloperNetworksOptions } from '../contexts';
 
 /**
  * Return type for the useUserConfig hook.
