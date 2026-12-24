@@ -41,6 +41,7 @@ const { MockApiError } = vi.hoisted(() => {
 });
 
 const mockCreateAccount = vi.fn();
+const mockScanNetworks = vi.fn(async (): Promise<string[]> => ['solana']);
 const mockCheckPassword = vi.fn();
 const mockAddAccount = vi.fn();
 const mockProtectWallet = vi.fn();
@@ -58,8 +59,6 @@ vi.mock('react-i18next', () => ({
 vi.mock('@salmon/shared', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@salmon/shared')>()),
   generateAccountName: () => 'Account #1',
-  getScanNetworks: async () => ['solana'],
-  getMirrorNetworks: async () => ({}),
   trackOnboardingEvent: async () => undefined,
   useAccountsContext: () => [
     accountsState,
@@ -73,6 +72,10 @@ vi.mock('@salmon/shared', async (importOriginal) => ({
 }));
 
 // The factory and the error class the wallet creation hook reads.
+// The list of networks comes from the backend's catalog.
+vi.mock('../../../../shared/src/factories/scan-networks', () => ({
+  getScanNetworksWithMirrors: () => mockScanNetworks(),
+}));
 vi.mock('../../../../shared/src/factories/account-factory', async (importOriginal) => ({
   ...(await importOriginal<object>()),
   createAccount: (...args: unknown[]) => mockCreateAccount(...args),
@@ -133,6 +136,20 @@ describe('PasswordPage account setup errors', () => {
       expect(screen.getByText(NETWORK_KEY)).toBeTruthy();
     });
     expect(screen.queryByText(SEED_KEY)).toBeNull();
+  });
+
+  it('blames the connection when the list of networks cannot be read', async () => {
+    mockScanNetworks.mockRejectedValueOnce(
+      new MockApiError('Network error: Unable to reach the server', 0)
+    );
+
+    renderPage();
+    await submitPassword();
+
+    await waitFor(() => {
+      expect(screen.getByText(NETWORK_KEY)).toBeTruthy();
+    });
+    expect(mockCreateAccount).not.toHaveBeenCalled();
   });
 
   it('still points at the seed phrase for a non-network failure', async () => {

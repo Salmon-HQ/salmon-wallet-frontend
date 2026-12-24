@@ -12,9 +12,7 @@ import {
   fontWeight,
   fontSize,
   generateAccountId,
-  getMirrorNetworks,
   getRandomAvatar,
-  getScanNetworks,
   lineHeight,
   spacing,
   trackOnboardingEvent,
@@ -185,14 +183,11 @@ export function PasswordPage(props: PasswordPageProps): React.ReactElement {
 
     try {
       const accountName = generateAccountName(state.counter, t('wallet.name_template'));
-      const scanNetworks = await getScanNetworks();
-      const mirrorNetworks = await getMirrorNetworks();
       identityRef.current ??= { id: generateAccountId(), avatar: getRandomAvatar() };
       const { account } = await createWallet.create({
         ...identityRef.current,
         name: accountName,
         mnemonic,
-        networkIds: [...scanNetworks, ...Object.values(mirrorNetworks)],
         startIndex: 0,
       });
 

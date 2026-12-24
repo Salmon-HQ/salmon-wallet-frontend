@@ -32,8 +32,6 @@ import {
   getAccountMnemonic,
   generateAccountId,
   getRandomAvatar,
-  getScanNetworks,
-  getScanNetworksWithMirrors,
   SHORT_PHRASE,
   isNetworkChosen,
 } from '../utils';
@@ -42,6 +40,8 @@ import {
   importAccountFromPrivateKey,
   importWatchOnlyAccount,
   importSeedVaultAccount,
+  getScanNetworks,
+  getScanNetworksWithMirrors,
   scanDerivedAccounts,
   type DerivedAccountInfo,
 } from '../factories';

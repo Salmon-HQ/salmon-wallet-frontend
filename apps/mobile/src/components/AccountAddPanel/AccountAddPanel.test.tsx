@@ -88,8 +88,8 @@ jest.mock('@salmon/shared/src/contexts/AccountsContext', () => ({
     { addAccount: mockAddAccount, checkPassword: mockCheckPassword },
   ],
 }));
-jest.mock('@salmon/shared/src/utils/scan-networks', () => ({
-  ...jest.requireActual('@salmon/shared/src/utils/scan-networks'),
+jest.mock('@salmon/shared/src/factories/scan-networks', () => ({
+  ...jest.requireActual('@salmon/shared/src/factories/scan-networks'),
   getScanNetworks: jest.fn().mockResolvedValue(['solana-mainnet']),
   getScanNetworksWithMirrors: jest.fn().mockResolvedValue(['solana-mainnet', 'solana-devnet']),
 }));
@@ -150,7 +150,7 @@ jest.mock('@salmon/shared', () =>
     ...jest.requireActual('../../../test-utils/themeTokens'),
     ...jest.requireMock('@salmon/shared/src/contexts/AccountsContext'),
     ...jest.requireMock('@salmon/shared/src/factories/derived-accounts'),
-    ...jest.requireMock('@salmon/shared/src/utils/scan-networks'),
+    ...jest.requireMock('@salmon/shared/src/factories/scan-networks'),
     ...jest.requireMock('@salmon/shared/src/crypto/mnemonic'),
     ...jest.requireMock('@salmon/shared/src/factories/account-factory'),
     ...jest.requireMock('@salmon/shared/src/crypto/encrypt-mnemonics'),

@@ -546,7 +546,6 @@ rules:
       - shared-utils
     exceptionsNote: Folder pairs that import each other today.
     exceptions:
-      - shared-api <-> shared-utils
       - shared-blockchain <-> shared-types
       - shared-blockchain <-> shared-utils
       - shared-crypto <-> shared-storage
