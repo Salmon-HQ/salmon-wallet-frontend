@@ -35,9 +35,15 @@ jest.mock('react-i18next', () => ({
   useTranslation: () => ({ t: (key: string) => key }),
 }));
 
+// The settle hook reads the link with the chain folder's reader; that file is
+// a mock so each case says what the link asked for.
+jest.mock('../../../../packages/shared/src/blockchain/scan-payload', () => ({
+  ...jest.requireActual('../../../../packages/shared/src/blockchain/scan-payload'),
+  readSettledPaymentLink: (raw: string, chain: string) => mockReadSettledPaymentLink(raw, chain),
+}));
+
 jest.mock('@salmon/shared', () =>
   require('../../test-utils/sharedWith').sharedWith({
-    readSettledPaymentLink: (...args: unknown[]) => mockReadSettledPaymentLink(...args),
     formatTokenAmount: (value: number) => String(value),
     getShortAddress: (value: string) => value,
     s: (value: number) => value,
@@ -52,7 +58,7 @@ jest.mock('@salmon/shared', () =>
       messageType: null,
     }),
     useValidationDirty: () => ({ dirty: false, markDirty: () => undefined }),
-    // The real hook, from its own file: it only depends on React.
+    // The real hook, from its own file: it depends on React and the link reader mocked above.
     useSettledPaymentLink: jest.requireActual(
       '../../../../packages/shared/src/hooks/useSettledPaymentLink'
     ).useSettledPaymentLink,

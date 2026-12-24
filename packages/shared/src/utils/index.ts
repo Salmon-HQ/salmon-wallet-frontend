@@ -403,12 +403,9 @@ export { powerupFactRows } from './powerup-facts';
 export { overflowEdges } from './overflow-edges';
 export type { OverflowEdges, OverflowEdgesInput } from './overflow-edges';
 
-// What a scanned or pasted payload is (the mobile scanner and the DOM paste field)
-export { classifyScanPayload, readSettledPaymentLink } from './scan-payload';
 export { isSendRequestUnderfunded, sendRequestReviewRows } from './send-request-review';
 export type { SendRequestReviewRow } from './send-request-review';
 export { sendReceiptRows } from './send-receipt-rows';
-export type { ScanClassification, SettledPaymentLink } from './scan-payload';
 
 export { stakeAccountCards, stakingSummary, STAKED_SOL_KEY, STAKED_SKR_KEY } from './staking';
 export type { StakingSummary } from './staking';

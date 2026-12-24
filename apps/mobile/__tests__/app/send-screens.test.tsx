@@ -143,6 +143,13 @@ jest.mock('react-i18next', () => {
   };
 });
 
+// The settle hook reads the link with the chain folder's reader; that file is
+// a mock so each case says what the link asked for.
+jest.mock('../../../../packages/shared/src/blockchain/scan-payload', () => ({
+  ...jest.requireActual('../../../../packages/shared/src/blockchain/scan-payload'),
+  readSettledPaymentLink: (raw: string, chain: string) => mockReadSettledPaymentLink(raw, chain),
+}));
+
 jest.mock('@salmon/shared', () =>
   require('../../test-utils/sharedWith').sharedWith({
     ...jest.requireActual('../../test-utils/themeTokens'),
@@ -151,7 +158,6 @@ jest.mock('@salmon/shared', () =>
     ...jest.requireActual('../../../../packages/shared/src/utils/send-failure-report'),
     // What the review shows about a payment request is real: the suite pins it.
     ...jest.requireActual('../../../../packages/shared/src/utils/send-request-review'),
-    readSettledPaymentLink: (raw: string, chain: string) => mockReadSettledPaymentLink(raw, chain),
     // The components barrel is imported whole, so exports that have nothing to
     // do with these screens still have to exist.
     ...jest.requireActual('../../../../packages/shared/src/motion/crest'),
@@ -194,7 +200,7 @@ jest.mock('@salmon/shared', () =>
       return { dirty, markDirty: React.useCallback(() => setDirty(true), []) };
     },
     // The real hook, loaded from its own file rather than the barrel (which this
-    // jest config cannot load). It only depends on React.
+    // jest config cannot load). It depends on React and the link reader mocked above.
     useSettledPaymentLink: jest.requireActual(
       '../../../../packages/shared/src/hooks/useSettledPaymentLink'
     ).useSettledPaymentLink,

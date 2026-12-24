@@ -8,10 +8,11 @@ import {
   fontFamilyNative,
   fontSize,
   fontWeight,
+  useScanClassifier,
+  type ScanClassification,
   type Semantic,
 } from '@salmon/shared';
 import { useThemedStyles } from '../../theme/useThemedStyles';
-import { classifyScanPayload } from './scan-payload';
 import type { QRScannerProps } from './types';
 
 export const QRScanner: React.FC<QRScannerProps> = ({
@@ -29,10 +30,10 @@ export const QRScanner: React.FC<QRScannerProps> = ({
   const [appActive, setAppActive] = useState(
     AppState.currentState !== 'background' && AppState.currentState !== 'inactive'
   );
-  const [rejection, setRejection] = useState<Exclude<
-    ReturnType<typeof classifyScanPayload>,
-    { kind: 'valid' }
-  > | null>(null);
+  const classify = useScanClassifier(blockchain);
+  const [rejection, setRejection] = useState<Exclude<ScanClassification, { kind: 'valid' }> | null>(
+    null
+  );
   const scannedRef = useRef(false);
 
   useEffect(() => {
@@ -62,7 +63,7 @@ export const QRScanner: React.FC<QRScannerProps> = ({
       if (scannedRef.current) {
         return;
       }
-      const result = classifyScanPayload(data, blockchain);
+      const result = classify(data);
       if (result.kind === 'valid') {
         scannedRef.current = true;
         onScan({ data, address: result.address, amount: result.amount, request: result.request });
@@ -73,7 +74,7 @@ export const QRScanner: React.FC<QRScannerProps> = ({
         setRejection(result);
       }
     },
-    [blockchain, onScan, acceptTransactionRequests]
+    [classify, onScan, acceptTransactionRequests]
   );
 
   if (!visible) {
