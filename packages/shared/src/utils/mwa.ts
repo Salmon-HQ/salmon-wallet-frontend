@@ -6,7 +6,8 @@ import type { TrustedApp, TrustedApps } from '../types';
  *
  * MWA hands the wallet raw bytes and protocol identifiers; the approval and
  * signing path the extension already uses speaks bs58 messages and Salmon
- * network ids. These helpers convert between the two without touching keys.
+ * network ids. These helpers convert between the two without touching keys;
+ * the wire transactions themselves are converted in `core/mwa-wire.ts`.
  */
 
 const MWA_NETWORKS: Record<string, 'solana-mainnet' | 'solana-devnet'> = {

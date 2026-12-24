@@ -121,7 +121,7 @@ Where each deliverable is tested:
 
 | Deliverable           | Tests                                                                                                                                                                                                       |
 | --------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Mobile Wallet Adapter | `packages/shared/src/utils/mwa.test.ts`, `packages/shared/src/core/mwa-sign.test.ts`; `apps/mobile/src/mwa/*.test.ts(x)`                                                                                    |
+| Mobile Wallet Adapter | `packages/shared/src/utils/mwa.test.ts`, `packages/shared/src/core/mwa-sign.test.ts`, `mwa-wire.test.ts`; `apps/mobile/src/mwa/*.test.ts(x)`                                                                |
 | Seed Vault            | `packages/shared/src/blockchain/solana/seed-vault-signer.test.ts`; `apps/mobile/src/seed-vault/bridge.test.ts`                                                                                              |
 | v1 transactions       | `packages/shared/src/utils/dapp-approval.test.ts` ("version 1 transactions"); `packages/shared/src/blockchain/solana/solana-transfer.test.ts`; `apps/extension/src/wallet-standard/wallet-standard.test.ts` |
 | Durable nonce warning | `packages/shared/src/blockchain/solana/transaction-request-checks.test.ts`; `packages/shared/src/utils/dapp-approval.test.ts`                                                                               |
