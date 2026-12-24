@@ -394,25 +394,8 @@ Only files in `shared` are judged.
 
 Files in `shared-powerups` are not judged.
 
-Exceptions (18): Imports that reach inside another shared folder today.
+Exceptions (1): Imports that reach inside another shared folder today.
 
-- `packages/shared/src/blockchain/bitcoin/bitcoin-account.ts -> packages/shared/src/utils/address.ts`
-- `packages/shared/src/blockchain/bitcoin/bitcoin-account.ts -> packages/shared/src/utils/decimals.ts`
-- `packages/shared/src/blockchain/bitcoin/transfer.ts -> packages/shared/src/utils/decimals.ts`
-- `packages/shared/src/blockchain/ethereum/balance.ts -> packages/shared/src/utils/formatting.ts`
-- `packages/shared/src/blockchain/ethereum/balance.ts -> packages/shared/src/utils/tokens.ts`
-- `packages/shared/src/blockchain/ethereum/ethereum-account.ts -> packages/shared/src/utils/address.ts`
-- `packages/shared/src/blockchain/ethereum/ethereum-account.ts -> packages/shared/src/utils/decimals.ts`
-- `packages/shared/src/blockchain/ethereum/ethereum-account.ts -> packages/shared/src/utils/tokens.ts`
-- `packages/shared/src/blockchain/ethereum/transfer.ts -> packages/shared/src/utils/decimals.ts`
-- `packages/shared/src/blockchain/ethereum/transfer.ts -> packages/shared/src/utils/tokens.ts`
-- `packages/shared/src/blockchain/solana/solana-account.ts -> packages/shared/src/utils/decimals.ts`
-- `packages/shared/src/blockchain/solana/solana-read-account.ts -> packages/shared/src/utils/balance.ts`
-- `packages/shared/src/blockchain/solana/transaction-request.ts -> packages/shared/src/utils/platform.ts`
-- `packages/shared/src/blockchain/solana/transactions.ts -> packages/shared/src/utils/date.ts`
-- `packages/shared/src/blockchain/solana/transfer.ts -> packages/shared/src/utils/balance.ts`
-- `packages/shared/src/blockchain/solana/transfer.ts -> packages/shared/src/utils/decimals.ts`
-- `packages/shared/src/blockchain/solana/transfer.ts -> packages/shared/src/utils/tokens.ts`
 - `packages/shared/src/storage/stash.ts -> packages/shared/src/crypto/encryption.ts`
 
 ### screen reaches below the hooks

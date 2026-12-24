@@ -188,6 +188,8 @@ export {
   toBaseUnits,
   fromBaseUnits,
   resolveUiAmount,
+  parseDecimal,
+  shiftDecimal,
 } from './decimals';
 
 // Token utilities

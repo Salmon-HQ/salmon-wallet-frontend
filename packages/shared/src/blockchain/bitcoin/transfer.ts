@@ -15,7 +15,7 @@
 
 import * as bitcoin from 'bitcoinjs-lib';
 import type { BitcoinNetwork } from '../../types';
-import { satoshisToBtc, SATOSHIS_PER_BTC } from '../../utils/decimals';
+import { satoshisToBtc, SATOSHIS_PER_BTC } from '../../utils';
 import type {
   UTXO,
   TransferTransactionResult,
