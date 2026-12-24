@@ -146,6 +146,7 @@ jest.mock('react-i18next', () => {
 // The settle hook reads the link with the chain folder's reader; that file is
 // a mock so each case says what the link asked for.
 jest.mock('../../../../packages/shared/src/blockchain/scan-payload', () => ({
+  ...jest.requireActual('../../../../packages/shared/src/blockchain/scan-payload'),
   readSettledPaymentLink: (raw: string, chain: string) => mockReadSettledPaymentLink(raw, chain),
 }));
 

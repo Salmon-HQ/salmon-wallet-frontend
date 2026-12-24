@@ -50,6 +50,20 @@ describe('useSettledPaymentLink', () => {
     });
   });
 
+  it('does not read a settled link again when the chain changes', () => {
+    const onSettled = vi.fn();
+    const { rerender } = renderHook(
+      ({ chain }: { chain: 'solana' | 'bitcoin' }) => useSettledPaymentLink(LINK, chain, onSettled),
+      { initialProps: { chain: 'solana' } }
+    );
+    vi.advanceTimersByTime(PAYMENT_LINK_SETTLE_MS);
+    expect(onSettled).toHaveBeenCalledTimes(1);
+
+    rerender({ chain: 'bitcoin' });
+    vi.advanceTimersByTime(PAYMENT_LINK_SETTLE_MS * 2);
+    expect(onSettled).toHaveBeenCalledTimes(1);
+  });
+
   it('leaves anything that is not a payment link alone', () => {
     const onSettled = vi.fn();
     renderHook(() => useSettledPaymentLink(RECIPIENT, 'solana', onSettled));

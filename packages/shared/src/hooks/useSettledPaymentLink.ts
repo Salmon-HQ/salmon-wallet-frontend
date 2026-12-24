@@ -33,21 +33,23 @@ export function useSettledPaymentLink(
   onSettled: (outcome: SettledPaymentLink) => void,
   delayMs: number = PAYMENT_LINK_SETTLE_MS
 ): void {
-  // Read through a ref: the timer is armed by the text, never by a re-created
-  // callback, or every render would restart the wait.
+  // Read through refs: the timer is armed by the text, never by a re-created
+  // callback or a change of chain, or a link already read would be read again.
   const onSettledRef = useRef(onSettled);
+  const activeChainRef = useRef(activeChain);
   useEffect(() => {
     onSettledRef.current = onSettled;
-  }, [onSettled]);
+    activeChainRef.current = activeChain;
+  }, [onSettled, activeChain]);
 
   useEffect(() => {
     const trimmed = text.trim();
     if (!/^solana:/i.test(trimmed)) return undefined;
 
     const timer = setTimeout(
-      () => onSettledRef.current(readSettledPaymentLink(trimmed, activeChain)),
+      () => onSettledRef.current(readSettledPaymentLink(trimmed, activeChainRef.current)),
       delayMs
     );
     return () => clearTimeout(timer);
-  }, [text, activeChain, delayMs]);
+  }, [text, delayMs]);
 }
