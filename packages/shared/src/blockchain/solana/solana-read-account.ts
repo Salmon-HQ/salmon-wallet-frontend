@@ -19,7 +19,7 @@ import {
   validateDestinationAccount as validateDestination,
   type ValidationResult,
 } from './validation';
-import { SOL_CONSTANTS } from '../../utils/balance';
+import { SOL_CONSTANTS } from '../../utils';
 import { summarizeBalance } from '../portfolio-totals';
 import type { SolanaNetwork } from '../../types';
 import type { SolanaWalletBalance } from '../../types';

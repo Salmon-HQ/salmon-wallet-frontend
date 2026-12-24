@@ -9,7 +9,7 @@ import {
   type EstimateFeeOptions,
 } from './transfer';
 import { confirmSolanaSignature } from './confirm';
-import { removeDecimals } from '../../utils/decimals';
+import { removeDecimals } from '../../utils';
 import type { FeeEstimateResult } from '../../types';
 import type { SolanaNetwork } from '../../types';
 import type { SolanaWalletBalance } from '../../types';

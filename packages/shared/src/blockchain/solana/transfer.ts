@@ -65,9 +65,14 @@ import {
 } from '@solana-program/token-2022';
 import type { Extension, TransferFee } from '@solana-program/token-2022';
 
-import { parseDecimal, shiftDecimal, toBaseUnits, withinDecimals } from '../../utils/decimals';
-import { isNativeSol } from '../../utils/tokens';
-import { SOL_CONSTANTS } from '../../utils/balance';
+import {
+  parseDecimal,
+  shiftDecimal,
+  toBaseUnits,
+  withinDecimals,
+  isNativeSol,
+  SOL_CONSTANTS,
+} from '../../utils';
 import type { SolanaRpc } from './networks';
 import { resolvePriorityFeeMicroLamports, toPriorityFeeLamports } from './priority-fee';
 

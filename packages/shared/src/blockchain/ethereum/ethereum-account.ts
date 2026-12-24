@@ -1,19 +1,20 @@
 import { JsonRpcProvider, Wallet, isAddress, getAddress } from 'ethers';
-import { ethToWei, weiToEthNumber } from '../../utils/decimals';
-import { getShortAddress } from '../../utils/address';
+import {
+  ethToWei,
+  weiToEthNumber,
+  getShortAddress,
+  isNativeEth,
+  createNativeToken,
+  createERC20Token,
+  createERC721Token,
+  createERC1155Token,
+} from '../../utils';
 import {
   sendTransaction as ethSendTransaction,
   estimateTransferFee as ethEstimateTransferFee,
   formatAmount,
   type TransferOptions,
 } from './transfer';
-import {
-  isNativeEth,
-  createNativeToken,
-  createERC20Token,
-  createERC721Token,
-  createERC1155Token,
-} from '../../utils/tokens';
 import { AccountWithoutSolanaFeatures } from '../account-without-solana-features';
 import { summarizeBalance } from '../portfolio-totals';
 import type { FeeEstimateResult } from '../../types';

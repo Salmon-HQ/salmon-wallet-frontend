@@ -8,7 +8,7 @@
  * link and talks to the server; the transaction itself is checked in
  * `transaction-request-checks.ts`.
  */
-import { isReactNative } from '../../utils/platform';
+import { isReactNative } from '../../utils';
 
 /** Why a transaction request stops; each has its own `solanaPay.errors.<reason>` copy. */
 export type TransactionRequestRefusal =
