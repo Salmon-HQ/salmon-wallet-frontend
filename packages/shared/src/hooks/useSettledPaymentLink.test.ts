@@ -64,6 +64,27 @@ describe('useSettledPaymentLink', () => {
     expect(onSettled).toHaveBeenCalledTimes(1);
   });
 
+  it('reads for the chain and with the callback of the latest render, at the first deadline', () => {
+    const first = vi.fn();
+    const latest = vi.fn();
+    const { rerender } = renderHook(
+      ({ chain, onSettled }: { chain: 'solana' | 'bitcoin'; onSettled: typeof first }) =>
+        useSettledPaymentLink(LINK, chain, onSettled),
+      { initialProps: { chain: 'solana', onSettled: first } }
+    );
+    vi.advanceTimersByTime(PAYMENT_LINK_SETTLE_MS - 100);
+
+    rerender({ chain: 'bitcoin', onSettled: latest });
+    vi.advanceTimersByTime(100);
+
+    expect(first).not.toHaveBeenCalled();
+    expect(latest).toHaveBeenCalledTimes(1);
+    expect(latest).toHaveBeenCalledWith({
+      kind: 'error',
+      key: 'send.request.errors.notSolanaPay',
+    });
+  });
+
   it('leaves anything that is not a payment link alone', () => {
     const onSettled = vi.fn();
     renderHook(() => useSettledPaymentLink(RECIPIENT, 'solana', onSettled));
