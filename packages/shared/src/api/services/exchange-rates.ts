@@ -9,7 +9,7 @@
  */
 
 import { apiClient } from '../client';
-import { SmartCache } from '../../utils/cache';
+import { SmartCache } from '../../utils';
 import type { ExchangeRates } from '../../types';
 
 // ============================================================================

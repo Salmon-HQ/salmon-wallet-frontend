@@ -394,16 +394,8 @@ Only files in `shared` are judged.
 
 Files in `shared-powerups` are not judged.
 
-Exceptions (30): Imports that reach inside another shared folder today.
+Exceptions (22): Imports that reach inside another shared folder today.
 
-- `packages/shared/src/api/services/bitcoin.ts -> packages/shared/src/utils/decimals.ts`
-- `packages/shared/src/api/services/ethereum.ts -> packages/shared/src/utils/decimals.ts`
-- `packages/shared/src/api/services/ethereum.ts -> packages/shared/src/utils/tokens.ts`
-- `packages/shared/src/api/services/exchange-rates.ts -> packages/shared/src/utils/cache.ts`
-- `packages/shared/src/api/services/solana-nft.ts -> packages/shared/src/utils/url.ts`
-- `packages/shared/src/api/services/solana.ts -> packages/shared/src/utils/balance.ts`
-- `packages/shared/src/api/services/solana.ts -> packages/shared/src/utils/decimals.ts`
-- `packages/shared/src/api/services/tokens.ts -> packages/shared/src/utils/cache.ts`
 - `packages/shared/src/blockchain/bitcoin/bitcoin-account.ts -> packages/shared/src/utils/address.ts`
 - `packages/shared/src/blockchain/bitcoin/bitcoin-account.ts -> packages/shared/src/utils/decimals.ts`
 - `packages/shared/src/blockchain/bitcoin/transfer.ts -> packages/shared/src/utils/decimals.ts`

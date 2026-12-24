@@ -10,7 +10,7 @@
  */
 
 import { get, apiClient, ApiError } from '../client';
-import { resolveUiAmount } from '../../utils/decimals';
+import { resolveUiAmount, SOL_CONSTANTS } from '../../utils';
 import type { SolanaNetworkId } from '../../types';
 import type {
   SolanaTransaction,
@@ -125,7 +125,6 @@ export async function getSolanaTransactions(
 // ============================================================================
 
 import { getSolanaNfts } from './solana-nft';
-import { SOL_CONSTANTS } from '../../utils/balance';
 import type { SolanaAccountApiFunctions, SolanaBalanceItem } from '../../types';
 
 export const fetchSolanaAccountBalance: SolanaAccountApiFunctions['fetchBalance'] = async (
