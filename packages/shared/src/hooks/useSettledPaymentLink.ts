@@ -16,17 +16,21 @@
  */
 
 import { useEffect, useRef } from 'react';
+import { readSettledPaymentLink, type SettledPaymentLink } from '../blockchain';
+import type { BlockchainType } from '../config';
 
 /** Long enough to outlast keystroke-by-keystroke delivery, short enough to feel immediate. */
 export const PAYMENT_LINK_SETTLE_MS = 400;
 
 /**
- * Calls `onSettled` with the trimmed text once a `solana:` link has stopped
- * changing for `delayMs`. Any further change cancels the pending call.
+ * Calls `onSettled` with what the link asks for, read for `activeChain`, once
+ * a `solana:` link has stopped changing for `delayMs`. Any further change
+ * cancels the pending call.
  */
 export function useSettledPaymentLink(
   text: string,
-  onSettled: (link: string) => void,
+  activeChain: BlockchainType,
+  onSettled: (outcome: SettledPaymentLink) => void,
   delayMs: number = PAYMENT_LINK_SETTLE_MS
 ): void {
   // Read through a ref: the timer is armed by the text, never by a re-created
@@ -40,7 +44,10 @@ export function useSettledPaymentLink(
     const trimmed = text.trim();
     if (!/^solana:/i.test(trimmed)) return undefined;
 
-    const timer = setTimeout(() => onSettledRef.current(trimmed), delayMs);
+    const timer = setTimeout(
+      () => onSettledRef.current(readSettledPaymentLink(trimmed, activeChain)),
+      delayMs
+    );
     return () => clearTimeout(timer);
-  }, [text, delayMs]);
+  }, [text, activeChain, delayMs]);
 }

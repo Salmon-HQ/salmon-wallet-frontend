@@ -394,7 +394,7 @@ Only files in `shared` are judged.
 
 Files in `shared-powerups` are not judged.
 
-Exceptions (22): Imports that reach inside another shared folder today.
+Exceptions (18): Imports that reach inside another shared folder today.
 
 - `packages/shared/src/blockchain/bitcoin/bitcoin-account.ts -> packages/shared/src/utils/address.ts`
 - `packages/shared/src/blockchain/bitcoin/bitcoin-account.ts -> packages/shared/src/utils/decimals.ts`
@@ -414,10 +414,6 @@ Exceptions (22): Imports that reach inside another shared folder today.
 - `packages/shared/src/blockchain/solana/transfer.ts -> packages/shared/src/utils/decimals.ts`
 - `packages/shared/src/blockchain/solana/transfer.ts -> packages/shared/src/utils/tokens.ts`
 - `packages/shared/src/storage/stash.ts -> packages/shared/src/crypto/encryption.ts`
-- `packages/shared/src/utils/scan-payload.ts -> packages/shared/src/blockchain/bitcoin/bitcoin-account.ts`
-- `packages/shared/src/utils/scan-payload.ts -> packages/shared/src/blockchain/ethereum/ethereum-account.ts`
-- `packages/shared/src/utils/scan-payload.ts -> packages/shared/src/blockchain/solana/transaction-request.ts`
-- `packages/shared/src/utils/scan-payload.ts -> packages/shared/src/blockchain/solana/transfer-request.ts`
 
 ### screen reaches below the hooks
 

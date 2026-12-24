@@ -604,10 +604,6 @@ rules:
       - packages/shared/src/blockchain/solana/transfer.ts -> packages/shared/src/utils/decimals.ts
       - packages/shared/src/blockchain/solana/transfer.ts -> packages/shared/src/utils/tokens.ts
       - packages/shared/src/storage/stash.ts -> packages/shared/src/crypto/encryption.ts
-      - packages/shared/src/utils/scan-payload.ts -> packages/shared/src/blockchain/bitcoin/bitcoin-account.ts
-      - packages/shared/src/utils/scan-payload.ts -> packages/shared/src/blockchain/ethereum/ethereum-account.ts
-      - packages/shared/src/utils/scan-payload.ts -> packages/shared/src/blockchain/solana/transaction-request.ts
-      - packages/shared/src/utils/scan-payload.ts -> packages/shared/src/blockchain/solana/transfer-request.ts
 
   - id: screen-reach
     kind: imports

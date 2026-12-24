@@ -9,7 +9,7 @@
 import { StrictMode, useEffect } from 'react';
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { classifyScanPayload } from '../utils/scan-payload';
+import { classifyScanPayload } from '../blockchain/scan-payload';
 import { generateKeyPairSigner, type Address, type KeyPairSigner } from '@solana/kit';
 import bs58 from 'bs58';
 import {

@@ -1,24 +1,25 @@
 /**
  * What a scanned or pasted payload is, for the active chain.
  *
- * Lives here rather than beside the mobile scanner because the extension's
- * paste field reads the same payloads. A Solana payload that carries more than
+ * Shared rather than beside the mobile scanner because the extension's
+ * paste field reads the same payloads. Screens reach it through the hooks
+ * `useScanClassifier` and `useSettledPaymentLink`. A Solana payload that carries more than
  * an address is read as a Solana Pay transfer request in full (spec 033); a
  * bare address on any chain classifies as it always did.
  */
 import { isAddress } from '@solana/kit';
-import { BitcoinAccount } from '../blockchain/bitcoin/bitcoin-account';
-import { EthereumAccount } from '../blockchain/ethereum/ethereum-account';
+import { BitcoinAccount } from './bitcoin/bitcoin-account';
+import { EthereumAccount } from './ethereum/ethereum-account';
 import {
   isTransferRequestUri,
   parseTransferRequest,
   type TransferRequest,
   type TransferRequestParseReason,
-} from '../blockchain/solana/transfer-request';
+} from './solana/transfer-request';
 import {
   parseTransactionRequestLink,
   type TransactionRequestLink,
-} from '../blockchain/solana/transaction-request';
+} from './solana/transaction-request';
 import type { BlockchainType } from '../config';
 
 const VALIDATORS: Record<BlockchainType, (address: string) => boolean> = {
