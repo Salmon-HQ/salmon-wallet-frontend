@@ -24,14 +24,9 @@ export {
   mwaNetworkSwitch,
   mwaPrecheck,
   newMwaAuthToken,
-  toSignAllTransactionsRequest,
-  toSignAndSendRequest,
-  withSignature,
   isInsecureOrigin,
 } from './mwa';
-export type { MwaFailReason, MwaPrecheck, MwaSendOptions } from './mwa';
-export { mwaSignAndSend, mwaSignIn, mwaSignMessages, mwaSignTransactions } from './mwa-sign';
-export type { MwaSignInResult } from './mwa-sign';
+export type { MwaFailReason, MwaPrecheck } from './mwa';
 export {
   batchItemReadingText,
   dappTransactionDisplay,

@@ -12,13 +12,13 @@ import {
   approveSolanaSignIn,
   approveSolanaSignMessage,
   approveSolanaTransactionRequest,
-} from '../core';
+} from './dapp-approval';
 import {
   toSignAllTransactionsRequest,
   toSignAndSendRequest,
   withSignature,
   type MwaSendOptions,
-} from './mwa';
+} from './mwa-wire';
 
 const toBase64 = (bytes: Uint8Array) => getBase64Decoder().decode(bytes);
 

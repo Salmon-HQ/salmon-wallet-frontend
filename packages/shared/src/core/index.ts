@@ -23,4 +23,8 @@ export {
   readSolanaBatch,
 } from './dapp-approval';
 export type { SolanaTransactionApprovalDetails } from './dapp-approval';
+export { mwaSignAndSend, mwaSignIn, mwaSignMessages, mwaSignTransactions } from './mwa-sign';
+export type { MwaSignInResult } from './mwa-sign';
+export { toSignAllTransactionsRequest, toSignAndSendRequest, withSignature } from './mwa-wire';
+export type { MwaSendOptions } from './mwa-wire';
 export type { DeclaredTransactionEffects, ProgramInstructionRule } from './verify';
