@@ -58,6 +58,12 @@ describe('powerups boundary', () => {
     ["import { SignatureRequestProvider } from '../core/confirmation';", 'no-restricted-imports'],
     ["import { SignatureRequestProvider } from '@salmon/shared';", 'no-restricted-imports'],
     [
+      "import { useSignatureRequestContext } from '../core/confirmation/SignatureRequestContext';",
+      'no-restricted-imports',
+    ],
+    ["import { useSignatureRequestContext } from '../core/confirmation';", 'no-restricted-imports'],
+    ["import { useSignatureRequestContext } from '@salmon/shared';", 'no-restricted-imports'],
+    [
       "import { SignatureRequestProvider } from '../core/confirmation/SignatureRequestContext';",
       'no-restricted-imports',
     ],
@@ -354,9 +360,14 @@ describe('closed files through an index', () => {
   // A file that calls core's closed modules hands what they do to whoever
   // imports it, under a name of its own that no list holds yet. Each such
   // file is either closed too, or named here with why it may stay open.
+  // It reads static imports of a value declared in a closed file of core,
+  // by name, by default or as that file's namespace. It does not read a
+  // namespace of an open index, `import()` or `require`, nor callers of the
+  // closed files outside core (crypto, storage, the account classes, the
+  // closed hooks): those are many, and each is closed by its own path.
   const OPEN_CALLERS_OF_CLOSED_CORE: Record<string, string> = {
     'core/confirmation/SignatureRequestContext.tsx':
-      'the one door: it shows the confirmation before it signs, and its provider is closed by name',
+      'the one door: a Powerup reaches useRequestSignature only; the provider and the whole context are closed by name',
     'hooks/useDAppMessageReading.ts': 'reads a message for display; signs nothing',
     'hooks/useSolanaTransactionApproval.ts': 'reads and simulates for display; signs nothing',
   };
@@ -386,6 +397,7 @@ describe('closed files through an index', () => {
           const bindings = clause.namedBindings;
           const names = [
             ...(clause.name ? [clause.name] : []),
+            ...(bindings && ts.isNamespaceImport(bindings) ? [bindings.name] : []),
             ...(bindings && ts.isNamedImports(bindings)
               ? bindings.elements.filter((element) => !element.isTypeOnly).map((e) => e.name)
               : []),
