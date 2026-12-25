@@ -43,9 +43,18 @@ describe('useSeedVaultListing', () => {
   });
 
   it("lists the seed's own wallets first, then the first five indexes, marking the ones already added", async () => {
-    const seedVault = access(async () => [listed(0), listed(5), listed(7, true)]);
+    const noIndex = { ...listed(1), address: 'address-no-index', derivationPath: 'bip32:/m' };
+    const seedVault = access(async () => [
+      listed(0),
+      listed(1),
+      listed(5),
+      listed(7, true),
+      noIndex,
+    ]);
     const wallets = [
       { secret: { kind: 'seedVault', address: 'address-0', authToken: 'token-1' } },
+      // Same address held another way: not this Seed Vault access.
+      { secret: { kind: 'mnemonic', address: 'address-1', authToken: 'token-1' } },
     ] as unknown as Account[];
     const { result } = renderHook(() => useSeedVaultListing(seedVault, wallets));
 
@@ -55,6 +64,7 @@ describe('useSeedVaultListing', () => {
     expect(result.current.rows.map(({ address, added }) => ({ address, added }))).toEqual([
       { address: 'address-7', added: false },
       { address: 'address-0', added: true },
+      { address: 'address-1', added: false },
     ]);
     expect(result.current).toMatchObject({ loading: false, failure: null });
   });
