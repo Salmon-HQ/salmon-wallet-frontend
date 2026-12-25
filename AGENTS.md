@@ -58,6 +58,20 @@ A PR straight to `main` is an exception the owner agrees to: it carries the
 - Public barrels expose named exports only — named exports keep re-exports
   greppable and tree-shakeable.
 
+Where a new piece goes. Each row is a rule `pnpm check:architecture` holds;
+its heading in `docs/ARCHITECTURE-RULES.md` has the full statement and the fix.
+
+| New piece                                                                                                                                        | Goes in                                                                              | Rule heading                       |
+| ------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------ | ---------------------------------- |
+| A request to the Salmon backend                                                                                                                  | `packages/shared/src/api`, as a service function                                     | backend call outside api           |
+| A read from a chain node, or any other `fetch`                                                                                                   | `packages/shared/src/blockchain/<chain>` (or `api`, `analytics`)                     | network call                       |
+| What a screen, a screen component or an extension entrypoint needs from shared's `api`, `blockchain`, `core`, `crypto`, `factories` or `storage` | a hook in `packages/shared/src/hooks`, or a context; the screen imports the hook     | screen reaches below the hooks     |
+| An import from one folder of `packages/shared/src` into another                                                                                  | the folder's index (`../utils`, not `../utils/decimals`); Powerups are the exception | deep import between shared folders |
+| An import between folders of `packages/shared/src`                                                                                               | downwards only, in the order the rule lists                                          | shared layer                       |
+| A hook                                                                                                                                           | `use<Name>.ts` in `packages/shared/src/hooks` (or `apps/mobile/hooks`)               | hook name                          |
+| A kit component                                                                                                                                  | its own folder: `<Folder>.tsx` plus `index.ts`                                       | component folder                   |
+| Any other file                                                                                                                                   | lower case with hyphens; components, contexts and providers PascalCase `.tsx`        | file name                          |
+
 Detailed decision matrices (by platform scope, by artifact type, anti-patterns)
 live in `.agent/skills/salmon-repo-rules/references/`.
 
