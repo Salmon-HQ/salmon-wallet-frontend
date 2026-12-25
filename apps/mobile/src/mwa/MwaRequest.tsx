@@ -20,6 +20,7 @@ import {
   mwaDisplayName,
   mwaIconUrl,
   mwaPrecheck,
+  mwaTransactionsPreview,
   newMwaAuthToken,
   useAccountsContext,
   useMwaDeauthorize,
@@ -423,11 +424,11 @@ function TransactionApproval({
   // refused here, before anything is shown as signable.
   const preview = useMemo(() => {
     try {
-      return signer.previewRequest(request.requestId, payloads);
+      return mwaTransactionsPreview(request.requestId, payloads);
     } catch {
       return null;
     }
-  }, [signer, payloads, request.requestId]);
+  }, [payloads, request.requestId]);
   useEffect(() => {
     if (!preview) respond(invalid(payloads.map(() => false)));
   }, [preview, payloads, respond]);

@@ -1,7 +1,7 @@
 /**
  * What the Mobile Wallet Adapter request screen asks of the wallet: the
  * signatures, bound to the account that approves, and the disconnect that
- * forgets a dApp. Every signature goes through an `mwa*` function of core,
+ * arrives from another network than the dApp connected on. Every signature goes through an `mwa*` function of core,
  * so its checks run here too.
  */
 import { useCallback, useMemo } from 'react';
@@ -30,15 +30,16 @@ export function useMwaSigner(account: SolanaAccount) {
       signTransactions: (payloads: Uint8Array[]) => mwaSignTransactions(account, payloads),
       signAndSend: (payloads: Uint8Array[], options: MwaSendOptions, stillWanted?: () => boolean) =>
         mwaSignAndSend(account, payloads, options, stillWanted),
-      /** The request the approval sheet previews; throws when a payload cannot be read. */
-      previewRequest: (requestId: string, payloads: Uint8Array[]) =>
-        toSignAllTransactionsRequest(requestId, payloads),
     }),
     [account]
   );
 }
 
 export type MwaSigner = ReturnType<typeof useMwaSigner>;
+
+/** The request the approval sheet previews; throws when a payload cannot be read. */
+export const mwaTransactionsPreview = (requestId: string, payloads: Uint8Array[]) =>
+  toSignAllTransactionsRequest(requestId, payloads);
 
 /** The user said no on Seed Vault's own screen, which is a decline and not a signing failure. */
 export const isSeedVaultCancel = (error: unknown): boolean =>

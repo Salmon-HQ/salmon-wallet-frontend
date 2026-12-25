@@ -8,15 +8,33 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createKeyPairSignerFromPrivateKeyBytes } from '@solana/kit';
 
 import { SeedVaultError, type SolanaAccount } from '../blockchain';
-import { getStorageItem } from '../storage';
+import { mwaSignAndSend, mwaSignIn, mwaSignTransactions } from '../core';
+import { getStorageItem, STORAGE_KEYS } from '../storage';
 import { encodeMwaAuthToken } from '../utils';
-import { isSeedVaultCancel, useMwaDeauthorize, useMwaSigner } from './useMwaSigner';
+import {
+  isSeedVaultCancel,
+  mwaTransactionsPreview,
+  useMwaDeauthorize,
+  useMwaSigner,
+} from './useMwaSigner';
 
 const removeTrustedApp = vi.fn(async () => {});
 
 vi.mock('../contexts', () => ({
   useAccountsContext: () => [{}, { removeTrustedApp }],
 }));
+
+// The real functions, watched: one test signs for real, the others pin what
+// each method hands on.
+vi.mock('../core/mwa-sign', async (original) => {
+  const actual = await original<typeof import('../core/mwa-sign')>();
+  return {
+    ...actual,
+    mwaSignIn: vi.fn(actual.mwaSignIn),
+    mwaSignTransactions: vi.fn(actual.mwaSignTransactions),
+    mwaSignAndSend: vi.fn(actual.mwaSignAndSend),
+  };
+});
 
 vi.mock('../storage', async (original) => ({
   ...(await original<typeof import('../storage')>()),
@@ -58,10 +76,23 @@ describe('useMwaSigner', () => {
     ).toBe(true);
   });
 
-  it('refuses to preview a payload that is not a transaction', async () => {
-    const { result } = renderHook(() => useMwaSigner({} as SolanaAccount));
+  it('hands each request to core with the account first, and what it returns back', async () => {
+    const account = {} as SolanaAccount;
+    const { result } = renderHook(() => useMwaSigner(account));
+    const payloads = [Uint8Array.from([1])];
+    const options = { maxRetries: 2 };
+    const stillWanted = () => false;
+    vi.mocked(mwaSignIn).mockResolvedValueOnce('in' as never);
+    vi.mocked(mwaSignTransactions).mockResolvedValueOnce('signed' as never);
+    vi.mocked(mwaSignAndSend).mockResolvedValueOnce('sent' as never);
 
-    expect(() => result.current.previewRequest('id', [new Uint8Array([1, 2, 3])])).toThrow();
+    await expect(result.current.signIn({ domain: 'dapp.example' }, ORIGIN)).resolves.toBe('in');
+    await expect(result.current.signTransactions(payloads)).resolves.toBe('signed');
+    await expect(result.current.signAndSend(payloads, options, stillWanted)).resolves.toBe('sent');
+
+    expect(mwaSignIn).toHaveBeenCalledWith(account, { domain: 'dapp.example' }, ORIGIN);
+    expect(mwaSignTransactions).toHaveBeenCalledWith(account, payloads);
+    expect(mwaSignAndSend).toHaveBeenCalledWith(account, payloads, options, stillWanted);
   });
 
   it('keeps the same signer while the account is the same', async () => {
@@ -72,6 +103,12 @@ describe('useMwaSigner', () => {
     rerender();
 
     expect(result.current).toBe(first);
+  });
+});
+
+describe('mwaTransactionsPreview', () => {
+  it('refuses a payload that is not a transaction', () => {
+    expect(() => mwaTransactionsPreview('id', [Uint8Array.from([1, 2, 3])])).toThrow();
   });
 });
 
@@ -98,6 +135,7 @@ describe('useMwaDeauthorize', () => {
     await expect(result.current(input)).resolves.toBe(true);
 
     expect(removeTrustedApp).toHaveBeenCalledWith(ORIGIN);
+    expect(getStorageItem).toHaveBeenCalledWith(STORAGE_KEYS.TRUSTED_APPS);
   });
 
   it('forgets nothing for a token Salmon did not issue', async () => {
