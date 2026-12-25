@@ -3121,9 +3121,9 @@ test('shared-pairs: every shared folder is judged, each with its neighbour in a 
 });
 
 /** Findings of the real `shared-pairs` rule, with its own lists, on `files`. */
-const pairsWithLists = (files) => {
+const pairsWithLists = (files, exceptions) => {
   const blueprint = copy();
-  blueprint.rules.push(copy(realRule('shared-pairs')));
+  blueprint.rules.push({ ...copy(realRule('shared-pairs')), ...(exceptions && { exceptions }) });
   return check(repo(files, blueprint)).filter((error) => error.startsWith('two-way folder pair: '));
 };
 
@@ -3191,10 +3191,13 @@ test('shared-pairs: a debt pair stays silent whatever it imports', () => {
     'packages/shared/src/crypto/c.ts':
       "import { s } from '../storage/s';\nexport const c = 1;\nexport const v = s;\n",
   };
+  const about = (lines) =>
+    lines.filter((line) => line.includes('shared-crypto <-> shared-storage'));
+  assert.deepEqual(about(firstLines(pairsWithLists(files))), [
+    'two-way folder pair: shared-crypto <-> shared-storage',
+  ]);
   assert.deepEqual(
-    firstLines(pairsWithLists(files)).filter((line) =>
-      line.includes('shared-crypto <-> shared-storage')
-    ),
+    about(firstLines(pairsWithLists(files, ['shared-crypto <-> shared-storage']))),
     []
   );
 });

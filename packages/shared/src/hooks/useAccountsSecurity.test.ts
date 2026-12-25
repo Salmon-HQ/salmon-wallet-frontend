@@ -47,7 +47,6 @@ vi.mock('../storage', () => ({
   removeStashItem: vi.fn(async (key: string) => {
     stashMap.delete(key);
   }),
-  updateLastActivity: vi.fn(),
   STORAGE_KEYS: {
     MNEMONICS: 'salmon_mnemonics',
     ACCOUNTS: 'salmon_accounts',
@@ -59,6 +58,8 @@ vi.mock('../storage', () => ({
     LAST_ACTIVITY: 'salmon_last_activity',
   },
 }));
+
+vi.mock('../crypto/session-activity', () => ({ updateLastActivity: vi.fn() }));
 
 vi.mock('../crypto/encryption', () => ({
   lock: vi.fn(),
@@ -519,7 +520,7 @@ describe('useAccountsSecurity — what counts as activity', () => {
       data: { mnemonics: [] },
       keyCache: KEY_CACHE,
     } as never);
-    const { updateLastActivity } = await import('../storage');
+    const { updateLastActivity } = await import('../crypto/session-activity');
     vi.mocked(updateLastActivity).mockClear();
   });
 
@@ -531,7 +532,7 @@ describe('useAccountsSecurity — what counts as activity', () => {
   // including an approval window a web page asked for. Writing activity there
   // let a page postpone the auto-lock by sending a request every few minutes.
   it('does not count a window unlocking through the cached key as activity', async () => {
-    const { updateLastActivity } = await import('../storage');
+    const { updateLastActivity } = await import('../crypto/session-activity');
     const { result } = renderSecurity();
 
     let unlocked = false;
@@ -546,7 +547,7 @@ describe('useAccountsSecurity — what counts as activity', () => {
   });
 
   it('counts typing the password as activity', async () => {
-    const { updateLastActivity } = await import('../storage');
+    const { updateLastActivity } = await import('../crypto/session-activity');
     const { result } = renderSecurity();
 
     await act(async () => {

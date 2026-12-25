@@ -348,9 +348,9 @@ Fix: Move the code that makes the smaller direction to the lower folder.
 
 Found by the script's `twoWayPairs` finder. It reads `shared-analytics`, `shared-api`, `shared-blockchain`, `shared-config`, `shared-contexts`, `shared-core`, `shared-crypto`, `shared-factories`, `shared-hooks`, `shared-kit`, `shared-locales`, `shared-motion`, `shared-powerups`, `shared-providers`, `shared-query`, `shared-settings`, `shared-storage`, `shared-theme`, `shared-types`, `shared-utils`.
 
-Exceptions (1): Folder pairs that import each other today.
+Exceptions (0): Folder pairs that import each other today.
 
-- `shared-crypto <-> shared-storage`
+None.
 
 Allowed by design (4): the rule's finder reports these and they stay.
 
@@ -394,9 +394,9 @@ Only files in `shared` are judged.
 
 Files in `shared-powerups` are not judged.
 
-Exceptions (1): Imports that reach inside another shared folder today.
+Exceptions (0): Imports that reach inside another shared folder today.
 
-- `packages/shared/src/storage/stash.ts -> packages/shared/src/crypto/encryption.ts`
+None.
 
 ### screen reaches below the hooks
 

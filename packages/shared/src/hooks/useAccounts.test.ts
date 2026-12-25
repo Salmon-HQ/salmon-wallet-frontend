@@ -10,6 +10,7 @@ import type { Account } from '../types/account';
 import * as storage from '../storage';
 import * as encryption from '../crypto/encryption';
 import { encryptMnemonics } from '../crypto/encrypt-mnemonics';
+import { updateLastActivity } from '../crypto/session-activity';
 import { createSolanaAccount } from '../blockchain/solana';
 
 // ============================================================================
@@ -23,7 +24,6 @@ vi.mock('../storage', () => ({
   getStashItem: vi.fn(),
   setStashItem: vi.fn(),
   removeStashItem: vi.fn(),
-  updateLastActivity: vi.fn(),
   STORAGE_KEYS: {
     COUNTER: 'salmon_account_counter',
     ACCOUNTS: 'salmon_accounts',
@@ -48,6 +48,8 @@ vi.mock('../storage', () => ({
     LAST_ACTIVITY: 'salmon_last_activity',
   },
 }));
+
+vi.mock('../crypto/session-activity', () => ({ updateLastActivity: vi.fn() }));
 
 vi.mock('../crypto/encryption', () => ({
   lock: vi.fn(),
@@ -273,7 +275,7 @@ describe('useAccounts Hook', () => {
     // Default mock implementations
     (storage.getStorageItem as any).mockResolvedValue(null);
     (createSolanaAccount as any).mockResolvedValue(mockSolanaAccount);
-    (storage.updateLastActivity as any).mockResolvedValue(undefined);
+    vi.mocked(updateLastActivity).mockResolvedValue(undefined);
     (encryptMnemonics as any).mockResolvedValue({
       vault: { isEncrypted: true },
       requiredLock: true,
@@ -449,7 +451,12 @@ describe('useAccounts Hook', () => {
       await waitFor(() => {
         expect(storage.getStorageItem).toHaveBeenCalled();
       });
-      expect(storage.updateLastActivity).not.toHaveBeenCalled();
+      expect(updateLastActivity).not.toHaveBeenCalled();
+      // Holds even if the mock above were bypassed: the stamp itself is never written.
+      expect(storage.setStashItem).not.toHaveBeenCalledWith(
+        storage.STASH_KEYS.LAST_ACTIVITY,
+        expect.anything()
+      );
     });
   });
 
