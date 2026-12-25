@@ -158,6 +158,7 @@ const POWERUP_CLOSED_NAMES = [
   'useNftTransfer',
   'usePendingPhrase',
   'useRequestReceivedSignature',
+  'useSignatureRequestContext',
   'useSignatureRequestHost',
   'useSolanaDAppSigner',
   'useSolanaPayRequest',
@@ -240,8 +241,9 @@ const POWERUP_DOORS = [
       '**/core/confirmation/SignatureRequestContext',
       '**/core/confirmation/SignatureRequestContext.*',
     ],
-    importNames: ['SignatureRequestProvider'],
-    message: 'A Powerup proposes through useRequestSignature(); the apps mount the provider.',
+    importNames: ['SignatureRequestProvider', 'useSignatureRequestContext'],
+    message:
+      'A Powerup proposes through useRequestSignature(); the apps mount the provider and read the whole context.',
   },
   {
     // The same doors by name, from any module above the importing folder,
