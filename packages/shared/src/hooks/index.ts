@@ -297,14 +297,15 @@ export type {
 } from './useHomeShell';
 export { useAccountRemoval, useAccountDeleteConfirm } from './useAccountRemoval';
 export type { UseAccountRemovalResult, AccountDeleteConfirm } from './useAccountRemoval';
-export { useAccountAddFlow, seedVaultRows } from './useAccountAddFlow';
+export { useAccountAddFlow } from './useAccountAddFlow';
+export { useSeedVaultListing } from './useSeedVaultListing';
+export type { SeedVaultListing, SeedVaultRow } from './useSeedVaultListing';
 export type {
   AccountAddFlow,
   UseAccountAddFlowOptions,
   SeedErrorKey,
   ReauthErrorKey,
   SeedVaultErrorKey,
-  SeedVaultRow,
 } from './useAccountAddFlow';
 export { useWaitTips } from './useWaitTips';
 export type { UseWaitTipsOptions, WaitTips } from './useWaitTips';
