@@ -121,6 +121,27 @@ describe('prepareMerchantTransaction — sponsored', () => {
     }
   );
 
+  it('a cosigned transaction the user pays for is not sponsored', async () => {
+    const wire = await merchantWire({
+      feePayer: user.address,
+      cosigner: stranger.address,
+      signWith: [stranger.keyPair],
+    });
+    const rpc = rpcWithValidBlockhash();
+
+    const prepared = await prepareMerchantTransaction(rpc as never, user.address, wire);
+
+    expect(prepared.wire).toBe(wire);
+    expect(prepared).toMatchObject({
+      sponsored: false,
+      feePayer: user.address,
+      signer: user.address,
+      lifetime: MERCHANT_BLOCKHASH,
+    });
+    expect(rpc.isBlockhashValid).toHaveBeenCalledWith(MERCHANT_BLOCKHASH, expect.anything());
+    expect(rpc.getLatestBlockhash).not.toHaveBeenCalled();
+  });
+
   it('carries the message bytes base58-encoded for the dApp preview', async () => {
     const wire = await sponsoredMerchantTransaction({
       version: 0,
