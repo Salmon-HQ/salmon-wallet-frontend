@@ -16,17 +16,32 @@ import { generatedFindings, importModel, loadBlueprint } from './check-architect
 const FILE = 'docs/architecture-diagram.svg';
 const POWERUPS = 'packages/shared/src/powerups';
 
+// The two blocks no rule names: the screen logic and the Powerups.
+const SHARED_BLOCKS = [
+  ['shared-hooks', 'shared-contexts', 'shared-providers', 'shared-kit'],
+  ['shared-powerups'],
+];
+
 const inside = (file, folder) => file === folder || file.startsWith(`${folder}/`);
 
 /** The five blocks, each a list of areas. The screen rule names the first two and the last. */
 export const blocksOf = (blueprint) => {
-  const reach = blueprint.rules.find((rule) => rule.id === 'screen-reach').bans;
+  const reach = blueprint.rules.find((rule) => rule.id === 'screen-reach')?.bans ?? [];
+  if (!reach.length)
+    throw new Error(
+      'architecture.yaml has no rule screen-reach with bans, and the drawing is built on it.\n  Restore the rule, or redraw scripts/architecture-diagram.mjs without it.'
+    );
+  const missing = SHARED_BLOCKS.flat().filter((id) => !blueprint.areas[id]);
+  if (missing.length)
+    throw new Error(
+      `architecture.yaml has no area ${missing.join(', ')}.\n  Give SHARED_BLOCKS in scripts/architecture-diagram.mjs the area's new name.`
+    );
   const screens = [...new Set(reach.map((ban) => ban.from))];
   return {
     mobile: screens.filter((id) => id.startsWith('mobile')),
     extension: screens.filter((id) => !id.startsWith('mobile')),
-    logic: ['shared-hooks', 'shared-contexts', 'shared-providers', 'shared-kit'],
-    powerups: ['shared-powerups'],
+    logic: SHARED_BLOCKS[0],
+    powerups: SHARED_BLOCKS[1],
     core: [...new Set(reach.flatMap((ban) => ban.to))],
   };
 };
@@ -48,9 +63,16 @@ export const arrowsOf = (blueprint, model) => {
     if (!statement.target || statement.typeOnly) continue;
     const from = blockOf(statement.file);
     if (!from) continue;
-    const names = (statement.names ?? []).filter((name) => name.name !== '*' && !name.typeOnly);
-    const ends = names.flatMap((name) => [...model.declarers(statement.target, name.name)]);
-    for (const file of ends.length ? ends : [statement.target]) {
+    const names = statement.names ?? [];
+    // A side-effect import and a namespace reach the file itself; a named import reaches
+    // where each value is declared, and a name that is a type declares none.
+    const whole = !names.length || names.some((name) => name.name === '*');
+    const ends = whole
+      ? [statement.target]
+      : names
+          .filter((name) => !name.typeOnly)
+          .flatMap((name) => [...model.declarers(statement.target, name.name)]);
+    for (const file of ends) {
       const to = blockOf(file);
       if (to && to !== from) found.add(`${from}>${to}`);
     }
@@ -63,6 +85,7 @@ export const arrowsOf = (blueprint, model) => {
 const ROUTES = {
   'mobile>logic': 'M385 132 V256',
   'extension>logic': 'M695 132 V256',
+  // One arrow for both: it leaves the frame that holds the two sets of screens.
   'mobile>powerups': 'M120 156 V256',
   'extension>powerups': 'M120 156 V256',
   'powerups>logic': 'M256 318 H314',
@@ -101,17 +124,12 @@ export const render = (arrows, powerupIds) => {
     throw new Error(
       `the code has an arrow the drawing has no place for: ${unknown.join(', ')}.\n  Add it to ROUTES in scripts/architecture-diagram.mjs, or remove the import.`
     );
-  const boxes = {
-    ...BOXES,
-    powerups: [
-      20,
-      262,
-      236,
-      112,
-      'Powerups',
-      wrap(`optional add-ons: ${powerupIds.join(', ')}`, 28),
-    ],
-  };
+  const notes = wrap(`optional add-ons: ${powerupIds.join(', ')}`, 28);
+  if (notes.length > 3)
+    throw new Error(
+      'the Powerups box has no room for one more name.\n  Make the box taller in scripts/architecture-diagram.mjs, or shorten its note.'
+    );
+  const boxes = { ...BOXES, powerups: [20, 262, 236, 112, 'Powerups', notes] };
   const out = [
     '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 580" font-family="system-ui, -apple-system, \'Segoe UI\', sans-serif" role="img" aria-labelledby="t d">',
     '<title id="t">How the wallet\'s code is layered</title>',

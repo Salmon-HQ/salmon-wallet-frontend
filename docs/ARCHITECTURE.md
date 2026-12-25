@@ -16,9 +16,9 @@ La app web se retiró el 2026-09-02; la extensión es la única superficie DOM.
 
 ![Las pantallas usan la lógica de pantallas y los Powerups; estos usan el núcleo de la wallet; una pantalla nunca usa el núcleo directamente](architecture-diagram.svg)
 
-Una flecha significa "usa". Una pantalla nunca llama al núcleo de la wallet: pasa por la lógica de pantallas, que se escribe una vez; las pantallas se dibujan dos veces, una para el teléfono y otra para el navegador. Un Powerup lee las cadenas, llama al backend y le pide a la wallet que firme; no firma ni alcanza claves.
+Una flecha significa "usa". Una pantalla nunca llama al núcleo de la wallet: pasa por la lógica de pantallas, que se escribe una vez; las pantallas se dibujan dos veces, una para el teléfono y otra para el navegador. Un Powerup lee las cadenas, llama al backend y le pide a la wallet que firme; firmar y alcanzar claves se lo cierra el lint (`POWERUP_DOORS` en `eslint.config.js`).
 
-El dibujo se genera con `pnpm generate:architecture` desde `architecture.yaml` y los imports reales, y `pnpm check:architecture` falla si quedó desactualizado. Deja fuera el archivo que arranca cada app, los scripts de fondo de la extensión y las carpetas que todos usan (tipos, tema, utilidades, textos, analítica). Las reglas completas están en `docs/ARCHITECTURE-RULES.md`.
+El dibujo se genera con `pnpm generate:architecture` desde `architecture.yaml` y los imports reales; `pnpm check:architecture:diagram` falla si quedó desactualizado, y el CI lo corre en cada pull request. "Extension screens" incluye los archivos con los que arranca la extensión. Quedan fuera el resto del código de cada app que no es pantalla (sus hooks, contextos y el archivo que la arranca) y las carpetas de `packages/shared` que todos usan (tipos, tema, utilidades, textos, configuración, analítica, caché y ajustes). Las reglas completas están en `docs/ARCHITECTURE-RULES.md`.
 
 ## Gemelas: la extensión es la app móvil sobre el DOM
 
