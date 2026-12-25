@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 580" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" role="img" aria-labelledby="t d">
+<title id="t">How the wallet's code is layered</title>
+<desc id="d">Screens use the screen logic and the Powerups. The screen logic and the Powerups use the wallet core. A screen never uses the wallet core directly.</desc>
+<defs><marker id="a" viewBox="0 0 10 10" refX="8" refY="5" markerUnits="userSpaceOnUse" markerWidth="14" markerHeight="14" orient="auto"><path d="M0 0L10 5L0 10z" fill="#2663eb"/></marker></defs>
+<rect width="960" height="580" fill="#fcfcfd"/>
+<rect x="20" y="24" width="840" height="132" rx="14" fill="none" stroke="#d9dbe0" stroke-dasharray="4 5"/>
+<text x="40" y="62" font-size="12" letter-spacing=".06em" fill="#60646c">SCREENS</text>
+<text x="40" y="86" font-size="13.5" fill="#60646c">what the user</text>
+<text x="40" y="104" font-size="13.5" fill="#60646c">sees and taps</text>
+<rect x="240" y="48" width="290" height="84" rx="12" fill="#fff" stroke="#d9dbe0" stroke-width="1.5"/>
+<text x="260" y="82" font-size="19" font-weight="650" fill="#1c2024">Mobile screens</text>
+<text x="260" y="106" font-size="13.5" fill="#60646c">drawn for the phone</text>
+<rect x="550" y="48" width="290" height="84" rx="12" fill="#fff" stroke="#d9dbe0" stroke-width="1.5"/>
+<text x="570" y="82" font-size="19" font-weight="650" fill="#1c2024">Extension screens</text>
+<text x="570" y="106" font-size="13.5" fill="#60646c">drawn for the browser</text>
+<rect x="320" y="262" width="540" height="112" rx="12" fill="#fff" stroke="#d9dbe0" stroke-width="1.5"/>
+<text x="340" y="296" font-size="19" font-weight="650" fill="#1c2024">Screen logic</text>
+<text x="340" y="320" font-size="13.5" fill="#60646c">what each flow decides, written once for both apps</text>
+<rect x="20" y="470" width="840" height="84" rx="12" fill="#fff" stroke="#d9dbe0" stroke-width="1.5"/>
+<text x="40" y="504" font-size="19" font-weight="650" fill="#1c2024">Wallet core</text>
+<text x="40" y="528" font-size="13.5" fill="#60646c">keys, signing, the blockchains, the Salmon backend</text>
+<rect x="20" y="262" width="236" height="112" rx="12" fill="#fff" stroke="#d9dbe0" stroke-width="1.5"/>
+<text x="40" y="296" font-size="19" font-weight="650" fill="#1c2024">Powerups</text>
+<text x="40" y="320" font-size="13.5" fill="#60646c">optional add-ons: memo,</text>
+<text x="40" y="338" font-size="13.5" fill="#60646c">payments, skr, swap</text>
+<path d="M695 132 V256" fill="none" stroke="#2663eb" stroke-width="4" stroke-linecap="round" marker-end="url(#a)"/>
+<path d="M120 156 V256" fill="none" stroke="#2663eb" stroke-width="4" stroke-linecap="round" marker-end="url(#a)"/>
+<path d="M590 374 V464" fill="none" stroke="#2663eb" stroke-width="4" stroke-linecap="round" marker-end="url(#a)"/>
+<path d="M385 132 V256" fill="none" stroke="#2663eb" stroke-width="4" stroke-linecap="round" marker-end="url(#a)"/>
+<path d="M120 374 V464" fill="none" stroke="#2663eb" stroke-width="4" stroke-linecap="round" marker-end="url(#a)"/>
+<path d="M256 318 H314" fill="none" stroke="#2663eb" stroke-width="4" stroke-linecap="round" marker-end="url(#a)"/>
+<text x="134" y="414" font-size="13" fill="#60646c">reads and asks,</text>
+<text x="134" y="432" font-size="13" fill="#60646c">never signs</text>
+<path d="M860 90 H910 V512 H866" fill="none" stroke="#c62a2f" stroke-width="2.5" stroke-dasharray="7 7"/>
+<circle cx="910" cy="278" r="13" fill="#fcfcfd"/>
+<path d="M902 270 L918 286 M918 270 L902 286" stroke="#c62a2f" stroke-width="2.5" stroke-linecap="round"/>
+<text x="916" y="312" font-size="13" font-weight="650" fill="#c62a2f" transform="rotate(90 916 312)">never directly</text>
+</svg>
