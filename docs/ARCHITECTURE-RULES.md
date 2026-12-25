@@ -416,6 +416,6 @@ Any other area may be imported. An import whose file is itself inside a banned a
 
 Each value name is judged at the file that declares it, through re-exports; a type-only name is not judged.
 
-Exceptions (1): Screens that reach below the hooks today.
+Exceptions (0): Screens that reach below the hooks today.
 
-- `apps/mobile/app/(auth)/seed-vault.tsx -> packages/shared/src/blockchain/solana/seed-vault-signer.ts`
+None.

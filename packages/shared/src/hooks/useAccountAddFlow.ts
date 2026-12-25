@@ -46,60 +46,19 @@ import {
   type DerivedAccountInfo,
 } from '../factories';
 import { trackEvent } from '../analytics';
-import type { Account, AccountAddStep, SeedVaultAccess, SeedVaultListedAccount } from '../types';
+import type { AccountAddStep, SeedVaultAccess } from '../types';
 import { getBlockchainFromNetworkId } from '../config';
-import { isSeedVaultError, type SeedVaultFailure } from '../blockchain';
+import type { SeedVaultFailure } from '../blockchain';
 import { useImportPrivateKey, type UseImportPrivateKeyResult } from './useImportPrivateKey';
 import { useImportWatchOnly, type UseImportWatchOnlyResult } from './useImportWatchOnly';
 import { DuplicateAccountError } from './useAccountsMutationHelpers';
+import { useSeedVaultListing, type SeedVaultRow } from './useSeedVaultListing';
 
 /** The seed step's one error, as an i18n key. */
 export type SeedErrorKey = 'wallet.create.invalidSeed' | '';
 
 /** The Seed Vault step's errors, as i18n keys. */
 export type SeedVaultErrorKey = `wallet.seedVault.errors.${SeedVaultFailure}` | '';
-
-/** A Seed Vault account as the step shows it. */
-export interface SeedVaultRow extends SeedVaultListedAccount {
-  /** Already a Salmon wallet with this same access: shown, not offered. */
-  added: boolean;
-}
-
-const SEED_VAULT_SHOWN_INDEXES = 5;
-
-/** The account index in a Solana path (`…/44'/501'/3'…` → 3); Infinity when absent. */
-function seedVaultAccountIndex(path: string): number {
-  const match = /44'\/501'\/(\d+)'/.exec(path);
-  return match ? Number(match[1]) : Infinity;
-}
-
-/**
- * The Seed Vault accounts worth offering. Seed Vault lists every path it
- * derived ahead of time (on the simulator, a hundred per path style); shown
- * are the seed's own wallet accounts first — those hold the user's funds —
- * then the first few of each path style, each marked when it is already a
- * Salmon wallet under the same access.
- * ponytail: fixed cap of SEED_VAULT_SHOWN_INDEXES; add "show more" if a user needs a deeper index.
- */
-export function seedVaultRows(
-  listed: SeedVaultListedAccount[],
-  wallets: Account[]
-): SeedVaultRow[] {
-  return listed
-    .filter(
-      (a) => a.isUserWallet || seedVaultAccountIndex(a.derivationPath) < SEED_VAULT_SHOWN_INDEXES
-    )
-    .sort((a, b) => Number(b.isUserWallet) - Number(a.isUserWallet))
-    .map((row) => ({
-      ...row,
-      added: wallets.some(
-        ({ secret }) =>
-          secret.kind === 'seedVault' &&
-          secret.address === row.address &&
-          secret.authToken === row.authToken
-      ),
-    }));
-}
 
 /** The re-auth step's errors, as i18n keys. */
 export type ReauthErrorKey =
@@ -240,16 +199,16 @@ export function useAccountAddFlow({
   const [reauthError, setReauthError] = useState<ReauthErrorKey>('');
   const [reauthChecking, setReauthChecking] = useState(false);
 
-  // Seed Vault. Rows are recomputed against the wallets, so one added in this
-  // flow shows as added when the step is shown again.
-  const [seedVaultListed, setSeedVaultListed] = useState<SeedVaultListedAccount[]>([]);
-  const [seedVaultLoading, setSeedVaultLoading] = useState(false);
-  const [seedVaultError, setSeedVaultError] = useState<SeedVaultErrorKey>('');
+  const {
+    rows: seedVaultAccounts,
+    loading: seedVaultLoading,
+    failure: seedVaultFailure,
+    load: loadSeedVault,
+  } = useSeedVaultListing(seedVault, accounts);
+  const seedVaultError: SeedVaultErrorKey = seedVaultFailure
+    ? `wallet.seedVault.errors.${seedVaultFailure}`
+    : '';
   const [selectedSeedVault, setSelectedSeedVault] = useState<SeedVaultRow | null>(null);
-  const seedVaultAccounts = useMemo(
-    () => seedVaultRows(seedVaultListed, accounts),
-    [seedVaultListed, accounts]
-  );
 
   const privateKeyImport = useImportPrivateKey({ accounts });
   const watchOnlyImport = useImportWatchOnly({ accounts });
@@ -293,27 +252,6 @@ export function useAccountAddFlow({
   }, [activeAccount, bitcoinEnabled]);
 
   const selectImport = useCallback(() => setStep('import-seed'), []);
-
-  const loadSeedVault = useCallback(
-    async (before?: () => Promise<void>) => {
-      if (!seedVault) return;
-      setSeedVaultLoading(true);
-      setSeedVaultError('');
-      try {
-        await before?.();
-        setSeedVaultListed(await seedVault.listAccounts());
-      } catch (err) {
-        setSeedVaultError(
-          isSeedVaultError(err) && err.reason !== 'failed'
-            ? `wallet.seedVault.errors.${err.reason}`
-            : 'wallet.seedVault.errors.failed'
-        );
-      } finally {
-        setSeedVaultLoading(false);
-      }
-    },
-    [seedVault]
-  );
 
   const selectSeedVault = useCallback(async () => {
     setSelectedSeedVault(null);
