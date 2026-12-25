@@ -452,6 +452,11 @@ describe('useAccounts Hook', () => {
         expect(storage.getStorageItem).toHaveBeenCalled();
       });
       expect(updateLastActivity).not.toHaveBeenCalled();
+      // Holds even if the mock above were bypassed: the stamp itself is never written.
+      expect(storage.setStashItem).not.toHaveBeenCalledWith(
+        storage.STASH_KEYS.LAST_ACTIVITY,
+        expect.anything()
+      );
     });
   });
 
