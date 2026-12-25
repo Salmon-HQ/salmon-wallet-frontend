@@ -8,7 +8,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createKeyPairSignerFromPrivateKeyBytes } from '@solana/kit';
 
 import { SeedVaultError, type SolanaAccount } from '../blockchain';
-import { mwaSignAndSend, mwaSignIn, mwaSignTransactions } from '../core';
+import { mwaSignAndSend, mwaSignIn, mwaSignMessages, mwaSignTransactions } from '../core';
 import { getStorageItem, STORAGE_KEYS } from '../storage';
 import { encodeMwaAuthToken } from '../utils';
 import {
@@ -31,6 +31,7 @@ vi.mock('../core/mwa-sign', async (original) => {
   return {
     ...actual,
     mwaSignIn: vi.fn(actual.mwaSignIn),
+    mwaSignMessages: vi.fn(actual.mwaSignMessages),
     mwaSignTransactions: vi.fn(actual.mwaSignTransactions),
     mwaSignAndSend: vi.fn(actual.mwaSignAndSend),
   };
@@ -66,6 +67,9 @@ describe('useMwaSigner', () => {
 
     const [signed] = await result.current.signMessages([payload], ORIGIN);
 
+    // The origin goes with it: core binds a sign-in message to its site by it.
+    expect(mwaSignMessages).toHaveBeenCalledWith(account, [payload], ORIGIN);
+
     expect(Array.from(signed.slice(0, payload.length))).toEqual(Array.from(payload));
     expect(
       nacl.sign.detached.verify(
@@ -95,14 +99,21 @@ describe('useMwaSigner', () => {
     expect(mwaSignAndSend).toHaveBeenCalledWith(account, payloads, options, stillWanted);
   });
 
-  it('keeps the same signer while the account is the same', async () => {
-    const account = await solanaAccount();
-    const { result, rerender } = renderHook(() => useMwaSigner(account));
-    const first = result.current;
+  it('keeps the same signer while the account is the same, and signs with a new one at once', async () => {
+    const first = {} as SolanaAccount;
+    const second = {} as SolanaAccount;
+    const { result, rerender } = renderHook(({ account }) => useMwaSigner(account), {
+      initialProps: { account: first },
+    });
+    const signer = result.current;
 
-    rerender();
+    rerender({ account: first });
+    expect(result.current).toBe(signer);
 
-    expect(result.current).toBe(first);
+    rerender({ account: second });
+    vi.mocked(mwaSignTransactions).mockResolvedValueOnce([]);
+    await result.current.signTransactions([]);
+    expect(vi.mocked(mwaSignTransactions).mock.lastCall?.[0]).toBe(second);
   });
 });
 
@@ -152,6 +163,8 @@ describe('useMwaDeauthorize', () => {
     const { result } = renderHook(() => useMwaDeauthorize());
 
     await expect(result.current(input)).resolves.toBe(false);
+
+    expect(removeTrustedApp).not.toHaveBeenCalled();
   });
 
   it('fails when the stored list cannot be read', async () => {

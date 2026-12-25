@@ -33,6 +33,13 @@ const mockSignAndSend = jest.fn();
 const mockPrecheck = jest.fn();
 const mockDeauthorize = jest.fn();
 const mockPreview = jest.fn();
+const mockSignerFor = jest.fn();
+const mockSigner = {
+  signIn: (...args: unknown[]) => mockSignIn(...args),
+  signMessages: (...args: unknown[]) => mockSignMessages(...args),
+  signTransactions: (...args: unknown[]) => mockSignTransactions(...args),
+  signAndSend: (...args: unknown[]) => mockSignAndSend(...args),
+};
 
 // The barrel drags the Solana stack in: the real analytics client, and the
 // signers and wallet state as stand-ins.
@@ -61,12 +68,10 @@ jest.mock('@salmon/shared', () =>
     newMwaAuthToken: () => new Uint8Array([7]),
     encodeMwaAuthToken: () => 'token',
     mwaAuthorizedAccount: (address: string) => ({ address }),
-    useMwaSigner: () => ({
-      signIn: (...args: unknown[]) => mockSignIn(...args),
-      signMessages: (...args: unknown[]) => mockSignMessages(...args),
-      signTransactions: (...args: unknown[]) => mockSignTransactions(...args),
-      signAndSend: (...args: unknown[]) => mockSignAndSend(...args),
-    }),
+    useMwaSigner: (signingAccount: unknown) => {
+      mockSignerFor(signingAccount);
+      return mockSigner;
+    },
     mwaTransactionsPreview: (...args: unknown[]) => mockPreview(...args),
     decodeDAppMessage: () => ({ text: 'Hello' }),
     isSeedVaultCancel: (error: unknown) => (error as { seedVault?: boolean }).seedVault === true,
@@ -211,6 +216,11 @@ async function approve(request: MWARequest) {
   const screen = show(request);
   fireEvent.press(await screen.findByText('confirm'));
   await waitFor(() => expect(respond).toHaveBeenCalled());
+  // Whatever was signed, it was signed by the account the request was shown for.
+  expect(mockSignerFor).toHaveBeenCalled();
+  expect(mockSignerFor.mock.calls.every(([signingAccount]) => signingAccount === account)).toBe(
+    true
+  );
 }
 
 describe('approved requests', () => {
@@ -283,17 +293,24 @@ describe('approved requests', () => {
   });
 
   it('counts sent transactions once, before the answer', async () => {
-    mockSignAndSend.mockResolvedValue({ signatures: [new Uint8Array([1])] });
+    let wantedWhileSending: boolean | undefined;
+    mockSignAndSend.mockImplementation(
+      async (_payloads: unknown, _options: unknown, stillWanted: () => boolean) => {
+        wantedWhileSending = stillWanted();
+        return { signatures: [new Uint8Array([1])] };
+      }
+    );
 
     await approve(signAndSend);
 
     expect(respond).toHaveBeenCalledWith({ signedTransactions: [new Uint8Array([1])] });
+    // Wanted until the dApp has its answer, and not after.
+    expect(wantedWhileSending).toBe(true);
     expect(mockSignAndSend).toHaveBeenCalledWith(
       [new Uint8Array([1, 2, 3])],
       { minContextSlot: 9, commitment: 'confirmed', skipPreflight: true, maxRetries: 2 },
       expect.any(Function)
     );
-    // Once the dApp has its answer, nothing further is wanted.
     expect(mockSignAndSend.mock.calls[0][2]()).toBe(false);
     expect(atRespond).toEqual([[{ event: 'dapp_transaction_signed', props: {} }]]);
     expect(await analytics.sent()).toEqual([{ event: 'dapp_transaction_signed', props: {} }]);
@@ -377,7 +394,7 @@ describe('a transaction request that cannot be read', () => {
     );
     expect(respond).toHaveBeenCalledTimes(1);
     expect(mockPreview).toHaveBeenCalledWith('r1', [new Uint8Array([1, 2, 3])]);
-    expect(screen.queryByText('confirm')).toBeNull();
+    expect(screen.queryByText('close')).toBeNull();
   });
 });
 
