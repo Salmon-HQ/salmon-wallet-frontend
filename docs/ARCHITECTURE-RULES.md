@@ -342,21 +342,21 @@ None.
 
 ### two-way folder pair
 
-Two folders of packages/shared never import each other, so a reader can tell which one is lower. A pair in the allowed list stays allowed while every import between the two, in both directions, is a type; a value import between them is a finding. The rule sees direct pairs only, so a ring of three folders passes it, and it judges only the folder areas it names.
+Two folders of packages/shared never import each other, so a reader can tell which one is lower. A pair in the allowed list stays allowed while one of its two directions imports types only, so it is one-way once types are erased; when both directions import a value, each value import of the direction with fewer is a finding. The rule sees direct pairs only, so a ring of three folders passes it, and it judges only the folder areas it names.
 
 Fix: Move the code that makes the smaller direction to the lower folder.
 
 Found by the script's `twoWayPairs` finder. It reads `shared-analytics`, `shared-api`, `shared-blockchain`, `shared-config`, `shared-contexts`, `shared-core`, `shared-crypto`, `shared-factories`, `shared-hooks`, `shared-kit`, `shared-locales`, `shared-motion`, `shared-powerups`, `shared-providers`, `shared-query`, `shared-settings`, `shared-storage`, `shared-theme`, `shared-types`, `shared-utils`.
 
-Exceptions (4): Folder pairs that import each other today.
+Exceptions (1): Folder pairs that import each other today.
 
-- `shared-blockchain <-> shared-types`
-- `shared-blockchain <-> shared-utils`
 - `shared-crypto <-> shared-storage`
-- `shared-hooks <-> shared-powerups`
 
-Allowed by design (1): the rule's finder reports these and they stay.
+Allowed by design (4): the rule's finder reports these and they stay.
 
+- `shared-blockchain <-> shared-types`: types imports a type only. BlockchainAccount is the union of the four account classes, which blockchain declares; the screen contracts in types name the results of blockchain's parsers and of its simulation.
+- `shared-blockchain <-> shared-utils`: utils imports a type only. The type guards of utils/account.ts narrow to the account classes, and utils/dapp-transaction-display.ts reads the simulation's result types.
+- `shared-hooks <-> shared-powerups`: hooks imports a type only. PowerupId is derived from the registry's manifests so no id is written by hand, and the Home hooks take the registry's records and the catalogue's parameters as arguments.
 - `shared-core <-> shared-types`: It imports a type only. The confirmation types name a network id and core/prepared-transactions.ts names the NFT step types of types/nft; the screen contracts in types name confirmation rows and exchange sides.
 
 ### deep import between shared folders

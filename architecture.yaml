@@ -520,7 +520,7 @@ rules:
   - id: shared-pairs
     kind: custom
     label: two-way folder pair
-    statement: Two folders of packages/shared never import each other, so a reader can tell which one is lower. A pair in the allowed list stays allowed while every import between the two, in both directions, is a type; a value import between them is a finding. The rule sees direct pairs only, so a ring of three folders passes it, and it judges only the folder areas it names.
+    statement: Two folders of packages/shared never import each other, so a reader can tell which one is lower. A pair in the allowed list stays allowed while one of its two directions imports types only, so it is one-way once types are erased; when both directions import a value, each value import of the direction with fewer is a finding. The rule sees direct pairs only, so a ring of three folders passes it, and it judges only the folder areas it names.
     fix: Move the code that makes the smaller direction to the lower folder.
     finder: twoWayPairs
     areas:
@@ -546,11 +546,14 @@ rules:
       - shared-utils
     exceptionsNote: Folder pairs that import each other today.
     exceptions:
-      - shared-blockchain <-> shared-types
-      - shared-blockchain <-> shared-utils
       - shared-crypto <-> shared-storage
-      - shared-hooks <-> shared-powerups
     allowed:
+      - entry: shared-blockchain <-> shared-types
+        why: types imports a type only. BlockchainAccount is the union of the four account classes, which blockchain declares; the screen contracts in types name the results of blockchain's parsers and of its simulation.
+      - entry: shared-blockchain <-> shared-utils
+        why: utils imports a type only. The type guards of utils/account.ts narrow to the account classes, and utils/dapp-transaction-display.ts reads the simulation's result types.
+      - entry: shared-hooks <-> shared-powerups
+        why: hooks imports a type only. PowerupId is derived from the registry's manifests so no id is written by hand, and the Home hooks take the registry's records and the catalogue's parameters as arguments.
       - entry: shared-core <-> shared-types
         why: It imports a type only. The confirmation types name a network id and core/prepared-transactions.ts names the NFT step types of types/nft; the screen contracts in types name confirmation rows and exchange sides.
 

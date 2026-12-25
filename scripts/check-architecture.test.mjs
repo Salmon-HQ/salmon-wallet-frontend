@@ -3127,19 +3127,46 @@ const pairsWithLists = (files) => {
   return check(repo(files, blueprint)).filter((error) => error.startsWith('two-way folder pair: '));
 };
 
-const ALLOWED_VALUE =
-  "two-way folder pair: shared-core <-> shared-types is allowed while every import between the two is a type: packages/shared/src/core/c.ts:1 imports a value. Import a type only, or move the pair to the owner's list.";
+const allowedValue = (file) =>
+  `two-way folder pair: shared-core <-> shared-types is allowed while one of its two directions imports types only: ${file}:1 imports a value. Import a type only there, or move the pair to the owner's list.`;
 
-test('shared-pairs: a value import between the folders of an allowed pair is a finding naming the pair, file and line', () => {
+test('shared-pairs: an allowed pair with a value import in both directions is a finding for the direction with fewer, naming file and line', () => {
+  const files = {
+    'packages/shared/src/core/c.ts': "import { t } from '../types/t';\nexport const c = t;\n",
+    'packages/shared/src/core/d.ts': "import { t } from '../types/t';\nexport const d = t;\n",
+    'packages/shared/src/types/t.ts': "import { c } from '../core/c';\nexport const t = c;\n",
+  };
+  const lines = firstLines(pairsWithLists(files)).filter((line) =>
+    line.includes('shared-core <-> shared-types')
+  );
+  assert.deepEqual(lines, [allowedValue('packages/shared/src/types/t.ts')]);
+});
+
+test('shared-pairs: an allowed pair with the same number of value imports each way names both', () => {
+  const files = {
+    'packages/shared/src/core/c.ts': "import { t } from '../types/t';\nexport const c = t;\n",
+    'packages/shared/src/types/t.ts': "import { c } from '../core/c';\nexport const t = c;\n",
+  };
+  const lines = firstLines(pairsWithLists(files)).filter((line) =>
+    line.includes('shared-core <-> shared-types')
+  );
+  assert.deepEqual(lines, [
+    allowedValue('packages/shared/src/core/c.ts'),
+    allowedValue('packages/shared/src/types/t.ts'),
+  ]);
+});
+
+test('shared-pairs: an allowed pair with values one way and types only the other way passes', () => {
   const files = {
     'packages/shared/src/core/c.ts': "import { t } from '../types/t';\nexport const c = t;\n",
     'packages/shared/src/types/t.ts':
       "import type { C } from '../core/c';\nexport const t = 1;\nexport type T = C;\n",
   };
-  const lines = firstLines(pairsWithLists(files));
-  assert.ok(lines.includes(ALLOWED_VALUE), lines.join('\n'));
-  assert.ok(
-    !lines.some((line) => line.startsWith('two-way folder pair: shared-core <-> shared-types\n'))
+  assert.deepEqual(
+    firstLines(pairsWithLists(files)).filter((line) =>
+      line.includes('shared-core <-> shared-types')
+    ),
+    []
   );
 });
 
@@ -3160,13 +3187,13 @@ test('shared-pairs: a type-only import between the folders of an allowed pair pa
 
 test('shared-pairs: a debt pair stays silent whatever it imports', () => {
   const files = {
-    'packages/shared/src/utils/u.ts': "import { b } from '../blockchain/b';\nexport const u = b;\n",
-    'packages/shared/src/blockchain/b.ts':
-      "import { u } from '../utils/u';\nexport const b = 1;\nexport const v = u;\n",
+    'packages/shared/src/storage/s.ts': "import { c } from '../crypto/c';\nexport const s = c;\n",
+    'packages/shared/src/crypto/c.ts':
+      "import { s } from '../storage/s';\nexport const c = 1;\nexport const v = s;\n",
   };
   assert.deepEqual(
     firstLines(pairsWithLists(files)).filter((line) =>
-      line.includes('shared-blockchain <-> shared-utils')
+      line.includes('shared-crypto <-> shared-storage')
     ),
     []
   );
