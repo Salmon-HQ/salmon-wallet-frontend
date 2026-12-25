@@ -23,6 +23,7 @@ describe('describePowerupBuildError — spec 029 §5.3', () => {
     ],
     [422, 'simulation_failed', { kind: 'message', message: 'transaction.errors.simulationFailed' }],
     [503, 'simulation_unavailable', { kind: 'message', message: 'transaction.errors.networkBusy' }],
+    [429, 'too_many_requests', { kind: 'message', message: 'transaction.errors.networkBusy' }],
     [
       503,
       'network_catalog_unavailable',

@@ -35,6 +35,7 @@ const CODE_TO_KEY: Record<string, string> = {
   // Ours, retryable.
   simulation_unavailable: BUSY,
   upstream_rate_limited: BUSY,
+  too_many_requests: BUSY,
   upstream_unavailable: BUSY,
   request_budget_exhausted: BUSY,
   network_catalog_unavailable: BUSY,
