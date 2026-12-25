@@ -19,9 +19,10 @@
  * through the blueprint's `resolve` table. Only the `powerupIds` finder loads
  * the type checker (about 2 s), and `--no-types` skips it for the commit hook.
  *
- * The `twoWayPairs` finder honours an `allowed` pair only while every import
- * between its two areas, both ways, is type-only; a value import there is a
- * finding. An `exceptions` pair stays silent whatever it imports. It sees
+ * The `twoWayPairs` finder honours an `allowed` pair only while one of its two
+ * directions is type-only, so the pair is one-way once types are erased; when
+ * both directions import a value, each value import of the direction that has
+ * fewer is a finding. An `exceptions` pair stays silent whatever it imports. It sees
  * direct pairs only (a ring of three areas passes) and only the areas its rule
  * names (`shared-pairs` has a test that every shared folder area is named).
  *
@@ -1522,35 +1523,49 @@ const CUSTOM = {
         .sort(),
   },
   // Two of the areas that import each other, every statement counted. An
-  // allowed pair holds only while every statement between the two is
-  // type-only; each value statement between them is its own item.
+  // allowed pair holds only while one of its two directions is type-only;
+  // when both import a value, each value statement of the direction with
+  // fewer of them (both, when equal) is its own item.
   twoWayPairs: {
     find: (root, files, rule, { areas }, model) => {
       const names = rule.areas ?? [];
       const edges = new Set();
-      const values = [];
+      const values = new Map();
       for (const statement of model().statements) {
         if (!statement.target) continue;
         const from = deepestArea(areas, names, statement.file);
         const to = deepestArea(areas, names, statement.target);
         if (!from || !to || from === to) continue;
         edges.add(`${from} ${to}`);
-        if (!statement.typeOnly) values.push({ pair: [from, to].sort().join(' <-> '), statement });
+        if (statement.typeOnly) continue;
+        const key = `${from} ${to}`;
+        values.set(key, [...(values.get(key) ?? []), statement]);
       }
-      const allowed = new Set(allowedEntries(rule));
-      return [
+      const pairs = [
         ...new Set(
           [...edges]
             .map((edge) => edge.split(' '))
             .filter(([from, to]) => edges.has(`${to} ${from}`))
             .map((pair) => pair.sort().join(' <-> '))
         ),
-        ...values
-          .filter(({ pair }) => allowed.has(pair))
-          .map(
-            ({ pair, statement }) =>
-              `${pair} is allowed while every import between the two is a type: ${statement.file}:${statement.line} imports a value. Import a type only, or move the pair to the owner's list.`
-          ),
+      ];
+      const allowed = new Set(allowedEntries(rule));
+      return [
+        ...pairs,
+        ...pairs
+          .filter((pair) => allowed.has(pair))
+          .flatMap((pair) => {
+            const [a, b] = pair.split(' <-> ');
+            const sides = [values.get(`${a} ${b}`) ?? [], values.get(`${b} ${a}`) ?? []];
+            const fewest = Math.min(...sides.map((side) => side.length));
+            return sides
+              .filter((side) => fewest > 0 && side.length === fewest)
+              .flat()
+              .map(
+                (statement) =>
+                  `${pair} is allowed while one of its two directions imports types only: ${statement.file}:${statement.line} imports a value. Import a type only there, or move the pair to the owner's list.`
+              );
+          }),
       ].sort();
     },
   },
