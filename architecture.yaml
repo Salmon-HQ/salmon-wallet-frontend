@@ -545,8 +545,7 @@ rules:
       - shared-types
       - shared-utils
     exceptionsNote: Folder pairs that import each other today.
-    exceptions:
-      - shared-crypto <-> shared-storage
+    exceptions: []
     allowed:
       - entry: shared-blockchain <-> shared-types
         why: types imports a type only. BlockchainAccount is the union of the four account classes, which blockchain declares; the screen contracts in types name the results of blockchain's parsers and of its simulation.
@@ -588,8 +587,7 @@ rules:
       shared-types: [index.ts]
       shared-utils: [index.ts]
     exceptionsNote: Imports that reach inside another shared folder today.
-    exceptions:
-      - packages/shared/src/storage/stash.ts -> packages/shared/src/crypto/encryption.ts
+    exceptions: []
 
   - id: screen-reach
     kind: imports
