@@ -391,4 +391,11 @@ export { useSignInMessage } from './useSignInMessage';
 // What a dApp approval signs with, and what it reads from a message's bytes
 export { useSolanaDAppSigner } from './useSolanaDAppSigner';
 export type { SolanaDAppSigner } from './useSolanaDAppSigner';
+export {
+  isSeedVaultCancel,
+  mwaTransactionsPreview,
+  useMwaDeauthorize,
+  useMwaSigner,
+} from './useMwaSigner';
+export type { MwaSigner } from './useMwaSigner';
 export { useDAppMessageReading } from './useDAppMessageReading';

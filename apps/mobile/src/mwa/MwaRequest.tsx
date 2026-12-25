@@ -14,27 +14,21 @@ import {
   dappTransactionGate,
   decodeDAppMessage,
   encodeMwaAuthToken,
-  getStorageItem,
+  isSeedVaultCancel,
   mwaAuthorizedAccount,
   mwaChainToNetworkId,
-  mwaDeauthorizeOrigin,
   mwaDisplayName,
   mwaIconUrl,
   mwaPrecheck,
-  mwaSignAndSend,
-  mwaSignIn,
-  mwaSignMessages,
-  mwaSignTransactions,
+  mwaTransactionsPreview,
   newMwaAuthToken,
-  toSignAllTransactionsRequest,
   useAccountsContext,
+  useMwaDeauthorize,
+  useMwaSigner,
   usePhraseBackup,
   useSolanaTransactionApproval,
   type MwaPrecheck,
   type SolanaAccount,
-  type TrustedApps,
-  isSeedVaultError,
-  STORAGE_KEYS,
   trackEvent,
 } from '@salmon/shared';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
@@ -73,10 +67,6 @@ const bytes = (value: unknown) => Uint8Array.from(value as ArrayLike<number>);
 
 const declined: MWAResponse = { failReason: MWARequestFailReason.UserDeclined };
 const fail = (failReason: string): MWAResponse => ({ failReason }) as MWAResponse;
-// The user said no on Seed Vault's own screen: to the dApp that is a decline,
-// like Salmon's Deny, not a signing failure.
-const refusedInSeedVault = (error: unknown) =>
-  isSeedVaultError(error) && error.reason === 'cancelled';
 const invalid = (valid: boolean[]): MWAResponse => ({
   failReason: MWARequestFailReason.InvalidSignatures,
   valid,
@@ -86,6 +76,7 @@ const invalid = (valid: boolean[]): MWAResponse => ({
 export function MwaRequest({ request, respond, account }: Props) {
   const { t } = useTranslation();
   const [state, actions] = useAccountsContext();
+  const deauthorize = useMwaDeauthorize();
   const address = account?.getReceiveAddress() ?? null;
   const isAuthorize = request.__type === MWARequestType.AuthorizeDappRequest;
 
@@ -119,26 +110,17 @@ export function MwaRequest({ request, respond, account }: Props) {
       respond(fail(check.failReason));
       return;
     }
-    const scope = bytes(request.authorizationScope);
-    getStorageItem<TrustedApps>(STORAGE_KEYS.TRUSTED_APPS)
-      .then(async (apps) => {
-        const origin = mwaDeauthorizeOrigin(
-          {
-            chain: request.chain,
-            identityUri: request.appIdentity?.identityUri,
-            authorizationScope: scope,
-          },
-          apps ?? {}
-        );
-        if (!origin) return respond(fail(check.failReason));
-        await actions.removeTrustedApp(origin);
-        respond({});
-      })
+    deauthorize({
+      chain: request.chain,
+      identityUri: request.appIdentity?.identityUri,
+      authorizationScope: bytes(request.authorizationScope),
+    })
+      .then((forgotten) => respond(forgotten ? {} : fail(check.failReason)))
       .catch((error: unknown) => {
         console.warn('[mwa] could not forget the dApp', error);
         respond(fail(check.failReason));
       });
-  }, [silent, check, request, respond, actions]);
+  }, [silent, check, request, respond, deauthorize]);
 
   // Reconnect and disconnect carry a valid token by now and need no screen.
   const silentDone = useRef(false);
@@ -282,6 +264,7 @@ function ConnectApproval({
   const [state, actions] = useAccountsContext();
   const verification = useIdentityVerification(origin);
   const { run } = useOnce();
+  const signer = useMwaSigner(account);
   const address = account.getReceiveAddress();
   const name = mwaDisplayName(request.appIdentity?.identityName, origin);
   const signIn = request.signInPayload;
@@ -297,8 +280,7 @@ function ConnectApproval({
       try {
         const token = newMwaAuthToken();
         const signInResult = signIn
-          ? await mwaSignIn(
-              account,
+          ? await signer.signIn(
               { ...signIn, resources: signIn.resources && [...signIn.resources] },
               origin
             )
@@ -366,6 +348,7 @@ function SignMessagesApproval({
   const verification = useIdentityVerification(origin);
   const unverified = verification === 'unverified';
   const { run } = useOnce();
+  const signer = useMwaSigner(account);
   const payloads = useMemo(() => request.payloads.map(bytes), [request]);
   // The extension's reading of a message: text only when it is plain text,
   // hex otherwise, so control characters cannot hide part of what is signed.
@@ -379,12 +362,12 @@ function SignMessagesApproval({
   const approve = () =>
     run(async () => {
       try {
-        const signedPayloads = await mwaSignMessages(account, payloads, origin);
+        const signedPayloads = await signer.signMessages(payloads, origin);
         countApproval('dapp_message_signed');
         respond({ signedPayloads });
       } catch (error) {
         console.warn('[mwa] message refused', error);
-        respond(refusedInSeedVault(error) ? declined : invalid(payloads.map(() => false)));
+        respond(isSeedVaultCancel(error) ? declined : invalid(payloads.map(() => false)));
       }
     });
 
@@ -427,6 +410,7 @@ function TransactionApproval({
   const verification = useIdentityVerification(origin);
   const unverified = verification === 'unverified';
   const { run, running, busy } = useOnce();
+  const signer = useMwaSigner(account);
   const [error, setError] = useState<string | null>(null);
   const answered = useRef(false);
   const payloads = useMemo(() => request.payloads.map(bytes), [request]);
@@ -440,7 +424,7 @@ function TransactionApproval({
   // refused here, before anything is shown as signable.
   const preview = useMemo(() => {
     try {
-      return toSignAllTransactionsRequest(request.requestId, payloads);
+      return mwaTransactionsPreview(request.requestId, payloads);
     } catch {
       return null;
     }
@@ -481,13 +465,12 @@ function TransactionApproval({
       if (!(await requireBackup())) return;
       try {
         if (request.__type === MWARequestType.SignTransactionsRequest) {
-          const signedPayloads = await mwaSignTransactions(account, payloads);
+          const signedPayloads = await signer.signTransactions(payloads);
           countApproval('dapp_transaction_signed');
           answer({ signedPayloads });
           return;
         }
-        const result = await mwaSignAndSend(
-          account,
+        const result = await signer.signAndSend(
           payloads,
           {
             minContextSlot: request.minContextSlot,
@@ -506,7 +489,7 @@ function TransactionApproval({
           );
         }
       } catch (err) {
-        if (refusedInSeedVault(err)) answer(declined);
+        if (isSeedVaultCancel(err)) answer(declined);
         else setError(err instanceof Error ? err.message : String(err));
       }
     });

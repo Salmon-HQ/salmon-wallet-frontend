@@ -3314,6 +3314,7 @@ test('screen-reach: each screen area importing a value from each of the six fold
   const screens = {
     'mobile-routes': 'apps/mobile/app/(app)/s.tsx',
     'mobile-components': 'apps/mobile/src/components/S/S.tsx',
+    'mobile-mwa': 'apps/mobile/src/mwa/S.tsx',
     'ui-components': 'packages/ui/src/components/S/S.tsx',
     'extension-pages': 'apps/extension/src/pages/s/S.tsx',
   };

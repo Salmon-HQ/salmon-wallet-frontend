@@ -17,6 +17,7 @@ This page is generated from `architecture.yaml` by `pnpm generate:architecture`.
 | `mobile-src` | `apps/mobile/src` | mobile components, contexts and native integrations |
 | `mobile-components` | `apps/mobile/src/components` | the React Native kit, one folder per component |
 | `mobile-contexts` | `apps/mobile/src/contexts` | React contexts only the mobile app needs |
+| `mobile-mwa` | `apps/mobile/src/mwa` | the screens that answer a dApp over Mobile Wallet Adapter |
 | `ui-components` | `packages/ui/src/components` | the DOM kit, one folder per component |
 | `extension-pages` | `apps/extension/src/pages` | the extension's screens |
 | `extension-entrypoints` | `apps/extension/src/entrypoints` | the pages and scripts the browser starts |
@@ -62,7 +63,6 @@ A file belongs to every area whose folder holds it; an area marked "the files di
 | `apps/mobile/src/analytics` | the app's analytics wiring |
 | `apps/mobile/src/debug` | development-only tools |
 | `apps/mobile/src/i18n` | the app's language setup |
-| `apps/mobile/src/mwa` | Mobile Wallet Adapter, the Android dApp connection |
 | `apps/mobile/src/polyfills` | runtime shims loaded before the app |
 | `apps/mobile/src/powerups` | the app's Powerups entry and its off twin |
 | `apps/mobile/src/providers` | the app's composition root, which mounts the providers |
@@ -400,7 +400,7 @@ None.
 
 ### screen reaches below the hooks
 
-A screen, a screen component or a file of the extension's entrypoints (its pages and its background and page scripts) imports no value from shared's api, blockchain, core, crypto, factories or storage folders; it reaches them through a hook or a context. An app's start file (`apps/mobile/index.js`, `apps/extension/src/start.ts`) is where storage and the API client are started, and is not judged. A type import is not judged, since a type carries no behaviour. The check reads named imports; a namespace import of the package, an import built at run time and `require` are not seen.
+A screen, a screen component, a Mobile Wallet Adapter request screen or a file of the extension's entrypoints (its pages and its background and page scripts) imports no value from shared's api, blockchain, core, crypto, factories or storage folders; it reaches them through a hook or a context. An app's start file (`apps/mobile/index.js`, `apps/extension/src/start.ts`) is where storage and the API client are started, and is not judged. A type import is not judged, since a type carries no behaviour. The check reads named imports; a namespace import of the package, an import built at run time and `require` are not seen.
 
 Fix: Reach it through a hook in packages/shared/src/hooks (or a context) that owns the logic, so it is written and tested once.
 
@@ -408,6 +408,7 @@ Fix: Reach it through a hook in packages/shared/src/hooks (or a context) that ow
 | --- | --- |
 | `mobile-routes` | `shared-api`, `shared-blockchain`, `shared-core`, `shared-crypto`, `shared-factories`, `shared-storage` |
 | `mobile-components` | `shared-api`, `shared-blockchain`, `shared-core`, `shared-crypto`, `shared-factories`, `shared-storage` |
+| `mobile-mwa` | `shared-api`, `shared-blockchain`, `shared-core`, `shared-crypto`, `shared-factories`, `shared-storage` |
 | `ui-components` | `shared-api`, `shared-blockchain`, `shared-core`, `shared-crypto`, `shared-factories`, `shared-storage` |
 | `extension-pages` | `shared-api`, `shared-blockchain`, `shared-core`, `shared-crypto`, `shared-factories`, `shared-storage` |
 | `extension-entrypoints` | `shared-api`, `shared-blockchain`, `shared-core`, `shared-crypto`, `shared-factories`, `shared-storage` |
