@@ -952,6 +952,18 @@
       "off_curve_has_funds": "No person controls this address. Anything you send to it may be lost forever.",
       "no_funds": "This address has no ETH balance",
       "unknown": "Unknown validation error"
+    },
+    "noventia": {
+      "reviewTitle": "Look again before you confirm.",
+      "blockTitle": "Stop: a reason to block was found.",
+      "sendAnyway": "Send anyway",
+      "proof": "Proof:",
+      "slot": "slot {{slot}}",
+      "checkedBy": "Checked by Noventia",
+      "noteTitle": "About this address.",
+      "checking": "Checking this address with Noventia…",
+      "unavailableTitle": "Check unavailable.",
+      "unavailableBody": "Noventia did not answer in time, so this address was not checked. Look at it again before you confirm."
     }
   },
   "pending": {

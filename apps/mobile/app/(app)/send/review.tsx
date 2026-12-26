@@ -28,6 +28,7 @@ import {
   getShortAddress,
   isSendRequestUnderfunded,
   s,
+  recipientCheckNotice,
   sendRequestReviewRows,
   spacing,
   vs,
@@ -40,6 +41,7 @@ import {
   DepthBackground,
   KeyValueRow,
   PrimaryButton,
+  RecipientCheckNotice,
   ScalesBackground,
   ScreenHeader,
   SecondaryButton,
@@ -72,6 +74,12 @@ export default function SendReviewScreen() {
     request,
     liveBalance,
     recipientWarning,
+    recipientCheck,
+    recipientCheckNote,
+    recipientCheckStatus,
+    runRecipientCheck,
+    recipientCheckHoldsConfirm,
+    sendAnyway,
   } = useSendFlow();
 
   // Started from a payment request: the requester fixed the token and the
@@ -79,6 +87,11 @@ export default function SendReviewScreen() {
   // not cover the request blocks the commit — the wallet never substitutes
   // another token (spec 033 FR-021, FR-023).
   const requestRows = sendRequestReviewRows(request);
+  const checkNotice = recipientCheckNotice(
+    recipientCheck,
+    recipientCheckNote,
+    recipientCheckStatus
+  );
   const insufficient = isSendRequestUnderfunded(request, amount, liveBalance);
 
   const [pickerOpen, setPickerOpen] = useState(false);
@@ -101,7 +114,9 @@ export default function SendReviewScreen() {
   };
 
   const isSending = sendHook.status === 'creating' || sendHook.status === 'sending';
-  const confirmDisabled = isSending || insufficient;
+  // A Noventia block holds Confirm until "Send anyway"; nothing else of the
+  // check ever does (a slow or failed check shows nothing).
+  const confirmDisabled = isSending || insufficient || recipientCheckHoldsConfirm;
 
   // What the transfer will actually pay. When a `.sol` domain was typed, the
   // resolved address is the destination — showing the domain here would ask
@@ -116,6 +131,11 @@ export default function SendReviewScreen() {
   useEffect(() => {
     if (!estimatedFee) estimateFee();
   }, [estimatedFee, estimateFee]);
+
+  // Noventia's recipient check, once per transfer, as the fee is asked.
+  useEffect(() => {
+    runRecipientCheck();
+  }, [runRecipientCheck]);
 
   // Cancel leaves the flow entirely: the amount and the recipient are two
   // screens back, and this control is the way out, not the way back.
@@ -235,6 +255,16 @@ export default function SendReviewScreen() {
             title={t(recipientWarning)}
             style={styles.notice}
             testID="send-review-recipient-warning"
+          />
+        )}
+
+        {checkNotice && (
+          <RecipientCheckNotice
+            {...checkNotice}
+            address={destinationAddress}
+            holdsConfirm={recipientCheckHoldsConfirm}
+            onSendAnyway={sendAnyway}
+            style={styles.notice}
           />
         )}
       </ScrollView>

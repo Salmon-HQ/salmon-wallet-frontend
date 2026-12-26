@@ -58,6 +58,7 @@ flowchart TD
   end
   u14{{"mempool.space"}}
   u15{{"blockstream.info"}}
+  u16{{"core.noventia.app"}}
   d0[("UNCONFIRMED_PHRASES")]
   d1[("PENDING_TRANSACTIONS")]
   d2[("ANALYTICS_FIRST_SEND")]
@@ -115,6 +116,7 @@ flowchart TD
   n17 --> u14
   n8 --> u15
   n17 --> u15
+  n1 --> u16
   n1 -.->|"read-write"| d0
   n1 -.->|"read-write"| d1
   n1 -.->|"read-write"| d2
@@ -166,6 +168,7 @@ flowchart TD
 | The recipient's address or domain name, the sender's address and the token, to check the recipient and read the accounts and fees the transfer needs; then the signed transaction, sent again every 2 seconds until the network gives its verdict. The private key never leaves the device; on a Seeker whose key lives in Seed Vault, Seed Vault signs. | Solana node chosen by the backend | reviewer (what), check (to) |
 | On Bitcoin, before signing: the identifier of the transaction behind each coin the account can spend, to read that transaction whole, a few at a time. Then the signed transaction itself, which shows the sender's address, the recipient's address, the amount, the change that returns to the sender and the fee. mempool.space is a public service that is not Salmon's; like any server, it also sees the device's internet address. | mempool.space | reviewer (what), check (to) |
 | The same, only when mempool.space cannot be reached or gives no usable answer; when mempool.space refuses the signed transaction, the refusal is final and the transaction does not go here. blockstream.info is a public service that is not Salmon's; like any server, it also sees the device's internet address. | blockstream.info | reviewer (what), check (to) |
+| On Solana, only in a build with a Noventia key and, in the extension, only once the user has allowed the host (asked once; that it was asked is kept on the device): when the review opens, and again when the token is changed on it, the sender's address, the recipient's address, the token's mint (absent for SOL) and the amount, asking what the recipient is. Before it, when the amount step opens, one request with no key and no body, to open the connection. Neither carries cookies. Noventia is a service that is not Salmon's; like any server, it also sees the device's internet address. A collectible is not checked. When Noventia does not answer within 2.5 seconds, answers an error or answers something the app cannot read, the review says the address was not checked and the user can still confirm. | core.noventia.app | reviewer (what), check (to) |
 
 ## On the device
 
@@ -175,7 +178,7 @@ flowchart TD
 | `PENDING_TRANSACTIONS` | - | read-write | A send whose outcome is unknown, so the banner keeps following its signature after the app closes. | check (key), reviewer (the rest) |
 | `ANALYTICS_FIRST_SEND` | - | read-write | Whether first_send_completed was already reported; read and written only with analytics consent. | check (key), reviewer (the rest) |
 
-In memory only (reviewer): The token, the recipient, the amount and the fee estimate of the send in progress are kept in memory only, and dropped when the user leaves the flow or finishes it.
+In memory only (reviewer): The token, the recipient, the amount, the fee estimate and Noventia's answers about the send in progress are kept in memory only, and dropped when the user leaves the flow or finishes it.
 
 ## On failure
 

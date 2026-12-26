@@ -16,9 +16,13 @@ import {
   formatTokenAmount,
   getShortAddress,
   isSendRequestUnderfunded,
+  recipientCheckNotice,
   sendRequestReviewRows,
   spacing,
   type NftData,
+  type RecipientAdvice,
+  type RecipientCheckStatus,
+  type RecipientNote,
   type SendRecipient,
   type SendRequest,
   type SendToken,
@@ -30,6 +34,7 @@ import { SecondaryButton } from '../SecondaryButton';
 import { Card } from '../Card';
 import { KeyValueRow } from '../KeyValueRow';
 import { NftMedia } from '../NftMedia';
+import { RecipientCheckNotice } from '../RecipientCheckNotice';
 import { WarningNotice } from '../WarningNotice';
 import { SendScreen } from './SendScreen';
 import { TokenPickerSheet } from '../TokenPickerSheet';
@@ -61,6 +66,20 @@ export interface StepReviewProps {
   liveBalance?: number;
   /** Translation key of the flow's warning about an off-curve recipient. */
   recipientWarning?: string | null;
+  /** Noventia's advice on this transfer (`useSendFlowState`); null shows nothing. */
+  recipientCheck?: RecipientAdvice | null;
+  /** Noventia's note on an `allow` (a new address, a first payment to it); null shows nothing. */
+  recipientCheckNote?: RecipientNote | null;
+  /**
+   * Where the check is (`useSendFlowState`): `checking` shows a quiet line and
+   * `unavailable` says the address was not checked. The review never waits.
+   */
+  recipientCheckStatus?: RecipientCheckStatus;
+  /** Asks for the check once per transfer, as the fee is asked. */
+  runRecipientCheck?: () => void;
+  /** A block holds Confirm until "Send anyway". */
+  recipientCheckHoldsConfirm?: boolean;
+  onSendAnyway?: () => void;
 }
 
 export function StepReview({
@@ -82,6 +101,12 @@ export function StepReview({
   request = null,
   liveBalance,
   recipientWarning = null,
+  recipientCheck = null,
+  recipientCheckNote = null,
+  recipientCheckStatus = 'off',
+  runRecipientCheck,
+  recipientCheckHoldsConfirm = false,
+  onSendAnyway,
 }: StepReviewProps) {
   const { t } = useTranslation();
   const semantic = useSemantic();
@@ -91,6 +116,11 @@ export function StepReview({
   // it blocks the commit — the wallet never substitutes another token
   // (spec 033 FR-021, FR-023).
   const requestRows = sendRequestReviewRows(request);
+  const checkNotice = recipientCheckNotice(
+    recipientCheck,
+    recipientCheckNote,
+    recipientCheckStatus
+  );
   const insufficient = isSendRequestUnderfunded(request, amount, liveBalance);
 
   // What the transfer will actually pay. When a domain was typed, the
@@ -106,6 +136,11 @@ export function StepReview({
   useEffect(() => {
     if (!nft && !estimatedFee) estimateFee();
   }, [nft, estimatedFee, estimateFee]);
+
+  // Noventia's recipient check, once per transfer of a token; a collectible skips it.
+  useEffect(() => {
+    if (!nft) runRecipientCheck?.();
+  }, [nft, runRecipientCheck]);
 
   const handleSelectToken = useCallback(
     (next: SendToken) => {
@@ -193,7 +228,7 @@ export function StepReview({
           <PrimaryButton
             testID="send-confirm-button"
             onPress={onConfirm}
-            disabled={isSending || insufficient}
+            disabled={isSending || insufficient || recipientCheckHoldsConfirm}
           >
             {t('actions.confirm')}
           </PrimaryButton>
@@ -302,6 +337,15 @@ export function StepReview({
           tone="warning"
           title={t(recipientWarning)}
           testID="send-review-recipient-warning"
+        />
+      )}
+
+      {!nft && checkNotice && (
+        <RecipientCheckNotice
+          {...checkNotice}
+          address={destinationAddress}
+          holdsConfirm={recipientCheckHoldsConfirm}
+          onSendAnyway={() => onSendAnyway?.()}
         />
       )}
 

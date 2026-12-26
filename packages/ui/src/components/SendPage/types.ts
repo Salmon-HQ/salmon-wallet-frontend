@@ -3,6 +3,7 @@ import type {
   BlockchainType,
   NetworkId,
   NftData,
+  RecipientCheckAccess,
   SendFailurePropsBase,
   SendStep,
   SendToken,
@@ -43,6 +44,11 @@ export interface SendPageProps {
    * Hosts use it to disable navigation that would discard that report.
    */
   onFlowLockChange?: (locked: boolean) => void;
+  /**
+   * The browser's side of Noventia's recipient check: the optional host
+   * permission, asked for from the tap that opens the review.
+   */
+  recipientCheckAccess?: RecipientCheckAccess;
 }
 
 /** The DOM half of `SendFailurePropsBase`: nothing platform-specific to add. */

@@ -422,5 +422,7 @@ export type { TokenListPreference } from './token-list-fold';
 export { stakeAccountsBlocks, stakingSectionBlocks } from './staking-blocks';
 export { powerupBadgeTier } from './powerup-badge-tier';
 export type { PowerupBadgeLook } from './powerup-badge-tier';
+export { noventiaAddressUrl, noventiaProofUrl } from './noventia-links';
+export { recipientAdviceDisplay, recipientCheckNotice } from './recipient-check-review';
 export { createPersistedStore } from './persisted-store';
 export type { TokenSelectorToken } from './tokens';
