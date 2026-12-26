@@ -7,7 +7,7 @@ import {
   SolanaError,
   SOLANA_ERROR__JSON_RPC__SERVER_ERROR_SEND_TRANSACTION_PREFLIGHT_FAILURE,
 } from '@solana/kit';
-import { TransactionLookalikeMessageError } from './dapp-approval';
+import { TransactionLookalikeMessageError } from '../blockchain';
 import { mwaSignAndSend, mwaSignIn, mwaSignMessages, mwaSignTransactions } from './mwa-sign';
 
 import { fetchAndMergeNetworkConfigs } from '../blockchain/network-configs';

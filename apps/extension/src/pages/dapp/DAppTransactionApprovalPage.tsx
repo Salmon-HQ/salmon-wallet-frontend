@@ -1,10 +1,10 @@
 import React, { useCallback, useMemo } from 'react';
 import { DAppTransactionApprovalView } from '@salmon/ui';
 import {
-  approveSolanaTransactionRequest,
   getDAppTransactionRequestSummary,
   useDAppMetadata,
   usePhraseBackup,
+  useSolanaDAppSigner,
   useSolanaTransactionApproval,
   type BlockchainAccount,
   type DAppTransactionRequest,
@@ -74,6 +74,7 @@ export function DAppTransactionApprovalPage({
       account: refused ? null : solanaAccount,
       request,
     });
+  const signer = useSolanaDAppSigner(account);
 
   // The request may name a network; the popup signs and sends on the wallet's
   // active one and never switches on a site's word. A mismatch is surfaced and
@@ -90,23 +91,16 @@ export function DAppTransactionApprovalPage({
   const handleApprove = useCallback(async () => {
     // A new wallet's first transaction waits on the phrase check (DEV-208).
     if (!(await requireBackup())) return;
-    return approve(
-      () =>
-        approveSolanaTransactionRequest(
-          account as Parameters<typeof approveSolanaTransactionRequest>[0],
-          request
-        ),
-      {
-        guardError: networkMismatch
-          ? `Network mismatch: the request targets ${networkMismatch.requested} but the wallet is on ${networkMismatch.active}`
-          : !account || !isSignableSolanaAccount(account)
-            ? 'Solana account not available'
-            : null,
-        failureError: 'Transaction approval failed',
-        event: 'dapp_transaction_signed',
-      }
-    );
-  }, [account, approve, networkMismatch, request, requireBackup]);
+    return approve(() => signer.signTransactionRequest(request), {
+      guardError: networkMismatch
+        ? `Network mismatch: the request targets ${networkMismatch.requested} but the wallet is on ${networkMismatch.active}`
+        : !account || !isSignableSolanaAccount(account)
+          ? 'Solana account not available'
+          : null,
+      failureError: 'Transaction approval failed',
+      event: 'dapp_transaction_signed',
+    });
+  }, [account, approve, networkMismatch, request, requireBackup, signer]);
 
   if (refused) return null;
 

@@ -23,17 +23,21 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import type { SolanaReadAccount } from '../blockchain';
-import type { BitcoinAccount } from '../blockchain';
-import type { EthereumAccount } from '../blockchain';
+import type { SolanaReadAccount, BitcoinAccount, EthereumAccount } from '../blockchain';
 import type { BlockchainAccount, NetworkId } from '../types';
-import { isSolanaAccount, isBitcoinAccount, isEthereumAccount } from '../utils/account';
-import { resolveUiAmount } from '../utils/decimals';
-import { isMainnetNetworkId } from '../utils/network';
-import { getBlockchainFromNetworkId } from '../config/blockchains';
+import {
+  isSolanaAccount,
+  isBitcoinAccount,
+  isEthereumAccount,
+  resolveUiAmount,
+  isMainnetNetworkId,
+  type WalletBalance,
+  type TokenBalanceWithPrice,
+  SOL_CONSTANTS,
+} from '../utils';
+import { getBlockchainFromNetworkId } from '../config';
 import { queryKeys } from '../query';
 
-import { type WalletBalance, type TokenBalanceWithPrice, SOL_CONSTANTS } from '../utils/balance';
 import { getStorageItem, setStorageItem, STORAGE_KEYS } from '../storage';
 
 // ============================================================================

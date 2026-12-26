@@ -30,6 +30,16 @@ const mockSignIn = jest.fn();
 const mockSignMessages = jest.fn();
 const mockSignTransactions = jest.fn();
 const mockSignAndSend = jest.fn();
+const mockPrecheck = jest.fn();
+const mockDeauthorize = jest.fn();
+const mockPreview = jest.fn();
+const mockSignerFor = jest.fn();
+const mockSigner = {
+  signIn: (...args: unknown[]) => mockSignIn(...args),
+  signMessages: (...args: unknown[]) => mockSignMessages(...args),
+  signTransactions: (...args: unknown[]) => mockSignTransactions(...args),
+  signAndSend: (...args: unknown[]) => mockSignAndSend(...args),
+};
 
 // The barrel drags the Solana stack in: the real analytics client, and the
 // signers and wallet state as stand-ins.
@@ -44,29 +54,27 @@ jest.mock('@salmon/shared', () =>
     // The detail cards draw the kit's real tokens.
     ...jest.requireActual('../../test-utils/themeTokens'),
     ...jest.requireActual('../../../../packages/shared/src/analytics'),
-    mwaPrecheck: () => ({ ok: true, origin: 'https://dapp.example' }),
+    mwaPrecheck: () => mockPrecheck(),
     useAccountsContext: () => [
       { networkId: 'solana-mainnet', activeTrustedApps: [], activeAccount: { name: 'Main' } },
       { addTrustedApp: mockAddTrustedApp, removeTrustedApp: jest.fn() },
     ],
     mwaDisplayName: () => 'Example',
     formatSigningAccount: ({ address }: { address: string }) => address,
-    getStorageItem: jest.fn().mockResolvedValue(null),
     mwaChainToNetworkId: () => 'solana-mainnet',
-    mwaDeauthorizeOrigin: () => null,
-    STORAGE_KEYS: { TRUSTED_APPS: 'trustedApps' },
+    useMwaDeauthorize: () => mockDeauthorize,
     mwaIconUrl: () => undefined,
     getShortAddress: (address: string) => address,
     newMwaAuthToken: () => new Uint8Array([7]),
     encodeMwaAuthToken: () => 'token',
     mwaAuthorizedAccount: (address: string) => ({ address }),
-    mwaSignIn: (...args: unknown[]) => mockSignIn(...args),
-    mwaSignMessages: (...args: unknown[]) => mockSignMessages(...args),
-    mwaSignTransactions: (...args: unknown[]) => mockSignTransactions(...args),
-    mwaSignAndSend: (...args: unknown[]) => mockSignAndSend(...args),
+    useMwaSigner: (signingAccount: unknown) => {
+      mockSignerFor(signingAccount);
+      return mockSigner;
+    },
+    mwaTransactionsPreview: (...args: unknown[]) => mockPreview(...args),
     decodeDAppMessage: () => ({ text: 'Hello' }),
-    isSeedVaultError: (error: unknown) => (error as { seedVault?: boolean }).seedVault === true,
-    toSignAllTransactionsRequest: () => ({ method: 'signAllTransactions' }),
+    isSeedVaultCancel: (error: unknown) => (error as { seedVault?: boolean }).seedVault === true,
     useSolanaTransactionApproval: () => ({
       feeSol: null,
       parsingError: null,
@@ -169,6 +177,15 @@ const signAndSend = {
   ...base,
   authorizationScope: [1],
   payloads: [[1, 2, 3]],
+  minContextSlot: 9,
+  commitment: 'confirmed',
+  skipPreflight: true,
+  maxRetries: 2,
+} as unknown as MWARequest;
+const disconnect = {
+  __type: 'DEAUTHORIZE_DAPP',
+  ...base,
+  authorizationScope: [1],
 } as unknown as MWARequest;
 
 const seedVaultRefusal = () =>
@@ -185,6 +202,8 @@ const respond = jest.fn(() => {
 
 beforeEach(async () => {
   jest.clearAllMocks();
+  mockPrecheck.mockReturnValue({ ok: true, origin: 'https://dapp.example' });
+  mockPreview.mockReturnValue({ method: 'signAllTransactions' });
   analytics = await startTestAnalytics();
   atRespond = [];
 });
@@ -197,6 +216,11 @@ async function approve(request: MWARequest) {
   const screen = show(request);
   fireEvent.press(await screen.findByText('confirm'));
   await waitFor(() => expect(respond).toHaveBeenCalled());
+  // Whatever was signed, it was signed by the account the request was shown for.
+  expect(mockSignerFor).toHaveBeenCalled();
+  expect(mockSignerFor.mock.calls.every(([signingAccount]) => signingAccount === account)).toBe(
+    true
+  );
 }
 
 describe('approved requests', () => {
@@ -231,10 +255,14 @@ describe('approved requests', () => {
     mockAddTrustedApp.mockResolvedValue(undefined);
     mockSignIn.mockResolvedValue({ signature: 'sig' });
 
-    await approve(authorize({ signInPayload: { domain: 'dapp.example' } }));
+    await approve(authorize({ signInPayload: { domain: 'dapp.example', resources: ['a'] } }));
 
     expect(respond).toHaveBeenCalledWith(
       expect.objectContaining({ signInResult: { signature: 'sig' } })
+    );
+    expect(mockSignIn).toHaveBeenCalledWith(
+      { domain: 'dapp.example', resources: ['a'] },
+      'https://dapp.example'
     );
     expect(atRespond).toEqual([[{ event: 'dapp_connected', props: {} }]]);
     expect(await analytics.sent()).toEqual([{ event: 'dapp_connected', props: {} }]);
@@ -246,6 +274,10 @@ describe('approved requests', () => {
     await approve(signMessages);
 
     expect(respond).toHaveBeenCalledWith({ signedPayloads: [new Uint8Array([1])] });
+    expect(mockSignMessages).toHaveBeenCalledWith(
+      [new Uint8Array([72, 105])],
+      'https://dapp.example'
+    );
     expect(atRespond).toEqual([[{ event: 'dapp_message_signed', props: {} }]]);
     expect(await analytics.sent()).toEqual([{ event: 'dapp_message_signed', props: {} }]);
   });
@@ -255,16 +287,31 @@ describe('approved requests', () => {
 
     await approve(signTransactions);
 
+    expect(mockSignTransactions).toHaveBeenCalledWith([new Uint8Array([1, 2, 3])]);
     expect(atRespond).toEqual([[{ event: 'dapp_transaction_signed', props: {} }]]);
     expect(await analytics.sent()).toEqual([{ event: 'dapp_transaction_signed', props: {} }]);
   });
 
   it('counts sent transactions once, before the answer', async () => {
-    mockSignAndSend.mockResolvedValue({ signatures: [new Uint8Array([1])] });
+    let wantedWhileSending: boolean | undefined;
+    mockSignAndSend.mockImplementation(
+      async (_payloads: unknown, _options: unknown, stillWanted: () => boolean) => {
+        wantedWhileSending = stillWanted();
+        return { signatures: [new Uint8Array([1])] };
+      }
+    );
 
     await approve(signAndSend);
 
     expect(respond).toHaveBeenCalledWith({ signedTransactions: [new Uint8Array([1])] });
+    // Wanted until the dApp has its answer, and not after.
+    expect(wantedWhileSending).toBe(true);
+    expect(mockSignAndSend).toHaveBeenCalledWith(
+      [new Uint8Array([1, 2, 3])],
+      { minContextSlot: 9, commitment: 'confirmed', skipPreflight: true, maxRetries: 2 },
+      expect.any(Function)
+    );
+    expect(mockSignAndSend.mock.calls[0][2]()).toBe(false);
     expect(atRespond).toEqual([[{ event: 'dapp_transaction_signed', props: {} }]]);
     expect(await analytics.sent()).toEqual([{ event: 'dapp_transaction_signed', props: {} }]);
   });
@@ -331,5 +378,67 @@ describe('requests that record nothing', () => {
 
     expect(respond).toHaveBeenCalledWith({ failReason: 'INVALID_SIGNATURES', valid: [false] });
     expect(await analytics.sent()).toEqual([]);
+  });
+});
+
+describe('a transaction request that cannot be read', () => {
+  it('is refused once, with every payload invalid, and nothing is shown', async () => {
+    mockPreview.mockImplementation(() => {
+      throw new Error('not a transaction');
+    });
+
+    const screen = show(signTransactions);
+
+    await waitFor(() =>
+      expect(respond).toHaveBeenCalledWith({ failReason: 'INVALID_SIGNATURES', valid: [false] })
+    );
+    expect(respond).toHaveBeenCalledTimes(1);
+    expect(mockPreview).toHaveBeenCalledWith('r1', [new Uint8Array([1, 2, 3])]);
+    expect(screen.queryByText('close')).toBeNull();
+  });
+});
+
+describe('a disconnect that arrives on another network', () => {
+  beforeEach(() => {
+    mockPrecheck.mockReturnValue({ ok: false, failReason: 'AUTHORIZATION_NOT_VALID' });
+  });
+
+  it('forgets the dApp whose token is checked where it was issued, and says so once', async () => {
+    mockDeauthorize.mockResolvedValue(true);
+
+    show(disconnect);
+
+    await waitFor(() => expect(respond).toHaveBeenCalledWith({}));
+    expect(respond).toHaveBeenCalledTimes(1);
+    expect(mockDeauthorize).toHaveBeenCalledWith({
+      chain: 'solana:mainnet',
+      identityUri: 'https://dapp.example',
+      authorizationScope: new Uint8Array([1]),
+    });
+  });
+
+  it.each([
+    ['a token Salmon did not issue', () => mockDeauthorize.mockResolvedValue(false)],
+    ['a list that cannot be read', () => mockDeauthorize.mockRejectedValue(new Error('storage'))],
+  ])('refuses %s, once', async (_, arrange) => {
+    arrange();
+    const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
+
+    show(disconnect);
+
+    await waitFor(() =>
+      expect(respond).toHaveBeenCalledWith({ failReason: 'AUTHORIZATION_NOT_VALID' })
+    );
+    expect(respond).toHaveBeenCalledTimes(1);
+    warn.mockRestore();
+  });
+
+  it('refuses any other request at once, without reading the stored dApps', async () => {
+    show(signMessages);
+
+    await waitFor(() =>
+      expect(respond).toHaveBeenCalledWith({ failReason: 'AUTHORIZATION_NOT_VALID' })
+    );
+    expect(mockDeauthorize).not.toHaveBeenCalled();
   });
 });

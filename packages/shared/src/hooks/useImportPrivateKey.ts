@@ -10,9 +10,9 @@
  */
 import { useCallback, useMemo, useState } from 'react';
 
-import { parseSolanaPrivateKey, type PrivateKeyErrorReason } from '../crypto/private-key';
+import { parseSolanaPrivateKey, type PrivateKeyErrorReason } from '../crypto';
 import type { Account } from '../types';
-import { collectSolanaAddresses } from '../utils/account';
+import { collectSolanaAddresses } from '../utils';
 
 /** Networks a private key can be imported on. Solana only, for now. */
 const IMPORT_NETWORK_ID = 'solana-mainnet';

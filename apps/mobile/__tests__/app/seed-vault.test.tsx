@@ -110,6 +110,8 @@ describe('the Seed Vault screen when Seed Vault fails', () => {
 
     render(<SeedVaultScreen />);
 
+    // Reads on mount, so the idle state is never drawn first.
+    expect(screen.getByText('loading')).toBeTruthy();
     await waitFor(() => expect(mockListAuthorizedSeeds).toHaveBeenCalled());
     await act(async () => {});
     expect(screen.queryByText('loading')).toBeNull();

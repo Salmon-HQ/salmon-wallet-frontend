@@ -285,7 +285,11 @@ export type { LockScreenPropsBase, ResetConfirmPropsBase } from './lock-screen';
 export { resetSheetsCopy } from './lock-screen';
 
 // Password Input
-export type { PasswordInputPropsBase, PasswordStrengthBarPropsBase } from './password-input';
+export type {
+  PasswordInputPropsBase,
+  PasswordStrength,
+  PasswordStrengthBarPropsBase,
+} from './password-input';
 
 // Seed Phrase
 export type {

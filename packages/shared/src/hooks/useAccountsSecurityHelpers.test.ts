@@ -13,7 +13,6 @@ vi.mock('../storage', () => ({
   getStashItem: vi.fn(),
   setStashItem: vi.fn(),
   removeStashItem: vi.fn(),
-  updateLastActivity: vi.fn(),
   STORAGE_KEYS: { MNEMONICS: 'salmon_mnemonics' },
   STASH_KEYS: { DERIVED_KEY: 'derived_key_cache' },
 }));

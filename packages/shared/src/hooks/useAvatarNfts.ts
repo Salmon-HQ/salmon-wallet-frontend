@@ -11,10 +11,8 @@
  */
 
 import { useQuery } from '@tanstack/react-query';
-import type { Account } from '../types';
-import type { NftAvatarItem } from '../types';
-import type { Nft } from '../types';
-import { isSolanaAccount } from '../utils/account';
+import type { Account, NftAvatarItem, Nft } from '../types';
+import { isSolanaAccount } from '../utils';
 import { queryKeys } from '../query';
 
 // ============================================================================

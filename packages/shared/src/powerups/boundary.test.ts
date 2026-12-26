@@ -7,11 +7,12 @@
  * The fixtures are linted as text at a `powerups/__fixtures__/` path, so no
  * violating file lives on disk for `pnpm lint` to trip over.
  */
-import { describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 import { ESLint } from 'eslint';
 import { existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
+import ts from 'typescript';
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../..');
 const FIXTURE_PATH = path.join(REPO_ROOT, 'packages/shared/src/powerups/__fixtures__/probe.ts');
@@ -56,6 +57,12 @@ describe('powerups boundary', () => {
     ["import { ReceivedSignatureContext } from '../core';", 'no-restricted-imports'],
     ["import { SignatureRequestProvider } from '../core/confirmation';", 'no-restricted-imports'],
     ["import { SignatureRequestProvider } from '@salmon/shared';", 'no-restricted-imports'],
+    [
+      "import { useSignatureRequestContext } from '../core/confirmation/SignatureRequestContext';",
+      'no-restricted-imports',
+    ],
+    ["import { useSignatureRequestContext } from '../core/confirmation';", 'no-restricted-imports'],
+    ["import { useSignatureRequestContext } from '@salmon/shared';", 'no-restricted-imports'],
     [
       "import { SignatureRequestProvider } from '../core/confirmation/SignatureRequestContext';",
       'no-restricted-imports',
@@ -251,5 +258,181 @@ describe('ownership table inside powerups', () => {
       path.join(REPO_ROOT, 'packages/shared/src/powerups/__fixtures__/probe.native.ts')
     );
     expect(rules).toEqual([]);
+  });
+});
+
+// The doors are closed by file path, and an index can re-export what a closed
+// file declares. This derives every such value from the sources and asserts
+// the by-name rule closes it through each index that carries it, so a new
+// export of a closed file cannot stay open by omission.
+describe('closed files through an index', () => {
+  const SRC = path.join(REPO_ROOT, 'packages/shared/src');
+  const FIXTURE_DIR = path.dirname(FIXTURE_PATH);
+  const specifier = (file: string) =>
+    path
+      .relative(FIXTURE_DIR, file)
+      .replace(/\.tsx?$/, '')
+      .replace(/\/index$/, '');
+
+  async function restrictedLines(lines: string[]) {
+    const eslint = new ESLint({ cwd: REPO_ROOT });
+    const [result] = await eslint.lintText(lines.join('\n'), { filePath: FIXTURE_PATH });
+    return new Set(
+      result.messages
+        .filter((message) => message.ruleId === 'no-restricted-imports')
+        .map((message) => message.line - 1)
+    );
+  }
+
+  let program: ts.Program;
+  let checker: ts.TypeChecker;
+  let files: string[];
+  let closed: Set<string>;
+
+  beforeAll(async () => {
+    const config = ts.getParsedCommandLineOfConfigFile(
+      path.join(REPO_ROOT, 'packages/shared/tsconfig.json'),
+      {},
+      { ...ts.sys, onUnRecoverableConfigFileDiagnostic: () => {} }
+    );
+    program = ts.createProgram(config!.fileNames, config!.options);
+    checker = program.getTypeChecker();
+    files = program
+      .getSourceFiles()
+      .map((source) => source.fileName)
+      .filter(
+        (file) =>
+          file.startsWith(`${SRC}/`) &&
+          !file.startsWith(`${SRC}/powerups/`) &&
+          !/\.test\.|\.d\.ts$|__fixtures__/.test(file)
+      );
+
+    const closedLines = await restrictedLines(
+      // A bare import: the by-name rule stays quiet, so only a closed path fires.
+      files.map((file) => `import '${specifier(file)}';`)
+    );
+    closed = new Set(files.filter((_, index) => closedLines.has(index)));
+  }, 120_000);
+
+  it('closes by name every value a closed file exports through an index', async () => {
+    // The reading holds only if the lint closes what it is known to close.
+    expect(closed).toContain(path.join(SRC, 'core/signing/index.ts'));
+
+    // A value declared in a closed file, or a namespace (`export * as x`)
+    // that holds one.
+    const carries = (symbol: ts.Symbol, seen = new Set<ts.Symbol>()): boolean => {
+      const target =
+        symbol.flags & ts.SymbolFlags.Alias ? checker.getAliasedSymbol(symbol) : symbol;
+      if (!(target.flags & ts.SymbolFlags.Value) || seen.has(target)) return false;
+      seen.add(target);
+      const declaredIn = target.declarations?.[0]?.getSourceFile().fileName;
+      if (declaredIn && closed.has(declaredIn)) return true;
+      return (
+        Boolean(target.flags & ts.SymbolFlags.Module) &&
+        checker.getExportsOfModule(target).some((member) => carries(member, seen))
+      );
+    };
+
+    const carried: string[] = [];
+    for (const file of files.filter((candidate) => !closed.has(candidate))) {
+      const module = checker.getSymbolAtLocation(program.getSourceFile(file)!);
+      if (!module) continue;
+      for (const exported of checker.getExportsOfModule(module).filter((each) => carries(each))) {
+        carried.push(`import { ${exported.name} } from '${specifier(file)}';`);
+        if (file === path.join(SRC, 'index.ts')) {
+          carried.push(`import { ${exported.name} } from '@salmon/shared';`);
+        }
+      }
+    }
+    // The reading holds only if it finds what is known to be carried.
+    expect(carried).toEqual(
+      expect.arrayContaining([
+        "import { signProposal } from '../../core';",
+        "import { signProposal } from '@salmon/shared';",
+        "import { ethereum } from '../../blockchain';",
+      ])
+    );
+
+    const stopped = await restrictedLines(carried);
+    expect(carried.filter((_, index) => !stopped.has(index))).toEqual([]);
+  }, 120_000);
+
+  // A file that calls core's closed modules hands what they do to whoever
+  // imports it, under a name of its own that no list holds yet. Each such
+  // file is either closed too, or named here with why it may stay open.
+  // It reads static imports of a value declared in a closed file of core,
+  // by name, by default or as that file's namespace. It does not read a
+  // namespace of an open index, `import()` or `require`, nor callers of the
+  // closed files outside core (crypto, storage, the account classes, the
+  // closed hooks): those are many, and each is closed by its own path.
+  const OPEN_CALLERS_OF_CLOSED_CORE: Record<string, string> = {
+    'core/confirmation/SignatureRequestContext.tsx':
+      'the one door: a Powerup reaches useRequestSignature only; the provider and the whole context are closed by name',
+    'hooks/useDAppMessageReading.ts': 'reads a message for display; signs nothing',
+    'hooks/useSolanaTransactionApproval.ts': 'reads and simulates for display; signs nothing',
+  };
+
+  it('lists every open file that calls a closed module of core', () => {
+    const declaredInClosedCore = (name: ts.Identifier) => {
+      const symbol = checker.getSymbolAtLocation(name);
+      if (!symbol) return false;
+      const target =
+        symbol.flags & ts.SymbolFlags.Alias ? checker.getAliasedSymbol(symbol) : symbol;
+      const declaredIn = target.declarations?.[0]?.getSourceFile().fileName;
+      return (
+        Boolean(target.flags & ts.SymbolFlags.Value) &&
+        declaredIn !== undefined &&
+        closed.has(declaredIn) &&
+        declaredIn.startsWith(`${SRC}/core/`)
+      );
+    };
+    // Imports only: a re-export keeps the name, which the test above closes.
+    const callers = files
+      .filter((file) => !closed.has(file))
+      .filter((file) =>
+        program.getSourceFile(file)!.statements.some((statement) => {
+          if (!ts.isImportDeclaration(statement)) return false;
+          const clause = statement.importClause;
+          if (!clause || clause.isTypeOnly) return false;
+          const bindings = clause.namedBindings;
+          const names = [
+            ...(clause.name ? [clause.name] : []),
+            ...(bindings && ts.isNamespaceImport(bindings) ? [bindings.name] : []),
+            ...(bindings && ts.isNamedImports(bindings)
+              ? bindings.elements.filter((element) => !element.isTypeOnly).map((e) => e.name)
+              : []),
+          ];
+          return names.some(declaredInClosedCore);
+        })
+      )
+      .map((file) => path.relative(SRC, file));
+
+    expect(callers.sort()).toEqual(Object.keys(OPEN_CALLERS_OF_CLOSED_CORE).sort());
+  });
+
+  // One index, the ways a specifier can name it.
+  it.each([
+    '../../core/',
+    '../../core/index',
+    '../../core/index.ts',
+    './../../core',
+    '../../../src',
+    '../../../src/core',
+    '../../../../shared/src',
+    '../../',
+    '@salmon/shared/index',
+    '@salmon/shared/src',
+    '@/core',
+    './core',
+  ])('closes a carried name from %s', async (from) => {
+    expect(await lint(`import { signProposal } from '${from}';\nexport {};`)).toContain(
+      'no-restricted-imports'
+    );
+  });
+
+  it('closes the import-equals form', async () => {
+    expect(await lint("import core = require('../core');\nexport const c = core;")).toContain(
+      'no-restricted-syntax'
+    );
   });
 });

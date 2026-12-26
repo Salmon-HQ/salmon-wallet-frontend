@@ -17,7 +17,7 @@
  */
 
 import { useCallback, useRef } from 'react';
-import { distributePhrase, LONG_PHRASE, SHORT_PHRASE } from '../utils/seed-phrase';
+import { distributePhrase, LONG_PHRASE, SHORT_PHRASE } from '../utils';
 
 /** The minimum a platform ref needs: something you can call `.focus()` on. */
 export interface FocusableRef {

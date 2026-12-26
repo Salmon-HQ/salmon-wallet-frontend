@@ -6,12 +6,8 @@ import React from 'react';
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import {
-  AccountsContext,
-  AccountsProvider,
-  useAccountsContext,
-  type AccountsContextValue,
-} from './AccountsContext';
+import { AccountsContext, useAccountsContext, type AccountsContextValue } from './AccountsContext';
+import { AccountsProvider } from '../providers/AccountsProvider';
 import { PhraseBackupProvider, usePhraseBackup } from './PhraseBackupContext';
 import {
   createLocalStorageAdapter,
@@ -70,8 +66,8 @@ vi.mock('../crypto/encryption', async (importOriginal) =>
 vi.mock('../hooks/useAccountsConnection', () => ({ useAccountsConnection: () => undefined }));
 
 // Loading a wallet derives no address here: the catalog lives on the network.
-vi.mock('../utils/account', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('../utils/account')>()),
+vi.mock('../factories/blockchain-account', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../factories/blockchain-account')>()),
   createBlockchainAccountForNetwork: vi.fn(async () => null),
 }));
 

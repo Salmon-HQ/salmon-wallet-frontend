@@ -1,12 +1,9 @@
 import { useCallback, type Dispatch, type SetStateAction } from 'react';
 
-import { clearSeedCache } from '../crypto/mnemonic';
-import { toAccountSecret, type SecretVault } from '../utils/account-secret';
+import { clearSeedCache } from '../crypto';
+import { toAccountSecret, type SecretVault, isMainnetNetworkId } from '../utils';
 import { getStorageItem, setStorageItem, STORAGE_KEYS } from '../storage';
-import type { Account, AccountSecret, StoredAccount } from '../types';
-import type { TrustedApps } from '../types';
-import type { CustomTokens } from '../types';
-import { isMainnetNetworkId } from '../utils/network';
+import type { Account, AccountSecret, StoredAccount, TrustedApps, CustomTokens } from '../types';
 
 interface UseAccountsLoaderParams {
   setLoaded: Dispatch<SetStateAction<boolean>>;

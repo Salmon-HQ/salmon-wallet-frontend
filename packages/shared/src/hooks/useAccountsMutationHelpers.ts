@@ -1,5 +1,4 @@
-import { isKeyCacheValid, type DerivedKeyCache } from '../crypto/encryption';
-import { EncryptionMaterialMissingError } from '../crypto/encrypt-mnemonics';
+import { isKeyCacheValid, type DerivedKeyCache, EncryptionMaterialMissingError } from '../crypto';
 import {
   getCurrentPlatform,
   getStashItem,
@@ -11,21 +10,22 @@ import {
   STORAGE_KEYS,
 } from '../storage';
 import type { StoredAccount } from '../types';
-import type { SecretVault } from '../utils';
-import type { ActiveSlot } from '../utils';
 import {
+  type SecretVault,
+  type ActiveSlot,
   clearUnlockPenalty,
   getUnlockPenalty,
   recordFailedUnlock,
   UnlockThrottledError,
-} from '../utils/unlock-throttle';
+} from '../utils';
 import {
   resolveMnemonicsWithCachedKey,
   resolveMnemonicsWithPassword,
   type StoredMnemonics,
 } from './useAccountsSecurityHelpers';
 
-export { DuplicateAccountError } from '../utils/stored-clash';
+export { DuplicateAccountError } from '../factories';
+export { withVaultWriteLock } from '../utils';
 
 /**
  * A change refused because storage read in a way that contradicts the rest
@@ -37,31 +37,6 @@ export class VaultReadRefusedError extends Error {
     super(message);
     this.name = 'VaultReadRefusedError';
   }
-}
-
-/** The Web Locks name every read-modify-write of the stored wallets holds. */
-const VAULT_WRITE_LOCK = 'salmon-vault-write';
-
-let vaultWriteQueue: Promise<unknown> = Promise.resolve();
-
-interface LockManagerLike {
-  request<T>(name: string, callback: () => Promise<T>): Promise<T>;
-}
-
-/**
- * Runs one read-modify-write of the stored wallets with no other running.
- *
- * The extension's wallet windows share one storage, and the Web Locks API
- * (`navigator.locks`) makes each wait for the others: a lock is held by name
- * across every document of the extension's origin. React Native has no such
- * API, and one app runs one JS runtime, so there the writes queue in it.
- */
-export function withVaultWriteLock<T>(write: () => Promise<T>): Promise<T> {
-  const locks = (globalThis as { navigator?: { locks?: LockManagerLike } }).navigator?.locks;
-  if (typeof locks?.request === 'function') return locks.request(VAULT_WRITE_LOCK, write);
-  const run = vaultWriteQueue.then(write, write);
-  vaultWriteQueue = run.catch(() => undefined);
-  return run;
 }
 
 /**

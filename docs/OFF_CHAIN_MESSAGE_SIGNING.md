@@ -81,7 +81,7 @@ Component behavior for both modes is covered by `packages/ui/src/components/DApp
 
 On Android the app answers dApps through Mobile Wallet Adapter (see [`SOLANA_FOUNDATION_MILESTONE_1.md`](SOLANA_FOUNDATION_MILESTONE_1.md#seeker-mobile-wallet-adapter)). That protocol defines `sign_messages` for raw bytes and Sign-In With Solana inside `authorize`; it defines no method that carries an OCMS request. So on mobile:
 
-- `sign_messages` goes through `approveSolanaSignMessage` (`packages/shared/src/utils/mwa-sign.ts`), which means the transaction-lookalike guard applies exactly as in the extension.
+- `sign_messages` goes through `approveSolanaSignMessage` (`packages/shared/src/core/mwa-sign.ts`), which means the transaction-lookalike guard applies exactly as in the extension.
 - Sign-In With Solana goes through `approveSolanaSignIn`, bound to the requesting dApp's origin.
 - The OCMS envelope (`solana:signOffchainMessage`) is not offered. It becomes available on mobile when Mobile Wallet Adapter defines a method for it.
 
@@ -143,7 +143,7 @@ Each approval opens in a dedicated popup window that closes automatically after 
 | `packages/shared/src/blockchain/solana/sign-in.ts`                                            | Native SIWS (`solana:signIn`) primitive: builds the message, binds `domain` to the real origin, refuses domain/address mismatch |
 | `packages/shared/src/utils/dapp-approval.ts`                                                  | Approval-layer functions for the OCMS, SIWS, and plain `signMessage` paths, plus the transaction-lookalike guard                |
 | `packages/shared/src/utils/dapp-approval.test.ts`                                             | Unit tests for the guard and the approval functions                                                                             |
-| `packages/shared/src/utils/mwa-sign.ts`                                                       | Mobile Wallet Adapter signing, composed from the same approval functions                                                        |
+| `packages/shared/src/core/mwa-sign.ts`                                                        | Mobile Wallet Adapter signing, composed from the same approval functions                                                        |
 | `packages/shared/src/types/dapp-approval.ts`                                                  | `DAppSignOffchainMessageRequest` / `DAppSignInRequest` and the rest of the approval-flow type union                             |
 | `packages/ui/src/components/DAppSignMessageApprovalView/DAppSignMessageApprovalView.tsx`      | Dual-mode message approval UI (OCMS content view, plain-text view, transaction-lookalike warning)                               |
 | `packages/ui/src/components/DAppSignInApprovalView/DAppSignInApprovalView.tsx`                | SIWS approval UI (message preview + domain-mismatch warning)                                                                    |

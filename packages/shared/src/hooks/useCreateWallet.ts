@@ -1,7 +1,7 @@
 import { ApiError } from '../api';
 import { isSeedVaultError, SeedVaultError } from '../blockchain';
 import { IncorrectPasswordError } from '../crypto';
-import { createAccount, importSeedVaultAccount } from '../factories';
+import { createAccount, getScanNetworksWithMirrors, importSeedVaultAccount } from '../factories';
 import { passwordCheckErrorKey, UnlockThrottledError } from '../utils';
 import { DuplicateAccountError } from './useAccountsMutationHelpers';
 
@@ -12,8 +12,12 @@ export interface CreateWalletErrorWording {
 }
 
 const CREATE_WALLET = {
-  /** Builds the wallet's first account from a recovery phrase. */
-  create: (options: Parameters<typeof createAccount>[0]) => createAccount(options),
+  /**
+   * Builds the wallet's first account from a recovery phrase, on every network
+   * a new wallet holds: the choice is not the screen's.
+   */
+  create: async (options: Omit<Parameters<typeof createAccount>[0], 'networkIds'>) =>
+    createAccount({ ...options, networkIds: await getScanNetworksWithMirrors() }),
   /** Builds the wallet's first account from an account Seed Vault holds. */
   importSeedVault: (options: Parameters<typeof importSeedVaultAccount>[0]) =>
     importSeedVaultAccount(options),

@@ -21,7 +21,7 @@ import { useCallback, useSyncExternalStore } from 'react';
 import { trackEvent } from '../analytics';
 import { STORAGE_KEYS } from '../storage';
 
-import { createPersistedStore } from '../utils/persisted-store';
+import { createPersistedStore } from '../utils';
 
 const EMPTY: readonly string[] = [];
 

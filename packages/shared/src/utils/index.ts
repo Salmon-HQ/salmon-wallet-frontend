@@ -8,23 +8,9 @@ export {
   readMinimumVersion,
 } from './store-release';
 export type { StorePlatform } from './store-release';
-export {
-  approveSolanaSignIn,
-  approveSolanaSignMessage,
-  approveSolanaSignOffchainMessage,
-  approveSolanaTransactionRequest,
-  buildTransactionFromEncodedMessage,
-  decodeDAppMessage,
-  getDAppTransactionRequestSummary,
-  isTransactionLookalike,
-  loadSolanaTransactionApprovalDetails,
-  parseOffchainMessageForApproval,
-  previewSolanaApprovalEffects,
-  serializeSignedTransactionFromApproval,
-  TransactionLookalikeMessageError,
-  UnsupportedTransactionVersionError,
-} from './dapp-approval';
-export type { SolanaTransactionApprovalDetails } from './dapp-approval';
+export { decodeDAppMessage, getDAppTransactionRequestSummary } from './dapp-message';
+export { withVaultWriteLock } from './vault-write-lock';
+export type { DecodedDAppMessage } from './dapp-message';
 export {
   encodeMwaAuthToken,
   isMwaAuthorizationValid,
@@ -38,14 +24,9 @@ export {
   mwaNetworkSwitch,
   mwaPrecheck,
   newMwaAuthToken,
-  toSignAllTransactionsRequest,
-  toSignAndSendRequest,
-  withSignature,
   isInsecureOrigin,
 } from './mwa';
-export type { MwaFailReason, MwaPrecheck, MwaSendOptions } from './mwa';
-export { mwaSignAndSend, mwaSignIn, mwaSignMessages, mwaSignTransactions } from './mwa-sign';
-export type { MwaSignInResult } from './mwa-sign';
+export type { MwaFailReason, MwaPrecheck } from './mwa';
 export {
   batchItemReadingText,
   dappTransactionDisplay,
@@ -69,15 +50,12 @@ export {
   isEthereumAccount,
   generateAccountId,
   generateAccountName,
-  createBlockchainAccountForNetwork,
-  createBlockchainAccountFromPrivateKey,
-  createBlockchainAccountForWatchOnly,
-  createBlockchainAccountForSeedVault,
   collectSolanaAddresses,
   buildNetworkListFromAccount,
   getAccountKeysForNetwork,
   getAccountAddress,
   getActiveSolanaApprovalAccount,
+  mainnetReceiveAddresses,
 } from './account';
 
 // Active selection — the network and slot a wallet can be read on
@@ -98,6 +76,7 @@ export {
   isWatchOnlyAccount,
   seedVaultAccessToRelease,
   isSeedVaultAccount,
+  sealAccountSecret,
 } from './account-secret';
 export type { StoredSecret, SecretVault } from './account-secret';
 
@@ -206,6 +185,11 @@ export {
   // BTC conversions
   btcToSatoshis,
   satoshisToBtc,
+  toBaseUnits,
+  fromBaseUnits,
+  resolveUiAmount,
+  parseDecimal,
+  shiftDecimal,
 } from './decimals';
 
 // Token utilities
@@ -248,6 +232,7 @@ export {
   formatFiatChange,
   formatFiatPrecise,
   formatFiatIntl,
+  roundToCurrency,
 } from './currency-formatting';
 
 // Date utilities
@@ -294,6 +279,7 @@ export {
   getChainSelectorTrigger,
   getChainSelectorOptions,
   getChainSelectorTabs,
+  isNetworkChosen,
 } from './network';
 export type {
   VisibleNetworkIdsParams,
@@ -343,8 +329,6 @@ export {
 export type { UnlockPenalty } from './unlock-throttle';
 
 // Legacy migration (v2 -> v3)
-export { migrateLegacyWallets } from './legacy-migration';
-export type { MigrationDeps, MigrationResult } from './legacy-migration';
 
 // Price constants & helpers
 export { BLOCKCHAIN_TO_COINGECKO, PERIOD_TO_DAYS, coinInfoToMarketData } from './price-constants';
@@ -353,26 +337,8 @@ export { BLOCKCHAIN_TO_COINGECKO, PERIOD_TO_DAYS, coinInfoToMarketData } from '.
 // Backend `/v1/networks` is the runtime source of truth for enablement.
 export { ENABLED_BLOCKCHAINS, isBlockchainEnabled } from '../config';
 
-export { readNetworkId } from './network-display';
+export { NETWORK_DISPLAY, readNetworkId, type NetworkDisplayInfo } from './network-display';
 
-// Derived-accounts scanning utilities (shared between mobile and extension)
-export {
-  // Constants
-  GAP_LIMIT,
-  NETWORK_DISPLAY,
-  // Types
-  type NetworkDisplayInfo,
-  type DerivedAccountInfo,
-  type ScanDerivedAccountsResult,
-  // Functions
-  getAccountFunds,
-  getScanNetworks,
-  getMirrorNetworks,
-  getScanNetworksWithMirrors,
-  ensureMirrorNetworks,
-  formatDerivedAccountBalance,
-  scanDerivedAccounts,
-} from './derived-accounts';
 export { ACTIVITY_FILTER_KEYS, GROUP_LABEL_KEYS, groupByDay, matchesFilter } from './activity-rows';
 export { balanceCues } from './balance-cues';
 export type { BalanceCue, BalanceCues } from './balance-cues';
@@ -387,6 +353,7 @@ export {
   transactionStatusDisplayFor,
   transactionTypeDisplayFor,
   withPlatformGlyphs,
+  transactionVerbKey,
 } from './transaction-display';
 export type {
   ConfirmationTone,
@@ -438,12 +405,9 @@ export { powerupFactRows } from './powerup-facts';
 export { overflowEdges } from './overflow-edges';
 export type { OverflowEdges, OverflowEdgesInput } from './overflow-edges';
 
-// What a scanned or pasted payload is (the mobile scanner and the DOM paste field)
-export { classifyScanPayload, readSettledPaymentLink } from './scan-payload';
 export { isSendRequestUnderfunded, sendRequestReviewRows } from './send-request-review';
 export type { SendRequestReviewRow } from './send-request-review';
 export { sendReceiptRows } from './send-receipt-rows';
-export type { ScanClassification, SettledPaymentLink } from './scan-payload';
 
 export { stakeAccountCards, stakingSummary, STAKED_SOL_KEY, STAKED_SKR_KEY } from './staking';
 export type { StakingSummary } from './staking';
@@ -460,3 +424,5 @@ export { powerupBadgeTier } from './powerup-badge-tier';
 export type { PowerupBadgeLook } from './powerup-badge-tier';
 export { noventiaAddressUrl, noventiaProofUrl } from './noventia-links';
 export { recipientAdviceDisplay, recipientCheckNotice } from './recipient-check-review';
+export { createPersistedStore } from './persisted-store';
+export type { TokenSelectorToken } from './tokens';

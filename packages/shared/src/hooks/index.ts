@@ -187,6 +187,7 @@ export { useAddressBookForm } from './useAddressBookForm';
 export { useAddressAddPanel, useAddressEditPanel } from './useAddressBookPanel';
 export { useValidationDirty } from './useValidationDirty';
 export { useSettledPaymentLink, PAYMENT_LINK_SETTLE_MS } from './useSettledPaymentLink';
+export { useScanClassifier } from './useScanClassifier';
 export {
   solanaPaySheetAction,
   useSolanaPayRequest,
@@ -236,7 +237,7 @@ export { useAnalyticsConsent } from './useAnalyticsConsent';
 export type { UseAnalyticsConsentResult } from './useAnalyticsConsent';
 
 // Currency context (re-export for discoverability)
-export { useCurrencyContext } from '../contexts/CurrencyContext';
+export { useCurrencyContext } from '../contexts';
 export type { CurrencyState, CurrencyActions } from '../contexts';
 
 // Home sub-tab order (persisted arrangement + reconciliation)
@@ -296,14 +297,15 @@ export type {
 } from './useHomeShell';
 export { useAccountRemoval, useAccountDeleteConfirm } from './useAccountRemoval';
 export type { UseAccountRemovalResult, AccountDeleteConfirm } from './useAccountRemoval';
-export { useAccountAddFlow, seedVaultRows } from './useAccountAddFlow';
+export { useAccountAddFlow } from './useAccountAddFlow';
+export { useSeedVaultListing } from './useSeedVaultListing';
+export type { SeedVaultListing, SeedVaultRow } from './useSeedVaultListing';
 export type {
   AccountAddFlow,
   UseAccountAddFlowOptions,
   SeedErrorKey,
   ReauthErrorKey,
   SeedVaultErrorKey,
-  SeedVaultRow,
 } from './useAccountAddFlow';
 export { useWaitTips } from './useWaitTips';
 export type { UseWaitTipsOptions, WaitTips } from './useWaitTips';
@@ -324,7 +326,12 @@ export type {
 } from './useSeedPhraseEntryLogic';
 export { useDeveloperModeToggles } from './useDeveloperModeToggles';
 export type { UseDeveloperModeTogglesResult } from './useDeveloperModeToggles';
-export { useTokenListFold, useTokenListLabels } from './useTokenListPreference';
+export {
+  useTokenListFold,
+  useTokenListFoldLabel,
+  useTokenListLabels,
+} from './useTokenListPreference';
+export type { TokenListOption } from './useTokenListPreference';
 
 // Home Powerups (installed-ids -> sub-tabs, and the catalogue drawer's state)
 export {
@@ -380,3 +387,15 @@ export type { SignatureRequestHost } from './useSignatureRequestHost';
 
 // The Sign-In With Solana message an approval previews, built as it is signed
 export { useSignInMessage } from './useSignInMessage';
+
+// What a dApp approval signs with, and what it reads from a message's bytes
+export { useSolanaDAppSigner } from './useSolanaDAppSigner';
+export type { SolanaDAppSigner } from './useSolanaDAppSigner';
+export {
+  isSeedVaultCancel,
+  mwaTransactionsPreview,
+  useMwaDeauthorize,
+  useMwaSigner,
+} from './useMwaSigner';
+export type { MwaSigner } from './useMwaSigner';
+export { useDAppMessageReading } from './useDAppMessageReading';

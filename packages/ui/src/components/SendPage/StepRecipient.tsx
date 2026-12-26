@@ -11,7 +11,6 @@
 import React, { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
-  readSettledPaymentLink,
   formatTokenAmount,
   getShortAddress,
   isSignableAccount,
@@ -23,6 +22,7 @@ import {
   useSendContacts,
   useTransactions,
   type BlockchainAccount,
+  type SettledPaymentLink,
   type NetworkId,
   type NftData,
   type SendRecipient,
@@ -136,8 +136,7 @@ export function StepRecipient({
   );
 
   const handleSettledLink = useCallback(
-    (link: string) => {
-      const outcome = readSettledPaymentLink(link, 'solana');
+    (outcome: SettledPaymentLink) => {
       if (outcome.kind === 'error') {
         setRequestError(outcome.key);
         return;
@@ -172,7 +171,7 @@ export function StepRecipient({
     },
     [onRequest, onTransactionRequest]
   );
-  useSettledPaymentLink(address, handleSettledLink);
+  useSettledPaymentLink(address, 'solana', handleSettledLink);
 
   // `liveBalance` already falls back to the token's own amount.
   const tokenBalance = liveBalance ?? 0;

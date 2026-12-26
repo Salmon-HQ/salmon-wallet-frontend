@@ -9,6 +9,10 @@ var mockPermission: { granted: boolean; canAskAgain: boolean } | null;
 jest.mock('@salmon/shared', () =>
   require('../../../test-utils/sharedWith').sharedWith({
     // "Deep Water" semantic tokens. Components read these directly now.
+    useScanClassifier:
+      (chain: string) =>
+      (raw: string): unknown =>
+        mockClassify(raw, chain),
     semantic: {
       accent: { fill: '#FF5C45', onFill: '#070911', ink: '#FF5C45', tint: 'rgba(255,92,69,0.1)' },
       text: {
@@ -44,10 +48,6 @@ jest.mock('react-i18next', () => ({
   useTranslation: () => ({
     t: (_key: string, fallback?: string) => fallback ?? _key,
   }),
-}));
-
-jest.mock('./scan-payload', () => ({
-  classifyScanPayload: (...args: unknown[]) => mockClassify(...args),
 }));
 
 jest.mock('expo-camera', () => ({
@@ -98,6 +98,16 @@ describe('QRScanner', () => {
 
     fireEvent.press(screen.getByTestId('qr-scanner-settings-button'));
     expect(openSettings).toHaveBeenCalled();
+  });
+
+  it('reads a frame for the chain the scanner was opened on', () => {
+    mockClassify.mockReturnValueOnce({ kind: 'notAddress' });
+
+    render(<QRScanner visible blockchain="bitcoin" onScan={jest.fn()} onClose={jest.fn()} />);
+
+    scanFrame('bc1qexample');
+
+    expect(mockClassify).toHaveBeenCalledWith('bc1qexample', 'bitcoin');
   });
 
   it('names the part of a transfer request it could not read', () => {

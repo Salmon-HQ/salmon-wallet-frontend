@@ -18,10 +18,9 @@ import { useMemo } from 'react';
 import { useQueries } from '@tanstack/react-query';
 
 import { queryKeys } from '../query';
-import type { Account } from '../types';
-import type { NetworkId } from '../types';
-import { getBlockchainFromNetworkId } from '../config/blockchains';
-import { stakingSummary } from '../utils/staking';
+import type { Account, NetworkId } from '../types';
+import { getBlockchainFromNetworkId } from '../config';
+import { stakingSummary } from '../utils';
 import { fetchBalanceForAccount } from './useBalance';
 import { skrStakeQuery, stakeAccountsQuery, withStakes } from './useStaking';
 

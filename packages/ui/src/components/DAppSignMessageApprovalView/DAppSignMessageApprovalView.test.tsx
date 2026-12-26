@@ -14,19 +14,9 @@ vi.mock('@salmon/shared', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@salmon/shared')>()),
   // The approval header draws the mark from the vector rather than Logo.png.
   markPaths: ['M0 0H1V1H0Z'],
-  // Each test drives these directly to exercise the lookalike guard and the
-  // OCMS-parse failure path without a real transaction/message buffer.
-  isTransactionLookalike: vi.fn(),
-  parseOffchainMessageForApproval: vi.fn(),
 }));
 
-import {
-  createSemantic,
-  isTransactionLookalike,
-  parseOffchainMessageForApproval,
-  shadows,
-  ThemeContext,
-} from '@salmon/shared';
+import { createSemantic, shadows, ThemeContext } from '@salmon/shared';
 import type { ThemeContextValue } from '@salmon/shared';
 import { DAppSignMessageApprovalView } from './DAppSignMessageApprovalView';
 import { armApproval } from '../../../test/arm-approval';
@@ -36,8 +26,16 @@ function hexToRgb(hex: string): string {
   return `rgb(${parseInt(value.slice(0, 2), 16)}, ${parseInt(value.slice(2, 4), 16)}, ${parseInt(value.slice(4, 6), 16)})`;
 }
 
-const mockedIsTransactionLookalike = vi.mocked(isTransactionLookalike);
-const mockedParseOffchainMessageForApproval = vi.mocked(parseOffchainMessageForApproval);
+const bytesOf = (text: string) => Array.from(new TextEncoder().encode(text));
+// A real version-0 transaction message (one memo instruction, fee payer of 32
+// constant bytes): what a site would pass off as text. The bytes are read by
+// the wallet's own reader, so nothing here stands in for it.
+const TRANSACTION_MESSAGE = Array.from(
+  atob(
+    'gAEAAQIHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwVKU1IoVM3RA8wuRjGj9ReSrHJ88eUKvJeCisWZTzzCAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABAQABeAA='
+  ),
+  (char) => char.charCodeAt(0)
+);
 
 const SIGNER = '4Nd1mBQtrMJVYVfKf2PJy9NZUZdTAsp7D4xWLs4gDB4T';
 
@@ -52,7 +50,6 @@ const baseProps = {
 describe('DAppSignMessageApprovalView', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    mockedIsTransactionLookalike.mockReturnValue(false);
   });
 
   afterEach(() => {
@@ -77,18 +74,11 @@ describe('DAppSignMessageApprovalView', () => {
   });
 
   it('renders the parsed OCMS content and required signers when requiredSigners is set', () => {
-    // Arrange
-    mockedParseOffchainMessageForApproval.mockReturnValue({
-      version: 1,
-      content: 'Please confirm your login',
-      requiredSignatories: [{ address: 'Fg6PaFpoAXY1WYzMFyBQ2GfKcVxVfpJTUAFEEeUMKzXf' }],
-    } as never);
-
     // Act
     render(
       <DAppSignMessageApprovalView
         {...baseProps}
-        data={[1, 2, 3]}
+        data={bytesOf('Please confirm your login')}
         requiredSigners={['Fg6PaFpoAXY1WYzMFyBQ2GfKcVxVfpJTUAFEEeUMKzXf']}
       />
     );
@@ -98,25 +88,16 @@ describe('DAppSignMessageApprovalView', () => {
     expect(screen.getByText('Please confirm your login')).toBeInTheDocument();
     expect(screen.getByText('Required signer')).toBeInTheDocument();
     expect(screen.getByText('Fg6P...KzXf')).toBeInTheDocument();
-    expect(mockedParseOffchainMessageForApproval).toHaveBeenCalledWith(
-      [1, 2, 3],
-      ['Fg6PaFpoAXY1WYzMFyBQ2GfKcVxVfpJTUAFEEeUMKzXf']
-    );
   });
 
   it('falls back to the raw message text and disables Sign when the OCMS buffer fails to parse', () => {
-    // Arrange
-    mockedParseOffchainMessageForApproval.mockImplementation(() => {
-      throw new Error('malformed OCMS buffer');
-    });
-
-    // Act
+    // Act: a required signer that is no address, so the buffer cannot be built.
     render(
       <DAppSignMessageApprovalView
         {...baseProps}
         messageText="raw fallback text"
         data={[1, 2, 3]}
-        requiredSigners={['Fg6PaFpoAXY1WYzMFyBQ2GfKcVxVfpJTUAFEEeUMKzXf']}
+        requiredSigners={['not-an-address']}
       />
     );
 
@@ -128,18 +109,26 @@ describe('DAppSignMessageApprovalView', () => {
   });
 
   it('shows a blocking warning and disables Sign when the message bytes are a transaction lookalike', () => {
-    // Arrange
-    mockedIsTransactionLookalike.mockReturnValue(true);
-
     // Act
-    render(<DAppSignMessageApprovalView {...baseProps} data={[9, 9, 9]} />);
+    render(<DAppSignMessageApprovalView {...baseProps} data={TRANSACTION_MESSAGE} />);
 
     // Assert
     expect(screen.getByText('Signing blocked')).toBeInTheDocument();
     expect(screen.getByText(/refused to sign it to protect your funds/i)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'SIGN' })).toBeDisabled();
     expect(screen.getByRole('button', { name: 'REJECT' })).not.toBeDisabled();
-    expect(mockedIsTransactionLookalike).toHaveBeenCalledWith(Uint8Array.from([9, 9, 9]));
+  });
+
+  it('shows no transaction warning on an off-chain message, whose format rules that reading out', () => {
+    render(
+      <DAppSignMessageApprovalView
+        {...baseProps}
+        data={TRANSACTION_MESSAGE}
+        requiredSigners={['Fg6PaFpoAXY1WYzMFyBQ2GfKcVxVfpJTUAFEEeUMKzXf']}
+      />
+    );
+
+    expect(screen.queryByText('Signing blocked')).not.toBeInTheDocument();
   });
 
   it('draws the verbatim message on an opaque shelf that follows the mode', () => {
@@ -168,7 +157,7 @@ describe('DAppSignMessageApprovalView', () => {
     expect(screen.getByText('raw fallback text')).toBeInTheDocument();
   });
 
-  it('does not run the tx-lookalike guard and leaves Sign enabled when no data bytes are provided', () => {
+  it('shows no warning and leaves Sign enabled when no data bytes are provided', () => {
     vi.useFakeTimers();
     // Arrange & Act
     render(<DAppSignMessageApprovalView {...baseProps} />);
@@ -177,6 +166,5 @@ describe('DAppSignMessageApprovalView', () => {
     expect(screen.queryByText('Signing blocked')).not.toBeInTheDocument();
     armApproval();
     expect(screen.getByRole('button', { name: 'SIGN' })).not.toBeDisabled();
-    expect(mockedIsTransactionLookalike).not.toHaveBeenCalled();
   });
 });

@@ -7,10 +7,13 @@
 import React, { type ComponentType } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { useTokenListPreference } from '../contexts/DeveloperModeContext';
-import { useTokenListLabels, type TokenListOption } from '../hooks/useTokenListPreference';
-import type { SectionLabelPropsBase } from '../types';
-import type { SettingsScreenLayoutPropsBase, SettingsSelectorListPropsBase } from '../types';
+import { useTokenListPreference } from '../contexts';
+import { useTokenListLabels, type TokenListOption } from '../hooks';
+import type {
+  SectionLabelPropsBase,
+  SettingsScreenLayoutPropsBase,
+  SettingsSelectorListPropsBase,
+} from '../types';
 
 export interface TokenListPanelKit {
   /** `SettingsPanelContent` on the DOM, `SettingsScreenLayout` on mobile. */

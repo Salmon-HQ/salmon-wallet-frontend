@@ -1,7 +1,7 @@
 import { useCallback, type Dispatch, type SetStateAction } from 'react';
 import isEqual from 'lodash-es/isEqual';
 
-import { encryptMnemonics } from '../crypto/encrypt-mnemonics';
+import { encryptMnemonics } from '../crypto';
 import {
   getStorageItem,
   removeStashItem,
@@ -9,13 +9,21 @@ import {
   STASH_KEYS,
   STORAGE_KEYS,
 } from '../storage';
-import type { Account, EditAccountParams, StoredAccount } from '../types';
-import type { CustomTokens } from '../types';
-import type { TrustedApps } from '../types';
-import { resolveActiveSlot } from '../utils/active-selection';
-import { seedVaultAccessToRelease, toAccountSecret, toStoredSecret } from '../utils/account-secret';
-import { releaseSeedVaultAccess } from '../blockchain/solana/seed-vault-signer';
-import { findStoredClash } from '../utils/stored-clash';
+import type {
+  Account,
+  EditAccountParams,
+  StoredAccount,
+  CustomTokens,
+  TrustedApps,
+} from '../types';
+import {
+  resolveActiveSlot,
+  seedVaultAccessToRelease,
+  toAccountSecret,
+  toStoredSecret,
+} from '../utils';
+import { findStoredClash } from '../factories';
+import { releaseSeedVaultAccess } from '../blockchain';
 import {
   clearAccountsStorage,
   persistActiveSelection,
@@ -66,10 +74,7 @@ async function bestEffort(what: string, write: () => Promise<void>): Promise<voi
   }
 }
 
-export interface AddAccountOptions {
-  /** Created without the phrase check: marked backup-pending before the vault is written. */
-  unconfirmed?: boolean;
-}
+import type { AddAccountOptions } from '../contexts';
 
 interface UseAccountsMutationsResult {
   addAccount: (account: Account, password?: string, options?: AddAccountOptions) => Promise<void>;

@@ -25,13 +25,13 @@ chains:
     steps:
       - at: 'packages/shared/src/hooks/useSolanaPayTransactionRequest.ts#useSolanaPayRequest'
       - at: 'packages/shared/src/hooks/useSolanaPayTransactionRequest.ts#useSolanaPayTransactionRequest'
-      - at: 'packages/shared/src/utils/dapp-approval.ts#loadSolanaTransactionApprovalDetails'
+      - at: 'packages/shared/src/core/dapp-approval.ts#loadSolanaTransactionApprovalDetails'
       - at: 'packages/shared/src/api/services/network.ts#getNetworks'
   - name: solana
     steps:
       - at: 'packages/shared/src/hooks/useSolanaPayTransactionRequest.ts#useSolanaPayRequest'
       - at: 'packages/shared/src/hooks/useSolanaPayTransactionRequest.ts#useSolanaPayTransactionRequest'
-      - at: 'packages/shared/src/utils/dapp-approval.ts#previewSolanaApprovalEffects'
+      - at: 'packages/shared/src/core/dapp-approval.ts#previewSolanaApprovalEffects'
   - name: solana
     steps:
       - at: 'packages/shared/src/hooks/useSolanaPayTransactionRequest.ts#useSolanaPayRequest'

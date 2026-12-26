@@ -25,7 +25,7 @@ import type {
   UTXO,
 } from '../../types';
 import { getBitcoinBroadcastRelays, getBitcoinTxHexUrls } from '../../config';
-import { removeDecimals } from '../../utils/decimals';
+import { removeDecimals } from '../../utils';
 import { ApiError, apiClient, get } from '../client';
 
 // ============================================================================

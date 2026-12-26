@@ -12,7 +12,7 @@
  */
 
 import { apiClient } from '../client';
-import { SmartCache } from '../../utils/cache';
+import { SmartCache } from '../../utils';
 import type { SolanaNetworkId } from '../../types';
 import type { TokenMetadata } from '../../types';
 

@@ -5,11 +5,11 @@
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-vi.mock('../factories/account-factory', () => ({
+vi.mock('./account-factory', () => ({
   deriveBlockchainAccount: vi.fn(),
 }));
 
-import { deriveBlockchainAccount } from '../factories/account-factory';
+import { deriveBlockchainAccount } from './account-factory';
 import { ensureMirrorNetworks, MAX_SCAN_INDEX, scanDerivedAccounts } from './derived-accounts';
 
 const MNEMONIC = 'test test test test test test test test test test test junk';

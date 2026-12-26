@@ -1,9 +1,9 @@
 import React, { useCallback } from 'react';
 import { DAppSignInApprovalView } from '@salmon/ui';
 import {
-  approveSolanaSignIn,
   useDAppMetadata,
   useSignInMessage,
+  useSolanaDAppSigner,
   type BlockchainAccount,
   type DAppSignInRequest,
   type TrustedApp,
@@ -23,7 +23,7 @@ interface Props {
 /**
  * Approval page for native `solana:signIn` (SIWS). The SIWS message previewed
  * and signed here is built by the WALLET from the real `origin` — see
- * `useSignInMessage` / `approveSolanaSignIn` in `@salmon/shared`.
+ * `useSignInMessage` / `useSolanaDAppSigner` in `@salmon/shared`.
  */
 export function DAppSignInApprovalPage({
   origin,
@@ -45,16 +45,13 @@ export function DAppSignInApprovalPage({
   const input = request.params?.input;
 
   const prepared = useSignInMessage(input, origin, account);
+  const signer = useSolanaDAppSigner(account);
 
   const handleApprove = useCallback(
     () =>
       approve(
         async () => {
-          const signed = await approveSolanaSignIn(
-            account as Parameters<typeof approveSolanaSignIn>[0],
-            request.params?.input ?? {},
-            origin
-          );
+          const signed = await signer.signIn(request.params?.input ?? {}, origin);
           // Signing in hands the site the address, as a connect does. Without
           // the grant the site's next request to sign is refused with no
           // window. A grant that cannot be saved must not undo the sign-in.
@@ -71,7 +68,7 @@ export function DAppSignInApprovalPage({
           event: 'dapp_message_signed',
         }
       ),
-    [account, approve, metadata, onConnect, origin, request]
+    [account, approve, metadata, onConnect, origin, request, signer]
   );
 
   return (

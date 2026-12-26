@@ -7,7 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { generateKeyPair, getSolanaDerivationPath } from '../blockchain/solana/factory';
 import { generateMnemonic } from '../crypto/mnemonic';
 import type { Account, AccountSecret, NetworkPathIndexes, StoredAccount } from '../types/account';
-import type { SecretVault, StoredSecret } from './account-secret';
+import type { SecretVault, StoredSecret } from '../utils';
 import { DuplicateAccountError, findStoredClash } from './stored-clash';
 
 vi.mock('../api/services/network', () => {

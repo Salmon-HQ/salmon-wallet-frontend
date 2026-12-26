@@ -9,7 +9,7 @@
 import { StrictMode, useEffect } from 'react';
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { classifyScanPayload } from '../utils/scan-payload';
+import { classifyScanPayload } from '../blockchain/scan-payload';
 import { generateKeyPairSigner, type Address, type KeyPairSigner } from '@solana/kit';
 import bs58 from 'bs58';
 import {
@@ -36,8 +36,8 @@ vi.mock('../blockchain/solana/transaction-request', async (importOriginal) => ({
   fetchMerchantDetails: mocks.fetchMerchantDetails,
   fetchMerchantTransaction: mocks.fetchMerchantTransaction,
 }));
-vi.mock('../utils/dapp-approval', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('../utils/dapp-approval')>()),
+vi.mock('../core/dapp-approval', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../core/dapp-approval')>()),
   loadSolanaTransactionApprovalDetails: mocks.loadDetails,
   previewSolanaApprovalEffects: mocks.preview,
 }));

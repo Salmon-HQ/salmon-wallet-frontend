@@ -18,10 +18,22 @@ vi.mock('@salmon/shared', async () => ({
   // Outside its provider the phrase check is never due: approval goes through.
   ...(await vi.importActual<object>('@salmon/shared/contexts/PhraseBackupContext')),
   useDAppMetadata: (origin: string) => mockUseDAppMetadata(origin),
-  approveSolanaTransactionRequest: (...args: unknown[]) => mockApproveTransactionRequest(...args),
+  ...(await vi.importActual<object>(
+    '../../../../../packages/shared/src/hooks/useSolanaDAppSigner'
+  )),
   getDAppTransactionRequestSummary: (method: string) => mockGetSummary(method),
   useSolanaTransactionApproval: (params: unknown) => mockUseApproval(params),
   isSolanaAccount: () => true,
+  isSignableSolanaAccount: () => true,
+}));
+
+// The signer is the real hook: the signing function and the account check stand in by file.
+vi.mock('../../../../../packages/shared/src/core/dapp-approval', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  approveSolanaTransactionRequest: (...args: unknown[]) => mockApproveTransactionRequest(...args),
+}));
+vi.mock('../../../../../packages/shared/src/utils/account', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
   isSignableSolanaAccount: () => true,
 }));
 
@@ -316,6 +328,17 @@ describe('DAppTransactionApprovalPage analytics', () => {
       );
       fireEvent.click(getByTestId('approve-button'));
       await waitFor(() => expect(onDismiss).toHaveBeenCalledWith(true));
+
+      // Signed once, with the page's account and the request as it arrived,
+      // and what the signing returned is what the site is answered.
+      expect(mockApproveTransactionRequest).toHaveBeenCalledTimes(1);
+      const [accountArg, requestArg] = mockApproveTransactionRequest.mock.calls[0];
+      expect(accountArg).toBe(fakeAccount);
+      expect(requestArg).toBe(request);
+      expect(chrome.runtime.sendMessage).toHaveBeenCalledWith({
+        channel: 'salmon_extension_background_channel',
+        data: { result: { signatures: ['a', 'b'] }, id: 'req-tx-1' },
+      });
 
       expect(atAnswer).toEqual([[{ event: 'dapp_transaction_signed', props: {} }]]);
       expect(await analytics.sent()).toEqual([{ event: 'dapp_transaction_signed', props: {} }]);

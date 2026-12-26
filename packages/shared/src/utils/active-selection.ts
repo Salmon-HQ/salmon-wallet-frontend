@@ -27,7 +27,7 @@
  * @module utils/active-selection
  */
 
-import { getBlockchainFromNetworkId } from '../config/blockchains';
+import { getBlockchainFromNetworkId } from '../config';
 import type { Account } from '../types';
 import { isMainnetNetworkId } from './network';
 

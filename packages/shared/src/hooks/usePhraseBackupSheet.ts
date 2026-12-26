@@ -13,11 +13,9 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { useAccountsContext } from '../contexts/AccountsContext';
-import { usePhraseBackup, type PhraseBackupSheetReason } from '../contexts/PhraseBackupContext';
+import { useAccountsContext, usePhraseBackup, type PhraseBackupSheetReason } from '../contexts';
 import type { PhraseBackupSheetPropsBase } from '../types';
-import { getAccountMnemonic } from '../utils/account-secret';
-import { buildPhraseQuiz, type PhraseQuizQuestion } from '../utils/phrase-quiz';
+import { getAccountMnemonic, buildPhraseQuiz, type PhraseQuizQuestion } from '../utils';
 import { usePasswordConfirm, type PasswordConfirmState } from './usePasswordConfirm';
 import { useSecretCopied } from './useSecretCopied';
 

@@ -34,15 +34,17 @@ import {
   approveSolanaSignMessage,
   approveSolanaSignOffchainMessage,
   approveSolanaTransactionRequest,
-  isTransactionLookalike,
   loadSolanaTransactionApprovalDetails,
   parseOffchainMessageForApproval,
   previewSolanaApprovalEffects,
   readSolanaBatch,
+} from './dapp-approval';
+import {
+  isTransactionLookalike,
   serializeSignedTransactionFromApproval,
   TransactionLookalikeMessageError,
   UnsupportedTransactionVersionError,
-} from './dapp-approval';
+} from '../blockchain/solana/compiled-message';
 
 import { fetchAndMergeNetworkConfigs } from '../blockchain/network-configs';
 

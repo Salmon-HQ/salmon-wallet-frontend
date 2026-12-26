@@ -22,14 +22,18 @@ import {
   type TransferRequest,
 } from '../blockchain';
 import type { BlockchainType } from '../config';
-import type { BlockchainAccount } from '../types';
-import type { RecipientCheckStatus, SendRecipient, SendRequest, SendToken } from '../types';
-import { SOL_CONSTANTS } from '../utils/balance';
-import { toBaseUnits, withinDecimals } from '../utils/decimals';
+import type {
+  BlockchainAccount,
+  RecipientCheckStatus,
+  SendRecipient,
+  SendRequest,
+  SendToken,
+} from '../types';
+import { SOL_CONSTANTS, toBaseUnits, withinDecimals } from '../utils';
 import type { AmountShortcutKey } from './useAmountShortcuts';
 import { useRecipientWarning } from './useRecipientWarning';
 import { useSendTransaction } from './useSendTransaction';
-import { usePhraseBackup } from '../contexts/PhraseBackupContext';
+import { usePhraseBackup } from '../contexts';
 
 /** Where a request-started Send lands, or why it could not start. */
 export type StartFromRequestResult =

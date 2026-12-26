@@ -19,13 +19,13 @@
 import { useCallback, useEffect, useState } from 'react';
 import { focusManager } from '@tanstack/react-query';
 import { getPowerupAvailability } from '../api';
-import { getBlockchainFromNetworkId } from '../config/blockchains';
+import { getBlockchainFromNetworkId } from '../config';
 import {
   EMPTY_POWERUP_ALLOWLIST,
   parsePowerupSwitches,
   toPowerupAllowlist,
   type PowerupAllowlist,
-} from '../utils/powerup-switches';
+} from '../utils';
 
 const lastByNetwork = new Map<string, PowerupAllowlist>();
 /** One question per network at a time: Homes that mount together share it. */

@@ -20,28 +20,32 @@ import {
   type MerchantDetails,
   type TransactionRequestLink,
   type TransactionRequestRefusal,
-} from '../blockchain/solana/transaction-request';
-import { prepareMerchantTransaction } from '../blockchain/solana/transaction-request-checks';
-import type { SolanaAccount } from '../blockchain';
-import { SolanaOutcomeUnknownError } from '../blockchain/solana/confirm';
-import { useRequestReceivedSignature } from '../core/confirmation/received';
+  prepareMerchantTransaction,
+  type SolanaAccount,
+  type TransactionEffects,
+  SolanaOutcomeUnknownError,
+} from '../blockchain';
 import {
+  useRequestReceivedSignature,
   SignatureRequestCancelledError,
   type ReceivedTransactionProposal,
-} from '../core/confirmation/types';
-import {
   loadSolanaTransactionApprovalDetails,
   previewSolanaApprovalEffects,
-} from '../utils/dapp-approval';
-import { dappTransactionDisplay, dappTransactionGate } from '../utils/dapp-transaction-display';
-import { formatBaseUnits } from '../utils/formatting';
-import { isSignableSolanaAccount } from '../utils/account';
-import type { BlockchainAccount } from '../types';
-import type { TransactionEffects } from '../blockchain';
-import type { SolanaNetworkId } from '../types';
-import type { DAppSignAndSendTransactionRequest } from '../types';
-import type { SolanaPayRequestPropsBase, SolanaPayRequestSheetPropsBase } from '../types';
-import { useAccountsContext } from '../contexts/AccountsContext';
+} from '../core';
+import {
+  dappTransactionDisplay,
+  dappTransactionGate,
+  formatBaseUnits,
+  isSignableSolanaAccount,
+} from '../utils';
+import type {
+  BlockchainAccount,
+  SolanaNetworkId,
+  DAppSignAndSendTransactionRequest,
+  SolanaPayRequestPropsBase,
+  SolanaPayRequestSheetPropsBase,
+} from '../types';
+import { useAccountsContext } from '../contexts';
 import { applySymbols } from './useSolanaTransactionApproval';
 import { useTokenCatalog, verifiedSymbolsByMint } from './useTokenCatalog';
 

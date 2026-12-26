@@ -29,7 +29,7 @@ import React, {
 import type { ReactNode } from 'react';
 import i18n from 'i18next';
 import isEqual from 'lodash-es/isEqual';
-import { SolanaOutcomeUnknownError } from '../../blockchain/solana/confirm';
+import { SolanaOutcomeUnknownError } from '../../blockchain';
 import { signProposal as defaultSignProposal, type SignProposalFn } from '../signing';
 import { SolanaTransactionMismatchError } from '../verify';
 import type { SolanaBroadcaster } from '../broadcast';

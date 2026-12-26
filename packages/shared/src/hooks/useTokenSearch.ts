@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
-import { filterTokensLocally, type TokenSelectorToken } from '../utils/tokens';
+import { filterTokensLocally, type TokenSelectorToken } from '../utils';
 
 export interface UseTokenSearchResult<T extends TokenSelectorToken = TokenSelectorToken> {
   searchQuery: string;

@@ -16,7 +16,9 @@ vi.mock('@salmon/shared', async () => ({
   ...(await vi.importActual<object>('@salmon/shared/analytics')),
   useDAppMetadata: (origin: string) => mockUseDAppMetadata(origin),
   ...(await vi.importActual<object>('../../../../../packages/shared/src/hooks/useSignInMessage')),
-  approveSolanaSignIn: (...args: unknown[]) => mockApproveSolanaSignIn(...args),
+  ...(await vi.importActual<object>(
+    '../../../../../packages/shared/src/hooks/useSolanaDAppSigner'
+  )),
   isSolanaAccount: () => true,
   isSignableSolanaAccount: () => true,
 }));
@@ -24,6 +26,10 @@ vi.mock('@salmon/shared', async () => ({
 vi.mock('../../../../../packages/shared/src/blockchain/solana/sign-in', async (importOriginal) => ({
   ...(await importOriginal<object>()),
   prepareSignInMessage: (...args: unknown[]) => mockPrepareSignInMessage(...args),
+}));
+vi.mock('../../../../../packages/shared/src/core/dapp-approval', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  approveSolanaSignIn: (...args: unknown[]) => mockApproveSolanaSignIn(...args),
 }));
 vi.mock('../../../../../packages/shared/src/utils/account', async (importOriginal) => ({
   ...(await importOriginal<object>()),

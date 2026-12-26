@@ -26,7 +26,9 @@ jest.mock('@salmon/shared', () => {
     decodeDAppMessage: (data: number[]) => ({ text: String.fromCharCode(...data) }),
     // The transaction sheet's own preview is not under test: what is, is the
     // site line it is handed and whether its confirm is held.
-    toSignAllTransactionsRequest: () => ({}),
+    mwaTransactionsPreview: () => ({}),
+    // No disconnect is under test here.
+    useMwaDeauthorize: () => async () => false,
     useSolanaTransactionApproval: () => ({
       feeSol: null,
       parsingError: null,

@@ -24,7 +24,6 @@ import { StyleSheet, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import {
-  readSettledPaymentLink,
   formatTokenAmount,
   getShortAddress,
   s,
@@ -37,6 +36,7 @@ import {
   useTransactions,
   vs,
   type NetworkId,
+  type SettledPaymentLink,
   type RecipientOption,
   type TransactionRequestLink,
   type TransferRequest,
@@ -222,16 +222,15 @@ export default function SendRecipientScreen() {
   );
 
   const handleSettledLink = useCallback(
-    (link: string) => {
-      const outcome = readSettledPaymentLink(link, blockchain);
+    (outcome: SettledPaymentLink) => {
       if (outcome.kind === 'error') setRequestError(outcome.key);
       else if (outcome.kind === 'address') setAddress(outcome.address);
       else if (outcome.kind === 'transactionRequest') openMerchant(outcome.link);
       else startRequest(outcome.request, outcome.address);
     },
-    [blockchain, setAddress, startRequest, openMerchant]
+    [setAddress, startRequest, openMerchant]
   );
-  useSettledPaymentLink(address, handleSettledLink);
+  useSettledPaymentLink(address, blockchain, handleSettledLink);
 
   const handleContinue = useCallback(() => {
     if (!isAddressValid || isValidating || dirty) return;

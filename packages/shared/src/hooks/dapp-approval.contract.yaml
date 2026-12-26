@@ -16,12 +16,12 @@ chains:
   - name: solana
     steps:
       - at: 'packages/shared/src/hooks/useSolanaTransactionApproval.ts#useSolanaTransactionApproval'
-      - at: 'packages/shared/src/utils/dapp-approval.ts#loadSolanaTransactionApprovalDetails'
+      - at: 'packages/shared/src/core/dapp-approval.ts#loadSolanaTransactionApprovalDetails'
       - at: 'packages/shared/src/api/services/network.ts#getNetworks'
   - name: solana
     steps:
       - at: 'packages/shared/src/hooks/useSolanaTransactionApproval.ts#useSolanaTransactionApproval'
-      - at: 'packages/shared/src/utils/dapp-approval.ts#previewSolanaApprovalEffects'
+      - at: 'packages/shared/src/core/dapp-approval.ts#previewSolanaApprovalEffects'
   - name: solana
     steps:
       - at: 'packages/shared/src/hooks/useSolanaTransactionApproval.ts#useSolanaTransactionApproval'
@@ -33,7 +33,8 @@ chains:
       - at: 'packages/shared/src/api/services/dapp.ts#getMetadata'
   - name: solana
     steps:
-      - at: 'packages/shared/src/utils/dapp-approval.ts#approveSolanaTransactionRequest'
+      - at: 'packages/shared/src/hooks/useSolanaDAppSigner.ts#useSolanaDAppSigner'
+      - at: 'packages/shared/src/core/dapp-approval.ts#approveSolanaTransactionRequest'
   - name: solana
     steps:
       - at: 'apps/extension/src/pages/dapp/useDAppApproval.ts#trackDAppApproval'

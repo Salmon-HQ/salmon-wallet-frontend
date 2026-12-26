@@ -1620,6 +1620,11 @@ const ROWS = [
     field: 'rules.doors.within',
   },
   {
+    row: 'imports except naming no area',
+    change: (b) => b.rules.push({ ...DOORS, ...BAN_UI, except: ['ghost'] }),
+    field: 'rules.doors.except',
+  },
+  {
     row: 'text except naming no area',
     change: (b) => (ruleOf(b, 'network-calls').except = ['shared-api', 'ghost']),
     field: 'rules.network-calls.except',
@@ -1628,6 +1633,11 @@ const ROWS = [
     row: 'text within naming no area',
     change: (b) => (ruleOf(b, 'backend-calls').within = ['ghost']),
     field: 'rules.backend-calls.within',
+  },
+  {
+    row: 'imports within and except naming the same area',
+    change: (b) => b.rules.push({ ...DOORS, ...BAN_UI, within: ['ui'], except: ['ui'] }),
+    field: 'rules.doors.except',
   },
   {
     row: 'text within and except naming the same area',
@@ -1776,6 +1786,49 @@ test('imports within: only files in the listed areas are judged', () => {
   assert.deepEqual(firstLines(check(repo(files, blueprint))), [
     'door: packages/shared/src/api/a.ts -> packages/ui/src/kit.ts',
   ]);
+});
+
+test('imports except: files in the listed areas are not judged', () => {
+  const blueprint = plus([
+    { ...DOORS, bans: [{ from: 'shared', to: ['ui'] }], except: ['shared-api'] },
+  ]);
+  const files = {
+    'packages/ui/src/kit.ts': 'export const k = 1;\n',
+    'packages/shared/src/api/a.ts': "import { k } from '@salmon/ui/kit';\n",
+    'packages/shared/src/utils/b.ts': "import { k } from '@salmon/ui/kit';\n",
+  };
+  assert.deepEqual(firstLines(check(repo(files, blueprint))), [
+    'door: packages/shared/src/utils/b.ts -> packages/ui/src/kit.ts',
+  ]);
+});
+
+test('imports except inside within: an import into the excepted area from outside it is still judged', () => {
+  const blueprint = plus([
+    {
+      ...DOORS,
+      entries: { 'shared-api': ['index.ts'], 'shared-blockchain': ['index.ts'] },
+      within: ['shared'],
+      except: ['shared-api'],
+    },
+  ]);
+  const files = {
+    'packages/shared/src/api/index.ts': EMPTY,
+    'packages/shared/src/api/client.ts': 'export const c = 1;\n',
+    'packages/shared/src/api/a.ts': "import { d } from '../blockchain/deep';\n",
+    'packages/shared/src/blockchain/index.ts': EMPTY,
+    'packages/shared/src/blockchain/deep.ts': 'export const d = 1;\n',
+    'packages/shared/src/blockchain/b.ts': "import { c } from '../api/client';\n",
+  };
+  assert.deepEqual(firstLines(check(repo(files, blueprint))), [
+    'door: packages/shared/src/blockchain/b.ts -> packages/shared/src/api/client.ts',
+  ]);
+});
+
+test('grownLists: an area added to the except of an imports rule is a new exemption', () => {
+  assert.deepEqual(
+    grownAfter((b) => ruleOf(b, 'folder-index').except.push('shared-kit')),
+    ['folder-index except: shared-kit']
+  );
 });
 
 test('imports valuesFree: a value import into the area is not judged, a type-only one is', () => {
@@ -3068,25 +3121,52 @@ test('shared-pairs: every shared folder is judged, each with its neighbour in a 
 });
 
 /** Findings of the real `shared-pairs` rule, with its own lists, on `files`. */
-const pairsWithLists = (files) => {
+const pairsWithLists = (files, exceptions) => {
   const blueprint = copy();
-  blueprint.rules.push(copy(realRule('shared-pairs')));
+  blueprint.rules.push({ ...copy(realRule('shared-pairs')), ...(exceptions && { exceptions }) });
   return check(repo(files, blueprint)).filter((error) => error.startsWith('two-way folder pair: '));
 };
 
-const ALLOWED_VALUE =
-  "two-way folder pair: shared-core <-> shared-types is allowed while every import between the two is a type: packages/shared/src/core/c.ts:1 imports a value. Import a type only, or move the pair to the owner's list.";
+const allowedValue = (file) =>
+  `two-way folder pair: shared-core <-> shared-types is allowed while one of its two directions imports types only: ${file}:1 imports a value. Import a type only there, or move the pair to the owner's list.`;
 
-test('shared-pairs: a value import between the folders of an allowed pair is a finding naming the pair, file and line', () => {
+test('shared-pairs: an allowed pair with a value import in both directions is a finding for the direction with fewer, naming file and line', () => {
+  const files = {
+    'packages/shared/src/core/c.ts': "import { t } from '../types/t';\nexport const c = t;\n",
+    'packages/shared/src/core/d.ts': "import { t } from '../types/t';\nexport const d = t;\n",
+    'packages/shared/src/types/t.ts': "import { c } from '../core/c';\nexport const t = c;\n",
+  };
+  const lines = firstLines(pairsWithLists(files)).filter((line) =>
+    line.includes('shared-core <-> shared-types')
+  );
+  assert.deepEqual(lines, [allowedValue('packages/shared/src/types/t.ts')]);
+});
+
+test('shared-pairs: an allowed pair with the same number of value imports each way names both', () => {
+  const files = {
+    'packages/shared/src/core/c.ts': "import { t } from '../types/t';\nexport const c = t;\n",
+    'packages/shared/src/types/t.ts': "import { c } from '../core/c';\nexport const t = c;\n",
+  };
+  const lines = firstLines(pairsWithLists(files)).filter((line) =>
+    line.includes('shared-core <-> shared-types')
+  );
+  assert.deepEqual(lines, [
+    allowedValue('packages/shared/src/core/c.ts'),
+    allowedValue('packages/shared/src/types/t.ts'),
+  ]);
+});
+
+test('shared-pairs: an allowed pair with values one way and types only the other way passes', () => {
   const files = {
     'packages/shared/src/core/c.ts': "import { t } from '../types/t';\nexport const c = t;\n",
     'packages/shared/src/types/t.ts':
       "import type { C } from '../core/c';\nexport const t = 1;\nexport type T = C;\n",
   };
-  const lines = firstLines(pairsWithLists(files));
-  assert.ok(lines.includes(ALLOWED_VALUE), lines.join('\n'));
-  assert.ok(
-    !lines.some((line) => line.startsWith('two-way folder pair: shared-core <-> shared-types\n'))
+  assert.deepEqual(
+    firstLines(pairsWithLists(files)).filter((line) =>
+      line.includes('shared-core <-> shared-types')
+    ),
+    []
   );
 });
 
@@ -3107,14 +3187,17 @@ test('shared-pairs: a type-only import between the folders of an allowed pair pa
 
 test('shared-pairs: a debt pair stays silent whatever it imports', () => {
   const files = {
-    'packages/shared/src/utils/u.ts': "import { b } from '../blockchain/b';\nexport const u = b;\n",
-    'packages/shared/src/blockchain/b.ts':
-      "import { u } from '../utils/u';\nexport const b = 1;\nexport const v = u;\n",
+    'packages/shared/src/storage/s.ts': "import { c } from '../crypto/c';\nexport const s = c;\n",
+    'packages/shared/src/crypto/c.ts':
+      "import { s } from '../storage/s';\nexport const c = 1;\nexport const v = s;\n",
   };
+  const about = (lines) =>
+    lines.filter((line) => line.includes('shared-crypto <-> shared-storage'));
+  assert.deepEqual(about(firstLines(pairsWithLists(files))), [
+    'two-way folder pair: shared-crypto <-> shared-storage',
+  ]);
   assert.deepEqual(
-    firstLines(pairsWithLists(files)).filter((line) =>
-      line.includes('shared-blockchain <-> shared-utils')
-    ),
+    about(firstLines(pairsWithLists(files, ['shared-crypto <-> shared-storage']))),
     []
   );
 });
@@ -3168,7 +3251,7 @@ test('folder-index: a file outside shared is not judged', () => {
   assert.deepEqual(findingsOf('folder-index', files), []);
 });
 
-test('folder-index: every shared folder is reached through its index.ts, and a deep import into each is a finding', () => {
+test('folder-index: every shared folder is reached through its index.ts, and a deep import into each is a finding, except from a Powerup', () => {
   const files = {};
   const expected = [];
   SHARED_FOLDERS.forEach((name, n) => {
@@ -3177,10 +3260,13 @@ test('folder-index: every shared folder is reached through its index.ts, and a d
     files[`packages/shared/src/${name}/deep.ts`] = EMPTY;
     files[`packages/shared/src/${name}/p.ts`] =
       `import '../${after}';\nimport '../${after}/deep';\n`;
-    expected.push(
-      `deep import between shared folders: packages/shared/src/${name}/p.ts -> packages/shared/src/${after}/deep.ts`
-    );
+    // A Powerup's boundary closes doors by file path, so its files are not judged.
+    if (name !== 'powerups')
+      expected.push(
+        `deep import between shared folders: packages/shared/src/${name}/p.ts -> packages/shared/src/${after}/deep.ts`
+      );
   });
+  assert.equal(expected.length, SHARED_FOLDERS.length - 1);
   assert.deepEqual(findingsOf('folder-index', files), expected.sort());
 });
 
@@ -3228,6 +3314,7 @@ test('screen-reach: each screen area importing a value from each of the six fold
   const screens = {
     'mobile-routes': 'apps/mobile/app/(app)/s.tsx',
     'mobile-components': 'apps/mobile/src/components/S/S.tsx',
+    'mobile-mwa': 'apps/mobile/src/mwa/S.tsx',
     'ui-components': 'packages/ui/src/components/S/S.tsx',
     'extension-pages': 'apps/extension/src/pages/s/S.tsx',
   };

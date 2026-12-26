@@ -25,9 +25,9 @@ flowchart TD
   n2["packages/shared/src/hooks/useSolanaPayTransactionRequest.ts#useSolanaPayTransactionRequest"]
   n3["packages/shared/src/blockchain/solana/transaction-request.ts#fetchMerchantTransaction"]
   n4["packages/shared/src/blockchain/solana/transaction-request-checks.ts#prepareMerchantTransaction"]
-  n5["packages/shared/src/utils/dapp-approval.ts#loadSolanaTransactionApprovalDetails"]
+  n5["packages/shared/src/core/dapp-approval.ts#loadSolanaTransactionApprovalDetails"]
   n6["packages/shared/src/api/services/network.ts#getNetworks"]
-  n7["packages/shared/src/utils/dapp-approval.ts#previewSolanaApprovalEffects"]
+  n7["packages/shared/src/core/dapp-approval.ts#previewSolanaApprovalEffects"]
   n8["packages/shared/src/hooks/useTokenCatalog.ts#useTokenCatalog"]
   n9["packages/shared/src/api/services/tokens.ts#getTokenList"]
   n10["packages/shared/src/core/signing/index.ts#signProposal"]
@@ -141,8 +141,8 @@ flowchart TD
 | Networks | `solana-mainnet`, `solana-devnet` | check |
 | Steps, solana | `packages/shared/src/hooks/useSolanaPayTransactionRequest.ts#useSolanaPayRequest` → `packages/shared/src/hooks/useSolanaPayTransactionRequest.ts#useSolanaPayTransactionRequest` → `packages/shared/src/blockchain/solana/transaction-request.ts#fetchMerchantTransaction` | check |
 | Steps, solana | `packages/shared/src/hooks/useSolanaPayTransactionRequest.ts#useSolanaPayRequest` → `packages/shared/src/hooks/useSolanaPayTransactionRequest.ts#useSolanaPayTransactionRequest` → `packages/shared/src/blockchain/solana/transaction-request-checks.ts#prepareMerchantTransaction` | check |
-| Steps, solana | `packages/shared/src/hooks/useSolanaPayTransactionRequest.ts#useSolanaPayRequest` → `packages/shared/src/hooks/useSolanaPayTransactionRequest.ts#useSolanaPayTransactionRequest` → `packages/shared/src/utils/dapp-approval.ts#loadSolanaTransactionApprovalDetails` → `packages/shared/src/api/services/network.ts#getNetworks` | check |
-| Steps, solana | `packages/shared/src/hooks/useSolanaPayTransactionRequest.ts#useSolanaPayRequest` → `packages/shared/src/hooks/useSolanaPayTransactionRequest.ts#useSolanaPayTransactionRequest` → `packages/shared/src/utils/dapp-approval.ts#previewSolanaApprovalEffects` | check |
+| Steps, solana | `packages/shared/src/hooks/useSolanaPayTransactionRequest.ts#useSolanaPayRequest` → `packages/shared/src/hooks/useSolanaPayTransactionRequest.ts#useSolanaPayTransactionRequest` → `packages/shared/src/core/dapp-approval.ts#loadSolanaTransactionApprovalDetails` → `packages/shared/src/api/services/network.ts#getNetworks` | check |
+| Steps, solana | `packages/shared/src/hooks/useSolanaPayTransactionRequest.ts#useSolanaPayRequest` → `packages/shared/src/hooks/useSolanaPayTransactionRequest.ts#useSolanaPayTransactionRequest` → `packages/shared/src/core/dapp-approval.ts#previewSolanaApprovalEffects` | check |
 | Steps, solana | `packages/shared/src/hooks/useSolanaPayTransactionRequest.ts#useSolanaPayRequest` → `packages/shared/src/hooks/useSolanaPayTransactionRequest.ts#useSolanaPayTransactionRequest` → `packages/shared/src/hooks/useTokenCatalog.ts#useTokenCatalog` → `packages/shared/src/api/services/tokens.ts#getTokenList` | check |
 | Steps, solana | `packages/shared/src/hooks/useSolanaPayTransactionRequest.ts#useSolanaPayRequest` → `packages/shared/src/hooks/useSolanaPayTransactionRequest.ts#useSolanaPayTransactionRequest` → `packages/shared/src/core/signing/index.ts#signProposal` → `packages/shared/src/core/broadcast/solana.ts#sendReceivedSolanaTransaction` | check |
 | Order of the steps as the flow | as listed in Steps | reviewer |

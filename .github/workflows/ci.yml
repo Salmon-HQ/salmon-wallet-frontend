@@ -115,10 +115,12 @@ jobs:
       # The rules of architecture.yaml, each with a list of today's exceptions
       # that only shrinks, and docs/ARCHITECTURE-RULES.md generated from it.
       # The check's own fixtures run first so it cannot silently stop catching.
+      # docs/architecture-diagram.svg is drawn from the same file and imports.
       - name: Architecture rules
         run: |
-          node --test scripts/check-architecture.test.mjs
+          node --test scripts/check-architecture.test.mjs scripts/architecture-diagram.test.mjs
           node scripts/check-architecture.mjs
+          node scripts/architecture-diagram.mjs
 
       # Each Powerup's contract says what its code reaches (backend routes,
       # node reads, what leaves the device), both ways. Fixtures run first.

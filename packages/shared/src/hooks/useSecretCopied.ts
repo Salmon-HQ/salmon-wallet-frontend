@@ -7,7 +7,7 @@
  */
 import { useCallback, useEffect, useState } from 'react';
 
-import { SECRET_CLIPBOARD_CLEAR_MS } from '../utils/secret-clipboard';
+import { SECRET_CLIPBOARD_CLEAR_MS } from '../utils';
 
 const left = (copiedAt: number) =>
   Math.ceil((SECRET_CLIPBOARD_CLEAR_MS - (Date.now() - copiedAt)) / 1000);

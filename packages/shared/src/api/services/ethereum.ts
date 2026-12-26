@@ -14,8 +14,7 @@
  */
 
 import { get } from '../client';
-import { lookupCoingeckoId } from '../../utils/tokens';
-import { removeDecimals } from '../../utils/decimals';
+import { lookupCoingeckoId, removeDecimals } from '../../utils';
 import type { AlchemyTokenMetadata, DetectedERC20Token } from '../../types';
 
 // Re-export types for backwards compatibility

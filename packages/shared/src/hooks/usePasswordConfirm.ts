@@ -9,7 +9,7 @@
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
 
-import { UnlockThrottledError } from '../utils/unlock-throttle';
+import { UnlockThrottledError } from '../utils';
 
 export interface UsePasswordConfirmParams {
   /** Resets the gate each time the sheet opens. */

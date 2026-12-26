@@ -41,7 +41,7 @@ Salmon advertises up to 10 transactions and 10 messages per request, and transac
 
 ### How it is built
 
-- **One approval path for both apps.** `packages/shared/src/utils/mwa-sign.ts` composes MWA signing from the same `approveSolana*` functions the extension uses. Nothing in the MWA code touches a key directly, so the extension's rules (sign only what was shown, refuse transaction lookalikes, sign-in bound to the requesting origin) hold on mobile without a second implementation.
+- **One approval path for both apps.** `packages/shared/src/core/mwa-sign.ts` composes MWA signing from the same `approveSolana*` functions the extension uses. Nothing in the MWA code touches a key directly, so the extension's rules (sign only what was shown, refuse transaction lookalikes, sign-in bound to the requesting origin) hold on mobile without a second implementation.
 - **Checks before the user is asked anything.** `mwaPrecheck` (`packages/shared/src/utils/mwa.ts`) requires a network Salmon is on, a declared identity, an account that can sign, a live authorization and a payload count within what Salmon advertised.
 - **Authorization is tied to trust.** A request is authorized only while the user keeps trusting the dApp, for the account it was shown, with the token it was given. Revoking the trusted app, switching account or presenting another token all fail (`isMwaAuthorizationValid`).
 - **Identity verification.** The dApp's claimed website is checked against the calling Android package. A dApp whose identity cannot be verified is shown as "Unverified app claiming to be" its site, and each of its requests needs Hold to Approve. Nothing can be approved while the check runs.
@@ -121,7 +121,7 @@ Where each deliverable is tested:
 
 | Deliverable           | Tests                                                                                                                                                                                                       |
 | --------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Mobile Wallet Adapter | `packages/shared/src/utils/mwa.test.ts`, `mwa-sign.test.ts`; `apps/mobile/src/mwa/*.test.ts(x)`                                                                                                             |
+| Mobile Wallet Adapter | `packages/shared/src/utils/mwa.test.ts`, `packages/shared/src/core/mwa-sign.test.ts`, `mwa-wire.test.ts`; `apps/mobile/src/mwa/*.test.ts(x)`                                                                |
 | Seed Vault            | `packages/shared/src/blockchain/solana/seed-vault-signer.test.ts`; `apps/mobile/src/seed-vault/bridge.test.ts`                                                                                              |
 | v1 transactions       | `packages/shared/src/utils/dapp-approval.test.ts` ("version 1 transactions"); `packages/shared/src/blockchain/solana/solana-transfer.test.ts`; `apps/extension/src/wallet-standard/wallet-standard.test.ts` |
 | Durable nonce warning | `packages/shared/src/blockchain/solana/transaction-request-checks.test.ts`; `packages/shared/src/utils/dapp-approval.test.ts`                                                                               |

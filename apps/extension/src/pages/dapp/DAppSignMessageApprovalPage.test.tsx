@@ -17,10 +17,22 @@ vi.mock('@salmon/shared', async () => ({
   ...(await vi.importActual<object>('@salmon/shared/analytics')),
   useDAppMetadata: (origin: string) => mockUseDAppMetadata(origin),
   decodeDAppMessage: (data: number[]) => mockDecodeDAppMessage(data),
+  ...(await vi.importActual<object>(
+    '../../../../../packages/shared/src/hooks/useSolanaDAppSigner'
+  )),
+  isSolanaAccount: () => true,
+  isSignableSolanaAccount: () => true,
+}));
+
+// The signer is the real hook: the signing functions and the account check stand in by file.
+vi.mock('../../../../../packages/shared/src/core/dapp-approval', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
   approveSolanaSignMessage: (...args: unknown[]) => mockApproveSolanaSignMessage(...args),
   approveSolanaSignOffchainMessage: (...args: unknown[]) =>
     mockApproveSolanaSignOffchainMessage(...args),
-  isSolanaAccount: () => true,
+}));
+vi.mock('../../../../../packages/shared/src/utils/account', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
   isSignableSolanaAccount: () => true,
 }));
 

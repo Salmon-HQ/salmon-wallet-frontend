@@ -9,7 +9,7 @@
  */
 
 import { useMemo } from 'react';
-import { usePendingTransactionsOptional } from '../contexts/PendingTransactionsContext';
+import { usePendingTransactionsOptional } from '../contexts';
 import type { PendingActivityItem, PendingActivityKind } from '../types';
 
 export interface UsePendingActivityResult {

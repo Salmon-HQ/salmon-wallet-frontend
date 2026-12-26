@@ -9,9 +9,9 @@
  * accounts context's own action; this hook never touches the vault.
  */
 import { useCallback, useState } from 'react';
-import { PASSWORD_CONSTRAINTS, getPasswordIssue, validatePassword } from '../crypto/password';
+import { PASSWORD_CONSTRAINTS, getPasswordIssue, validatePassword } from '../crypto';
 import { YIELD_TO_PAINT_MS } from '../theme';
-import { passwordCheckErrorKey } from '../utils/unlock-throttle';
+import { passwordCheckErrorKey } from '../utils';
 
 export interface UseSetupPasswordFormParams {
   /** One field that verifies the wallet's existing password, instead of setting a new one. */

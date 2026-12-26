@@ -6,10 +6,13 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { renderHook, waitFor } from '@testing-library/react';
 import { useInactivityTimeout } from './useInactivityTimeout';
-import { updateLastActivity } from '../storage/stash';
+import { updateLastActivity } from '../crypto/session-activity';
+
+vi.mock('../crypto/session-activity', () => ({
+  updateLastActivity: vi.fn(async () => undefined),
+}));
 
 vi.mock('../storage/stash', () => ({
-  updateLastActivity: vi.fn(async () => undefined),
   getLastActivity: vi.fn(async () => Date.now()),
   isSessionTimedOut: vi.fn(async () => false),
 }));

@@ -8,3 +8,6 @@ export type { EthereumAccount } from './ethereum';
 export type { SolanaRpc, SolanaRpcSubscriptions } from './solana/networks';
 export type { AccountChange } from './solana/simulation';
 export { fetchAndMergeNetworkConfigs } from './network-configs';
+// What a scanned or pasted payload is (the mobile scanner and the DOM paste field)
+export { classifyScanPayload, readSettledPaymentLink } from './scan-payload';
+export type { ScanClassification, SettledPaymentLink } from './scan-payload';

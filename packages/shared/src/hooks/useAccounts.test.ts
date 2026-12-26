@@ -10,6 +10,7 @@ import type { Account } from '../types/account';
 import * as storage from '../storage';
 import * as encryption from '../crypto/encryption';
 import { encryptMnemonics } from '../crypto/encrypt-mnemonics';
+import { updateLastActivity } from '../crypto/session-activity';
 import { createSolanaAccount } from '../blockchain/solana';
 
 // ============================================================================
@@ -23,7 +24,6 @@ vi.mock('../storage', () => ({
   getStashItem: vi.fn(),
   setStashItem: vi.fn(),
   removeStashItem: vi.fn(),
-  updateLastActivity: vi.fn(),
   STORAGE_KEYS: {
     COUNTER: 'salmon_account_counter',
     ACCOUNTS: 'salmon_accounts',
@@ -49,6 +49,8 @@ vi.mock('../storage', () => ({
   },
 }));
 
+vi.mock('../crypto/session-activity', () => ({ updateLastActivity: vi.fn() }));
+
 vi.mock('../crypto/encryption', () => ({
   lock: vi.fn(),
   unlock: vi.fn(),
@@ -69,7 +71,12 @@ vi.mock('../crypto/encrypt-mnemonics', () => ({
   }),
 }));
 
-vi.mock('../blockchain/solana', () => ({
+vi.mock('../blockchain/solana', async () => ({
+  releaseSeedVaultAccess: (
+    await vi.importActual<typeof import('../blockchain/solana/seed-vault-signer')>(
+      '../blockchain/solana/seed-vault-signer'
+    )
+  ).releaseSeedVaultAccess,
   createSolanaAccount: vi.fn(),
   SOLANA_NETWORKS: {
     'solana-mainnet': {
@@ -151,8 +158,10 @@ vi.mock('../blockchain/network-configs', () => ({
   fetchAndMergeNetworkConfigs: vi.fn().mockResolvedValue(true),
 }));
 
-vi.mock('../utils/account', async () => {
-  const actual = await vi.importActual<typeof import('../utils/account')>('../utils/account');
+vi.mock('../factories/blockchain-account', async () => {
+  const actual = await vi.importActual<typeof import('../factories/blockchain-account')>(
+    '../factories/blockchain-account'
+  );
   return {
     ...actual,
     createBlockchainAccountForNetwork: vi.fn(async (networkId: string) => {
@@ -266,7 +275,7 @@ describe('useAccounts Hook', () => {
     // Default mock implementations
     (storage.getStorageItem as any).mockResolvedValue(null);
     (createSolanaAccount as any).mockResolvedValue(mockSolanaAccount);
-    (storage.updateLastActivity as any).mockResolvedValue(undefined);
+    vi.mocked(updateLastActivity).mockResolvedValue(undefined);
     (encryptMnemonics as any).mockResolvedValue({
       vault: { isEncrypted: true },
       requiredLock: true,
@@ -442,7 +451,12 @@ describe('useAccounts Hook', () => {
       await waitFor(() => {
         expect(storage.getStorageItem).toHaveBeenCalled();
       });
-      expect(storage.updateLastActivity).not.toHaveBeenCalled();
+      expect(updateLastActivity).not.toHaveBeenCalled();
+      // Holds even if the mock above were bypassed: the stamp itself is never written.
+      expect(storage.setStashItem).not.toHaveBeenCalledWith(
+        storage.STASH_KEYS.LAST_ACTIVITY,
+        expect.anything()
+      );
     });
   });
 

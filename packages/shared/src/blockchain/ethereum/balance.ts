@@ -14,8 +14,7 @@
  */
 
 import { Contract, formatUnits, type Provider } from 'ethers';
-import { ETH_CONSTANTS, ERC20_ABI } from '../../utils/tokens';
-import { formatBalance } from '../../utils/formatting';
+import { ETH_CONSTANTS, ERC20_ABI, formatBalance } from '../../utils';
 import type {
   EthereumOnChainTokenBalance,
   EthereumOnChainWalletBalance,

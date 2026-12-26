@@ -10,7 +10,7 @@
 
 import { apiClient } from '../client';
 import type { Nft } from '../../types';
-import { normalizeIpfsUrl } from '../../utils/url';
+import { normalizeIpfsUrl } from '../../utils';
 
 // ============================================================================
 // Backend response normalization

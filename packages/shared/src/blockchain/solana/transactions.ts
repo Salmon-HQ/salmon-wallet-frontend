@@ -10,7 +10,7 @@
  * with inputs/outputs arrays instead of raw Helius format.
  */
 
-import { formatRelativeTimeCompact } from '../../utils/date';
+import { formatRelativeTimeCompact } from '../../utils';
 
 import type { SolanaTransaction, SolanaTransactionsResponse, SolanaPagingParams } from '../../api';
 import type { SolanaNetworkId } from '../../types';

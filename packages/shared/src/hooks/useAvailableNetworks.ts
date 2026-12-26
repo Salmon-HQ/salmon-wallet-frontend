@@ -11,9 +11,12 @@
 
 import { useMemo, useState, useEffect } from 'react';
 import { useUserConfig, type UseUserConfigParams } from './useUserConfig';
-import { SOLANA_NETWORKS } from '../blockchain/solana/networks';
-import { BITCOIN_NETWORKS } from '../blockchain/bitcoin/networks';
-import { ETHEREUM_NETWORKS } from '../blockchain/ethereum/networks';
+import {
+  SOLANA_NETWORKS,
+  BITCOIN_NETWORKS,
+  ethereum,
+  fetchAndMergeNetworkConfigs,
+} from '../blockchain';
 import type {
   AnyNetwork,
   BitcoinNetwork,
@@ -22,9 +25,8 @@ import type {
   NetworksByBlockchain,
   SolanaNetwork,
 } from '../types';
-import { sortNetworks, visibleNetworkIds } from '../utils/network';
+import { sortNetworks, visibleNetworkIds } from '../utils';
 import { getNetworks } from '../api';
-import { fetchAndMergeNetworkConfigs } from '../blockchain/network-configs';
 
 /**
  * Return type for the useAvailableNetworks hook.
@@ -117,7 +119,7 @@ const mergeBitcoinNetwork = (net: NetworkCatalogEntry): BitcoinNetwork | null =>
 };
 
 const mergeEthereumNetwork = (net: NetworkCatalogEntry): EthereumNetwork | null => {
-  const local = ETHEREUM_NETWORKS[net.id];
+  const local = ethereum.ETHEREUM_NETWORKS[net.id];
   if (!local) return null;
 
   return {

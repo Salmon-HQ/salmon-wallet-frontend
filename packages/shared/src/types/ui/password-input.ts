@@ -1,4 +1,5 @@
-import type { PasswordStrength } from '../../crypto';
+/** How strong a password reads to the strength check. */
+export type PasswordStrength = 'weak' | 'medium' | 'strong';
 import type { Testable } from './testable';
 
 /**

@@ -1,7 +1,7 @@
 /**
  * @vitest-environment jsdom
  *
- * The gap scan itself is covered in `utils/derived-accounts.test.ts`. What is
+ * The gap scan itself is covered in `factories/derived-accounts.test.ts`. What is
  * proven here is what spec 025 put on top of it: which paths are worth asking
  * about, that nothing is created until the user says so, and that a wallet is
  * never recorded as asked on a result nobody could trust.
@@ -14,21 +14,18 @@ import { useAccountsContext } from '../contexts/AccountsContext';
 import { useUserConfig } from './useUserConfig';
 import { createAccount } from '../factories/account-factory';
 import { DuplicateAccountError } from './useAccountsMutationHelpers';
-import {
-  getScanNetworks,
-  getScanNetworksWithMirrors,
-  scanDerivedAccounts,
-} from '../utils/derived-accounts';
+import { scanDerivedAccounts } from '../factories/derived-accounts';
+import { getScanNetworks, getScanNetworksWithMirrors } from '../factories/scan-networks';
 import type { Account, AccountSecret } from '../types/account';
 import type { BlockchainAccount } from '../types/blockchain';
 
 vi.mock('../contexts/AccountsContext', () => ({ useAccountsContext: vi.fn() }));
 vi.mock('./useUserConfig', () => ({ useUserConfig: vi.fn() }));
 vi.mock('../factories/account-factory', () => ({ createAccount: vi.fn() }));
-vi.mock('../utils/derived-accounts', () => ({
+vi.mock('../factories/derived-accounts', () => ({ scanDerivedAccounts: vi.fn() }));
+vi.mock('../factories/scan-networks', () => ({
   getScanNetworks: vi.fn(),
   getScanNetworksWithMirrors: vi.fn(),
-  scanDerivedAccounts: vi.fn(),
 }));
 
 const accountsMock = vi.mocked(useAccountsContext);

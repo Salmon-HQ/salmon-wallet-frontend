@@ -7,8 +7,8 @@
  * hook never touches the vault. The strength rules are `validatePassword`'s.
  */
 import { useCallback, useState } from 'react';
-import { PASSWORD_CONSTRAINTS, getPasswordIssue, validatePassword } from '../crypto/password';
-import { passwordCheckErrorKey } from '../utils/unlock-throttle';
+import { PASSWORD_CONSTRAINTS, getPasswordIssue, validatePassword } from '../crypto';
+import { passwordCheckErrorKey } from '../utils';
 
 export interface UseChangePasswordParams {
   changePassword: (current: string, next: string) => Promise<boolean>;

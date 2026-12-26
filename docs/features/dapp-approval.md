@@ -25,16 +25,17 @@ flowchart TD
   a0(["Mobile app"])
   a1(["Browser extension"])
   n1["packages/shared/src/hooks/useSolanaTransactionApproval.ts#useSolanaTransactionApproval"]
-  n2["packages/shared/src/utils/dapp-approval.ts#loadSolanaTransactionApprovalDetails"]
+  n2["packages/shared/src/core/dapp-approval.ts#loadSolanaTransactionApprovalDetails"]
   n3["packages/shared/src/api/services/network.ts#getNetworks"]
-  n4["packages/shared/src/utils/dapp-approval.ts#previewSolanaApprovalEffects"]
+  n4["packages/shared/src/core/dapp-approval.ts#previewSolanaApprovalEffects"]
   n5["packages/shared/src/hooks/useTokenCatalog.ts#useTokenCatalog"]
   n6["packages/shared/src/api/services/tokens.ts#getTokenList"]
   n7["packages/shared/src/hooks/useDAppMetadata.ts#useDAppMetadata"]
   n8["packages/shared/src/api/services/dapp.ts#getMetadata"]
-  n9["packages/shared/src/utils/dapp-approval.ts#approveSolanaTransactionRequest"]
-  n10["apps/extension/src/pages/dapp/useDAppApproval.ts#trackDAppApproval"]
-  n11["packages/shared/src/analytics/client.ts#trackEvent"]
+  n9["packages/shared/src/hooks/useSolanaDAppSigner.ts#useSolanaDAppSigner"]
+  n10["packages/shared/src/core/dapp-approval.ts#approveSolanaTransactionRequest"]
+  n11["apps/extension/src/pages/dapp/useDAppApproval.ts#trackDAppApproval"]
+  n12["packages/shared/src/analytics/client.ts#trackEvent"]
   subgraph g0["Salmon backend"]
     u0{{"GET /v1/dapp/metadata"}}
     u1{{"GET /v1/networks"}}
@@ -71,31 +72,32 @@ flowchart TD
   a0 --> n1
   a0 --> n7
   a0 --> n9
-  a0 --> n10
+  a0 --> n11
   a1 --> n1
   a1 --> n7
   a1 --> n9
-  a1 --> n10
+  a1 --> n11
   n1 --> n2
   n2 --> n3
   n1 --> n4
   n1 --> n5
   n5 --> n6
   n7 --> n8
-  n10 --> n11
+  n9 --> n10
+  n11 --> n12
   n8 --> u0
   n3 --> u1
   n4 --> u1
   n1 --> u1
-  n9 --> u1
+  n10 --> u1
   n1 --> u2
   n6 --> u2
-  n11 --> u3
+  n12 --> u3
   n2 --> u4
   n1 --> u4
   n1 --> u5
   n4 --> u5
-  n9 --> u6
+  n10 --> u6
   n1 --> u7
   n4 --> u7
   n1 -.->|"read-write"| d0
@@ -128,11 +130,11 @@ flowchart TD
 | Kind | flow | check |
 | Owner | Luca | reviewer |
 | Networks | `solana-mainnet`, `solana-devnet` | check |
-| Steps, solana | `packages/shared/src/hooks/useSolanaTransactionApproval.ts#useSolanaTransactionApproval` → `packages/shared/src/utils/dapp-approval.ts#loadSolanaTransactionApprovalDetails` → `packages/shared/src/api/services/network.ts#getNetworks` | check |
-| Steps, solana | `packages/shared/src/hooks/useSolanaTransactionApproval.ts#useSolanaTransactionApproval` → `packages/shared/src/utils/dapp-approval.ts#previewSolanaApprovalEffects` | check |
+| Steps, solana | `packages/shared/src/hooks/useSolanaTransactionApproval.ts#useSolanaTransactionApproval` → `packages/shared/src/core/dapp-approval.ts#loadSolanaTransactionApprovalDetails` → `packages/shared/src/api/services/network.ts#getNetworks` | check |
+| Steps, solana | `packages/shared/src/hooks/useSolanaTransactionApproval.ts#useSolanaTransactionApproval` → `packages/shared/src/core/dapp-approval.ts#previewSolanaApprovalEffects` | check |
 | Steps, solana | `packages/shared/src/hooks/useSolanaTransactionApproval.ts#useSolanaTransactionApproval` → `packages/shared/src/hooks/useTokenCatalog.ts#useTokenCatalog` → `packages/shared/src/api/services/tokens.ts#getTokenList` | check |
 | Steps, solana | `packages/shared/src/hooks/useDAppMetadata.ts#useDAppMetadata` → `packages/shared/src/api/services/dapp.ts#getMetadata` | check |
-| Steps, solana | `packages/shared/src/utils/dapp-approval.ts#approveSolanaTransactionRequest` | check |
+| Steps, solana | `packages/shared/src/hooks/useSolanaDAppSigner.ts#useSolanaDAppSigner` → `packages/shared/src/core/dapp-approval.ts#approveSolanaTransactionRequest` | check |
 | Steps, solana | `apps/extension/src/pages/dapp/useDAppApproval.ts#trackDAppApproval` → `packages/shared/src/analytics/client.ts#trackEvent` | check |
 | Order of the steps as the flow | as listed in Steps | reviewer |
 | Backend routes | `GET /v1/dapp/metadata`, `GET /v1/networks`, `GET /v1/solana-{env}/ft/verified`, `POST /v1/events` | check |

@@ -3,7 +3,6 @@
  */
 
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { KEY_CACHE_TTL } from '../crypto/encryption';
 import {
   createExtensionStash,
   createMemoryStash,
@@ -17,7 +16,6 @@ import {
   setStashItem,
   removeStashItem,
   clearStash,
-  updateLastActivity,
   getLastActivity,
   isSessionTimedOut,
   StashNotInitializedError,
@@ -157,54 +155,27 @@ describe('stash', () => {
       expect(await isSessionTimedOut(TIMEOUT_MS)).toBe(true);
     });
 
-    it('updateLastActivity stores the current timestamp', async () => {
-      await updateLastActivity();
+    it('getLastActivity reads the stored stamp', async () => {
+      await setStashItem(STASH_KEYS.LAST_ACTIVITY, Date.now());
       expect(await getLastActivity()).toBe(Date.now());
-      expect(await getStashItem<number>(STASH_KEYS.LAST_ACTIVITY)).toBe(Date.now());
     });
 
     it('is NOT timed out exactly at the timeout boundary (strict >)', async () => {
-      await updateLastActivity();
+      await setStashItem(STASH_KEYS.LAST_ACTIVITY, Date.now());
       vi.advanceTimersByTime(TIMEOUT_MS);
       expect(await isSessionTimedOut(TIMEOUT_MS)).toBe(false);
     });
 
     it('is NOT timed out just under the boundary', async () => {
-      await updateLastActivity();
+      await setStashItem(STASH_KEYS.LAST_ACTIVITY, Date.now());
       vi.advanceTimersByTime(TIMEOUT_MS - 1);
       expect(await isSessionTimedOut(TIMEOUT_MS)).toBe(false);
     });
 
     it('IS timed out one millisecond past the boundary', async () => {
-      await updateLastActivity();
+      await setStashItem(STASH_KEYS.LAST_ACTIVITY, Date.now());
       vi.advanceTimersByTime(TIMEOUT_MS + 1);
       expect(await isSessionTimedOut(TIMEOUT_MS)).toBe(true);
-    });
-
-    // The derived key lives as long as the user keeps acting, and no longer:
-    // the background re-arms the auto-lock whenever it is written, so only
-    // activity may extend it — never a window opening.
-    it('updateLastActivity extends a cached key by the key lifetime', async () => {
-      await setStashItem(STASH_KEYS.DERIVED_KEY, { key: 'k', salt: 's', expiresAt: 0 });
-      await updateLastActivity();
-      expect(await getStashItem<{ expiresAt: number }>(STASH_KEYS.DERIVED_KEY)).toMatchObject({
-        key: 'k',
-        expiresAt: Date.now() + KEY_CACHE_TTL,
-      });
-    });
-
-    it('updateLastActivity caches no key when there is none', async () => {
-      await updateLastActivity();
-      expect(await getStashItem(STASH_KEYS.DERIVED_KEY)).toBeUndefined();
-    });
-
-    it('updateLastActivity refreshes the timeout window', async () => {
-      await updateLastActivity();
-      vi.advanceTimersByTime(TIMEOUT_MS + 1);
-      expect(await isSessionTimedOut(TIMEOUT_MS)).toBe(true);
-
-      await updateLastActivity();
-      expect(await isSessionTimedOut(TIMEOUT_MS)).toBe(false);
     });
   });
 

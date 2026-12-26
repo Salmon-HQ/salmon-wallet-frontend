@@ -1,10 +1,9 @@
 import React, { useCallback, useMemo } from 'react';
 import { DAppSignMessageApprovalView } from '@salmon/ui';
 import {
-  approveSolanaSignMessage,
-  approveSolanaSignOffchainMessage,
   decodeDAppMessage,
   useDAppMetadata,
+  useSolanaDAppSigner,
   type BlockchainAccount,
   type DAppSignMessageRequest,
   type DAppSignOffchainMessageRequest,
@@ -42,6 +41,7 @@ export function DAppSignMessageApprovalPage({
     onDismiss,
     binding: { approved: approvedAddress, active: account?.getReceiveAddress() },
   });
+  const signer = useSolanaDAppSigner(account);
 
   const messageData = useMemo(() => {
     const data = request.params?.data;
@@ -62,17 +62,12 @@ export function DAppSignMessageApprovalPage({
     return approve(
       () =>
         request.method === 'signOffchain'
-          ? approveSolanaSignOffchainMessage(
-              account as Parameters<typeof approveSolanaSignOffchainMessage>[0],
+          ? signer.signOffchainMessage(
               data as number[],
               request.params?.requiredSigners ?? [],
               origin
             )
-          : approveSolanaSignMessage(
-              account as Parameters<typeof approveSolanaSignMessage>[0],
-              data as number[],
-              origin
-            ),
+          : signer.signMessage(data as number[], origin),
       {
         // Same order as before: the account is checked before the payload.
         guardError: !signable
@@ -84,7 +79,7 @@ export function DAppSignMessageApprovalPage({
         event: 'dapp_message_signed',
       }
     );
-  }, [account, approve, origin, request]);
+  }, [account, approve, origin, request, signer]);
 
   if (refused) return null;
 

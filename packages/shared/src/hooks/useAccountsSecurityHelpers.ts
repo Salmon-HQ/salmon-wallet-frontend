@@ -7,7 +7,7 @@ import {
   DEFAULT_ITERATIONS,
   type DerivedKeyCache,
   type LockedVault,
-} from '../crypto/encryption';
+} from '../crypto';
 import type { SecretVault } from '../utils';
 import {
   getStashItem,
