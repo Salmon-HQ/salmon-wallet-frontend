@@ -147,4 +147,44 @@ describe('useAddressbook', () => {
     expect(result.current[0].contacts.map((c) => c.name).sort()).toEqual(['Alice', 'Carol']);
     expect(await getStorageItem<StoredAddress[]>(STORAGE_KEYS.CONTACTS)).toHaveLength(2);
   });
+
+  // On mobile the list, the add form and the edit form are separate screens,
+  // each with its own mounted hook.
+  it('shows a contact saved by one mounted hook in every other one', async () => {
+    const adapter = makeAdapter();
+    const list = renderHook(() => useAddressbook({ networkAdapter: adapter }));
+    const form = renderHook(() => useAddressbook({ networkAdapter: adapter }));
+    await waitFor(() => expect(list.result.current[0].isLoading).toBe(false));
+    await waitFor(() => expect(form.result.current[0].isLoading).toBe(false));
+
+    await act(async () => {
+      await form.result.current[1].addContact(CONTACT_INPUT);
+    });
+
+    await waitFor(() =>
+      expect(list.result.current[0].contacts.map((c) => c.name)).toEqual(['Alice'])
+    );
+    // The list was never empty-and-loading in between: it just gained a row.
+    expect(list.result.current[0].isLoading).toBe(false);
+  });
+
+  it('keeps a contact saved elsewhere when a hook that loaded earlier writes', async () => {
+    await setStorageItem(STORAGE_KEYS.CONTACTS, [STORED]);
+    const adapter = makeAdapter();
+    const list = renderHook(() => useAddressbook({ networkAdapter: adapter }));
+    await waitFor(() => expect(list.result.current[0].contacts).toHaveLength(1));
+
+    // Saved behind the list's back, as another screen's hook does.
+    await setStorageItem(STORAGE_KEYS.CONTACTS, [
+      STORED,
+      { address: 'addr-1', name: 'Alice', networkId: 'solana-mainnet' },
+    ]);
+
+    await act(async () => {
+      await list.result.current[1].removeContact(STORED.address);
+    });
+
+    const stored = await getStorageItem<StoredAddress[]>(STORAGE_KEYS.CONTACTS);
+    expect(stored?.map((c) => c.name)).toEqual(['Alice']);
+  });
 });

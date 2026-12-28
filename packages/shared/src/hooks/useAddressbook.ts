@@ -7,7 +7,7 @@
  * @module hooks/useAddressbook
  */
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { trackEvent } from '../analytics';
 import { getStorage, STORAGE_KEYS } from '../storage';
 import type { StoredAddress, Address, AddressInput, NetworkAdapter } from '../types';
@@ -88,35 +88,49 @@ async function resolveContacts(
   return resolved;
 }
 
+/** The saved list, read at the moment of use: a mounted hook's copy can be behind. */
+async function readStored(): Promise<StoredAddress[]> {
+  return (await getStorage().getItem<StoredAddress[]>(STORAGE_KEYS.CONTACTS)) || [];
+}
+
+// Each mounted hook holds its own copy of the list (on mobile the list, the add
+// form and the edit form are separate screens), so a write tells the others to
+// read again.
+const changeListeners = new Set<() => void>();
+
 // ============================================================================
 // Hook Implementation
 // ============================================================================
 
 export function useAddressbook({ networkAdapter }: UseAddressbookParams): UseAddressbookResult {
-  const [storedContacts, setStoredContacts] = useState<StoredAddress[]>([]);
   const [contacts, setContacts] = useState<Address[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [loadToken, setLoadToken] = useState(0);
+  // The next load answers another hook's write: the list stays on screen meanwhile.
+  const quietLoad = useRef(false);
+  const onChangeElsewhere = useCallback(() => {
+    quietLoad.current = true;
+    setLoadToken((token) => token + 1);
+  }, []);
+
+  useEffect(() => {
+    changeListeners.add(onChangeElsewhere);
+    return () => {
+      changeListeners.delete(onChangeElsewhere);
+    };
+  }, [onChangeElsewhere]);
 
   // Load contacts from storage on mount (and on reload())
   useEffect(() => {
     let cancelled = false;
 
     const load = async () => {
-      setIsLoading(true);
+      if (!quietLoad.current) setIsLoading(true);
+      quietLoad.current = false;
       try {
-        const storage = getStorage();
-        const stored = await storage.getItem<StoredAddress[]>(STORAGE_KEYS.CONTACTS);
-        const list = stored || [];
-
-        if (!cancelled) {
-          setStoredContacts(list);
-          const resolved = await resolveContacts(list, networkAdapter);
-          if (!cancelled) {
-            setContacts(resolved);
-          }
-        }
+        const resolved = await resolveContacts(await readStored(), networkAdapter);
+        if (!cancelled) setContacts(resolved);
       } catch (err) {
         console.error('Failed to load address book:', err);
         if (!cancelled)
@@ -139,24 +153,25 @@ export function useAddressbook({ networkAdapter }: UseAddressbookParams): UseAdd
   }, []);
 
   /**
-   * Persists a new stored list and resolves it to Address[].
+   * Applies a change to the saved list, persists it and resolves it to Address[].
    *
-   * Throws an {@link AddressbookError} classifying which stage failed. State is
-   * updated to reflect the persisted contacts as soon as the storage write
-   * succeeds, so a later resolve failure never leaves state behind storage.
+   * The change is applied to what storage holds now, never to this hook's
+   * copy, so a hook that loaded earlier cannot erase what another one saved.
+   * Throws an {@link AddressbookError} classifying which stage failed.
    */
   const persistAndResolve = useCallback(
-    async (newStored: StoredAddress[]) => {
-      const storage = getStorage();
+    async (change: (stored: StoredAddress[]) => StoredAddress[]) => {
+      let newStored: StoredAddress[];
       try {
-        await storage.setItem(STORAGE_KEYS.CONTACTS, newStored);
+        newStored = change(await readStored());
+        await getStorage().setItem(STORAGE_KEYS.CONTACTS, newStored);
       } catch (err) {
         console.error('Failed to persist address book:', err);
         throw new AddressbookError('persist', err);
       }
-      // Storage write succeeded — state must reflect the persisted list even
-      // if resolution below fails.
-      setStoredContacts(newStored);
+      for (const listener of changeListeners) {
+        if (listener !== onChangeElsewhere) listener();
+      }
       try {
         const resolved = await resolveContacts(newStored, networkAdapter);
         setContacts(resolved);
@@ -165,7 +180,7 @@ export function useAddressbook({ networkAdapter }: UseAddressbookParams): UseAdd
         throw new AddressbookError('resolve', err);
       }
     },
-    [networkAdapter]
+    [networkAdapter, onChangeElsewhere]
   );
 
   const addContact = useCallback(
@@ -176,13 +191,12 @@ export function useAddressbook({ networkAdapter }: UseAddressbookParams): UseAdd
         networkId: input.networkId,
         domain: input.domain,
       };
-      const newStored = [...storedContacts, entry];
-      await persistAndResolve(newStored);
+      await persistAndResolve((stored) => [...stored, entry]);
       // Anonymous feature-adoption event: a contact was saved. No address, name
       // or network — just that the address book was used.
       trackEvent('address_book_used');
     },
-    [storedContacts, persistAndResolve]
+    [persistAndResolve]
   );
 
   const editContact = useCallback(
@@ -193,18 +207,19 @@ export function useAddressbook({ networkAdapter }: UseAddressbookParams): UseAdd
         networkId: input.networkId,
         domain: input.domain,
       };
-      const newStored = [...storedContacts.filter((c) => c.address !== originalAddress), entry];
-      await persistAndResolve(newStored);
+      await persistAndResolve((stored) => [
+        ...stored.filter((c) => c.address !== originalAddress),
+        entry,
+      ]);
     },
-    [storedContacts, persistAndResolve]
+    [persistAndResolve]
   );
 
   const removeContact = useCallback(
     async (address: string) => {
-      const newStored = storedContacts.filter((c) => c.address !== address);
-      await persistAndResolve(newStored);
+      await persistAndResolve((stored) => stored.filter((c) => c.address !== address));
     },
-    [storedContacts, persistAndResolve]
+    [persistAndResolve]
   );
 
   return [
