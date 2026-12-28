@@ -112,6 +112,8 @@ export function useAddressbook({ networkAdapter }: UseAddressbookParams): UseAdd
   const [loadToken, setLoadToken] = useState(0);
   // The next load answers another hook's write: the list stays on screen meanwhile.
   const quietLoad = useRef(false);
+  // Only a list already read can stay on screen: before that, a load shows itself.
+  const hasList = useRef(false);
   const onChangeElsewhere = useCallback(() => {
     quietLoad.current = true;
     setLoadToken((token) => token + 1);
@@ -129,12 +131,13 @@ export function useAddressbook({ networkAdapter }: UseAddressbookParams): UseAdd
     let cancelled = false;
 
     const load = async () => {
-      const quiet = quietLoad.current;
+      const quiet = quietLoad.current && hasList.current;
       quietLoad.current = false;
       if (!quiet) setIsLoading(true);
       try {
         const resolved = await resolveContacts(await readStored(), networkAdapter);
         if (!cancelled) {
+          hasList.current = true;
           setContacts(resolved);
           setError(null);
         }
@@ -157,7 +160,7 @@ export function useAddressbook({ networkAdapter }: UseAddressbookParams): UseAdd
   /** Re-runs the load effect so a failed load can be retried from the UI. */
   const reload = useCallback(() => {
     setError(null);
-    quietLoad.current = false;
+    hasList.current = false;
     setLoadToken((token) => token + 1);
   }, []);
 
@@ -188,7 +191,9 @@ export function useAddressbook({ networkAdapter }: UseAddressbookParams): UseAdd
       }
       try {
         const resolved = await resolveContacts(newStored, networkAdapter);
+        hasList.current = true;
         setContacts(resolved);
+        setError(null);
       } catch (err) {
         console.error('Failed to resolve address book contacts:', err);
         throw new AddressbookError('resolve', err);

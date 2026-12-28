@@ -111,6 +111,31 @@ describe('useAddressbook', () => {
 
     expect(result.current[0].contacts).toHaveLength(0);
     expect(await getStorageItem<StoredAddress[]>(STORAGE_KEYS.CONTACTS)).toBeNull();
+
+    // A failed write does not hold up the next one.
+    await act(async () => {
+      await result.current[1].addContact(CONTACT_INPUT);
+    });
+    expect(await getStorageItem<StoredAddress[]>(STORAGE_KEYS.CONTACTS)).toHaveLength(1);
+  });
+
+  it('reports a failed first read even when a save elsewhere restarts it', async () => {
+    await setStorageItem(STORAGE_KEYS.CONTACTS, [STORED]);
+    const down = makeAdapter(async () => {
+      throw new Error('adapter down');
+    });
+    const working = makeAdapter();
+    const form = renderHook(() => useAddressbook({ networkAdapter: working }));
+    await waitFor(() => expect(form.result.current[0].isLoading).toBe(false));
+    const list = renderHook(() => useAddressbook({ networkAdapter: down }));
+
+    // Lands while the list's first read is still running.
+    await act(async () => {
+      await form.result.current[1].addContact(CONTACT_INPUT);
+    });
+
+    await waitFor(() => expect(list.result.current[0].isLoading).toBe(false));
+    expect(list.result.current[0].isError).toBe(true);
   });
 
   it('keeps the persisted contacts in state when resolution fails after a successful write', async () => {
