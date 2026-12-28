@@ -2,6 +2,11 @@ appId: io.salmonwallet.app
 ---
 # Assumes Home. Navigates Settings → Address Book → Add Address form.
 - runFlow: ./open-settings.yaml
+- scrollUntilVisible:
+    element:
+      id: 'settings-item-address-book'
+    direction: DOWN
+    centerElement: true
 - tapOn:
     id: 'settings-item-address-book'
 - waitForAnimationToEnd:

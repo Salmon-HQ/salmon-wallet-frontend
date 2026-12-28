@@ -247,6 +247,19 @@ else
   ok "$FIXTURE_OUT"
 fi
 
+# ------------------------------------------------------------------- swap ----
+# A backend that does not offer Swap leaves it out of the catalogue, and the
+# Swap flow then fails on a selector. A local backend knows no country and
+# refuses Swap until it is started with AVAILABILITY_COUNTRY_OVERRIDE.
+if [[ "${PASSTHROUGH[*]}" == *smoke/swap* || "${PASSTHROUGH[*]}" == *suites/smoke* ]]; then
+  if curl -s --max-time 10 "$API_URL/local/v1/solana-mainnet/powerups/availability" 2>/dev/null |
+    grep -q '"id":"swap","enabled":false'; then
+    die "this backend does not offer Swap, which the Swap flow needs.
+    Start the local backend with AVAILABILITY_COUNTRY_OVERRIDE=AR."
+  fi
+  ok "backend offers Swap"
+fi
+
 # ----------------------------------------------------------------- faults ----
 # A flow under flows/faults makes one backend request fail and asserts what the
 # screen says. That needs the fault proxy between the app and the backend: with

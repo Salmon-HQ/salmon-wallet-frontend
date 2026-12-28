@@ -37,6 +37,7 @@ export const EXTERNAL = new Set([
   // Data the flows type themselves, and the on-chain name of the devnet NFT
   // fixture (scripts/devnet-fixtures.cjs).
   'Wallet B',
+  'Wallet A Test',
   'order-12',
   'Salmon Treasury',
   'Salmon Test NFT',
