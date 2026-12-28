@@ -58,3 +58,13 @@ appId: io.salmonwallet.app
       id: 'wallet-header-account-switcher'
     timeout: 25000
 - takeScreenshot: screenshots/actions/account/switched-back-to-1
+# The switcher is on Home for any account, and iOS does not expose the name
+# beside it: the Wallets list labels the active one "<name>, active", and the
+# others by name alone.
+- tapOn:
+    id: 'wallet-header-account-switcher'
+- extendedWaitUntil:
+    visible:
+      id: 'wallets-screen'
+    timeout: 15000
+- assertVisible: 'Account #1, .*'

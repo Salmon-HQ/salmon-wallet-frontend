@@ -39,6 +39,9 @@ if a control has no id, add one to the component. `scripts/check-e2e-selectors.m
 ## Devnet
 
 Every spec that sends, burns or views funds or NFTs runs on Solana devnet.
+The exception is `swap-quote.spec.ts`: Swap exists on mainnet only, so it reads
+a live quote against Wallet A's mainnet SOL (0.01 plus fees) and stops at the
+review, never confirming.
 `selectDevnet` turns Developer Networks on and picks the Solana Devnet tab;
 `assertDevnet` is the guard before anything moves. `devnet-fixtures.cjs` tops
 Wallet A up from B below 0.05 SOL, mints the "Salmon Test NFT" fixture to A

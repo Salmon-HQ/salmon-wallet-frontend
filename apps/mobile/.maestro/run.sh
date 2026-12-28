@@ -251,13 +251,25 @@ fi
 # A backend that does not offer Swap leaves it out of the catalogue, and the
 # Swap flow then fails on a selector. A local backend knows no country and
 # refuses Swap until it is started with AVAILABILITY_COUNTRY_OVERRIDE.
-if [[ "${PASSTHROUGH[*]}" == *smoke/swap* || "${PASSTHROUGH[*]}" == *suites/smoke* ]]; then
-  if curl -s --max-time 10 "$API_URL/local/v1/solana-mainnet/powerups/availability" 2>/dev/null |
-    grep -q '"id":"swap","enabled":false'; then
-    die "this backend does not offer Swap, which the Swap flow needs.
+# The smoke suite includes the Swap flow, so it needs such a backend whole.
+SWAP=0
+for arg in ${PASSTHROUGH[@]+"${PASSTHROUGH[@]}"}; do
+  case "$arg" in
+    *smoke/swap* | *suites/smoke* | *flows/smoke | *flows/smoke/ | *flows | *flows/) SWAP=1 ;;
+  esac
+done
+if [[ $SWAP -eq 1 ]]; then
+  SWAP_URL="$API_URL/local/v1/solana-mainnet/powerups/availability"
+  # The backend answers per platform, and reads a missing header as iOS.
+  AVAILABILITY=$(curl -s --max-time 10 -H "X-Salmon-Platform: $PLATFORM" "$SWAP_URL" 2>/dev/null || true)
+  case "$AVAILABILITY" in
+    *'"id":"swap","enabled":true'*) ok "backend offers Swap on $PLATFORM" ;;
+    *'"id":"swap","enabled":false'*)
+      die "this backend does not offer Swap on $PLATFORM, which the Swap flow needs.
     Start the local backend with AVAILABILITY_COUNTRY_OVERRIDE=AR."
-  fi
-  ok "backend offers Swap"
+      ;;
+    *) die "could not read whether this backend offers Swap: $SWAP_URL" ;;
+  esac
 fi
 
 # ----------------------------------------------------------------- faults ----

@@ -2,7 +2,9 @@ appId: io.salmonwallet.app
 ---
 # Swap up to the review: turn the Powerup on, ask for a quote of 0.01 SOL and
 # leave. Never confirmed, so nothing is signed. The quote is live: a router
-# having a bad moment fails this flow, and it is rerun alone.
+# having a bad moment fails this flow, and it is rerun alone. Swap exists on
+# mainnet only, so Wallet A needs 0.01 SOL plus fees there: without them the
+# button stays disabled and the review never comes.
 - runFlow: ../../../subflows/onboard-walletA.yaml
 - extendedWaitUntil:
     visible:
@@ -43,6 +45,8 @@ appId: io.salmonwallet.app
 - tapOn:
     id: 'confirmation-back-button'
 - extendedWaitUntil:
-    visible:
-      id: 'swap-amount-input'
+    notVisible:
+      id: 'confirmation-details-card'
     timeout: 20000
+- assertVisible:
+    id: 'swap-amount-input'

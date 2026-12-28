@@ -10,6 +10,10 @@ appId: io.salmonwallet.app
     id: 'avatar-preset-3'
 - tapOn:
     id: 'avatar-save-button'
+- extendedWaitUntil:
+    notVisible:
+      id: 'avatar-save-button'
+    timeout: 20000
 # Saving closes the panel and returns to the Settings list it was opened from.
 - extendedWaitUntil:
     visible:
