@@ -98,6 +98,9 @@ async function readStored(): Promise<StoredAddress[]> {
 // read again.
 const changeListeners = new Set<() => void>();
 
+// Writes read the list and save it whole, so they run one at a time.
+let lastWrite: Promise<unknown> = Promise.resolve();
+
 // ============================================================================
 // Hook Implementation
 // ============================================================================
@@ -126,14 +129,19 @@ export function useAddressbook({ networkAdapter }: UseAddressbookParams): UseAdd
     let cancelled = false;
 
     const load = async () => {
-      if (!quietLoad.current) setIsLoading(true);
+      const quiet = quietLoad.current;
       quietLoad.current = false;
+      if (!quiet) setIsLoading(true);
       try {
         const resolved = await resolveContacts(await readStored(), networkAdapter);
-        if (!cancelled) setContacts(resolved);
+        if (!cancelled) {
+          setContacts(resolved);
+          setError(null);
+        }
       } catch (err) {
         console.error('Failed to load address book:', err);
-        if (!cancelled)
+        // A quiet load that fails keeps the list already on screen.
+        if (!cancelled && !quiet)
           setError(err instanceof Error ? err.message : 'Failed to load address book');
       } finally {
         if (!cancelled) setIsLoading(false);
@@ -149,6 +157,7 @@ export function useAddressbook({ networkAdapter }: UseAddressbookParams): UseAdd
   /** Re-runs the load effect so a failed load can be retried from the UI. */
   const reload = useCallback(() => {
     setError(null);
+    quietLoad.current = false;
     setLoadToken((token) => token + 1);
   }, []);
 
@@ -161,10 +170,15 @@ export function useAddressbook({ networkAdapter }: UseAddressbookParams): UseAdd
    */
   const persistAndResolve = useCallback(
     async (change: (stored: StoredAddress[]) => StoredAddress[]) => {
+      const write = lastWrite.then(async () => {
+        const next = change(await readStored());
+        await getStorage().setItem(STORAGE_KEYS.CONTACTS, next);
+        return next;
+      });
+      lastWrite = write.catch(() => undefined);
       let newStored: StoredAddress[];
       try {
-        newStored = change(await readStored());
-        await getStorage().setItem(STORAGE_KEYS.CONTACTS, newStored);
+        newStored = await write;
       } catch (err) {
         console.error('Failed to persist address book:', err);
         throw new AddressbookError('persist', err);

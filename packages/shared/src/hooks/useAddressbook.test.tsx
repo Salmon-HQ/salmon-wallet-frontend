@@ -139,8 +139,7 @@ describe('useAddressbook', () => {
     // The write reached storage even though resolution failed.
     expect(await getStorageItem<StoredAddress[]>(STORAGE_KEYS.CONTACTS)).toHaveLength(1);
 
-    // State reflects the persisted list: a follow-up edit builds on it instead
-    // of dropping the saved contact.
+    // A follow-up write builds on what storage holds, so the saved contact stays.
     await act(async () => {
       await result.current[1].addContact({ ...CONTACT_INPUT, address: 'addr-2', name: 'Carol' });
     });
@@ -152,10 +151,16 @@ describe('useAddressbook', () => {
   // each with its own mounted hook.
   it('shows a contact saved by one mounted hook in every other one', async () => {
     const adapter = makeAdapter();
-    const list = renderHook(() => useAddressbook({ networkAdapter: adapter }));
+    const loadingSeen: boolean[] = [];
+    const list = renderHook(() => {
+      const book = useAddressbook({ networkAdapter: adapter });
+      loadingSeen.push(book[0].isLoading);
+      return book;
+    });
     const form = renderHook(() => useAddressbook({ networkAdapter: adapter }));
     await waitFor(() => expect(list.result.current[0].isLoading).toBe(false));
     await waitFor(() => expect(form.result.current[0].isLoading).toBe(false));
+    loadingSeen.length = 0;
 
     await act(async () => {
       await form.result.current[1].addContact(CONTACT_INPUT);
@@ -164,8 +169,72 @@ describe('useAddressbook', () => {
     await waitFor(() =>
       expect(list.result.current[0].contacts.map((c) => c.name)).toEqual(['Alice'])
     );
-    // The list was never empty-and-loading in between: it just gained a row.
-    expect(list.result.current[0].isLoading).toBe(false);
+    // No render of the list showed the loading state: it just gained a row.
+    expect(loadingSeen).not.toContain(true);
+  });
+
+  it('leaves the error state when a save elsewhere makes the list readable', async () => {
+    await setStorageItem(STORAGE_KEYS.CONTACTS, [STORED]);
+    const getNetwork = vi
+      .fn<NetworkAdapter['getNetwork']>()
+      .mockRejectedValueOnce(new Error('adapter down'))
+      .mockResolvedValue(SOLANA_NETWORK);
+    const failingOnce = makeAdapter(getNetwork);
+    const working = makeAdapter();
+    const list = renderHook(() => useAddressbook({ networkAdapter: failingOnce }));
+    const form = renderHook(() => useAddressbook({ networkAdapter: working }));
+    await waitFor(() => expect(list.result.current[0].isError).toBe(true));
+    await waitFor(() => expect(form.result.current[0].isLoading).toBe(false));
+
+    await act(async () => {
+      await form.result.current[1].addContact(CONTACT_INPUT);
+    });
+
+    await waitFor(() => expect(list.result.current[0].contacts).toHaveLength(2));
+    expect(list.result.current[0].isError).toBe(false);
+  });
+
+  it('keeps the list on screen when the read after a save elsewhere fails', async () => {
+    await setStorageItem(STORAGE_KEYS.CONTACTS, [STORED]);
+    const getNetwork = vi
+      .fn<NetworkAdapter['getNetwork']>()
+      .mockResolvedValueOnce(SOLANA_NETWORK)
+      .mockRejectedValueOnce(new Error('adapter down'))
+      .mockResolvedValue(SOLANA_NETWORK);
+    const failingSecond = makeAdapter(getNetwork);
+    const working = makeAdapter();
+    const list = renderHook(() => useAddressbook({ networkAdapter: failingSecond }));
+    const form = renderHook(() => useAddressbook({ networkAdapter: working }));
+    await waitFor(() => expect(list.result.current[0].contacts).toHaveLength(1));
+    await waitFor(() => expect(form.result.current[0].isLoading).toBe(false));
+
+    await act(async () => {
+      await form.result.current[1].addContact(CONTACT_INPUT);
+    });
+
+    await waitFor(() => expect(getNetwork).toHaveBeenCalledTimes(2));
+    await act(async () => {});
+    expect(list.result.current[0].contacts.map((c) => c.name)).toEqual(['Bob']);
+    expect(list.result.current[0].isError).toBe(false);
+  });
+
+  it('keeps both changes when two hooks write at the same moment', async () => {
+    await setStorageItem(STORAGE_KEYS.CONTACTS, [STORED]);
+    const adapter = makeAdapter();
+    const list = renderHook(() => useAddressbook({ networkAdapter: adapter }));
+    const form = renderHook(() => useAddressbook({ networkAdapter: adapter }));
+    await waitFor(() => expect(list.result.current[0].isLoading).toBe(false));
+    await waitFor(() => expect(form.result.current[0].isLoading).toBe(false));
+
+    await act(async () => {
+      await Promise.all([
+        list.result.current[1].removeContact(STORED.address),
+        form.result.current[1].addContact(CONTACT_INPUT),
+      ]);
+    });
+
+    const stored = await getStorageItem<StoredAddress[]>(STORAGE_KEYS.CONTACTS);
+    expect(stored?.map((c) => c.name)).toEqual(['Alice']);
   });
 
   it('keeps a contact saved elsewhere when a hook that loaded earlier writes', async () => {
