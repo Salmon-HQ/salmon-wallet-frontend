@@ -97,6 +97,11 @@ this suite's answer to the web and extension suites' `isBackendUp()`: Maestro
 has no per-flow skip, so the gate lives in the runner and stops the whole run
 instead. Fund prerequisites are still checked by hand.
 
+`flows/smoke/swap/quote.yaml` is the one flow that reads mainnet funds: Swap
+exists on mainnet only, so Wallet A needs 0.01 SOL plus fees there. It stops at
+the review and never confirms. `run.sh` refuses it, and the smoke suite that
+includes it, on a backend that does not offer Swap to the platform under test.
+
 ## When extending the suite
 
 1. Decide smoke vs action by whether the flow modifies persistent or

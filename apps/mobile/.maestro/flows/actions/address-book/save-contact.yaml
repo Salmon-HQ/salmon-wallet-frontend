@@ -6,8 +6,9 @@ appId: io.salmonwallet.app
 - tapOn:
     id: 'address-book-label-input'
 - inputText: 'Wallet B'
+# The address field is the shared recipient input, which keeps its own id.
 - tapOn:
-    id: 'address-book-address-input'
+    id: 'send-recipient-input'
 - inputText: ${MAESTRO_SALMON_TEST_WALLET_B_ADDR}
 # Save stays disabled until the async address validation resolves. Tapping it
 # straight after inputText is a no-op, and the contact is silently not saved.

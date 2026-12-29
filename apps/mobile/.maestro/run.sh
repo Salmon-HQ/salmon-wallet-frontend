@@ -247,6 +247,31 @@ else
   ok "$FIXTURE_OUT"
 fi
 
+# ------------------------------------------------------------------- swap ----
+# A backend that does not offer Swap leaves it out of the catalogue, and the
+# Swap flow then fails on a selector. A local backend knows no country and
+# refuses Swap until it is started with AVAILABILITY_COUNTRY_OVERRIDE.
+# The smoke suite includes the Swap flow, so it needs such a backend whole.
+SWAP=0
+for arg in ${PASSTHROUGH[@]+"${PASSTHROUGH[@]}"}; do
+  case "$arg" in
+    *smoke/swap* | *suites/smoke* | *flows/smoke | *flows/smoke/ | *flows | *flows/) SWAP=1 ;;
+  esac
+done
+if [[ $SWAP -eq 1 ]]; then
+  SWAP_URL="$API_URL/local/v1/solana-mainnet/powerups/availability"
+  # The backend answers per platform, and reads a missing header as iOS.
+  AVAILABILITY=$(curl -s --max-time 10 -H "X-Salmon-Platform: $PLATFORM" "$SWAP_URL" 2>/dev/null || true)
+  case "$AVAILABILITY" in
+    *'"id":"swap","enabled":true'*) ok "backend offers Swap on $PLATFORM" ;;
+    *'"id":"swap","enabled":false'*)
+      die "this backend does not offer Swap on $PLATFORM, which the Swap flow needs.
+    Start the local backend with AVAILABILITY_COUNTRY_OVERRIDE=AR."
+      ;;
+    *) die "could not read whether this backend offers Swap: $SWAP_URL" ;;
+  esac
+fi
+
 # ----------------------------------------------------------------- faults ----
 # A flow under flows/faults makes one backend request fail and asserts what the
 # screen says. That needs the fault proxy between the app and the backend: with
