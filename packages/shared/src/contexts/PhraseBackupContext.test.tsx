@@ -95,6 +95,23 @@ function setup(active: Account | undefined) {
   return renderHook(() => usePhraseBackup(), { wrapper: Wrapper });
 }
 
+/** The same provider over a wallet the test can lock and unlock. */
+function setupLockable(active: Account) {
+  const state = { activeAccount: active, locked: false };
+  const view = renderHook(() => usePhraseBackup(), {
+    wrapper: ({ children }: { children: React.ReactNode }) => (
+      <AccountsContext.Provider value={[{ ...state }, {}] as unknown as AccountsContextValue}>
+        <PhraseBackupProvider>{children}</PhraseBackupProvider>
+      </AccountsContext.Provider>
+    ),
+  });
+  const setLocked = (locked: boolean) => {
+    state.locked = locked;
+    view.rerender();
+  };
+  return { result: view.result, setLocked };
+}
+
 describe('PhraseBackupProvider', () => {
   beforeEach(() => {
     if (!isStorageInitialized()) {
@@ -151,14 +168,7 @@ describe('PhraseBackupProvider', () => {
 
   it('does not sign when the wallet locks while the sheet is open', async () => {
     await setStorageItem(STORAGE_KEYS.UNCONFIRMED_PHRASES, ['new']);
-    const state = { activeAccount: wallet('new'), locked: false };
-    const { result, rerender } = renderHook(() => usePhraseBackup(), {
-      wrapper: ({ children }: { children: React.ReactNode }) => (
-        <AccountsContext.Provider value={[{ ...state }, {}] as unknown as AccountsContextValue}>
-          <PhraseBackupProvider>{children}</PhraseBackupProvider>
-        </AccountsContext.Provider>
-      ),
-    });
+    const { result, setLocked } = setupLockable(wallet('new'));
     await waitFor(() => expect(result.current.needsBackup).toBe(true));
 
     let signed: Promise<boolean> = Promise.resolve(true);
@@ -167,17 +177,49 @@ describe('PhraseBackupProvider', () => {
     });
     await waitFor(() => expect(result.current.sheet).not.toBeNull());
 
-    state.locked = true;
-    rerender();
+    setLocked(true);
 
     await expect(signed).resolves.toBe(false);
     expect(result.current.sheet).toBeNull();
 
     // Unlocking brings back neither the sheet nor the flow that waited on it.
-    state.locked = false;
-    rerender();
+    setLocked(false);
     expect(result.current.sheet).toBeNull();
     expect(await getStorageItem(STORAGE_KEYS.UNCONFIRMED_PHRASES)).toEqual(['new']);
+  });
+
+  it('does not open the sheet when the wallet locks while the check is still reading', async () => {
+    await setStorageItem(STORAGE_KEYS.UNCONFIRMED_PHRASES, ['new']);
+    const { result, setLocked } = setupLockable(wallet('new'));
+    await waitFor(() => expect(result.current.needsBackup).toBe(true));
+
+    const held = new Promise<() => void>((reached) => {
+      readGate.key = STORAGE_KEYS.UNCONFIRMED_PHRASES;
+      readGate.reached = reached;
+    });
+    let signed: Promise<boolean> = Promise.resolve(true);
+    act(() => {
+      signed = result.current.requireBackup();
+    });
+    const release = await held;
+    setLocked(true);
+    // Unlocked again before the read answers: the flow still belongs to the session that ended.
+    setLocked(false);
+    await act(async () => release());
+
+    await expect(signed).resolves.toBe(false);
+    expect(result.current.sheet).toBeNull();
+  });
+
+  it('answers no flow while the wallet is locked, whether or not a check is due', async () => {
+    const { result, setLocked } = setupLockable(wallet('imported'));
+    setLocked(true);
+
+    await expect(result.current.requireBackup()).resolves.toBe(false);
+    expect(result.current.sheet).toBeNull();
+
+    setLocked(false);
+    await expect(result.current.requireBackup()).resolves.toBe(true);
   });
 
   it('stays confirmed when a read started before the confirmation answers after it', async () => {

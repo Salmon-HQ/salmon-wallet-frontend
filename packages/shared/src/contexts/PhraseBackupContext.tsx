@@ -111,20 +111,31 @@ export function PhraseBackupProvider({ children }: { children: ReactNode }) {
     resolve?.(confirmed);
   }, []);
 
-  // A lock ends the session the waiting flow belongs to: the screen that asked
-  // is gone, so the flow is answered as not confirmed and the sheet closes.
+  // A lock ends the session a flow belongs to: the screen that asked is gone,
+  // so a flow that waits is answered as not confirmed and the sheet closes.
+  // Refs, because the flows hold a `requireBackup` from before the lock.
   const locked = accounts?.locked;
+  const lockedNow = useRef(false);
+  const locks = useRef(0);
   useEffect(() => {
-    if (locked) settle(false);
+    lockedNow.current = !!locked;
+    if (!locked) return;
+    locks.current += 1;
+    settle(false);
   }, [locked, settle]);
 
   const requireBackup = useCallback(async () => {
+    // Nothing signs while locked, whether or not a check is due.
+    if (lockedNow.current) return false;
     if (!wallet || !getAccountMnemonic(activeAccount)) return true;
+    const session = locks.current;
     // Read again rather than trust state: Android's dApp sheet is a second
     // React root with its own provider, and the check may have passed there.
     const started = generation.current;
     const stored = await getStorageItem<string[]>(STORAGE_KEYS.UNCONFIRMED_PHRASES);
     const ids = Array.isArray(stored) ? stored : [];
+    // Locked during the read, even if unlocked again since: not this session's flow.
+    if (locks.current !== session) return false;
     if (generation.current === started) setUnconfirmed(ids);
     if (!ids.includes(wallet)) return true;
     // One sheet at a time: a second request answers the first as not confirmed.
