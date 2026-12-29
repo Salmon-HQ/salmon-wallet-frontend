@@ -17,8 +17,10 @@ All notable, user-visible changes to the wallet apps are recorded here, newest f
 - If the payment expires before you confirm, Salmon asks the merchant for a new one and shows it again if anything changed.
 - Watch-only accounts cannot pay a payment link.
 - Fixed: amounts and fees on payment and dApp reviews used a period as the decimal separator in Spanish.
+- When prices cannot be loaded, the total shows a dash with "Prices unavailable right now" under it, on Home and on the wallets screen, instead of a total of zero.
+- Fixed: a contact saved in the address book appears in the list at once, and an address book screen opened earlier no longer overwrites it.
 
-## extension 0.19.0 — unreleased
+## extension 0.19.0 — 2026-12-29
 
 - Balances can be shown in 45 currencies, up from 15, including the Czech koruna, Polish złoty, Swedish krona and Argentine peso.
 - Each currency's symbol sits where its own country writes it: 1,234.50 Kč, CHF 1,234.50, €1,234.50.
@@ -33,6 +35,8 @@ All notable, user-visible changes to the wallet apps are recorded here, newest f
 - If the payment expires before you confirm, Salmon asks the merchant for a new one and shows it again if anything changed.
 - Watch-only accounts cannot pay a payment link.
 - Fixed: amounts and fees on payment and dApp reviews used a period as the decimal separator in Spanish.
+- When prices cannot be loaded, the total shows a dash with "Prices unavailable right now" under it, on Home and on the wallets screen, instead of a total of zero.
+- Fixed: a contact saved in the address book appears in the list at once, and an address book screen opened earlier no longer overwrites it.
 - The extension can pay only merchants whose site accepts requests from other websites (CORS); mobile has no such limit.
 
 ## extension 0.18.0 — 2026-10-28
