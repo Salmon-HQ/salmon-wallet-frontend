@@ -42,7 +42,8 @@ export interface UseWalletsScreenResult {
   isIncluded: (walletId: string) => boolean;
   includedCount: number;
   families: WalletFamily<Account>[];
-  aggregated: number;
+  /** `undefined` while an included wallet's total is unknown for lack of prices. */
+  aggregated: number | undefined;
   /** True when an included wallet's staked amount came without a price. */
   stakingUnpriced: boolean;
   /** An included wallet's balance came without prices, so the total leaves it out. */
@@ -103,14 +104,17 @@ export function useWalletsScreen({
 
   const families = useMemo(() => groupWalletFamilies(accounts), [accounts]);
 
+  // A sum that counted an unpriced wallet as zero would read as a real total.
   const aggregated = useMemo(
     () =>
-      sumIncludedTotals(
-        accounts.map((a) => a.id),
-        excludedFromTotal,
-        totals
-      ),
-    [accounts, excludedFromTotal, totals]
+      pricesUnavailable
+        ? undefined
+        : sumIncludedTotals(
+            accounts.map((a) => a.id),
+            excludedFromTotal,
+            totals
+          ),
+    [accounts, excludedFromTotal, totals, pricesUnavailable]
   );
 
   const toggleInclude = useCallback(

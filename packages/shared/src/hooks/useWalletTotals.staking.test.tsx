@@ -90,6 +90,19 @@ describe('useWalletTotals', () => {
     expect(result.current.unpriced).toEqual(['a']);
   });
 
+  it('names the wallets whose balance came without prices, and gives them no total', async () => {
+    vi.mocked(fetchBalanceForAccount).mockResolvedValueOnce({ items: [] } as never);
+
+    const { result } = renderHook(
+      () => useWalletTotals({ accounts: [wallet('a', 'Addr')], networkId: 'solana-mainnet' }),
+      { wrapper }
+    );
+
+    await waitFor(() => expect(result.current.withoutPrices).toEqual(['a']));
+    await waitFor(() => expect(result.current.loading).toBe(false));
+    expect(result.current.totals.a).toBeUndefined();
+  });
+
   it('keeps the liquid total when a stake read fails', async () => {
     vi.mocked(getStakeAccounts).mockRejectedValue(new Error('500'));
     vi.mocked(getSkrStake).mockRejectedValue(new Error('500'));
