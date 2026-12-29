@@ -21,7 +21,7 @@ vi.mock('./useBalance', () => ({
   useBalance: () => ({ hiddenBalance: false, toggleHidden: vi.fn() }),
 }));
 vi.mock('./useTotalNote', () => ({
-  useTotalNote: (staking: boolean, prices: boolean) => (prices ? 'no prices' : undefined),
+  useTotalNote: (_staking: boolean, prices: boolean) => (prices ? 'no prices' : undefined),
 }));
 vi.mock('./useWalletTotals', () => ({
   useWalletTotals: ({ accounts }: { accounts: { id: string }[] }) => ({
