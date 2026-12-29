@@ -35,7 +35,11 @@ const PROPOSAL: TransactionProposal = {
   pending: { kind: 'send', summary: '1 SOL → 200 USDC' },
 };
 
-function setup(signProposal: ReturnType<typeof vi.fn>, backupPasses: () => boolean) {
+function setup(
+  signProposal: ReturnType<typeof vi.fn>,
+  backupPasses: () => boolean | Promise<boolean>,
+  proposal: TransactionProposal = PROPOSAL
+) {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   const requireBackup = vi.fn(async () => backupPasses());
   const backup = { requireBackup } as unknown as PhraseBackupValue;
@@ -56,7 +60,7 @@ function setup(signProposal: ReturnType<typeof vi.fn>, backupPasses: () => boole
   );
   let settled = false;
   act(() => {
-    void view.result.current.ctx.requestSignature(PROPOSAL).then(
+    void view.result.current.ctx.requestSignature(proposal).then(
       () => (settled = true),
       () => (settled = true)
     );
@@ -102,6 +106,30 @@ describe('SignatureRequestProvider inside the wallet', () => {
         status: 'confirmed',
       }),
     ]);
+  });
+
+  it('signs nothing when the proposal expires during the phrase check, and keeps the review', async () => {
+    const expiresAt = new Date(Date.now() + 60_000).toISOString();
+    const signProposal = vi.fn(async () => ({ signature: 'sig-1' }));
+    const now = vi.spyOn(Date, 'now');
+    const { view, isSettled } = setup(
+      signProposal,
+      () => {
+        // The check outlasts the quote.
+        now.mockReturnValue(Date.parse(expiresAt) + 1);
+        return true;
+      },
+      { ...PROPOSAL, expiresAt }
+    );
+
+    await act(async () => {
+      await view.result.current.ctx.confirm();
+    });
+    now.mockRestore();
+
+    expect(signProposal).not.toHaveBeenCalled();
+    expect(view.result.current.ctx.pending?.phase).toBe('review');
+    expect(isSettled()).toBe(false);
   });
 
   it('reports a transaction whose outcome is unknown as still pending, under its signature', async () => {
