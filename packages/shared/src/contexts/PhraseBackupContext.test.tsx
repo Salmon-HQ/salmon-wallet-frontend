@@ -213,8 +213,11 @@ describe('PhraseBackupProvider', () => {
 
   it('answers no flow while the wallet is locked, whether or not a check is due', async () => {
     const { result, setLocked } = setupLockable(wallet('imported'));
+    // A flow holds the function it was given before the lock.
+    const heldByFlow = result.current.requireBackup;
     setLocked(true);
 
+    await expect(heldByFlow()).resolves.toBe(false);
     await expect(result.current.requireBackup()).resolves.toBe(false);
     expect(result.current.sheet).toBeNull();
 
