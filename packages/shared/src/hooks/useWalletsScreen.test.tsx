@@ -20,6 +20,9 @@ vi.mock('./useUserConfig', () => ({
 vi.mock('./useBalance', () => ({
   useBalance: () => ({ hiddenBalance: false, toggleHidden: vi.fn() }),
 }));
+vi.mock('./useTotalNote', () => ({
+  useTotalNote: (staking: boolean, prices: boolean) => (prices ? 'no prices' : undefined),
+}));
 vi.mock('./useWalletTotals', () => ({
   useWalletTotals: ({ accounts }: { accounts: { id: string }[] }) => ({
     totals: Object.fromEntries(accounts.map((a, i) => [a.id, (i + 1) * 10])),
@@ -69,12 +72,12 @@ describe('useWalletsScreen', () => {
       ).result.current;
 
     expect(render().aggregated).toBeUndefined();
-    expect(render().pricesUnavailable).toBe(true);
+    expect(render().totalNote).toBe('no prices');
 
     // Left out of the total by the user, it no longer makes the total unknown.
     excludedFromTotal = ['b'];
     expect(render().aggregated).toBe(10);
-    expect(render().pricesUnavailable).toBe(false);
+    expect(render().totalNote).toBeUndefined();
   });
 
   it('groups a derived wallet under its parent', () => {

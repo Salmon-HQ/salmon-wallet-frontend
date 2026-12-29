@@ -22,6 +22,7 @@ import { useCallback, useMemo } from 'react';
 import { getAccountMnemonic, groupWalletFamilies, type WalletFamily } from '../utils';
 import type { Account, ActiveBlockchainAccount, NetworkId } from '../types';
 import { useBalance } from './useBalance';
+import { useTotalNote } from './useTotalNote';
 import { useUserConfig } from './useUserConfig';
 import { sumIncludedTotals, useWalletTotals } from './useWalletTotals';
 
@@ -44,10 +45,8 @@ export interface UseWalletsScreenResult {
   families: WalletFamily<Account>[];
   /** `undefined` while an included wallet's total is unknown for lack of prices. */
   aggregated: number | undefined;
-  /** True when an included wallet's staked amount came without a price. */
-  stakingUnpriced: boolean;
-  /** An included wallet's balance came without prices, so the total leaves it out. */
-  pricesUnavailable: boolean;
+  /** The lines under the total that say what it leaves out, if anything. */
+  totalNote: string | undefined;
   /**
    * Toggles a wallet's inclusion, unless it is the last included one — the
    * total can never be empty. Returns `true` when refused, so the caller
@@ -99,6 +98,7 @@ export function useWalletsScreen({
 
   const stakingUnpriced = unpriced.some(isIncluded);
   const pricesUnavailable = withoutPrices.some(isIncluded);
+  const totalNote = useTotalNote(stakingUnpriced, pricesUnavailable);
 
   const includedCount = accounts.filter((a) => isIncluded(a.id)).length;
 
@@ -136,8 +136,7 @@ export function useWalletsScreen({
     includedCount,
     families,
     aggregated,
-    stakingUnpriced,
-    pricesUnavailable,
+    totalNote,
     toggleInclude,
   };
 }

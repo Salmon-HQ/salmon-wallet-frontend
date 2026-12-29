@@ -63,6 +63,7 @@ vi.mock('../../../../shared/src/hooks/useBalance', () => ({
 vi.mock('../../../../shared/src/hooks/useUserConfig', () => ({
   useUserConfig: () => ({ excludedFromTotal: [OTHER_ID], setIncludedInTotal }),
 }));
+vi.mock('../../../../shared/src/hooks/useTotalNote', () => ({ useTotalNote: () => undefined }));
 vi.mock('../../../../shared/src/hooks/useWalletTotals', () => ({
   useWalletTotals: () => ({
     totals: { [PARENT_ID]: 10, [CHILD_ID]: 5, [OTHER_ID]: 100 },

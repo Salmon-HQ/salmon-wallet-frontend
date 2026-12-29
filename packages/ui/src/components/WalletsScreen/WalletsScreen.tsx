@@ -27,7 +27,6 @@ import {
   tabularNums,
   useAccountsContext,
   useCurrencyContext,
-  useTotalNote,
   useWalletsScreen,
   useWalletCardDerived,
   type Account,
@@ -93,8 +92,7 @@ export function WalletsScreen({
     includedCount,
     families,
     aggregated,
-    stakingUnpriced,
-    pricesUnavailable,
+    totalNote,
     toggleInclude,
   } = useWalletsScreen({
     accounts,
@@ -102,7 +100,6 @@ export function WalletsScreen({
     activeBlockchainAccount,
     includeSpam: showUnverifiedTokens,
   });
-  const totalNote = useTotalNote(stakingUnpriced, pricesUnavailable);
 
   const [keepOneNotice, setKeepOneNotice] = useState(false);
 
