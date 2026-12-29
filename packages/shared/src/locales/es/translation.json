@@ -895,6 +895,7 @@
   },
   "home": {
     "unnamed_account": "Cuenta",
+    "prices_unavailable": "Precios no disponibles por el momento",
     "tabs": {
       "order": {
         "title": "Ordená las pestañas",

@@ -30,6 +30,7 @@ function makeBalanceState(overrides: Record<string, any> = {}) {
     nativeAmount: undefined,
     changePercent: undefined,
     changeAmount: undefined,
+    pricesUnavailable: false,
     loading: false,
     refreshing: false,
     hasData: false,

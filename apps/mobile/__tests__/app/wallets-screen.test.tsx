@@ -120,8 +120,15 @@ const mockExcluded: string[] = [];
 jest.mock('../../../../packages/shared/src/hooks/useUserConfig', () => ({
   useUserConfig: () => ({ excludedFromTotal: mockExcluded, setIncludedInTotal: jest.fn() }),
 }));
+jest.mock('../../../../packages/shared/src/hooks/useTotalNote', () => ({
+  useTotalNote: () => undefined,
+}));
 jest.mock('../../../../packages/shared/src/hooks/useWalletTotals', () => ({
-  useWalletTotals: () => ({ totals: { w1: 10, w2: 5, w3: 3 }, unpriced: [] }),
+  useWalletTotals: () => ({
+    totals: { w1: 10, w2: 5, w3: 3 },
+    unpriced: [],
+    withoutPrices: [],
+  }),
   sumIncludedTotals: () => 18,
 }));
 

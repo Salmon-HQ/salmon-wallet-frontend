@@ -22,6 +22,7 @@ import { useCallback, useMemo } from 'react';
 import { getAccountMnemonic, groupWalletFamilies, type WalletFamily } from '../utils';
 import type { Account, ActiveBlockchainAccount, NetworkId } from '../types';
 import { useBalance } from './useBalance';
+import { useTotalNote } from './useTotalNote';
 import { useUserConfig } from './useUserConfig';
 import { sumIncludedTotals, useWalletTotals } from './useWalletTotals';
 
@@ -42,9 +43,10 @@ export interface UseWalletsScreenResult {
   isIncluded: (walletId: string) => boolean;
   includedCount: number;
   families: WalletFamily<Account>[];
-  aggregated: number;
-  /** True when an included wallet's staked amount came without a price. */
-  stakingUnpriced: boolean;
+  /** `undefined` while an included wallet's total is unknown for lack of prices. */
+  aggregated: number | undefined;
+  /** The lines under the total that say what it leaves out, if anything. */
+  totalNote: string | undefined;
   /**
    * Toggles a wallet's inclusion, unless it is the last included one — the
    * total can never be empty. Returns `true` when refused, so the caller
@@ -83,7 +85,7 @@ export function useWalletsScreen({
     skip: true,
   });
 
-  const { totals, unpriced } = useWalletTotals({
+  const { totals, unpriced, withoutPrices } = useWalletTotals({
     accounts,
     networkId: (networkId ?? undefined) as NetworkId | undefined,
     includeSpam,
@@ -95,19 +97,24 @@ export function useWalletsScreen({
   );
 
   const stakingUnpriced = unpriced.some(isIncluded);
+  const pricesUnavailable = withoutPrices.some(isIncluded);
+  const totalNote = useTotalNote(stakingUnpriced, pricesUnavailable);
 
   const includedCount = accounts.filter((a) => isIncluded(a.id)).length;
 
   const families = useMemo(() => groupWalletFamilies(accounts), [accounts]);
 
+  // A sum that counted an unpriced wallet as zero would read as a real total.
   const aggregated = useMemo(
     () =>
-      sumIncludedTotals(
-        accounts.map((a) => a.id),
-        excludedFromTotal,
-        totals
-      ),
-    [accounts, excludedFromTotal, totals]
+      pricesUnavailable
+        ? undefined
+        : sumIncludedTotals(
+            accounts.map((a) => a.id),
+            excludedFromTotal,
+            totals
+          ),
+    [accounts, excludedFromTotal, totals, pricesUnavailable]
   );
 
   const toggleInclude = useCallback(
@@ -129,7 +136,7 @@ export function useWalletsScreen({
     includedCount,
     families,
     aggregated,
-    stakingUnpriced,
+    totalNote,
     toggleInclude,
   };
 }

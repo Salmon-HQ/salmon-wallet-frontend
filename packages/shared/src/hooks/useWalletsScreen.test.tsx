@@ -12,6 +12,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const setIncludedInTotal = vi.fn(() => Promise.resolve());
 let excludedFromTotal: string[] = [];
+let withoutPrices: string[] = [];
 
 vi.mock('./useUserConfig', () => ({
   useUserConfig: () => ({ excludedFromTotal, setIncludedInTotal }),
@@ -19,10 +20,14 @@ vi.mock('./useUserConfig', () => ({
 vi.mock('./useBalance', () => ({
   useBalance: () => ({ hiddenBalance: false, toggleHidden: vi.fn() }),
 }));
+vi.mock('./useTotalNote', () => ({
+  useTotalNote: (_staking: boolean, prices: boolean) => (prices ? 'no prices' : undefined),
+}));
 vi.mock('./useWalletTotals', () => ({
   useWalletTotals: ({ accounts }: { accounts: { id: string }[] }) => ({
     totals: Object.fromEntries(accounts.map((a, i) => [a.id, (i + 1) * 10])),
     unpriced: [],
+    withoutPrices,
   }),
   sumIncludedTotals: (walletIds: string[], excluded: string[], totals: Record<string, number>) =>
     walletIds.reduce((sum, id) => (excluded.includes(id) ? sum : sum + (totals[id] ?? 0)), 0),
@@ -36,6 +41,7 @@ const account = (id: string, over: Record<string, unknown> = {}) =>
 describe('useWalletsScreen', () => {
   beforeEach(() => {
     excludedFromTotal = [];
+    withoutPrices = [];
     vi.clearAllMocks();
   });
 
@@ -51,6 +57,27 @@ describe('useWalletsScreen', () => {
     // totals: a=10, b=20
     expect(result.current.aggregated).toBe(30);
     expect(result.current.includedCount).toBe(2);
+  });
+
+  it('has no aggregated total while an included wallet came without prices', () => {
+    withoutPrices = ['b'];
+    const render = () =>
+      renderHook(() =>
+        useWalletsScreen({
+          accounts: [account('a'), account('b')],
+          networkId: 'solana-mainnet',
+          activeBlockchainAccount: {},
+          includeSpam: false,
+        })
+      ).result.current;
+
+    expect(render().aggregated).toBeUndefined();
+    expect(render().totalNote).toBe('no prices');
+
+    // Left out of the total by the user, it no longer makes the total unknown.
+    excludedFromTotal = ['b'];
+    expect(render().aggregated).toBe(10);
+    expect(render().totalNote).toBeUndefined();
   });
 
   it('groups a derived wallet under its parent', () => {

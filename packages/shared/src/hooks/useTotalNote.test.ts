@@ -22,4 +22,10 @@ describe('useTotalNote', () => {
     expect(useTotalNote(false)).toBe('settings.currency_rates_unavailable');
     expect(useTotalNote(true)).toBe('settings.currency_rates_unavailable\nstaking.unpriced_total');
   });
+
+  it('says the prices are missing when the total itself came without them', () => {
+    currency.isFallback = false;
+    expect(useTotalNote(false, true)).toBe('home.prices_unavailable');
+    expect(useTotalNote(true, true)).toBe('home.prices_unavailable\nstaking.unpriced_total');
+  });
 });

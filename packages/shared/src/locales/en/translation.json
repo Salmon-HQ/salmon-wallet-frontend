@@ -895,6 +895,7 @@
   },
   "home": {
     "unnamed_account": "Account",
+    "prices_unavailable": "Prices unavailable right now",
     "tabs": {
       "order": {
         "title": "Arrange tabs",
