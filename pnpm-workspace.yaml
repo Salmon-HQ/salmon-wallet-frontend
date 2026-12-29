@@ -31,7 +31,13 @@ blockExoticSubdeps: true
 # inside react-native-svg, reached only by the SvgCss, SvgUri and SvgXml
 # components, which no app uses. Review this the day an app renders an SVG it
 # did not ship, and drop it once both users take domutils 4.1.
+#
+# The last two are node-forge, reached only through Expo's build tooling. The
+# one release that fixes both, 1.5.0, is younger than minimumReleaseAge above
+# until 2027-01-03: issue #401 raises the override and removes them that day.
 auditConfig:
   ignoreGhsas:
     - GHSA-42h4-gpjh-8xhf
     - GHSA-67qx-9g9r-35qr
+    - GHSA-9qhm-wq3j-j774
+    - GHSA-q5xr-2c22-5qfr
