@@ -19,6 +19,26 @@ All notable, user-visible changes to the wallet apps are recorded here, newest f
 - Fixed: amounts and fees on payment and dApp reviews used a period as the decimal separator in Spanish.
 - When prices cannot be loaded, the total shows a dash with "Prices unavailable right now" under it, on Home and on the wallets screen, instead of a total of zero.
 - Fixed: a contact saved in the address book appears in the list at once, and an address book screen opened earlier no longer overwrites it.
+- Home can fold the Solana token list: Settings sets how many tokens to show and a minimum value, and the rest sit behind "Show more". SOL always stays visible.
+- Setting up a wallet from a recovery phrase asks "Solana + Bitcoin" or "Solana only". Settings can turn Bitcoin on or off later; turning it off hides Bitcoin and leaves its funds in the wallet.
+- A wallet save that fails or is interrupted leaves your wallets as they were, a retry stores the wallet once, and adding a wallet the device already holds is refused.
+- If Salmon cannot read the saved wallets it says so and offers Reset, instead of a generic error.
+- A dApp request with several transactions lists each one with what it does or is able to move, and shows the fee of all of them.
+- The total says what it leaves out: when exchange rates could not be loaded, and when a staked amount has no price. It waits for the staking amounts instead of jumping, and a failed refresh keeps the exchange rates already held.
+- Powerups: Home says when it could not check them and offers a retry, keeps the last answer when a request fails, and gives a region that could not be checked its own notice. A Powerup that could not be saved says so.
+- SKR staking says when rewards, the price or a refresh could not be loaded, and uses one price for the header and the staked amounts. Fixed: the per-day estimate was taken from the yearly rate without compounding.
+- Payments: a payment above the requested amount settles the request, a late payment is marked as late, and a request that expires while the list is open reads as expired.
+- Solana Pay: the merchant row leads with the site's domain and words the name as the merchant's own claim, your address goes to the merchant only after Continue, and each step of preparing a payment gives up after 20 seconds.
+- The NFT grid says how many NFTs are hidden as spam and shows them on request.
+- Transaction previews show a ticker only for verified tokens.
+- Bitcoin: Max leaves the fee out of the amount it fills, change too small for the network to relay goes to the fee, a relay that is rate-limited or times out falls back to a second one, and a send whose outcome the network cannot confirm is shown as unknown rather than failed.
+- Pressing Confirm twice on a send sends once.
+- The recovery-phrase check closes when the wallet locks.
+- A recipient typed as `alice.SOL` resolves like `alice.sol`.
+- Fixed: a history page whose transactions were all filtered as spam showed as an empty history.
+- Fixed: test networks showed a mainnet price on the token detail.
+- Sharing a transaction links to the explorer of its own chain.
+- The required-update screen ignores a minimum version more than one major version ahead of the installed app.
 
 ## extension 0.19.0 — 2026-12-29
 
@@ -37,6 +57,26 @@ All notable, user-visible changes to the wallet apps are recorded here, newest f
 - Fixed: amounts and fees on payment and dApp reviews used a period as the decimal separator in Spanish.
 - When prices cannot be loaded, the total shows a dash with "Prices unavailable right now" under it, on Home and on the wallets screen, instead of a total of zero.
 - Fixed: a contact saved in the address book appears in the list at once, and an address book screen opened earlier no longer overwrites it.
+- Home can fold the Solana token list: Settings sets how many tokens to show and a minimum value, and the rest sit behind "Show more". SOL always stays visible.
+- Setting up a wallet from a recovery phrase asks "Solana + Bitcoin" or "Solana only". Settings can turn Bitcoin on or off later; turning it off hides Bitcoin and leaves its funds in the wallet.
+- A wallet save that fails or is interrupted leaves your wallets as they were, a retry stores the wallet once, and adding a wallet the device already holds is refused.
+- If Salmon cannot read the saved wallets it says so and offers Reset, instead of a generic error.
+- A dApp request with several transactions lists each one with what it does or is able to move, and shows the fee of all of them.
+- The total says what it leaves out: when exchange rates could not be loaded, and when a staked amount has no price. It waits for the staking amounts instead of jumping, and a failed refresh keeps the exchange rates already held.
+- Powerups: Home says when it could not check them and offers a retry, keeps the last answer when a request fails, and gives a region that could not be checked its own notice. A Powerup that could not be saved says so.
+- SKR staking says when rewards, the price or a refresh could not be loaded, and uses one price for the header and the staked amounts. Fixed: the per-day estimate was taken from the yearly rate without compounding.
+- Payments: a payment above the requested amount settles the request, a late payment is marked as late, and a request that expires while the list is open reads as expired.
+- Solana Pay: the merchant row leads with the site's domain and words the name as the merchant's own claim, your address goes to the merchant only after Continue, and each step of preparing a payment gives up after 20 seconds.
+- The NFT grid says how many NFTs are hidden as spam and shows them on request.
+- Transaction previews show a ticker only for verified tokens.
+- Bitcoin: Max leaves the fee out of the amount it fills, change too small for the network to relay goes to the fee, a relay that is rate-limited or times out falls back to a second one, and a send whose outcome the network cannot confirm is shown as unknown rather than failed.
+- Pressing Confirm twice on a send sends once.
+- The recovery-phrase check closes when the wallet locks.
+- A recipient typed as `alice.SOL` resolves like `alice.sol`.
+- Fixed: a history page whose transactions were all filtered as spam showed as an empty history.
+- Fixed: test networks showed a mainnet price on the token detail.
+- The connect window warns when the site has no secure connection.
+- The sign-in window says that approving also connects the site, and an approved sign-in leaves it connected.
 - The extension can pay only merchants whose site accepts requests from other websites (CORS); mobile has no such limit.
 
 ## extension 0.18.0 — 2026-10-28
