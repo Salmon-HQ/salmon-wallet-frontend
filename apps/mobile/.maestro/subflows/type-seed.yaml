@@ -12,22 +12,42 @@ appId: io.salmonwallet.app
 # characters on a loaded emulator, the phrase stops being valid, and the flow
 # fails far from the cause. A word at a time is a short string per box.
 - evalScript: ${output.seedWords = SEED.trim().split(/\s+/); output.seedIndex = 0}
-- repeat:
-    while:
-      true: ${output.seedIndex < output.seedWords.length}
+# iOS: one tap on the first box, then every word but the last ends in a space.
+# The space is the entry's own commit gesture and moves the focus itself. A tap
+# per box raced the focus there: a word landed in the previous box (two words
+# in one, the next box empty) and the phrase stopped being valid. The last word
+# takes no space, which on the twelfth box would grow the grid to twenty-four.
+- runFlow:
+    when:
+      platform: iOS
     commands:
       - tapOn:
-          id: ${FIELD + '-' + (output.seedIndex + 1)}
-      # Typing before the tap has moved focus appends the word to the previous
-      # box (two words in one, the next box empty).
+          id: ${FIELD + '-1'}
       - waitForAnimationToEnd:
           timeout: 2000
-      - inputText: ${output.seedWords[output.seedIndex]}
-      # The keyboard covers the lower boxes; close it so the next one can be
-      # found and tapped.
-      - runFlow:
-          when:
-            platform: Android
+      - repeat:
+          while:
+            true: ${output.seedIndex < output.seedWords.length}
           commands:
+            - evalScript: "${output.seedSpace = output.seedIndex < output.seedWords.length - 1 ? ' ' : ''}"
+            - inputText: ${output.seedWords[output.seedIndex] + output.seedSpace}
+            - waitForAnimationToEnd:
+                timeout: 1000
+            - evalScript: ${output.seedIndex = output.seedIndex + 1}
+# Android: a tap per box, closing the keyboard after each word because it
+# covers the lower boxes.
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - repeat:
+          while:
+            true: ${output.seedIndex < output.seedWords.length}
+          commands:
+            - tapOn:
+                id: ${FIELD + '-' + (output.seedIndex + 1)}
+            - waitForAnimationToEnd:
+                timeout: 2000
+            - inputText: ${output.seedWords[output.seedIndex]}
             - hideKeyboard
-      - evalScript: ${output.seedIndex = output.seedIndex + 1}
+            - evalScript: ${output.seedIndex = output.seedIndex + 1}
