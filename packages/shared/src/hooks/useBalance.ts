@@ -84,6 +84,8 @@ export interface UseBalanceResult {
   nativeAmount: number | undefined;
   changePercent: number | undefined;
   changeAmount: number | undefined;
+  /** A mainnet balance is held and came without any price: the total is unknown, not zero. */
+  pricesUnavailable: boolean;
   /** True only while there is nothing to show yet (no cached balance for this key). */
   loading: boolean;
   /** True while a fetch is in flight *and* cached data is already on screen. */
@@ -286,6 +288,17 @@ function pricedByNativeCoin(balance: WalletBalance, networkId: NetworkId): Walle
   return { items, usdTotal, last24HoursChange, last24HoursChangePercent: percent };
 }
 
+/**
+ * A mainnet balance that came without any price has an unknown total. The API
+ * serves the balance unpriced when its price source fails, and summing nothing
+ * gives zero: a wallet that holds something would read as worth nothing.
+ */
+function withUnknownTotal(balance: WalletBalance): WalletBalance {
+  const priced = balance.items.some((item) => item.usdBalance !== undefined);
+  const holdsSomething = balance.items.some((item) => Number(item.amount) > 0);
+  return priced || !holdsSomething ? balance : { items: balance.items };
+}
+
 export async function fetchBalanceForAccount(
   account: BlockchainAccount,
   networkId: NetworkId,
@@ -305,7 +318,9 @@ export async function fetchBalanceForAccount(
     return fetchSolanaBalance(account as SolanaReadAccount, includeSpam);
   })();
 
-  return isMainnetNetworkId(networkId) ? balance : pricedByNativeCoin(balance, networkId);
+  return isMainnetNetworkId(networkId)
+    ? withUnknownTotal(balance)
+    : pricedByNativeCoin(balance, networkId);
 }
 
 // ============================================================================
@@ -399,6 +414,11 @@ export function useBalance({
       data === undefined ? undefined : Number.isFinite(nativeUiAmount) ? nativeUiAmount : 0,
     changePercent: data?.last24HoursChangePercent,
     changeAmount: data?.last24HoursChange,
+    pricesUnavailable:
+      data !== undefined &&
+      data.usdTotal === undefined &&
+      !!networkId &&
+      isMainnetNetworkId(networkId),
     loading: query.isPending && enabled,
     refreshing: query.isFetching && !query.isPending,
     hasData: data !== undefined,

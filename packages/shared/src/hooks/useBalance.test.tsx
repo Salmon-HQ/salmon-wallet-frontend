@@ -172,6 +172,41 @@ describe('useBalance off mainnet', () => {
     );
   }
 
+  it('says the prices are missing only for a mainnet balance held without a total', async () => {
+    // What the account answers when the API sent the balance without prices.
+    const { price, usdBalance, priceChange24h, ...held } = pricedToken.items[0];
+    const unpriced = { items: [held], usdTotal: 0, last24HoursChange: 0 };
+    const on = (networkId: string, balance: object) => {
+      const { wrapper } = makeWrapper();
+      return renderHook(
+        () =>
+          useBalance({
+            account: makeAccount(() => Promise.resolve(balance)),
+            networkId: networkId as any,
+          }),
+        { wrapper }
+      );
+    };
+
+    const mainnet = on('solana-mainnet', unpriced);
+    await waitFor(() => expect(mainnet.result.current.state).toBe('ready'));
+    expect(mainnet.result.current.usdTotal).toBeUndefined();
+    expect(mainnet.result.current.pricesUnavailable).toBe(true);
+
+    const priced = on('solana-mainnet', pricedToken);
+    await waitFor(() => expect(priced.result.current.state).toBe('ready'));
+    expect(priced.result.current.pricesUnavailable).toBe(false);
+
+    const empty = on('solana-mainnet', { items: [], usdTotal: 0, last24HoursChange: 0 });
+    await waitFor(() => expect(empty.result.current.state).toBe('ready'));
+    expect(empty.result.current.usdTotal).toBe(0);
+    expect(empty.result.current.pricesUnavailable).toBe(false);
+
+    const devnet = on('solana-devnet', unpriced);
+    await waitFor(() => expect(devnet.result.current.state).toBe('ready'));
+    expect(devnet.result.current.pricesUnavailable).toBe(false);
+  });
+
   it('shows no USD for a devnet token that is not the native coin', async () => {
     const { result } = renderOn('solana-devnet');
 

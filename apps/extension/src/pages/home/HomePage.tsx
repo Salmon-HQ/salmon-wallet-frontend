@@ -248,6 +248,7 @@ export function HomePage({ onAddAccount: _onAddAccount }: HomePageProps) {
     nativeAmount,
     changePercent,
     changeAmount,
+    pricesUnavailable,
     hasData,
     state: balanceState,
     refresh,
@@ -270,7 +271,7 @@ export function HomePage({ onAddAccount: _onAddAccount }: HomePageProps) {
     tokens,
     usdTotal,
   });
-  const totalNote = useTotalNote(staking.unpriced);
+  const totalNote = useTotalNote(staking.unpriced, pricesUnavailable);
   const stakeAccountsScreen = useStakeAccountsScreen({
     publicKey: activeBlockchainAccount?.getReceiveAddress(),
     networkId: networkId ?? undefined,

@@ -94,6 +94,7 @@ export function WalletsScreen({
     families,
     aggregated,
     stakingUnpriced,
+    pricesUnavailable,
     toggleInclude,
   } = useWalletsScreen({
     accounts,
@@ -101,7 +102,7 @@ export function WalletsScreen({
     activeBlockchainAccount,
     includeSpam: showUnverifiedTokens,
   });
-  const totalNote = useTotalNote(stakingUnpriced);
+  const totalNote = useTotalNote(stakingUnpriced, pricesUnavailable);
 
   const [keepOneNotice, setKeepOneNotice] = useState(false);
 

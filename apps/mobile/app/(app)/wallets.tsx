@@ -105,6 +105,7 @@ export default function WalletsScreen() {
     families,
     aggregated,
     stakingUnpriced,
+    pricesUnavailable,
     toggleInclude,
   } = useWalletsScreen({
     accounts,
@@ -112,7 +113,7 @@ export default function WalletsScreen() {
     activeBlockchainAccount,
     includeSpam: showUnverifiedTokens,
   });
-  const totalNote = useTotalNote(stakingUnpriced);
+  const totalNote = useTotalNote(stakingUnpriced, pricesUnavailable);
 
   const hiddenValue = '••••';
 

@@ -20,7 +20,7 @@ import { useQueries } from '@tanstack/react-query';
 import { queryKeys } from '../query';
 import type { Account, NetworkId } from '../types';
 import { getBlockchainFromNetworkId } from '../config';
-import { stakingSummary } from '../utils';
+import { isMainnetNetworkId, stakingSummary } from '../utils';
 import { fetchBalanceForAccount } from './useBalance';
 import { skrStakeQuery, stakeAccountsQuery, withStakes } from './useStaking';
 
@@ -43,6 +43,8 @@ export interface UseWalletTotalsResult {
   loading: boolean;
   /** The wallets whose staked amount came without a price, so their total leaves it out. */
   unpriced: string[];
+  /** The wallets whose mainnet balance came without any price, so their total is unknown. */
+  withoutPrices: string[];
 }
 
 /**
@@ -117,9 +119,12 @@ export function useWalletTotals({
     const totals: Record<string, number | undefined> = {};
     let loading = false;
     const unpriced: string[] = [];
+    const withoutPrices: string[] = [];
+    const onMainnet = !!networkId && isMainnetNetworkId(networkId);
     entries.forEach(({ walletId }, index) => {
       const result = results[index];
       const liquid = result?.data?.usdTotal;
+      if (onMainnet && result?.data && liquid === undefined) withoutPrices.push(walletId);
       const summary = stakingSummary({
         stakes: stakes[index]?.data,
         skr: skr[index]?.data,
@@ -132,7 +137,7 @@ export function useWalletTotals({
       // has a disabled query, which stays pending for good.
       if (result?.isLoading || stakesPending) loading = true;
     });
-    return { totals, loading, unpriced };
+    return { totals, loading, unpriced, withoutPrices };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [entries, updated, results.length]);
 }

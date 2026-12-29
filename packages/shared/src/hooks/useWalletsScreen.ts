@@ -45,6 +45,8 @@ export interface UseWalletsScreenResult {
   aggregated: number;
   /** True when an included wallet's staked amount came without a price. */
   stakingUnpriced: boolean;
+  /** An included wallet's balance came without prices, so the total leaves it out. */
+  pricesUnavailable: boolean;
   /**
    * Toggles a wallet's inclusion, unless it is the last included one — the
    * total can never be empty. Returns `true` when refused, so the caller
@@ -83,7 +85,7 @@ export function useWalletsScreen({
     skip: true,
   });
 
-  const { totals, unpriced } = useWalletTotals({
+  const { totals, unpriced, withoutPrices } = useWalletTotals({
     accounts,
     networkId: (networkId ?? undefined) as NetworkId | undefined,
     includeSpam,
@@ -95,6 +97,7 @@ export function useWalletsScreen({
   );
 
   const stakingUnpriced = unpriced.some(isIncluded);
+  const pricesUnavailable = withoutPrices.some(isIncluded);
 
   const includedCount = accounts.filter((a) => isIncluded(a.id)).length;
 
@@ -130,6 +133,7 @@ export function useWalletsScreen({
     families,
     aggregated,
     stakingUnpriced,
+    pricesUnavailable,
     toggleInclude,
   };
 }

@@ -329,6 +329,7 @@ export default function HomeScreen() {
     nativeAmount,
     changePercent,
     changeAmount,
+    pricesUnavailable,
     loading,
     hasData,
     state: balanceState,
@@ -353,7 +354,7 @@ export default function HomeScreen() {
     tokens,
     usdTotal,
   });
-  const totalNote = useTotalNote(staking.unpriced);
+  const totalNote = useTotalNote(staking.unpriced, pricesUnavailable);
 
   // Warm the chains the user is not looking at, so the first swipe of the
   // session lands on a number instead of a skeleton. One request per inactive
