@@ -149,6 +149,37 @@ describe('PhraseBackupProvider', () => {
     expect(result.current.needsBackup).toBe(true);
   });
 
+  it('does not sign when the wallet locks while the sheet is open', async () => {
+    await setStorageItem(STORAGE_KEYS.UNCONFIRMED_PHRASES, ['new']);
+    const state = { activeAccount: wallet('new'), locked: false };
+    const { result, rerender } = renderHook(() => usePhraseBackup(), {
+      wrapper: ({ children }: { children: React.ReactNode }) => (
+        <AccountsContext.Provider value={[{ ...state }, {}] as unknown as AccountsContextValue}>
+          <PhraseBackupProvider>{children}</PhraseBackupProvider>
+        </AccountsContext.Provider>
+      ),
+    });
+    await waitFor(() => expect(result.current.needsBackup).toBe(true));
+
+    let signed: Promise<boolean> = Promise.resolve(true);
+    act(() => {
+      signed = result.current.requireBackup();
+    });
+    await waitFor(() => expect(result.current.sheet).not.toBeNull());
+
+    state.locked = true;
+    rerender();
+
+    await expect(signed).resolves.toBe(false);
+    expect(result.current.sheet).toBeNull();
+
+    // Unlocking brings back neither the sheet nor the flow that waited on it.
+    state.locked = false;
+    rerender();
+    expect(result.current.sheet).toBeNull();
+    expect(await getStorageItem(STORAGE_KEYS.UNCONFIRMED_PHRASES)).toEqual(['new']);
+  });
+
   it('stays confirmed when a read started before the confirmation answers after it', async () => {
     await setStorageItem(STORAGE_KEYS.UNCONFIRMED_PHRASES, ['new']);
     const active = wallet('new');

@@ -274,6 +274,10 @@ export function SignatureRequestProvider({
       // still be this one, and its bytes of the kind their door admits, when
       // the key is used.
       if (parkedRef.current !== parked) return;
+      // A quote that ran out during the wait is not signed: the review stays
+      // open, where the confirm control now offers to refresh it.
+      const { expiresAt } = parked.proposal;
+      if (expiresAt && Date.parse(expiresAt) <= Date.now()) return;
       if (!fitsDoor(parked.proposal, parked.door)) {
         setPending((prev) =>
           prev ? { ...prev, phase: 'review', error: PROPOSAL_KIND_ERROR } : prev

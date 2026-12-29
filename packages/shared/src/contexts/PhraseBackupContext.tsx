@@ -111,6 +111,13 @@ export function PhraseBackupProvider({ children }: { children: ReactNode }) {
     resolve?.(confirmed);
   }, []);
 
+  // A lock ends the session the waiting flow belongs to: the screen that asked
+  // is gone, so the flow is answered as not confirmed and the sheet closes.
+  const locked = accounts?.locked;
+  useEffect(() => {
+    if (locked) settle(false);
+  }, [locked, settle]);
+
   const requireBackup = useCallback(async () => {
     if (!wallet || !getAccountMnemonic(activeAccount)) return true;
     // Read again rather than trust state: Android's dApp sheet is a second
