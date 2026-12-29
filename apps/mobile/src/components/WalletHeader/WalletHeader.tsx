@@ -50,7 +50,7 @@ import {
   sinkExiting,
   SINK_FLOAT_TRAVEL,
   useCoverFloat,
-} from '../../utils/sinkAndFloat';
+} from '../../utils/sink-and-float';
 import { useTaskChrome } from '../../contexts/TaskChromeContext';
 import { useThemedStyles, useSemantic } from '../../theme/useThemedStyles';
 import type { WalletHeaderProps } from './types';

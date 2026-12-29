@@ -18,7 +18,7 @@ import type {
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
 
-import { biometricStore, migrateLegacyRecords } from '../security/biometricStore';
+import { biometricStore, migrateLegacyRecords } from '../security/biometric-store';
 
 interface BiometricContextValue extends BiometricCapabilities {
   /**

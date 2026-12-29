@@ -43,7 +43,7 @@ import {
   iconSize,
   type IconComponent,
 } from '../../icons';
-import { TextButton } from '../Button';
+import { TextButton } from '../TextButton';
 import { Card } from '../Card';
 import { IconBubble } from '../IconBubble';
 import { KeyValueRow } from '../KeyValueRow';

@@ -11,7 +11,6 @@
 import React, { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
-  readSettledPaymentLink,
   formatTokenAmount,
   getShortAddress,
   isSignableAccount,
@@ -23,18 +22,20 @@ import {
   useSendContacts,
   useTransactions,
   type BlockchainAccount,
+  type SettledPaymentLink,
   type NetworkId,
   type NftData,
   type SendRecipient,
   type SendToken,
   type StartFromRequestResult,
+  type TransactionRequestLink,
   type TransferRequest,
   type RecipientOption,
 } from '@salmon/shared';
 
 import { useSemantic } from '../../theme/ThemeProvider';
 import { CaretRightIcon, iconSize } from '../../icons';
-import { PrimaryButton } from '../Button';
+import { PrimaryButton } from '../PrimaryButton';
 import { IconBubble } from '../IconBubble';
 import { RecipientInput } from '../InputAddress';
 import { ListRow } from '../ListRow';
@@ -75,6 +76,8 @@ export interface StepRecipientProps {
    * (spec 033 FR-026). The side panel has no camera, so paste is its scan.
    */
   onRequest?: (request: TransferRequest) => StartFromRequestResult;
+  /** A pasted Solana Pay transaction request opens the merchant flow (spec 043). */
+  onTransactionRequest?: (link: TransactionRequestLink) => void;
 }
 
 export function StepRecipient({
@@ -90,6 +93,7 @@ export function StepRecipient({
   onSelectToken,
   nft,
   onRequest,
+  onTransactionRequest,
 }: StepRecipientProps) {
   const { t } = useTranslation();
   const semantic = useSemantic();
@@ -132,8 +136,7 @@ export function StepRecipient({
   );
 
   const handleSettledLink = useCallback(
-    (link: string) => {
-      const outcome = readSettledPaymentLink(link, 'solana');
+    (outcome: SettledPaymentLink) => {
       if (outcome.kind === 'error') {
         setRequestError(outcome.key);
         return;
@@ -142,10 +145,16 @@ export function StepRecipient({
         setAddress(outcome.address);
         return;
       }
-      // A flow that takes no requests (an NFT send) says so rather than
-      // quietly dropping the amount and memo the link asked for.
-      if (!onRequest) {
-        setRequestError('send.request.errors.transactionRequest');
+      // A flow that takes no payment links (an NFT send) says so rather than
+      // quietly dropping what the link asked for.
+      if (!onRequest || !onTransactionRequest) {
+        setRequestError('send.request.errors.paymentLinkNotHere');
+        return;
+      }
+      // The merchant flow takes over; the field is clear if the user returns.
+      if (outcome.kind === 'transactionRequest') {
+        setAddress('');
+        onTransactionRequest(outcome.link);
         return;
       }
       const started = onRequest(outcome.request);
@@ -160,9 +169,9 @@ export function StepRecipient({
         );
       }
     },
-    [onRequest]
+    [onRequest, onTransactionRequest]
   );
-  useSettledPaymentLink(address, handleSettledLink);
+  useSettledPaymentLink(address, 'solana', handleSettledLink);
 
   // `liveBalance` already falls back to the token's own amount.
   const tokenBalance = liveBalance ?? 0;

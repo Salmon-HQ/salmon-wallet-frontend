@@ -7,8 +7,8 @@
  * lines are the Powerup's `display.receipt` copy, and the only thing added
  * is the explorer link for the signature core just broadcast.
  */
-import { getDefaultExplorer, getTransactionUrl } from '../../config/explorers';
-import type { NetworkEnvironment } from '../../config/explorers';
+import { getDefaultExplorer, getTransactionUrl } from '../../config';
+import type { NetworkEnvironment } from '../../config';
 import type { ProposalDisplay } from './types';
 import type { SignatureRequestReceipt } from './SignatureRequestContext';
 

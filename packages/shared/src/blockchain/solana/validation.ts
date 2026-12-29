@@ -23,8 +23,8 @@ import type {
   ValidationResultType,
   ValidationResultCode,
   AddressType,
-} from '../../types/validation';
-import { VALIDATION_RESULTS } from '../../types/validation';
+} from '../../types';
+import { VALIDATION_RESULTS } from '../../types';
 
 export type { ValidationResult, ValidationResultType, ValidationResultCode, AddressType };
 

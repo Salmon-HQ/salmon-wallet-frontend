@@ -10,6 +10,7 @@ import type { Account } from '../types/account';
 import * as storage from '../storage';
 import * as encryption from '../crypto/encryption';
 import { encryptMnemonics } from '../crypto/encrypt-mnemonics';
+import { updateLastActivity } from '../crypto/session-activity';
 import { createSolanaAccount } from '../blockchain/solana';
 
 // ============================================================================
@@ -23,7 +24,6 @@ vi.mock('../storage', () => ({
   getStashItem: vi.fn(),
   setStashItem: vi.fn(),
   removeStashItem: vi.fn(),
-  updateLastActivity: vi.fn(),
   STORAGE_KEYS: {
     COUNTER: 'salmon_account_counter',
     ACCOUNTS: 'salmon_accounts',
@@ -49,6 +49,8 @@ vi.mock('../storage', () => ({
   },
 }));
 
+vi.mock('../crypto/session-activity', () => ({ updateLastActivity: vi.fn() }));
+
 vi.mock('../crypto/encryption', () => ({
   lock: vi.fn(),
   unlock: vi.fn(),
@@ -69,7 +71,12 @@ vi.mock('../crypto/encrypt-mnemonics', () => ({
   }),
 }));
 
-vi.mock('../blockchain/solana', () => ({
+vi.mock('../blockchain/solana', async () => ({
+  releaseSeedVaultAccess: (
+    await vi.importActual<typeof import('../blockchain/solana/seed-vault-signer')>(
+      '../blockchain/solana/seed-vault-signer'
+    )
+  ).releaseSeedVaultAccess,
   createSolanaAccount: vi.fn(),
   SOLANA_NETWORKS: {
     'solana-mainnet': {
@@ -145,12 +152,16 @@ vi.mock('../api/services/network', () => ({
     ]),
 }));
 
-vi.mock('./useAvailableNetworks', () => ({
+import { fetchAndMergeNetworkConfigs } from '../blockchain/network-configs';
+
+vi.mock('../blockchain/network-configs', () => ({
   fetchAndMergeNetworkConfigs: vi.fn().mockResolvedValue(true),
 }));
 
-vi.mock('../utils/account', async () => {
-  const actual = await vi.importActual<typeof import('../utils/account')>('../utils/account');
+vi.mock('../factories/blockchain-account', async () => {
+  const actual = await vi.importActual<typeof import('../factories/blockchain-account')>(
+    '../factories/blockchain-account'
+  );
   return {
     ...actual,
     createBlockchainAccountForNetwork: vi.fn(async (networkId: string) => {
@@ -232,6 +243,23 @@ function createMockAccount(): Account {
   };
 }
 
+/**
+ * Storage that reads back the wallet list and vault it was given, as a device
+ * does: a change refuses to write over a list that reads empty while wallets
+ * are open. The mocked vault opens with the session key to nothing.
+ */
+function keepWalletListAndVault(): void {
+  const kept = new Map<string, unknown>();
+  vi.mocked(storage.setStorageItem).mockImplementation(async (key: string, value: unknown) => {
+    if (key === 'salmon_accounts' || key === 'salmon_mnemonics') kept.set(key, value);
+  });
+  vi.mocked(storage.getStorageItem).mockImplementation(
+    async (key: string) => kept.get(key) ?? null
+  );
+  vi.mocked(encryption.isKeyCacheValid).mockReturnValue(true);
+  vi.mocked(encryption.unlockWithKey).mockReturnValue({});
+}
+
 // ============================================================================
 // Tests
 // ============================================================================
@@ -247,7 +275,7 @@ describe('useAccounts Hook', () => {
     // Default mock implementations
     (storage.getStorageItem as any).mockResolvedValue(null);
     (createSolanaAccount as any).mockResolvedValue(mockSolanaAccount);
-    (storage.updateLastActivity as any).mockResolvedValue(undefined);
+    vi.mocked(updateLastActivity).mockResolvedValue(undefined);
     (encryptMnemonics as any).mockResolvedValue({
       vault: { isEncrypted: true },
       requiredLock: true,
@@ -423,7 +451,12 @@ describe('useAccounts Hook', () => {
       await waitFor(() => {
         expect(storage.getStorageItem).toHaveBeenCalled();
       });
-      expect(storage.updateLastActivity).not.toHaveBeenCalled();
+      expect(updateLastActivity).not.toHaveBeenCalled();
+      // Holds even if the mock above were bypassed: the stamp itself is never written.
+      expect(storage.setStashItem).not.toHaveBeenCalledWith(
+        storage.STASH_KEYS.LAST_ACTIVITY,
+        expect.anything()
+      );
     });
   });
 
@@ -945,14 +978,25 @@ describe('useAccounts Hook', () => {
       await waitFor(() => {
         expect(result.current[0].ready).toBe(true);
       });
-      const stale = createMockAccount();
+      keepWalletListAndVault();
+      const seedVault = (authToken: string) =>
+        ({
+          kind: 'seedVault',
+          authToken,
+          derivationPath: "m/44'/501'/0'/0'",
+          address: 'AddrSeedVault',
+          networkId: 'solana-mainnet',
+        }) as const;
+      const stale = { ...createMockAccount(), secret: seedVault('1') };
       await act(async () => {
         await result.current[1].addAccount(stale);
       });
-      const fresh = { ...createMockAccount(), id: 'fresh-wallet' };
+      // The stored vault holds the stale wallet; the replace is read from it.
+      vi.mocked(encryption.unlockWithKey).mockReturnValue({ [stale.id]: stale.secret });
+      const fresh = { ...createMockAccount(), id: 'fresh-wallet', secret: seedVault('2') };
 
       await act(async () => {
-        await result.current[1].addAccount(fresh, undefined, stale.id);
+        await result.current[1].addAccount(fresh);
       });
 
       expect(result.current[0].accounts.map((a) => a.id)).toEqual(['fresh-wallet']);
@@ -1102,9 +1146,10 @@ describe('useAccounts Hook', () => {
       );
     });
 
-    it('never leaves a listed wallet without its secret when removeAccount stops between its writes', async () => {
-      // An app killed between the vault write and the list write must not leave
-      // a wallet listed whose secret is gone: unlock would then fail for every
+    it('rejects with the wallet gone from memory and list, its secret unlisted, when the vault write after the list fails', async () => {
+      // The list decides: once it no longer names the wallet, the window follows
+      // it, and the vault keeps a secret nothing lists. The other order would
+      // leave a listed wallet without its secret, and unlock fails for every
       // wallet with "wrong password".
       const mockAccount1 = createMockAccount();
       const mockAccount2 = { ...createMockAccount(), id: 'account_interrupted_remove' };
@@ -1145,13 +1190,9 @@ describe('useAccounts Hook', () => {
         vault: { ids: Object.keys(vault) },
         requiredLock: true,
       }));
-      let writes = 0;
       (storage.setStorageItem as any).mockImplementation(async (key: string, value: any) => {
-        if (key !== 'salmon_accounts' && key !== 'salmon_mnemonics') return;
-        writes += 1;
-        if (writes === 2) throw new Error('interrupted');
+        if (key === 'salmon_mnemonics') throw new Error('interrupted');
         if (key === 'salmon_accounts') persisted.list = value.map(({ id }: { id: string }) => id);
-        else persisted.vault = value.ids;
       });
 
       await act(async () => {
@@ -1160,6 +1201,9 @@ describe('useAccounts Hook', () => {
         );
       });
 
+      expect(persisted.list).toEqual([mockAccount2.id]);
+      expect(result.current[0].accounts.map(({ id }) => id)).toEqual([mockAccount2.id]);
+      expect(persisted.vault).toContain(mockAccount1.id);
       for (const id of persisted.list) expect(persisted.vault).toContain(id);
     });
 
@@ -1608,6 +1652,8 @@ describe('useAccounts Hook', () => {
       // Verify initial state: no accounts, networkId is null
       expect(result.current[0].accounts).toHaveLength(0);
       expect(result.current[0].networkId).toBeNull();
+
+      keepWalletListAndVault();
 
       const account1 = createMockAccount();
       const account2 = { ...createMockAccount(), id: 'account_second_xyz', name: 'Account 2' };
@@ -2077,5 +2123,11 @@ describe('restoreAccount', () => {
     expect(account.secret.kind === 'mnemonic' && account.secret.mnemonic).toBe(MNEMONIC);
     expect(JSON.stringify(account)).not.toContain('abandon');
     expect({ ...account.secret }).not.toHaveProperty('mnemonic');
+  });
+});
+
+describe('the network-config stub', () => {
+  it('replaces the merge, so no test here rewrites the network tables', () => {
+    expect(vi.isMockFunction(fetchAndMergeNetworkConfigs)).toBe(true);
   });
 });

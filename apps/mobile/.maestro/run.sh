@@ -100,12 +100,6 @@ if [[ $IS_ANDROID -eq 1 ]] && command -v adb >/dev/null 2>&1; then
   "${ADB[@]}" shell settings put secure stylus_handwriting_enabled 0 >/dev/null 2>&1 || true
 fi
 
-# The iOS simulator keyboard drops characters when the recover grid re-focuses
-# mid-phrase, so recover-walletA.yaml pastes on iOS: put the seed on the
-# simulator's pasteboard (never printed, never left in a file).
-if [[ $IS_ANDROID -eq 0 ]]; then
-  printf %s "$SALMON_TEST_SEED_A" | xcrun simctl pbcopy "${DEVICE:-booted}" && ok "seed on the simulator pasteboard"
-fi
 
 # ---------------------------------------------------------------- backend ----
 # Account creation and recovery call the API, so every flow needs it — including
@@ -253,10 +247,79 @@ else
   ok "$FIXTURE_OUT"
 fi
 
+# ------------------------------------------------------------------- swap ----
+# A backend that does not offer Swap leaves it out of the catalogue, and the
+# Swap flow then fails on a selector. A local backend knows no country and
+# refuses Swap until it is started with AVAILABILITY_COUNTRY_OVERRIDE.
+# The smoke suite includes the Swap flow, so it needs such a backend whole.
+SWAP=0
+for arg in ${PASSTHROUGH[@]+"${PASSTHROUGH[@]}"}; do
+  case "$arg" in
+    *smoke/swap* | *suites/smoke* | *flows/smoke | *flows/smoke/ | *flows | *flows/) SWAP=1 ;;
+  esac
+done
+if [[ $SWAP -eq 1 ]]; then
+  SWAP_URL="$API_URL/local/v1/solana-mainnet/powerups/availability"
+  # The backend answers per platform, and reads a missing header as iOS.
+  AVAILABILITY=$(curl -s --max-time 10 -H "X-Salmon-Platform: $PLATFORM" "$SWAP_URL" 2>/dev/null || true)
+  case "$AVAILABILITY" in
+    *'"id":"swap","enabled":true'*) ok "backend offers Swap on $PLATFORM" ;;
+    *'"id":"swap","enabled":false'*)
+      die "this backend does not offer Swap on $PLATFORM, which the Swap flow needs.
+    Start the local backend with AVAILABILITY_COUNTRY_OVERRIDE=AR."
+      ;;
+    *) die "could not read whether this backend offers Swap: $SWAP_URL" ;;
+  esac
+fi
+
+# ----------------------------------------------------------------- faults ----
+# A flow under flows/faults makes one backend request fail and asserts what the
+# screen says. That needs the fault proxy between the app and the backend: with
+# no proxy the request succeeds and the flow fails on its notice, reading like
+# an app bug. Rules left by a run that died would fail every later flow, so
+# they are cleared before the run and when it ends.
+FAULT_PROXY_URL="${FAULT_PROXY_URL:-http://127.0.0.1:3101}"
+clear_faults() { curl -s -o /dev/null -w '%{http_code}' --max-time 5 -X DELETE "$FAULT_PROXY_URL/__faults" 2>/dev/null || true; }
+for arg in "${PASSTHROUGH[@]}"; do
+  if [[ $arg == *flows/faults/* ]]; then
+    [[ "$(clear_faults)" == "204" ]] || die "fault proxy not running at $FAULT_PROXY_URL.
+    Start it (node scripts/e2e-fault-proxy.mjs) and start Metro with
+    EXPO_PUBLIC_API_URL=$FAULT_PROXY_URL so the app talks to the backend through it."
+    export MAESTRO_FAULT_PROXY_URL="$FAULT_PROXY_URL"
+    trap 'clear_faults >/dev/null; rm -rf "$LOCK_DIR"' EXIT
+    ok "fault proxy running, rules cleared"
+    break
+  fi
+done
+
 # ------------------------------------------------------------------- run -----
 CMD=(maestro)
 [[ -n "$DEVICE" ]] && CMD+=(--device "$DEVICE")
 CMD+=(test "${PASSTHROUGH[@]}")
 
+# A hung driver call once held a run for seven minutes before failing. The
+# limit turns a hang into a named failure; raise it for a whole suite.
+RUN_LIMIT="${SALMON_MAESTRO_TIMEOUT:-900}"
+TIMEOUT_BIN="$(command -v timeout || command -v gtimeout || true)"
+[[ -n "$TIMEOUT_BIN" ]] || warn "no timeout command (brew install coreutils): a hung run will not be stopped"
+
+# Maestro 2 writes what `takeScreenshot` captures under its own run folder
+# (~/.maestro/tests/<run>/<flow>/takeScreenshot/<path>), not under the cwd.
+# Copy this run's captures to ./screenshots, where the flows say they go.
+RUN_MARK="$(mktemp -t salmon-maestro-run)"
+collect_screenshots() {
+  find "$HOME/.maestro/tests" -type d -path '*/takeScreenshot/screenshots' -newer "$RUN_MARK" 2>/dev/null |
+    while read -r dir; do cp -R "$dir/." "$SUITE_DIR/screenshots/"; done
+  rm -f "$RUN_MARK"
+}
+
 printf '%s→ maestro test %s%s\n' "$DIM" "${PASSTHROUGH[*]}" "$OFF"
-"${CMD[@]}"
+code=0
+if [[ -n "$TIMEOUT_BIN" ]]; then
+  "$TIMEOUT_BIN" "$RUN_LIMIT" "${CMD[@]}" || code=$?
+else
+  "${CMD[@]}" || code=$?
+fi
+collect_screenshots
+[[ $code -eq 124 ]] && die "the run passed ${RUN_LIMIT}s and was stopped (SALMON_MAESTRO_TIMEOUT raises the limit)"
+exit $code

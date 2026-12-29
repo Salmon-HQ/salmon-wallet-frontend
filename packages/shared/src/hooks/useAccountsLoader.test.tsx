@@ -27,7 +27,10 @@ vi.mock('../storage', () => ({
   },
 }));
 
-vi.mock('../crypto/mnemonic', () => ({ clearSeedCache: vi.fn() }));
+vi.mock('../crypto/mnemonic', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../crypto/mnemonic')>()),
+  clearSeedCache: vi.fn(),
+}));
 
 import { useAccountsLoader } from './useAccountsLoader';
 import type { Account } from '../types/account';

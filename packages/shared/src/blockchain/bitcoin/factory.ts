@@ -1,12 +1,10 @@
 import * as bitcoin from 'bitcoinjs-lib';
-import { BitcoinAccount, BitcoinKeyPair } from './BitcoinAccount';
-import type { BitcoinNetwork } from '../../types/blockchain';
+import { BitcoinAccount, BitcoinKeyPair } from './bitcoin-account';
+import type { BitcoinNetwork, BitcoinAccountApiFunctions, BitcoinNetworkId } from '../../types';
 
 // Re-export for backward compatibility — canonical definition is in ./networks
 export { BITCOIN_NETWORKS } from './networks';
-import type { BitcoinAccountApiFunctions } from '../../types/transfer';
-import type { BitcoinNetworkId } from '../../types/blockchain';
-import { deriveBitcoinKeypair, COIN_TYPES, BITCOIN_PATH } from '../../crypto/mnemonic';
+import { deriveBitcoinKeypair, COIN_TYPES, BITCOIN_PATH } from '../../crypto';
 
 /**
  * SLIP-0044 coin type for Bitcoin

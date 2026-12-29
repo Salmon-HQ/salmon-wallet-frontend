@@ -15,7 +15,7 @@
  * the detail and the message each in a card, 20 between blocks, and no
  * buttons at all on a sheet that only reports something.
  */
-import React from 'react';
+import React, { useId } from 'react';
 import { useTranslation } from 'react-i18next';
 import { fontFamily, fontSize, lineHeight, spacing, usePasswordConfirm } from '@salmon/shared';
 
@@ -23,7 +23,8 @@ import { useSemantic } from '../../theme/ThemeProvider';
 import { WarningIcon } from '../../icons';
 import { BottomSheetContainer, SheetTitle } from '../BottomSheetContainer';
 import { Card } from '../Card';
-import { PrimaryButton, SecondaryButton } from '../Button';
+import { PrimaryButton } from '../PrimaryButton';
+import { SecondaryButton } from '../SecondaryButton';
 import { PasswordInput } from '../PasswordInput';
 import type { ConfirmDialogProps } from './types';
 
@@ -40,21 +41,33 @@ export function ConfirmDialog({
   requirePassword = false,
   validatePassword,
   onConfirm,
-  confirmTestID,
+  errorText,
+  confirmTestID = 'confirm-dialog-confirm',
+  cancelTestID = 'confirm-dialog-cancel',
   children,
   bedrock = false,
 }: ConfirmDialogProps): React.ReactElement {
   const { t } = useTranslation();
   const { status, text, surface } = useSemantic();
+  const messageId = useId();
   // The gate's state lives once, in shared; this sheet only renders it.
   const {
     password,
     passwordError,
     loading,
+    actionError,
     canConfirm,
     setPassword: handlePasswordChange,
     confirm: handleConfirm,
-  } = usePasswordConfirm({ visible, requirePassword, validatePassword, onConfirm, onClose, t });
+  } = usePasswordConfirm({
+    visible,
+    requirePassword,
+    validatePassword,
+    onConfirm,
+    onClose,
+    errorText,
+    t,
+  });
 
   return (
     <BottomSheetContainer
@@ -62,6 +75,7 @@ export function ConfirmDialog({
       onClose={onClose}
       onClosed={onClosed}
       dismissible={!loading}
+      describedBy={messageId}
       testID="confirm-dialog"
       background={
         bedrock ? (
@@ -100,6 +114,7 @@ export function ConfirmDialog({
 
         <Card padding="lg" gap={spacing.md}>
           <p
+            id={messageId}
             data-testid="confirm-dialog-message"
             style={{
               margin: 0,
@@ -129,36 +144,49 @@ export function ConfirmDialog({
           />
         )}
 
+        {actionError ? (
+          <p
+            role="alert"
+            data-testid="confirm-dialog-error"
+            style={{
+              margin: 0,
+              color: status.danger,
+              fontFamily: fontFamily.sans,
+              fontSize: fontSize.body,
+              lineHeight: lineHeight.snug,
+              textAlign: 'center',
+            }}
+          >
+            {actionError}
+          </p>
+        ) : null}
+
         {acknowledgeOnly ? null : (
           <div style={{ display: 'flex', flexDirection: 'column', gap: spacing.sm }}>
             {isDanger ? (
               <>
-                <PrimaryButton onPress={onClose} disabled={loading} testID="confirm-dialog-cancel">
+                <PrimaryButton onPress={onClose} disabled={loading} testID={cancelTestID}>
                   {cancelText || t('actions.cancel', 'Cancel')}
                 </PrimaryButton>
                 <SecondaryButton
                   onPress={handleConfirm}
                   disabled={!canConfirm || loading}
                   tone="danger-fill"
-                  testID={confirmTestID ?? 'confirm-dialog-confirm'}
+                  testID={confirmTestID}
                 >
                   {confirmText || t('actions.confirm', 'Confirm')}
                 </SecondaryButton>
               </>
             ) : (
               <>
-                <SecondaryButton
-                  onPress={onClose}
-                  disabled={loading}
-                  testID="confirm-dialog-cancel"
-                >
+                <SecondaryButton onPress={onClose} disabled={loading} testID={cancelTestID}>
                   {cancelText || t('actions.cancel', 'Cancel')}
                 </SecondaryButton>
                 <PrimaryButton
                   onPress={handleConfirm}
                   disabled={!canConfirm}
                   loading={loading}
-                  testID={confirmTestID ?? 'confirm-dialog-confirm'}
+                  testID={confirmTestID}
                 >
                   {confirmText || t('actions.confirm', 'Confirm')}
                 </PrimaryButton>

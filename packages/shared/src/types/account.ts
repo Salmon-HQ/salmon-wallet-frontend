@@ -8,7 +8,7 @@
  */
 
 import type { BlockchainAccount } from './blockchain';
-import type { DefaultExplorers, NetworkEnvironment } from '../config/explorers';
+import type { DefaultExplorers, NetworkEnvironment } from '../config';
 
 // ============================================================================
 // Path / Network accounts
@@ -269,4 +269,21 @@ export interface UserConfig {
    * install and every pre-existing config get the scan for free.
    */
   derivedScannedAccountIds?: string[];
+  /**
+   * How many tokens Home shows and from what value (spec 044). Absent means
+   * every token is shown. Read through `normalizeTokenListPreference`, so a
+   * value that is not a preset shows more tokens, never fewer.
+   */
+  tokenList?: { maxCount: number | null; minValue: number | null };
+  /**
+   * Whether Bitcoin is shown (spec 045). Absent means on, so every install set
+   * up before the choice existed keeps Bitcoin and loading writes nothing.
+   */
+  bitcoinEnabled?: boolean;
 }
+
+/** A secret as it sits inside the encrypted vault. */
+export type StoredSecret = string | AccountSecret;
+
+/** The decrypted vault: account id to secret. */
+export type SecretVault = Record<string, StoredSecret>;

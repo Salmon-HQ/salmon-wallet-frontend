@@ -12,9 +12,9 @@
  */
 
 import { apiClient } from '../client';
-import { SmartCache } from '../../utils/cache';
-import type { SolanaNetworkId } from '../../types/blockchain';
-import type { TokenMetadata } from '../../types/token';
+import { SmartCache } from '../../utils';
+import type { SolanaNetworkId } from '../../types';
+import type { TokenMetadata } from '../../types';
 
 /**
  * Canonical fungible-token shape emitted by salmon-api

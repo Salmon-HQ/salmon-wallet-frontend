@@ -104,11 +104,14 @@ describe('stakingSummary', () => {
   });
 
   it('draws nothing for what is not staked, and counts nothing it cannot price', () => {
-    const { tokens, stakedUsd } = stakingSummary({
+    const { tokens, stakedUsd, unpriced } = stakingSummary({
       stakes: { ...stakes, data: [] },
       skr: { ...skr, usdPrice: null },
       labels,
     });
+
+    expect(unpriced).toBe(true);
+    expect(stakingSummary({ stakes, skr, labels }).unpriced).toBe(false);
 
     expect(tokens.map((t) => t.address)).toEqual(['staked-skr']);
     expect(tokens[0]!.usdBalance).toBeNull();
@@ -118,6 +121,7 @@ describe('stakingSummary', () => {
   it('is empty without reads', () => {
     expect(stakingSummary({ stakes: undefined, skr: undefined, labels })).toEqual({
       tokens: [],
+      unpriced: false,
       stakedUsd: 0,
     });
   });

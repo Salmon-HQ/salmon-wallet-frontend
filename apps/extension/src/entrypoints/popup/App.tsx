@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
-  SignatureRequestProvider,
+  WalletSignatureRequestProvider,
   isSignableSolanaAccount,
   useAccountsContext,
   useAnalyticsConsent,
@@ -8,17 +8,16 @@ import {
   useSettleAfterTx,
   useWaitExit,
   useWaitGate,
-  DerivedKeyCache,
-  getStashItem,
-  isKeyCacheValid,
-  STASH_KEYS,
+  useStoredKeyCacheUnlock,
+  type DerivedKeyCache,
   type NetworkId,
   type TrustedApp,
+  getActiveSolanaApprovalAccount,
 } from '@salmon/shared';
-import { getActiveSolanaApprovalAccount } from '@salmon/shared/utils/account';
 import {
   ConfirmationHost,
   LoadingScreen,
+  PhraseBackupSheet,
   WalletInitErrorScreen,
   useSecretClipboardResume,
   useTaskChrome,
@@ -40,10 +39,11 @@ import {
 import { SelectOptionsPage } from '../../pages/auth/SelectOptionsPage';
 import { CreateWalletPage } from '../../pages/auth/CreateWalletPage';
 import { RecoverWalletPage } from '../../pages/auth/RecoverWalletPage';
+import { NetworkChoicePage } from '../../pages/auth/NetworkChoicePage';
 import { PasswordPage } from '../../pages/auth/PasswordPage';
 import { SuccessPage } from '../../pages/auth/SuccessPage';
 import { AnalyticsConsentPage } from '../../pages/auth/AnalyticsConsentPage';
-import { clearSessionKey } from '../../utils/sessionKeyCache';
+import { clearSessionKey } from '../../utils/session-key-cache';
 import { useLockAcrossWindows } from './useLockAcrossWindows';
 import { isDAppApprovalLaunch } from '../../analytics';
 
@@ -51,7 +51,8 @@ import { isDAppApprovalLaunch } from '../../analytics';
 // Types
 // ============================================================================
 
-type AuthStep = 'select' | 'create' | 'recover' | 'password' | 'success' | 'analytics-consent';
+type AuthStep =
+  'select' | 'create' | 'recover' | 'networks' | 'password' | 'success' | 'analytics-consent';
 
 const noop = () => {};
 
@@ -239,10 +240,7 @@ function App() {
   // cached key; without one this window cannot re-read, and is locked instead.
   // Every wallet removed elsewhere is forgotten here too.
   const accountIds = useMemo(() => accounts.map(({ id }) => id), [accounts]);
-  const reloadWallets = useCallback(async () => {
-    const keyCache = await getStashItem<DerivedKeyCache>(STASH_KEYS.DERIVED_KEY);
-    return isKeyCacheValid(keyCache) ? actions.unlockWithCachedKey(keyCache) : false;
-  }, [actions]);
+  const reloadWallets = useStoredKeyCacheUnlock(actions);
   useLockAcrossWindows({
     ready,
     locked,
@@ -357,12 +355,12 @@ function App() {
 
   const handleCreateComplete = useCallback((mnemonic: string) => {
     setAuthData({ mnemonic, flowType: 'create' });
-    setAuthStep('password');
+    setAuthStep('networks');
   }, []);
 
   const handleRecoverComplete = useCallback((mnemonic: string) => {
     setAuthData({ mnemonic, flowType: 'recover' });
-    setAuthStep('password');
+    setAuthStep('networks');
   }, []);
 
   const handleCreating = useCallback(() => {
@@ -371,6 +369,7 @@ function App() {
 
   const handlePasswordSuccess = useCallback(() => {
     setAuthStep('success');
+    setAuthData(null);
   }, []);
 
   // Consent is the final step, after success — success's one exit funnels
@@ -387,13 +386,21 @@ function App() {
     [resolveConsentPrompt]
   );
 
-  const handlePasswordBack = useCallback(() => {
+  const handleNetworksBack = useCallback(() => {
     if (authData?.flowType === 'create') {
       setAuthStep('create');
     } else {
       setAuthStep('recover');
     }
   }, [authData]);
+
+  const handleNetworksChosen = useCallback(() => {
+    setAuthStep('password');
+  }, []);
+
+  const handlePasswordBack = useCallback(() => {
+    setAuthStep('networks');
+  }, []);
 
   const handleGoToWallet = useCallback(() => {
     setAuthStep('analytics-consent');
@@ -500,6 +507,23 @@ function App() {
         return <CreateWalletPage onComplete={handleCreateComplete} onBack={handleAuthBack} />;
       case 'recover':
         return <RecoverWalletPage onComplete={handleRecoverComplete} onBack={handleAuthBack} />;
+      case 'networks':
+        if (!authData)
+          return (
+            <SelectOptionsPage
+              onCreateWallet={handleCreateWallet}
+              onRecoverWallet={handleRecoverWallet}
+              hasAccounts={accounts.length > 0}
+              onAccessExisting={handleAccessExisting}
+            />
+          );
+        return (
+          <NetworkChoicePage
+            flowType={authData.flowType}
+            onBack={handleNetworksBack}
+            onContinue={handleNetworksChosen}
+          />
+        );
       case 'password':
         if (!authData)
           return (
@@ -517,6 +541,7 @@ function App() {
             onCreating={handleCreating}
             onSuccess={handlePasswordSuccess}
             onBack={handlePasswordBack}
+            onResetSalmon={handleRemoveAllAccounts}
           />
         );
       case 'analytics-consent':
@@ -550,6 +575,7 @@ function App() {
           request={pendingDAppSignMessageRequest.request}
           account={solanaApprovalAccount}
           onDismiss={dismissApprovalWithRefresh}
+          onConnect={handleDAppApprove}
         />
       );
     }
@@ -568,15 +594,19 @@ function App() {
   // dApp transaction approval
   if (pendingDAppTxRequest && !locked && accounts.length > 0 && solanaApprovalAccount) {
     return (
-      <DAppTransactionApprovalPage
-        origin={pendingDAppTxRequest.origin}
-        request={pendingDAppTxRequest.request}
-        account={solanaApprovalAccount}
-        accountName={activeAccount?.name}
-        approvedAddress={pendingDAppTxRequest.approvedAddress}
-        networkId={solanaApprovalNetworkId}
-        onDismiss={dismissApprovalWithRefresh}
-      />
+      <>
+        <DAppTransactionApprovalPage
+          origin={pendingDAppTxRequest.origin}
+          request={pendingDAppTxRequest.request}
+          account={solanaApprovalAccount}
+          accountName={activeAccount?.name}
+          approvedAddress={pendingDAppTxRequest.approvedAddress}
+          networkId={solanaApprovalNetworkId}
+          onDismiss={dismissApprovalWithRefresh}
+        />
+        {/* Approving waits on the recovery-phrase check (DEV-208). */}
+        <PhraseBackupSheet />
+      </>
     );
   }
 
@@ -608,10 +638,11 @@ function App() {
       ? activeBlockchainAccount
       : null;
   return (
-    <SignatureRequestProvider account={signingAccount}>
+    <WalletSignatureRequestProvider account={signingAccount}>
       <HomePage onAddAccount={handleAddAccountFromHome} />
       <ConfirmationHost />
-    </SignatureRequestProvider>
+      <PhraseBackupSheet />
+    </WalletSignatureRequestProvider>
   );
 }
 

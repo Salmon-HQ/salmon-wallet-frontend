@@ -22,7 +22,7 @@ import {
 import { useSemantic, useThemedStyles } from '../../theme/useThemedStyles';
 import { useBottomSheetChrome } from '../../../hooks/useBottomSheetChrome';
 import { BottomSheetContainer, SheetTitle } from '../BottomSheetContainer';
-import { SecondaryButton } from '../Button';
+import { SecondaryButton } from '../SecondaryButton';
 import { Card } from '../Card';
 import { ExplorerLinkButton } from '../ExplorerLinkButton';
 import { FactsCard } from '../FactsCard';
@@ -121,5 +121,3 @@ const stylesFor = (t: Semantic) =>
       textAlign: 'center',
     },
   });
-
-export default PaymentRequestSheet;

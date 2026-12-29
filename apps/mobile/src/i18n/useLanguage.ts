@@ -1,6 +1,6 @@
 import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import * as SecureStore from '../../utils/secureStore';
+import * as SecureStore from '../../utils/secure-store';
 import {
   LANGUAGE_NAMES,
   AVAILABLE_LANGUAGES,
@@ -85,5 +85,3 @@ export function useLanguage() {
     languageNames: LANGUAGE_NAMES,
   };
 }
-
-export default useLanguage;

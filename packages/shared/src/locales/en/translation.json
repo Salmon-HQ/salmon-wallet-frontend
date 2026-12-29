@@ -11,6 +11,7 @@
     "nfts": "NFTs"
   },
   "general": {
+    "hold_to_confirm": "Hold to confirm",
     "address": "Address",
     "name_or_address": "Name or \"{{token}}\" Address",
     "seed_phrase": "Seed Phrase",
@@ -93,7 +94,7 @@
     "siws_domain_mismatch_title": "Domain mismatch",
     "siws_domain": "Domain",
     "sign_in_title": "Sign In",
-    "sign_in_subtitle": "This app is requesting you to sign in with your Solana account. This will not submit a transaction.",
+    "sign_in_subtitle": "This app is requesting you to sign in with your Solana account. This will not submit a transaction. Approving also connects this site to your wallet.",
     "sign_in_hint": "Salmon built this sign-in message from the site you are actually visiting, so it cannot impersonate another site.",
     "sign_in_message_label": "Sign-in message",
     "sign_in_domain_mismatch": "This app asked to sign in for \"{{requested}}\" but the request came from this site. Salmon has refused to sign it.",
@@ -155,7 +156,16 @@
     "effects_reason_unanalysed_account": "This transaction changes an account Salmon does not show here, such as a token account's close permission or its deposit going to someone else.",
     "effects_reason_durable_nonce": "This signature never expires, so the site can submit the transaction later, at a time it chooses.",
     "batch_size": "Transactions in this request",
-    "batch_first_only": "{{count}} transactions will be signed. The fee, instruction count, fee payer and blockhash below describe only the first one.",
+    "batch_total_fee": "Estimated fee, all transactions",
+    "batch_item": "Transaction {{number}}",
+    "batch_item_instructions_one": "{{count}} instruction",
+    "batch_item_instructions_other": "{{count}} instructions",
+    "batch_fee_payer_varies": "Different in each transaction",
+    "batch_simulated": "Simulation: {{line}}",
+    "batch_can_move": "Can move: {{assets}}",
+    "batch_up_to": "up to {{amount}} {{asset}}",
+    "batch_reach_empty": "Cannot move this account's SOL or tokens.",
+    "batch_reach_caveat": "Salmon cannot see other things your signature controls, such as staked SOL.",
     "mwa_refused_title": "Request refused",
     "mwa_unverified": "Salmon could not confirm that this request comes from {{origin}}. Approve only if you opened that app or site yourself.",
     "mwa_unverified_origin": "Unverified app claiming to be {{origin}}",
@@ -177,6 +187,14 @@
   },
   "settings": {
     "title": "Settings",
+    "token_list": "Token list",
+    "token_list_subtitle": "Choose how many tokens Home shows. The rest stay one tap away.",
+    "token_list_count_title": "Tokens shown",
+    "token_list_min_value_title": "Hide tokens worth less than",
+    "token_list_all": "All",
+    "token_list_off": "Off",
+    "token_list_count": "{{count}} tokens",
+    "token_list_from": "from {{value}}",
     "address_book": "Address Book",
     "address_book_subtitle": "Save addresses you send to often.",
     "display_language": "Display Language",
@@ -213,6 +231,9 @@
     "security_notice_title": "Never share your keys",
     "currency": "Display Currency",
     "currency_subtitle": "Choose the currency balances show in.",
+    "currency_search": "Search currency",
+    "currency_no_match": "No currencies match",
+    "currency_rates_unavailable": "Rates unavailable, amounts in USD",
     "appearance": "Appearance",
     "appearance_subtitle": "Choose light, dark, or system.",
     "appearance_options": {
@@ -243,6 +264,11 @@
     "developer_networks_description": "Show testnet and devnet networks",
     "unverified_tokens": "Show unverified tokens",
     "unverified_tokens_description": "Show tokens and collectibles that are unverified or low-cap, spam included. Off by default.",
+    "bitcoin": "Bitcoin",
+    "bitcoin_description": "Show Bitcoin in your wallet",
+    "bitcoin_off_title": "Hide Bitcoin?",
+    "bitcoin_off_message": "Your Bitcoin stays in your wallet. It shows again when you turn Bitcoin back on in Settings.",
+    "bitcoin_off_confirm": "Hide Bitcoin",
     "analytics": "Usage Data",
     "analytics_description": "Share pseudonymous usage stats, like how often you open the app and which features you use, to help improve Salmon. Never includes addresses, balances, or amounts. Off by default.",
     "analytics_prompt_title": "Help improve Salmon",
@@ -459,6 +485,9 @@
     "enter_password_error": "Please enter your password",
     "unlock_failed": "Failed to unlock wallet. Please try again.",
     "reset_failed": "Failed to reset wallet. Please try again.",
+    "vault_refused_title": "We couldn't read your saved wallets",
+    "vault_refused_message": "Salmon didn't save the change so it wouldn't overwrite what you already have. Close the app and open it again. If it keeps happening, you can reset Salmon: the wallets on this device are erased, and you can only restore the ones you backed up with their recovery phrase or private key.",
+    "reset_salmon": "Reset Salmon",
     "unlocking": "Unlocking Wallet",
     "use_biometric": "Use Biometrics",
     "biometric_unlock_failed": "Biometric unlock failed",
@@ -470,6 +499,9 @@
     "password_label": "Password"
   },
   "wallet": {
+    "show_more_tokens_one": "Show {{count}} more token",
+    "show_more_tokens_other": "Show {{count}} more tokens",
+    "show_less_tokens": "Show less",
     "partial_load_error": "Some balances couldn't be loaded. Shown data may be incomplete.",
     "init_failed_title": "Couldn't load your wallet",
     "init_failed_body": "Your accounts and funds are safe. Please try again.",
@@ -516,7 +548,18 @@
       "biometric_setup_error": "Failed to enable biometrics. You can set it up later in Settings.",
       "creating_account": "Creating Account",
       "securing_wallet": "Please wait while we secure your wallet",
-      "acknowledge_written_down": "I wrote my recovery phrase down somewhere safe"
+      "acknowledge_written_down": "I wrote my recovery phrase down somewhere safe",
+      "saved_it": "I saved it",
+      "clipboard_hint": "Other apps can read the clipboard: writing it on paper is safer.",
+      "copied_clears": "Copied · clears in {{seconds}} s"
+    },
+    "networks": {
+      "title": "Choose your networks",
+      "solana_bitcoin": "Solana + Bitcoin",
+      "solana_bitcoin_spoken": "Solana and Bitcoin",
+      "solana_bitcoin_description": "Use Solana and Bitcoin in one wallet.",
+      "solana_only": "Solana only",
+      "solana_only_description": "You can add Bitcoin later in Settings."
     },
     "recover": {
       "messageTitle": "Recover Existing Account",
@@ -750,6 +793,7 @@
     "sendSummary": "{{amount}} {{symbol}} to {{recipient}}",
     "errors": {
       "nftNotOwned": "This NFT is no longer in your wallet. We've removed it from your list.",
+      "proposalKind": "This kind of transaction cannot be confirmed here.",
       "insufficientFeeSol": "You need a small amount of SOL to pay the network fee. Add SOL to this account and try again.",
       "insufficientFunds": "Insufficient balance for this transaction.",
       "expired": "The network took too long to confirm. Try again.",
@@ -822,7 +866,11 @@
   "collectibles": {
     "no_account_for_network": "No account available for this network.",
     "load_error": "Your collectibles couldn't be loaded right now.",
-    "partial_error": "Some of your collectibles could not be loaded. Pull to refresh to try again."
+    "partial_error": "Some of your collectibles could not be loaded. Pull to refresh to try again.",
+    "spam_hidden_one": "{{count}} hidden as spam · Show",
+    "spam_hidden_other": "{{count}} hidden as spam · Show",
+    "spam_shown_one": "Showing {{count}} marked as spam · Hide",
+    "spam_shown_other": "Showing {{count}} marked as spam · Hide"
   },
   "common": {
     "coming_soon": "Coming soon...",
@@ -833,7 +881,8 @@
     "invalid_password": "Invalid password",
     "password_check_failed": "Failed to verify password",
     "password_required": "Password is required",
-    "password_throttled": "Too many wrong passwords. Wait a moment and try again — your wallet is untouched."
+    "password_throttled": "Too many wrong passwords. Wait a moment and try again — your wallet is untouched.",
+    "save_failed": "Couldn't save your choice. Try again."
   },
   "activity": {
     "emptyFiltered": "No transactions match this filter",
@@ -846,6 +895,7 @@
   },
   "home": {
     "unnamed_account": "Account",
+    "prices_unavailable": "Prices unavailable right now",
     "tabs": {
       "order": {
         "title": "Arrange tabs",
@@ -871,7 +921,9 @@
         "amount": "The request names an invalid amount",
         "splToken": "The request names an invalid token",
         "reference": "The request carries an invalid reference",
-        "memoTooLong": "The request carries a memo that is too long"
+        "memoTooLong": "The request carries a memo that is too long",
+        "transactionRequestMalformed": "This payment link is malformed",
+        "paymentLinkNotHere": "This is a payment link. Open it from Send."
       },
       "memo": "On-chain note"
     },
@@ -921,6 +973,8 @@
     }
   },
   "powerups": {
+    "unverified": "We couldn't check your Powerups.",
+    "unverified_retry": "Try again",
     "browse_title": "Powerups",
     "browse_subtitle": "Add-ons that give your wallet new abilities.",
     "empty_section": "Nothing here yet",
@@ -940,8 +994,10 @@
       "networks": "Networks",
       "uses": "Uses"
     },
+    "save_failed": "Couldn't save. Try again.",
     "disabled": {
       "region": "{{name}} isn't available in this region.",
+      "region_unknown": "We couldn't check your region, so {{name}} isn't available right now.",
       "maintenance": "This Powerup is paused for maintenance. Check back soon.",
       "deprecated": "This Powerup has been retired. You can remove it from Home."
     },
@@ -965,7 +1021,8 @@
     "confirm": "Confirm",
     "confirmCountdown": "Confirm ({{seconds}})",
     "refreshQuote": "Refresh Quote",
-    "expiredDismiss": "Expired — Dismiss"
+    "expiredDismiss": "Expired — Dismiss",
+    "mismatch": "We stopped this: what you were about to sign didn't match what you saw. Nothing moved."
   },
   "updates": {
     "required_title": "Update Salmon to continue",
@@ -976,6 +1033,7 @@
     "title": "Staking",
     "staked_sol": "Staked SOL",
     "staked_skr": "Staked SKR",
+    "unpriced_total": "Price unavailable: staking isn't included",
     "detail": {
       "title": "Stake accounts",
       "subtitle": "SOL delegated to validators, and what each epoch paid.",
@@ -992,5 +1050,58 @@
       "deactivating": "Deactivating",
       "inactive": "Inactive"
     }
+  },
+  "solanaPay": {
+    "contacting": "Contacting merchant…",
+    "preparing": "Preparing payment…",
+    "shareAddress": "Your address will be shared with {{merchant}}",
+    "claimsName": "Says it is: {{name}}",
+    "reviewTitle": "Review payment",
+    "paying": "Paying {{label}}",
+    "receiptTitle": "Payment sent",
+    "merchantMessage": "The merchant says: {{message}}",
+    "message": "Message",
+    "feePaidBy": "Paid by {{address}}",
+    "notEnoughSolForFee": "Not enough SOL for the network fee",
+    "refreshed": "The merchant updated this payment. Check it again.",
+    "retry": "Try again",
+    "errors": {
+      "watchOnly": "This account can only watch. Switch to an account with keys to pay.",
+      "malformedLink": "This payment link is malformed.",
+      "unreachable": "The merchant could not be reached. Check your connection and try again.",
+      "merchantError": "The merchant could not prepare this payment.",
+      "unreadable": "The merchant answered something the wallet cannot read.",
+      "malformedIcon": "The merchant's details are malformed.",
+      "malformedTransaction": "The merchant sent a transaction the wallet cannot read.",
+      "invalidSignature": "A signature on this transaction does not match. Nothing was signed.",
+      "notForThisAccount": "This transaction does not ask for this account's signature.",
+      "alreadySigned": "This transaction already carries a signature for this account. Nothing was signed.",
+      "missingSignature": "This transaction still needs another party's signature, so it is not safe to sign.",
+      "staleOrWrongNetwork": "This payment expired or is meant for another network.",
+      "expired": "This payment expired. Nothing was sent.",
+      "accountChanged": "The account changed after the merchant prepared this payment. Nothing was signed.",
+      "networkUnavailable": "The Solana network could not be reached. Check your connection and try again.",
+      "unexpected": "Something went wrong while preparing this payment. Try again."
+    }
+  },
+  "phrase_check": {
+    "send_title": "Before your first send",
+    "send_body": "Confirm you saved your recovery phrase. It is the only way to get your funds back if you lose this device.",
+    "manual_title": "Confirm your recovery phrase",
+    "manual_body": "Answer three questions about your phrase to confirm you saved it.",
+    "start": "Confirm now",
+    "password_title": "Enter your password",
+    "password_body": "Your recovery phrase shows next. Make sure no one is looking.",
+    "phrase_title": "Your recovery phrase",
+    "phrase_body": "Check it against the copy you saved.",
+    "missed": "That was not the right word. Check your phrase and try again.",
+    "phrase_seen": "Continue",
+    "question_title": "Question {{current}} of {{total}}",
+    "question": "Which is word #{{position}}?",
+    "reminder_title": "Save your recovery phrase",
+    "reminder_body": "It is the only way to get your funds back if you lose this device. Confirm it before your first send.",
+    "reminder_action": "Save it now",
+    "settings_action": "Confirm phrase",
+    "settings_pending": "Not confirmed yet"
   }
 }

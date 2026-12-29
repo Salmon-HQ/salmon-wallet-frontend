@@ -6,6 +6,7 @@ appId: io.salmonwallet.app
 # Safe to re-run; idempotent. The recovery prelude is intentionally
 # repeated per leaf so individual flows can also run stand-alone.
 - runFlow: ../flows/smoke/auth/recover-account.yaml
+- runFlow: ../flows/smoke/auth/networks-back.yaml
 - runFlow: ../flows/smoke/auth/create-account.yaml
 - runFlow: ../flows/smoke/auth/unlock.yaml
 # Home + tabs + sheets
@@ -18,6 +19,7 @@ appId: io.salmonwallet.app
 - runFlow: ../flows/smoke/home/copy-address-checkmark.yaml
 - runFlow: ../flows/smoke/receive/sheet.yaml
 - runFlow: ../flows/smoke/activity/list.yaml
+- runFlow: ../flows/smoke/swap/quote.yaml
 - runFlow: ../flows/smoke/nft/detail.yaml
 # Mobile-specific surfaces
 - runFlow: ../flows/smoke/mobile/wallet-switcher.yaml
@@ -28,10 +30,12 @@ appId: io.salmonwallet.app
 - runFlow: ../flows/smoke/settings/profile-picture.yaml
 - runFlow: ../flows/smoke/settings/security.yaml
 - runFlow: ../flows/smoke/settings/language.yaml
+- runFlow: ../flows/smoke/settings/token-list.yaml
 - runFlow: ../flows/smoke/settings/currency.yaml
 - runFlow: ../flows/smoke/settings/explorer.yaml
 - runFlow: ../flows/smoke/settings/address-book.yaml
 - runFlow: ../flows/smoke/settings/trusted-apps.yaml
 - runFlow: ../flows/smoke/settings/developer-networks.yaml
+- runFlow: ../flows/smoke/settings/bitcoin.yaml
 - runFlow: ../flows/smoke/settings/help.yaml
 - runFlow: ../flows/smoke/settings/about.yaml

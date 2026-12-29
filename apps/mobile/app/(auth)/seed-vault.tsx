@@ -11,16 +11,13 @@
 
 import {
   componentSizes,
-  isSeedVaultError,
-  seedVaultRows,
   spacing,
   useAccountsContext,
-  type SeedVaultListedAccount,
-  type SeedVaultFailure,
+  useSeedVaultListing,
   type SeedVaultRow,
 } from '@salmon/shared';
 import { router } from 'expo-router';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Linking, View } from 'react-native';
 
@@ -37,7 +34,7 @@ import {
   WarningNotice,
 } from '../../src/components';
 import { VaultIcon } from '../../src/icons';
-import { setPendingSeedVaultSelection } from '../../src/seed-vault/pendingSelection';
+import { setPendingSeedVaultSelection } from '../../src/seed-vault/pending-selection';
 import { useSeedVaultAccess } from '../../src/seed-vault/useSeedVaultAccess';
 import { useSemantic } from '../../src/theme/useThemedStyles';
 
@@ -47,33 +44,8 @@ export default function SeedVaultScreen() {
   const seedVault = useSeedVaultAccess();
   const [{ accounts }] = useAccountsContext();
 
-  const [listed, setListed] = useState<SeedVaultListedAccount[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [failure, setFailure] = useState<SeedVaultFailure | null>(null);
+  const { rows, loading, failure, load } = useSeedVaultListing(seedVault, accounts, true);
   const [selected, setSelected] = useState<SeedVaultRow | null>(null);
-  const rows = useMemo(() => seedVaultRows(listed, accounts), [listed, accounts]);
-
-  const load = useCallback(
-    async (before?: () => Promise<void>) => {
-      if (seedVault === undefined) return;
-      if (seedVault === null) {
-        setFailure('unavailable');
-        setLoading(false);
-        return;
-      }
-      setLoading(true);
-      setFailure(null);
-      try {
-        await before?.();
-        setListed(await seedVault.listAccounts());
-      } catch (error) {
-        setFailure(isSeedVaultError(error) ? error.reason : 'failed');
-      } finally {
-        setLoading(false);
-      }
-    },
-    [seedVault]
-  );
 
   useEffect(() => {
     void load();

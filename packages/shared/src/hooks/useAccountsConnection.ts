@@ -2,8 +2,8 @@ import { useEffect } from 'react';
 
 import { removeStorageItem, setStorageItem, STORAGE_KEYS } from '../storage';
 import { getBlockchainFromNetworkId } from '../utils';
-import type { ConnectionInfo } from '../types/account';
-import type { BlockchainAccount } from '../types/blockchain';
+import type { ConnectionInfo } from '../types';
+import type { BlockchainAccount } from '../types';
 
 interface UseAccountsConnectionParams {
   activeBlockchainAccount: BlockchainAccount | undefined;

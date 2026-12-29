@@ -5,7 +5,7 @@
   "types": "./src/index.ts",
   "private": true,
   "scripts": {
-    "lint": "eslint src --ext .ts,.tsx --max-warnings 0",
+    "lint": "eslint src test --ext .ts,.tsx --max-warnings 0",
     "typecheck": "tsc --noEmit",
     "test": "node --no-warnings ../../node_modules/vitest/vitest.mjs run --passWithNoTests",
     "test:watch": "node --no-warnings ../../node_modules/vitest/vitest.mjs",
@@ -20,11 +20,13 @@
   },
   "devDependencies": {
     "@types/react": "~19.2.18",
-    "i18next": "^25.10.10",
+    "i18next": "^26.7.2",
     "react-i18next": "^16.6.6",
     "@types/react-dom": "~19.2.4",
     "typescript": "~5.9.2",
-    "vitest": "^4.1.10"
+    "vitest": "^4.1.10",
+    "@testing-library/react": "^16.3.3",
+    "@testing-library/jest-dom": "^7.0.1"
   },
   "peerDependencies": {
     "i18next": ">=23.0.0",

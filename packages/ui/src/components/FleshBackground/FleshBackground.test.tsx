@@ -9,7 +9,7 @@ import { cleanup } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { createSemantic, fleshFills } from '@salmon/shared';
 
-import { renderInMode } from '../../test/renderInMode';
+import { renderInMode } from '../../../test/render-in-mode';
 import { FleshBackground } from './FleshBackground';
 
 afterEach(cleanup);

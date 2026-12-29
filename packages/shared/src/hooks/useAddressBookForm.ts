@@ -8,8 +8,9 @@
  */
 
 import { useState, useCallback, useMemo } from 'react';
-import type { AddressInput } from '../types/address';
-import type { ValidationCallbackResult } from '../types/validation';
+import type { AddressInput } from '../types';
+import type { ValidationCallbackResult } from '../types';
+import type { UseAddressBookFormResult } from '../types';
 
 // ============================================================================
 // Types
@@ -22,27 +23,6 @@ export interface AddressBookFormInitial {
   /** If editing, the resolved address (not the domain). */
   resolvedAddress?: string | null;
   isDomain?: boolean;
-}
-
-export interface UseAddressBookFormResult {
-  /** Current label value */
-  label: string;
-  setLabel: (v: string) => void;
-  /** Current raw address/domain value (what the user sees in the input) */
-  address: string;
-  setAddress: (v: string) => void;
-  /** Whether the address has been validated */
-  isAddressValid: boolean;
-  /** Resolved on-chain address (may differ from `address` when a domain is entered) */
-  resolvedAddress: string | null;
-  /** Whether the current input is a domain */
-  isDomain: boolean;
-  /** Whether the form can be submitted */
-  canSave: boolean;
-  /** Pass this to InputAddress `onValidation` */
-  handleValidation: (result: ValidationCallbackResult) => void;
-  /** Build the AddressInput payload from current form state */
-  buildInput: () => AddressInput;
 }
 
 // ============================================================================

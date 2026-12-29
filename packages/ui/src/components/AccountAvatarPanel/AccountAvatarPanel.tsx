@@ -22,7 +22,7 @@ import {
 } from '@salmon/shared';
 
 import { useSemantic } from '../../theme/ThemeProvider';
-import { PrimaryButton } from '../Button';
+import { PrimaryButton } from '../PrimaryButton';
 import { SettingsPanelContent } from '../SettingsPanelContent';
 import { SkeletonRow } from '../SkeletonRow';
 import { UnderlineTabs } from '../UnderlineTabs';

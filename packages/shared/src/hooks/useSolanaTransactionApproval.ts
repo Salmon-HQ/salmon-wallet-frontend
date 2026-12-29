@@ -17,15 +17,19 @@ import { useQuery } from '@tanstack/react-query';
 import {
   loadSolanaTransactionApprovalDetails,
   previewSolanaApprovalEffects,
-} from '../utils/dapp-approval';
-import type { SolanaTransactionApprovalDetails } from '../utils/dapp-approval';
-import { useTokenCatalog } from './useTokenCatalog';
-import type { EffectDetails, ResolveSymbolFn, TransactionEffects } from '../blockchain/solana';
-import type { SolanaAccount } from '../blockchain/solana';
-import type { DAppTransactionRequest } from '../types/dapp-approval';
-import type { SolanaNetworkId } from '../types/blockchain';
-
-const LAMPORTS_PER_SOL = 1_000_000_000;
+  readSolanaBatch,
+  type SolanaTransactionApprovalDetails,
+} from '../core';
+import { formatBaseUnits } from '../utils';
+import { useTokenCatalog, verifiedSymbolsByMint } from './useTokenCatalog';
+import type {
+  BatchItemReading,
+  EffectDetails,
+  ResolveSymbolFn,
+  TransactionEffects,
+  SolanaAccount,
+} from '../blockchain';
+import type { DAppTransactionRequest, DAppBatchItem, SolanaNetworkId } from '../types';
 
 export interface UseSolanaTransactionApprovalParams {
   account: SolanaAccount | null | undefined;
@@ -45,6 +49,12 @@ export interface UseSolanaTransactionApprovalResult {
    * either way there is no row to show.
    */
   priorityFeeSol: string | null;
+  /**
+   * One entry per transaction when the request carries more than one, in
+   * signing order; `null` for a single transaction. `feeSol` is then the fee
+   * of the whole batch.
+   */
+  batch: DAppBatchItem[] | null;
   /** Set when the transaction could not be decoded at all. Blocks approval. */
   parsingError: string | null;
   /** `null` only while the preview is still running. */
@@ -84,10 +94,28 @@ export function applySymbols(
   return effects;
 }
 
+/** The same tickers, for one transaction of a batch. */
+function nameReading(
+  reading: BatchItemReading | null | undefined,
+  resolveSymbol: ResolveSymbolFn
+): BatchItemReading | null {
+  if (!reading) return null;
+  if (reading.kind === 'simulated') {
+    return { ...reading, effects: applySymbols(reading.effects, resolveSymbol)! };
+  }
+  return {
+    ...reading,
+    tokens: reading.tokens.map((token) => ({
+      ...token,
+      symbol: resolveSymbol(token.mint) ?? null,
+    })),
+  };
+}
+
 /** Lamports as a trimmed SOL string, or `null` when the amount is not known. */
 function formatLamports(lamports: number | null | undefined): string | null {
   if (lamports == null) return null;
-  return (lamports / LAMPORTS_PER_SOL).toFixed(9).replace(/0+$/, '').replace(/\.$/, '');
+  return formatBaseUnits(BigInt(lamports), 9);
 }
 
 /** The message this request is about — the identity a preview is cached under. */
@@ -137,6 +165,14 @@ export function useSolanaTransactionApproval({
     staleTime: Infinity,
   });
 
+  const readings = useQuery({
+    queryKey: ['dapp-approval-batch', { accountId, fingerprint }],
+    queryFn: () => readSolanaBatch(account as SolanaAccount, request as DAppTransactionRequest),
+    enabled: isEnabled && request?.method === 'signAllTransactions',
+    retry: false,
+    staleTime: Infinity,
+  });
+
   // The verified-token catalogue: cached, shared, and free here.
   // A preview never waits for it, and never fails because of it.
   const { tokens } = useTokenCatalog({
@@ -144,11 +180,15 @@ export function useSolanaTransactionApproval({
     enabled: isEnabled,
   });
 
-  const namedEffects = useMemo(() => {
-    if (resolveSymbol) return applySymbols(effects.data ?? null, resolveSymbol);
-    const catalog = new Map(tokens.map((token) => [token.address, token.symbol]));
-    return applySymbols(effects.data ?? null, (mint) => catalog.get(mint));
-  }, [effects.data, resolveSymbol, tokens]);
+  const symbolOf = useMemo<ResolveSymbolFn>(() => {
+    if (resolveSymbol) return resolveSymbol;
+    const catalog = verifiedSymbolsByMint(tokens);
+    return (mint) => catalog.get(mint);
+  }, [resolveSymbol, tokens]);
+  const namedEffects = useMemo(
+    () => applySymbols(effects.data ?? null, symbolOf),
+    [effects.data, symbolOf]
+  );
 
   const feeSol = useMemo(
     () => formatLamports(details.data?.feeLamports),
@@ -160,10 +200,24 @@ export function useSolanaTransactionApproval({
     [priorityFeeLamports]
   );
 
+  const transactions = details.data?.transactions;
+  const batch = useMemo(
+    () =>
+      transactions && transactions.length > 1
+        ? transactions.map(({ instructionCount, feeLamports }, index) => ({
+            instructionCount,
+            feeSol: formatLamports(feeLamports),
+            reading: nameReading(readings.data?.[index], symbolOf),
+          }))
+        : null,
+    [transactions, readings.data, symbolOf]
+  );
+
   return {
     details: details.data ?? null,
     feeSol,
     priorityFeeSol,
+    batch,
     // A request with no message has nothing to preview and nothing loading;
     // left alone, the screens would read that as "still simulating".
     parsingError:

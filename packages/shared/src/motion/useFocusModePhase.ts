@@ -23,8 +23,8 @@
  * layout transition carry it.
  */
 import { useEffect, useState } from 'react';
-import { motionMs } from '../theme/durations';
-import { FLOAT_IN_MS, SINK_OUT_MS } from './sinkFloat';
+import { motionMs } from '../theme';
+import { FLOAT_IN_MS, SINK_OUT_MS } from './sink-float';
 
 export type FocusModePhase = 'shown' | 'sinking' | 'gone' | 'returning';
 

@@ -31,7 +31,7 @@ const ACCOUNT_TYPE_MINT = 1;
 const ACCOUNT_TYPE_TOKEN = 2;
 
 /** True when the account is owned by either SPL token program. */
-function isTokenProgram(owner: Address): boolean {
+export function isTokenProgram(owner: Address): boolean {
   return owner === TOKEN_PROGRAM_ADDRESS || owner === TOKEN_2022_PROGRAM_ADDRESS;
 }
 

@@ -13,8 +13,9 @@
  */
 
 import { useState, useEffect, useCallback, useRef } from 'react';
-import { updateLastActivity, getLastActivity, isSessionTimedOut } from '../storage/stash';
-import { isWebEnvironment } from '../utils/platform';
+import { updateLastActivity } from '../crypto';
+import { getLastActivity, isSessionTimedOut } from '../storage';
+import { isWebEnvironment } from '../utils';
 
 // ============================================================================
 // Constants

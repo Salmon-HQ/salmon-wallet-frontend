@@ -50,7 +50,7 @@ describe('useSolanaNfts (react-query)', () => {
   });
 
   it('fetches NFTs on mount and exposes them via `nfts`', async () => {
-    mockGetSolanaNfts.mockResolvedValue({ nfts: [sampleNft], partial: false });
+    mockGetSolanaNfts.mockResolvedValue({ nfts: [sampleNft], partial: false, hiddenSpam: 0 });
 
     const { wrapper } = makeWrapper();
     const { result } = renderHook(
@@ -69,7 +69,7 @@ describe('useSolanaNfts (react-query)', () => {
   });
 
   it('does not fetch when publicKey is missing', async () => {
-    mockGetSolanaNfts.mockResolvedValue({ nfts: [], partial: false });
+    mockGetSolanaNfts.mockResolvedValue({ nfts: [], partial: false, hiddenSpam: 0 });
 
     const { wrapper } = makeWrapper();
     const { result } = renderHook(
@@ -87,10 +87,11 @@ describe('useSolanaNfts (react-query)', () => {
 
   it('refresh() triggers a refetch', async () => {
     mockGetSolanaNfts
-      .mockResolvedValueOnce({ nfts: [sampleNft], partial: false })
+      .mockResolvedValueOnce({ nfts: [sampleNft], partial: false, hiddenSpam: 0 })
       .mockResolvedValueOnce({
         nfts: [sampleNft, { ...sampleNft, mint: { address: 'mint-2' } }],
         partial: false,
+        hiddenSpam: 0,
       });
 
     const { wrapper } = makeWrapper();
@@ -116,7 +117,7 @@ describe('useSolanaNfts (react-query)', () => {
   // Home's tab transition remounts the grid while it animates out; a remount
   // inside the 15 s window must reuse the list, not walk the pages again.
   it('reuses a list younger than 15s on a remount, and refetches once it is older', async () => {
-    mockGetSolanaNfts.mockResolvedValue({ nfts: [sampleNft], partial: false });
+    mockGetSolanaNfts.mockResolvedValue({ nfts: [sampleNft], partial: false, hiddenSpam: 0 });
     const params = { publicKey: 'wallet-stale', networkId: 'solana-mainnet' as any };
 
     const { client, wrapper } = makeWrapper();
@@ -142,7 +143,11 @@ describe('useSolanaNfts (react-query)', () => {
   // must not put it back on screen.
   it('keeps an NFT that just left the wallet out of a refetched list', async () => {
     const heldMint = { ...sampleNft, mint: { address: 'held-mint' } };
-    mockGetSolanaNfts.mockResolvedValue({ nfts: [sampleNft, heldMint], partial: false });
+    mockGetSolanaNfts.mockResolvedValue({
+      nfts: [sampleNft, heldMint],
+      partial: false,
+      hiddenSpam: 0,
+    });
     const { wrapper } = makeWrapper();
     const { result: invalidate } = renderHook(() => useInvalidateAfterTx(), { wrapper });
     await act(() =>
@@ -163,7 +168,7 @@ describe('useSolanaNfts (react-query)', () => {
   });
 
   it('passes includeSpam through to the API', async () => {
-    mockGetSolanaNfts.mockResolvedValue({ nfts: [], partial: false });
+    mockGetSolanaNfts.mockResolvedValue({ nfts: [], partial: false, hiddenSpam: 0 });
 
     const { wrapper } = makeWrapper();
     renderHook(

@@ -35,6 +35,7 @@ import {
   StyleSheet,
   Text,
   View,
+  type ViewInstance,
 } from 'react-native';
 import Reanimated, { Easing, LinearTransition, useReducedMotion } from 'react-native-reanimated';
 
@@ -44,7 +45,6 @@ import {
   useAvailableNetworks,
   useBalance,
   usePrefetchBalances,
-  useCurrencyContext,
   useHomeShell,
   useHomePowerupTabs,
   useHomePowerupsCatalog,
@@ -54,6 +54,9 @@ import {
   STAKED_SOL_KEY,
   stakingSectionBlocks,
   useHomeStaking,
+  useTotalNote,
+  useTokenListFold,
+  usePhraseBackup,
   type HomeSubTabKey,
   isWatchOnlyAccount,
   getNetworkLabel,
@@ -65,6 +68,7 @@ import {
   type PriceChartPeriod,
   type Token,
   useFocusModePhase,
+  hasInstalledPowerupTab,
   useNetworkPowerups,
   allowlistForDevice,
   EMPTY_POWERUP_ALLOWLIST,
@@ -88,7 +92,9 @@ import {
   SkeletonRow,
   StateBlock,
   TokenList,
+  TokenListFoldRow,
   WalletHeader,
+  TextButton,
   WarningNotice,
   type BlockchainId,
 } from '../../../src/components';
@@ -106,7 +112,7 @@ import { useDeveloperMode, useUnverifiedTokens } from '../../../src/contexts/Dev
 import { useTaskChrome } from '../../../src/contexts/TaskChromeContext';
 import { useDeviceCapabilities } from '../../../src/seed-vault/useDeviceCapabilities';
 import { BitcoinColumn } from '../../../src/screens/home/BitcoinColumn';
-import { TOP_FADE_SCROLL_RANGE, stylesFor } from '../../../src/screens/home/homeStyles';
+import { TOP_FADE_SCROLL_RANGE, stylesFor } from '../../../src/screens/home/home-styles';
 import { useHomeBitcoinMarket } from '../../../src/screens/home/useHomeBitcoinMarket';
 import { useSemantic, useThemedStyles } from '../../../src/theme/useThemedStyles';
 import {
@@ -114,7 +120,7 @@ import {
   floatEntering,
   sinkExiting,
   useCoverFloat,
-} from '../../../src/utils/sinkAndFloat';
+} from '../../../src/utils/sink-and-float';
 import { useTabChrome } from '../../../hooks/useTabChrome';
 
 /** The in-page sub-tabs — the shell's key, kept under its old local name. */
@@ -152,7 +158,7 @@ function PowerupTabBody({
   onNavigateHome,
   sheetHeight,
 }: {
-  tabKey: string;
+  tabKey: HomeSubTabKey;
   onNavigateHome: () => void;
   sheetHeight?: number;
 }) {
@@ -195,6 +201,7 @@ function PowerupTabBody({
 
 export default function HomeScreen() {
   const { t } = useTranslation();
+  const phraseBackup = usePhraseBackup();
   const router = useRouter();
   const styles = useThemedStyles(stylesFor);
   const semantic = useSemantic();
@@ -207,7 +214,6 @@ export default function HomeScreen() {
   // `useCoverFloat` for why Home is not remounted for the unlock.
   const coverFloatStyle = useCoverFloat(isCovered, isReduceMotionEnabled);
   const fabCoverFloatStyle = useCoverFloat(isCovered, isReduceMotionEnabled);
-  const [{ currency }] = useCurrencyContext();
 
   // Top fade gradient opacity - animated based on scroll position
   // `useMemo`, not a ref read during render: the hooks lint (v7) forbids
@@ -231,7 +237,7 @@ export default function HomeScreen() {
   // `useHomePowerupsCatalog`'s state, set up further down with the rest of
   // the Powerups slice.
   const [subTabsTop, setSubTabsTop] = useState(0);
-  const subTabsRef = useRef<View>(null);
+  const subTabsRef = useRef<ViewInstance>(null);
   const handleSubTabsLayout = useCallback(() => {
     subTabsRef.current?.measureInWindow((_x, y) => setSubTabsTop(y));
   }, []);
@@ -240,7 +246,13 @@ export default function HomeScreen() {
   // What this device has installed. Nothing is installed out of the box, so
   // Home starts with Portfolio and NFTs and gains a tab only when the user
   // adds one from the catalogue.
-  const { installed, install, uninstall, hydrated: powerupsHydrated } = useInstalledPowerups();
+  const {
+    installed,
+    install,
+    uninstall,
+    hydrated: powerupsHydrated,
+    saveFailed: powerupsSaveFailed,
+  } = useInstalledPowerups();
 
   // Get account state and actions from shared context
   const [accountState, accountActions] = useAccountsContext();
@@ -317,6 +329,7 @@ export default function HomeScreen() {
     nativeAmount,
     changePercent,
     changeAmount,
+    pricesUnavailable,
     loading,
     hasData,
     state: balanceState,
@@ -341,6 +354,7 @@ export default function HomeScreen() {
     tokens,
     usdTotal,
   });
+  const totalNote = useTotalNote(staking.unpriced, pricesUnavailable);
 
   // Warm the chains the user is not looking at, so the first swipe of the
   // session lands on a number instead of a skeleton. One request per inactive
@@ -377,7 +391,11 @@ export default function HomeScreen() {
   // A Powerup that needs more than a network (SKR: Seed Vault) is left out
   // on a device without it (spec 040). A watch-only account holds no key, so
   // it sees its assets and NFTs and no Powerup: no tab, no catalogue entry.
-  const networkAllowlist = useNetworkPowerups(networkId ?? null);
+  const {
+    allowlist: networkAllowlist,
+    unverified: availabilityUnverified,
+    retry: retryAvailability,
+  } = useNetworkPowerups(networkId ?? null);
   const deviceCapabilities = useDeviceCapabilities();
   const watchOnly = isWatchOnlyAccount(activeAccount);
   const powerupAllowlist = useMemo(
@@ -387,6 +405,12 @@ export default function HomeScreen() {
         : allowlistForDevice(networkAllowlist, POWERUPS, deviceCapabilities),
     [watchOnly, networkAllowlist, deviceCapabilities]
   );
+  // The check failed with no answer held: an installed Powerup's tab is
+  // missing and nothing else says why.
+  const powerupsUnverified =
+    availabilityUnverified &&
+    !watchOnly &&
+    hasInstalledPowerupTab(POWERUPS, installed, networkId ?? null);
   const powerupTabs = useHomePowerupTabs({
     installed,
     powerups: POWERUPS,
@@ -420,7 +444,8 @@ export default function HomeScreen() {
       nativeAmount,
       changePercent,
       changeAmount,
-      hasData,
+      // The skeleton stays until staking answers, so the total does not jump.
+      hasData: hasData && !staking.pending,
     },
     isTaskEngaged,
     surfaceKey,
@@ -470,13 +495,20 @@ export default function HomeScreen() {
   // BE drops unknown-only-tagged SPL tokens by default; developer mode opts
   // in via `includeSpam` on `useBalance` above. Trust the BE list as-is.
   const tokenListItems = useMemo(() => tokens.map(mapBalanceToToken), [tokens]);
+  // The token list preference (spec 044): which rows show and whether the rest
+  // are unfolded. The tab stays mounted under a token's screen, so the state
+  // survives the visit.
+  const tokenFold = useTokenListFold({
+    tokens: tokenListItems,
+    address: activeBlockchainAccount?.getReceiveAddress(),
+    networkId: currentNetworkId,
+  });
 
   // Bitcoin coin info + chart data via the shared React Query hook (WP4) —
   // same hook web/extension's HomePage and this app's token detail screen use.
   const bitcoin = useHomeBitcoinMarket({
     currentChain,
     currentNetworkId,
-    currency,
     chartPeriod: bitcoinChartPeriod,
     nativeAmount,
     usdTotal,
@@ -620,12 +652,12 @@ export default function HomeScreen() {
       if (token.address === STAKED_SOL_KEY) router.push('/staking');
       else if (token.address === STAKED_SKR_KEY) {
         if (skrTabOffered) setActiveSubTab('skr');
-        else openCatalogAt('skr');
+        else openCatalogAt('skr' satisfies PowerupId);
       }
     },
     [router, setActiveSubTab, skrTabOffered, openCatalogAt]
   );
-  const skrOffered = powerupAllowlist.enabled.includes('skr');
+  const skrOffered = powerupAllowlist.enabled.includes('skr' satisfies PowerupId);
   const stakingBlocks = stakingSectionBlocks(
     {
       tokens: staking.tokens,
@@ -707,6 +739,7 @@ export default function HomeScreen() {
         onReceivePress={handleReceivePress}
         onActivityPress={handleActivityPress}
         sendDisabled={watchOnly}
+        note={totalNote}
       />
     </View>
   );
@@ -882,6 +915,46 @@ export default function HomeScreen() {
                   retry is pull-to-refresh on the token list. Only 'ready'
                   carries data, so a total failure is left to the list's own
                   error state rather than told "shown data may be incomplete". */}
+                  {/* A wallet created without the phrase check (DEV-208): it
+                  stays until the phrase is confirmed. */}
+                  {phraseBackup.needsBackup && (
+                    <View style={styles.balanceErrorBanner} testID="phrase-reminder">
+                      <WarningNotice
+                        tone="warning"
+                        title={t('phrase_check.reminder_title')}
+                        actionPlacement="trailing"
+                        action={
+                          <TextButton
+                            onPress={phraseBackup.openBackup}
+                            testID="phrase-reminder-open"
+                          >
+                            {t('phrase_check.reminder_action')}
+                          </TextButton>
+                        }
+                      >
+                        {t('phrase_check.reminder_body')}
+                      </WarningNotice>
+                    </View>
+                  )}
+
+                  {powerupsUnverified && (
+                    <View style={styles.balanceErrorBanner} testID="powerups-unverified">
+                      <WarningNotice
+                        tone="warning"
+                        title={t('powerups.unverified')}
+                        actionPlacement="trailing"
+                        action={
+                          <TextButton
+                            onPress={retryAvailability}
+                            testID="powerups-unverified-retry"
+                          >
+                            {t('powerups.unverified_retry')}
+                          </TextButton>
+                        }
+                      />
+                    </View>
+                  )}
+
                   {balanceError && balanceState === 'ready' && !switchingNetwork && (
                     <View style={styles.balanceErrorBanner} testID="balance-load-error">
                       <WarningNotice
@@ -934,7 +1007,7 @@ export default function HomeScreen() {
                       ) : (
                         // Normal token list for Solana/Ethereum
                         <TokenList
-                          tokens={tokenListItems}
+                          tokens={tokenFold.tokens}
                           loading={balanceState === 'loading'}
                           onTokenPress={handleTokenPress}
                           hiddenBalance={hiddenBalance}
@@ -943,6 +1016,13 @@ export default function HomeScreen() {
                           // terms: once per screen that shows its prices).
                           ListFooterComponent={
                             <>
+                              {tokenFold.foldedCount > 0 && balanceState !== 'loading' && (
+                                <TokenListFoldRow
+                                  foldedCount={tokenFold.foldedCount}
+                                  expanded={tokenFold.expanded}
+                                  onToggle={tokenFold.toggle}
+                                />
+                              )}
                               {stakingBlocks.length > 0 && (
                                 <View style={styles.stakingSection}>
                                   <BlockList testID="staking-section" blocks={stakingBlocks} />
@@ -1015,6 +1095,7 @@ export default function HomeScreen() {
           entries={catalogEntries}
           onInstall={handleInstall}
           onUninstall={uninstall}
+          saveFailed={powerupsSaveFailed}
           focusId={catalogFocusId}
           height={catalogHeight}
         />

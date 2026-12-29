@@ -1,0 +1,38 @@
+appId: io.salmonwallet.app
+---
+# Contract nft, onFailure "The backend left NFTs out of the list as spam": the
+# grid ends with a line that counts them and shows them on request. The plain
+# listing is told three were left out, and the listing that includes spam is
+# given one marked NFT, so the wallet needs no real spam. The rule for the
+# listing with spam comes first: the proxy takes the first rule that matches.
+- runScript:
+    file: ../../../scripts/set-faults.js
+    env:
+      RULES: '[{"match":"includeSpam=true","merge":{"data":[{"mint":"FaultSpam1111111111111111111111111111111111","name":"Free airdrop","blacklisted":true}],"pagination":{"hasMore":false,"nextOffset":null,"hidden":{"spam":0}}}},{"match":"/nft?","merge":{"pagination":{"hasMore":false,"nextOffset":null,"hidden":{"spam":3}}}}]'
+- runFlow: ../../../subflows/onboard-walletA.yaml
+- tapOn:
+    id: 'portfolio-tab-nfts'
+- extendedWaitUntil:
+    visible:
+      id: 'collectibles-spam-toggle'
+    timeout: 45000
+- assertNotVisible:
+    id: 'nft-card-FaultSpam1111111111111111111111111111111111'
+- waitForAnimationToEnd
+- takeScreenshot: screenshots/faults/nft/hidden-as-spam
+- tapOn:
+    id: 'collectibles-spam-toggle'
+- extendedWaitUntil:
+    visible:
+      id: 'nft-card-FaultSpam1111111111111111111111111111111111'
+    timeout: 45000
+- waitForAnimationToEnd
+- takeScreenshot: screenshots/faults/nft/hidden-as-spam-shown
+- tapOn:
+    id: 'collectibles-spam-toggle'
+- extendedWaitUntil:
+    notVisible:
+      id: 'nft-card-FaultSpam1111111111111111111111111111111111'
+    timeout: 45000
+- assertVisible:
+    id: 'collectibles-spam-toggle'

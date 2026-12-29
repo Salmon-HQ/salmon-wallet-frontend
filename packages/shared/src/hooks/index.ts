@@ -11,10 +11,17 @@
 // Account management hook
 export { useAccounts } from './useAccounts';
 export type { UseAccountsState, UseAccountsActions } from './useAccounts';
-export { isOwnStoredAccountsWrite } from './useAccountsMutationHelpers';
+export {
+  DuplicateAccountError,
+  isOwnStoredAccountsWrite,
+  storedAccountsChange,
+  VaultReadRefusedError,
+  withVaultWriteLock,
+} from './useAccountsMutationHelpers';
+export { useStoredKeyCacheUnlock } from './useStoredKeyCacheUnlock';
 
 // User configuration hook
-export { useUserConfig } from './useUserConfig';
+export { saveBitcoinChoice, useUserConfig } from './useUserConfig';
 export type {
   ToggleDeveloperNetworksOptions,
   UseUserConfigParams,
@@ -37,7 +44,7 @@ export { useUnlockThrottle } from './useUnlockThrottle';
 export type { UseUnlockThrottleResult } from './useUnlockThrottle';
 
 // Available networks hook
-export { useAvailableNetworks, fetchAndMergeNetworkConfigs } from './useAvailableNetworks';
+export { useAvailableNetworks } from './useAvailableNetworks';
 export type { UseAvailableNetworksResult } from './useAvailableNetworks';
 
 // Balance hook
@@ -64,6 +71,8 @@ export { useCopyFeedback } from './useCopyFeedback';
 export type { CopyFeedbackKey, UseCopyFeedbackResult } from './useCopyFeedback';
 
 export { useExplorerLink } from './useExplorerLink';
+export { usePendingAction } from './usePendingAction';
+export type { UsePendingActionResult } from './usePendingAction';
 export type {
   ExplorerLinkRow,
   ExplorerLinkTranslate,
@@ -73,11 +82,7 @@ export type {
 
 // Send transaction hook
 export { usePendingActivity } from './usePendingActivity';
-export type {
-  PendingActivityItem,
-  PendingActivityKind,
-  UsePendingActivityResult,
-} from './usePendingActivity';
+export type { UsePendingActivityResult } from './usePendingActivity';
 
 export { useSendTransaction } from './useSendTransaction';
 export type { UseSendTransactionParams, UseSendTransactionResult } from './useSendTransaction';
@@ -182,10 +187,22 @@ export { useAddressBookForm } from './useAddressBookForm';
 export { useAddressAddPanel, useAddressEditPanel } from './useAddressBookPanel';
 export { useValidationDirty } from './useValidationDirty';
 export { useSettledPaymentLink, PAYMENT_LINK_SETTLE_MS } from './useSettledPaymentLink';
+export { useScanClassifier } from './useScanClassifier';
+export {
+  solanaPaySheetAction,
+  useSolanaPayRequest,
+  useSolanaPayTransactionRequest,
+} from './useSolanaPayTransactionRequest';
+export type {
+  MerchantIdentity,
+  MerchantPaymentState,
+  UseSolanaPayTransactionRequestParams,
+  UseSolanaPayTransactionRequestResult,
+} from './useSolanaPayTransactionRequest';
 export { useAvatarPicker } from './useAvatarPicker';
 export type { AvatarPickerTab } from './useAvatarPicker';
 export type { UseAddressBookPanelResult } from './useAddressBookPanel';
-export type { AddressBookFormInitial, UseAddressBookFormResult } from './useAddressBookForm';
+export type { AddressBookFormInitial } from './useAddressBookForm';
 
 // Avatar NFTs hook (shared between mobile & extension)
 export { useAvatarNfts } from './useAvatarNfts';
@@ -220,8 +237,8 @@ export { useAnalyticsConsent } from './useAnalyticsConsent';
 export type { UseAnalyticsConsentResult } from './useAnalyticsConsent';
 
 // Currency context (re-export for discoverability)
-export { useCurrencyContext } from '../contexts/CurrencyContext';
-export type { CurrencyState, CurrencyActions } from '../contexts/CurrencyContext';
+export { useCurrencyContext } from '../contexts';
+export type { CurrencyState, CurrencyActions } from '../contexts';
 
 // Home sub-tab order (persisted arrangement + reconciliation)
 export { useHomeTabOrder, reconcileTabOrder } from './useHomeTabOrder';
@@ -234,7 +251,6 @@ export type { UseHomeTabOrderResult } from './useHomeTabOrder';
 // Derived-account scan (finds a seed's funded paths; the user picks)
 export { useDerivedAccountsScan, findDerivedAccounts } from './useDerivedAccountsScan';
 export type {
-  DerivedAccountFind,
   UseDerivedAccountsScanOptions,
   UseDerivedAccountsScanResult,
 } from './useDerivedAccountsScan';
@@ -245,7 +261,21 @@ export type { DerivedFindRow, UseDerivedFindRowsResult } from './useDerivedFindR
 
 // Form state the kit renders on both platforms; the vault calls are injected
 export { usePasswordConfirm } from './usePasswordConfirm';
+export { useOpenAfterClosed } from './useOpenAfterClosed';
+export { useSecretCopied } from './useSecretCopied';
+export { usePhraseBackupSheet } from './usePhraseBackupSheet';
+export type { PhraseBackupStep, UsePhraseBackupSheetResult } from './usePhraseBackupSheet';
 export type { PasswordConfirmState, UsePasswordConfirmParams } from './usePasswordConfirm';
+export { useNftsGrid } from './useNftsGrid';
+export type { NftSpamNotice, UseNftsGridParams } from './useNftsGrid';
+export { useCreateWallet } from './useCreateWallet';
+export type { CreateWalletErrorWording } from './useCreateWallet';
+export { useNewRecoveryPhrase } from './useNewRecoveryPhrase';
+export { usePasswordStrengthLabel } from './usePasswordStrengthLabel';
+export { usePendingPhrase } from './usePendingPhrase';
+export { useRecoveryPhraseEntry } from './useRecoveryPhraseEntry';
+export { useSetupPasswordForm } from './useSetupPasswordForm';
+export type { UseSetupPasswordFormParams } from './useSetupPasswordForm';
 export { useChangePassword } from './useChangePassword';
 export type { UseChangePasswordParams } from './useChangePassword';
 
@@ -267,14 +297,15 @@ export type {
 } from './useHomeShell';
 export { useAccountRemoval, useAccountDeleteConfirm } from './useAccountRemoval';
 export type { UseAccountRemovalResult, AccountDeleteConfirm } from './useAccountRemoval';
-export { useAccountAddFlow, seedVaultRows } from './useAccountAddFlow';
+export { useAccountAddFlow } from './useAccountAddFlow';
+export { useSeedVaultListing } from './useSeedVaultListing';
+export type { SeedVaultListing, SeedVaultRow } from './useSeedVaultListing';
 export type {
   AccountAddFlow,
   UseAccountAddFlowOptions,
   SeedErrorKey,
   ReauthErrorKey,
   SeedVaultErrorKey,
-  SeedVaultRow,
 } from './useAccountAddFlow';
 export { useWaitTips } from './useWaitTips';
 export type { UseWaitTipsOptions, WaitTips } from './useWaitTips';
@@ -295,9 +326,19 @@ export type {
 } from './useSeedPhraseEntryLogic';
 export { useDeveloperModeToggles } from './useDeveloperModeToggles';
 export type { UseDeveloperModeTogglesResult } from './useDeveloperModeToggles';
+export {
+  useTokenListFold,
+  useTokenListFoldLabel,
+  useTokenListLabels,
+} from './useTokenListPreference';
+export type { TokenListOption } from './useTokenListPreference';
 
 // Home Powerups (installed-ids -> sub-tabs, and the catalogue drawer's state)
-export { useHomePowerupTabs, useHomePowerupsCatalog } from './useHomePowerups';
+export {
+  hasInstalledPowerupTab,
+  useHomePowerupTabs,
+  useHomePowerupsCatalog,
+} from './useHomePowerups';
 export type {
   UseHomePowerupTabsParams,
   UseHomePowerupsCatalogParams,
@@ -336,5 +377,25 @@ export type { SendCommitState } from './useSendCommitState';
 export { useRecipientOptions } from './useRecipientOptions';
 export type { UseRecipientOptionsParams, UseRecipientOptionsResult } from './useRecipientOptions';
 export { useFiatLine } from './useFiatLine';
+export { useTotalNote } from './useTotalNote';
 export { useDeferredFeeEstimate } from './useDeferredFeeEstimate';
 export { useHeldSheetSize } from './useHeldSheetSize';
+
+// The confirmation window's state, controls and receipt, read by both hosts
+export { useSignatureRequestHost } from './useSignatureRequestHost';
+export type { SignatureRequestHost } from './useSignatureRequestHost';
+
+// The Sign-In With Solana message an approval previews, built as it is signed
+export { useSignInMessage } from './useSignInMessage';
+
+// What a dApp approval signs with, and what it reads from a message's bytes
+export { useSolanaDAppSigner } from './useSolanaDAppSigner';
+export type { SolanaDAppSigner } from './useSolanaDAppSigner';
+export {
+  isSeedVaultCancel,
+  mwaTransactionsPreview,
+  useMwaDeauthorize,
+  useMwaSigner,
+} from './useMwaSigner';
+export type { MwaSigner } from './useMwaSigner';
+export { useDAppMessageReading } from './useDAppMessageReading';

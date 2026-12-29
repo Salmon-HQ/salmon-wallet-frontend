@@ -20,7 +20,7 @@ import {
   type Blockchain,
   type ExplorerWithKey,
   type NetworkEnvironment,
-} from '../config/explorers';
+} from '../config';
 
 /** The subset of `useTranslation()`'s `t` this hook needs. */
 export type ExplorerLinkTranslate = (key: string, options?: Record<string, unknown>) => string;

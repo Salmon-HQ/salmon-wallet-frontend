@@ -1,5 +1,5 @@
 import * as bitcoin from 'bitcoinjs-lib';
-import type { BitcoinNetwork } from '../../types/blockchain';
+import type { BitcoinNetwork } from '../../types';
 
 /**
  * Pre-defined network configurations for common Bitcoin networks

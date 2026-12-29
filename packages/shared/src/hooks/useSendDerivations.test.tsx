@@ -7,7 +7,7 @@
 import { renderHook, act } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
-import { sendReceiptRows } from '../utils/sendReceiptRows';
+import { sendReceiptRows } from '../utils/send-receipt-rows';
 import { useDeferredFeeEstimate } from './useDeferredFeeEstimate';
 import { useFiatLine } from './useFiatLine';
 import { useRecipientOptions } from './useRecipientOptions';

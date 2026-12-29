@@ -20,12 +20,10 @@ import {
   fontScaleCap,
   fontSize,
   lineHeight,
-  normalizeMnemonic,
   s,
-  setStashItem,
   spacing,
-  STASH_KEYS,
-  validateMnemonic,
+  usePendingPhrase,
+  useRecoveryPhraseEntry,
   type Semantic,
 } from '@salmon/shared';
 import {
@@ -38,13 +36,12 @@ import {
   SecondaryButton,
   SeedPhraseEntry,
 } from '../../src/components';
-import { SHORT_PHRASE, distributePhrase } from '../../src/components/SeedPhrase';
 import { KeyIcon } from '../../src/icons';
 import { useSecretScreen } from '../../hooks/useSecretScreen';
 import { useSemantic, useThemedStyles } from '../../src/theme/useThemedStyles';
 import * as Clipboard from 'expo-clipboard';
-import { router } from 'expo-router';
-import { useCallback, useMemo, useState } from 'react';
+import { router, useFocusEffect } from 'expo-router';
+import { useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, Text } from 'react-native';
 
@@ -62,28 +59,18 @@ export default function RecoverWalletScreen() {
   // for the frames where no box is mounted yet.
   useSecretScreen('recover-wallet');
 
-  // State — one entry per box. Twelve to begin with; a paste or a thirteenth
-  // typed word grows it to twenty-four.
-  const [words, setWords] = useState<string[]>(() => Array<string>(SHORT_PHRASE).fill(''));
-  // The count of what was actually pasted, so the screen can say what happened
-  // rather than only that something is wrong. `null` means nothing was rejected.
-  const [pastedCount, setPastedCount] = useState<number | null>(null);
-
-  const phrase = useMemo(() => normalizeMnemonic(words.join(' ')), [words]);
-  const isComplete = words.every((word) => word.length > 0);
-  const isValidSeedPhrase = isComplete && validateMnemonic(phrase);
-
-  const handleWords = useCallback((next: string[]) => {
-    setWords(next);
-    setPastedCount(null);
-  }, []);
-
-  const handleLength = useCallback((length: number) => {
-    setWords((prev) => {
-      if (prev.length === length) return prev;
-      return Array.from({ length }, (_, i) => prev[i] ?? '');
-    });
-  }, []);
+  const {
+    words,
+    phrase,
+    pastedCount,
+    setPastedCount,
+    isValidSeedPhrase,
+    showInvalid,
+    handleWords,
+    handleLength,
+    paste,
+  } = useRecoveryPhraseEntry();
+  const pendingPhrase = usePendingPhrase();
 
   /**
    * Handle back navigation
@@ -98,15 +85,20 @@ export default function RecoverWalletScreen() {
    */
   const handlePaste = useCallback(async () => {
     try {
-      const clipboardContent = await Clipboard.getStringAsync();
-      if (!clipboardContent) return;
-      const { words: pasted, fits, count } = distributePhrase(clipboardContent);
-      setPastedCount(fits ? null : count);
-      setWords(pasted);
+      paste(await Clipboard.getStringAsync());
     } catch (error) {
       console.error('Failed to paste from clipboard:', error);
     }
-  }, []);
+  }, [paste]);
+
+  // Back from the network question (its button, a swipe or Android's back)
+  // lands here: the phrase leaves the stash until Continue puts it back, so
+  // an abandoned setup keeps none.
+  useFocusEffect(
+    useCallback(() => {
+      void pendingPhrase.clear();
+    }, [pendingPhrase])
+  );
 
   /**
    * Handle next button press - navigate to password screen
@@ -114,15 +106,11 @@ export default function RecoverWalletScreen() {
   const handleNext = useCallback(async () => {
     if (!isValidSeedPhrase) return;
 
-    await setStashItem(STASH_KEYS.PENDING_MNEMONIC, phrase);
+    await pendingPhrase.stash(phrase);
     router.push({
-      pathname: '/(auth)/password',
+      pathname: '/(auth)/networks',
     });
-  }, [isValidSeedPhrase, phrase]);
-
-  // Only once every box is filled — telling someone their phrase is invalid
-  // while they are still typing it is noise.
-  const showInvalid = pastedCount !== null || (isComplete && !isValidSeedPhrase);
+  }, [isValidSeedPhrase, phrase, pendingPhrase]);
 
   return (
     <OnboardingLayout
@@ -139,7 +127,7 @@ export default function RecoverWalletScreen() {
       scrollBody
       float
       chrome={
-        <ScreenHeader onBack={handleBack} stepIndicator={{ totalSteps: 2, currentStep: 1 }} />
+        <ScreenHeader onBack={handleBack} stepIndicator={{ totalSteps: 3, currentStep: 1 }} />
       }
       /*
         The key: what this screen asks for is the thing that reopens the

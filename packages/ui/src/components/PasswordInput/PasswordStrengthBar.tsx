@@ -14,8 +14,8 @@ import {
   fontFamily,
   fontSize,
   fontWeight,
-  getPasswordStrengthLabel,
   spacing,
+  usePasswordStrengthLabel,
 } from '@salmon/shared';
 
 import { useSemantic } from '../../theme/ThemeProvider';
@@ -29,7 +29,7 @@ export function PasswordStrengthBar({ strength, t, className, style }: PasswordS
   const barColor =
     strength === 'strong' ? status.success : strength === 'medium' ? status.warning : status.danger;
   const activeCount = strength === 'strong' ? 3 : strength === 'medium' ? 2 : 1;
-  const label = getPasswordStrengthLabel(strength, t);
+  const label = usePasswordStrengthLabel(strength, t);
 
   return (
     <div

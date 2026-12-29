@@ -4,4 +4,4 @@ export {
   SolanaSvgIcon,
   BitcoinSvgIcon,
   EthereumSvgIcon,
-} from './SvgIcons';
+} from './Icon';

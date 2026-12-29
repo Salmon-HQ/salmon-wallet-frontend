@@ -8,6 +8,7 @@ import { describe, expect, it } from 'vitest';
 import en from '../locales/en/translation.json';
 import es from '../locales/es/translation.json';
 import type { UserConfig } from '../types/account';
+import { getSettingsItemTestId } from '../types/settings';
 import { CURRENCY_ITEMS, toAddressBookItems, toLanguageItems, toTrustedAppItems } from './items';
 import { SETTINGS_GROUPS, settingsRowValues, type SettingsToggleKey } from './registry';
 
@@ -49,18 +50,51 @@ describe('SETTINGS_GROUPS', () => {
   it('every toggle names a setting that exists, with its own e2e handle', () => {
     const toggles = rows.filter((r) => r.kind === 'toggle');
     expect(toggles.map((r) => r.id)).toEqual([
+      'bitcoin',
       'analytics',
       'developerNetworks',
       'unverifiedTokens',
     ]);
-    // Two of the three live on UserConfig; analytics is its own consent store.
+    // Three of the four live on UserConfig; analytics is its own consent store.
     // Compile-time: the ids are the closed union both platforms switch on.
     const configFields: Record<Exclude<SettingsToggleKey, 'analytics'>, keyof UserConfig> = {
+      bitcoin: 'bitcoinEnabled',
       developerNetworks: 'developerNetworks',
       unverifiedTokens: 'showUnverifiedTokens',
     };
-    expect(Object.keys(configFields)).toHaveLength(2);
+    expect(Object.keys(configFields)).toHaveLength(3);
     expect(new Set(toggles.map((r) => r.testId)).size).toBe(toggles.length);
+  });
+
+  it('puts Token list second in Preferences, under Display Language', () => {
+    const preferences = SETTINGS_GROUPS.find((g) => g.titleKey === 'settings.sections.preferences');
+    expect(preferences?.rows.map((r) => r.id)).toEqual([
+      'language',
+      'tokenList',
+      'currency',
+      'explorer',
+      'appearance',
+      'bitcoin',
+    ]);
+    expect(preferences?.rows[1]).toEqual({
+      id: 'tokenList',
+      kind: 'panel',
+      icon: 'stack',
+      labelKey: 'settings.token_list',
+    });
+  });
+
+  it('ends Preferences with the Bitcoin switch', () => {
+    const preferences = SETTINGS_GROUPS.find((g) => g.titleKey === 'settings.sections.preferences');
+    expect(preferences?.rows.at(-1)).toEqual({
+      id: 'bitcoin',
+      kind: 'toggle',
+      icon: 'currencyBtc',
+      labelKey: 'settings.bitcoin',
+      descriptionKey: 'settings.bitcoin_description',
+      testId: 'settings-bitcoin-toggle',
+    });
+    expect(getSettingsItemTestId('bitcoin')).toBe('settings-item-bitcoin');
   });
 
   it('gives every row a distinct id', () => {
@@ -90,6 +124,19 @@ describe('settingsRowValues', () => {
       explorer: undefined,
       appearance: 'System',
     });
+  });
+
+  it('passes the token list value through, and leaves it out when not given', () => {
+    const base = { language: 'en', appearance: 'system', appearanceLabels };
+
+    expect(settingsRowValues({ ...base, tokenList: '3 tokens' }).tokenList).toBe('3 tokens');
+    expect(settingsRowValues(base).tokenList).toBeUndefined();
+  });
+});
+
+describe('getSettingsItemTestId', () => {
+  it('gives the token list row its slug', () => {
+    expect(getSettingsItemTestId('tokenList')).toBe('settings-item-token-list');
   });
 });
 

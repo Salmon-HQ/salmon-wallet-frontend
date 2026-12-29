@@ -15,7 +15,7 @@ import { registerWallet } from './register';
 import { SalmonWallet } from './wallet';
 import { getNetworkForChain, SOLANA_CHAINS, type SolanaChain } from './solana';
 import type { Salmon, SalmonEvent, SalmonPublicKey } from './window';
-import { toSalmonAddress } from '../lib/SalmonAddress';
+import { toSalmonAddress } from '../lib/salmon-address';
 
 /**
  * Deterministic public key built from the real injected shim, so the adapter is

@@ -49,7 +49,7 @@ import {
 } from '../../../src/components';
 import { SendFlowProvider, useSendFlow } from '../../../src/contexts/SendFlowContext';
 import { useThemedStyles } from '../../../src/theme/useThemedStyles';
-import { floatEntering } from '../../../src/utils/sinkAndFloat';
+import { floatEntering } from '../../../src/utils/sink-and-float';
 
 /**
  * The passage: the wait between the decision and the receipt, and the report

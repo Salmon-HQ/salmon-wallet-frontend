@@ -2,10 +2,10 @@
   "catalog": {
     "name": "Swap",
     "description": "Cambiá un token por otro",
-    "about": "Cambia un token de Solana por otro en una sola transacción que vos firmás. Salmon prepara la transacción a partir de la cotización de un proveedor de ruteo y te muestra cada número antes de confirmar; el intercambio corre en la red, entre vos y sus programas. Salmon cobra una comisión del 0,5 %, mostrada como una línea aparte.",
+    "about": "Cambia un token de Solana por otro en una sola transacción que vos firmás. Salmon prepara la transacción a partir de la cotización de un proveedor de ruteo y te muestra cada número antes de confirmar; el intercambio corre en la red, entre vos y sus programas. La comisión de Salmon se muestra en su propia línea antes de confirmar.",
     "usage": "Elegí con qué pagás, qué recibís y cuánto. Revisá la cotización y firmá.",
     "actions": {
-      "swap": "Cambiar un token por otro con una comisión de Salmon del 0,5 %"
+      "swap": "Cambiar un token por otro, con la comisión de Salmon en su propia línea"
     }
   },
   "pay_label": "Pagás",

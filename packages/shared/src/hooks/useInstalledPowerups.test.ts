@@ -90,10 +90,57 @@ describe('useInstalledPowerups', () => {
     act(() => result.current.uninstall('memo'));
     act(() => result.current.uninstall('memo'));
 
-    expect(await analytics.sent()).toEqual([
-      { event: 'powerup_installed', props: { powerup: 'memo' } },
-      { event: 'powerup_installed', props: { powerup: 'swap' } },
-      { event: 'powerup_uninstalled', props: { powerup: 'memo' } },
-    ]);
+    // Each is reported once its save has answered.
+    await waitFor(async () =>
+      expect(await analytics.sent()).toEqual([
+        { event: 'powerup_installed', props: { powerup: 'memo' } },
+        { event: 'powerup_installed', props: { powerup: 'swap' } },
+        { event: 'powerup_uninstalled', props: { powerup: 'memo' } },
+      ])
+    );
+  });
+
+  it('says when an install could not be saved, and does not report it as installed', async () => {
+    const analytics = await startTestAnalytics();
+    mockStorage.setItem.mockRejectedValueOnce(new Error('disk full'));
+    const { result } = renderHook(() => useInstalledPowerups());
+    await waitFor(() => expect(result.current.hydrated).toBe(true));
+
+    act(() => result.current.install('memo'));
+    await waitFor(() => expect(result.current.saveFailed).toBe(true));
+    expect(await analytics.sent()).toEqual([]);
+
+    // The next change that saves clears it.
+    act(() => result.current.install('swap'));
+    await waitFor(() => expect(result.current.saveFailed).toBe(false));
+  });
+
+  it('leaves the stored list alone when it could not be read', async () => {
+    mockStorage.getItem.mockRejectedValue(new Error('storage unavailable'));
+    const { result } = renderHook(() => useInstalledPowerups());
+    await waitFor(() => expect(result.current.hydrated).toBe(true));
+
+    act(() => result.current.install('memo'));
+
+    expect(result.current.installed).toEqual(['memo']);
+    await waitFor(() => expect(mockStorage.getItem).toHaveBeenCalledTimes(2));
+    expect(mockStorage.setItem).not.toHaveBeenCalled();
+  });
+
+  it('adds to the stored list once a read after a failed one succeeds', async () => {
+    mockStorage.getItem.mockRejectedValueOnce(new Error('storage unavailable'));
+    mockStorage.getItem.mockResolvedValue(['swap']);
+    const { result } = renderHook(() => useInstalledPowerups());
+    await waitFor(() => expect(result.current.hydrated).toBe(true));
+
+    act(() => result.current.install('memo'));
+
+    await waitFor(() =>
+      expect(mockStorage.setItem).toHaveBeenCalledWith('salmon_installed_powerups', [
+        'swap',
+        'memo',
+      ])
+    );
+    expect(result.current.installed).toEqual(['swap', 'memo']);
   });
 });

@@ -25,7 +25,11 @@
  *                CROSS_PLATFORM_CLONE_LINES_MAX. Two renderings of one design
  *                legitimately share shape, so the ceiling is not zero — it is
  *                a ratchet: lower it when a lot hoists logic into shared, and
- *                the number can never climb back.
+ *                the number can never climb back. Every other clone — two
+ *                files on the same platform, or inside packages/shared — is
+ *                held under SAME_SIDE_CLONE_LINES_MAX the same way; that
+ *                ceiling moves only down, since nothing there exists twice
+ *                by design.
  *
  * Usage: node scripts/check-dom-parity.mjs [--report] [--no-clones]
  *   --report prints every finding and exits 0; otherwise any finding exits 1.
@@ -87,15 +91,68 @@ import { fileURLToPath } from 'node:url';
 // itself into shared (`createBlockList`) and the tone, size and percent
 // tables into the contracts (`pillColorsFor`, `statInkFor`, `STAT_SIZES`,
 // `progressPercent`), which took the new twins from 2488 to 2420.
-export const CROSS_PLATFORM_CLONE_LINES_MAX = 2420;
+// 2026-11-11: 2420 → 2438. One new twin pair (`PhraseBackupSheet`, DEV-208)
+// and the same reminder and Backup notice JSX on both Homes and both Backup
+// panels: rendering only. The steps, the copy each step shows and when the
+// check is due live once in shared (`usePhraseBackupSheet`,
+// `PhraseBackupContext`); measured after hoisting the copy out of the twins.
+// 2026-11-11, later: 2438 → 2442. The phrase step's copy button on both
+// `PhraseBackupSheet` twins: the same JSX, no logic — the copy and its
+// countdown are `copyPhrase` / `copyLabel` in `usePhraseBackupSheet`.
+// 2026-11-11, with DEV-206 merged: 2442 → 2458. The currency selector's search
+// field and empty state on both `CurrencySelector` twins: the same JSX, no
+// logic — the filtering is `filterCurrencyItems` in shared.
+// 2026-11-12: 2458 → 2483. Spec 043 (DEV-209): one new twin pair
+// (`SolanaPayRequestSheet`, the same imports and props on both platforms, 15
+// lines) and both `ConfirmationHost` twins forwarding the proposal's
+// requester, hold and disabled confirm to the screen (10 lines of the same
+// JSX). No logic: the flow is `useSolanaPayTransactionRequest`, and the icon
+// rule and the row's contract are `requesterIconSource` /
+// `RequesterRowPropsBase` in shared, hoisted before measuring (2496 → 2483).
+// 2026-11-12, later: 2483 → 2492. The `SolanaPayRequest` twins that the Send
+// recipient step mounts while a link is open: one line of JSX that spreads
+// `useSolanaPayRequest` into the sheet, with the same imports on both.
+// 2026-11-12, spec 043 US2: 2492 → 2513. The sheet's failed phase on both
+// twins: the merchant's words as the notice body and a Retry button. Pure
+// JSX: which failures may retry, the reason's key and the 80-character cut
+// are decided in `useSolanaPayTransactionRequest` / `transaction-request.ts`.
+// 2026-11-18: 2513 → 2495. The revoke-in-flight state of both
+// `TrustedAppsSelector` twins is `usePendingAction` in shared.
+// 2026-11-18, later: 2495 → 2487. The `TransactionDetail` barrels re-exported
+// three props types nothing read.
+// 2026-11-25: 2263 → 2264. Spec 044: one new twin pair (`TokenListFoldRow`)
+// whose row and the Token list screen are made once in shared
+// (`createTokenListFoldRow`, `createTokenListPanel`); the one line is the
+// `stack` glyph in both settings icon tables, data with no logic.
+// 2026-11-25, later: 2264 → 2265. Spec 045: the Bitcoin switch's
+// `currencyBtc` glyph in both settings icon tables, data with no logic; the
+// switch, its confirmation and its copy live in `useDeveloperModeToggles`.
+// 2026-12-15: 2265 → 2277 (staging measured 2263), owner's call. The requester
+// row leads with the domain: it is made once in shared (`createRequesterRow`)
+// and both `RequesterRow` twins shrank to the imports and the kit they hand
+// it, which now read the same (11 lines); one more line is `titleWraps` in
+// both `ListRow` twins. No logic is left in either twin.
+// 2026-12-18: 2277 → 2278, owner's call. One folder per button turns the one
+// line that imported two buttons into two, the same on both sides.
+export const CROSS_PLATFORM_CLONE_LINES_MAX = 2278;
+
+/**
+ * The ceiling for every clone that is not cross-platform, in lines (same
+ * jscpd pass): two files on one platform, or inside `packages/shared`. No
+ * design asks for these to exist twice, so the number only goes down —
+ * extract the helper, lower the constant in the same commit.
+ */
+export const SAME_SIDE_CLONE_LINES_MAX = 813;
 
 /** Twins whose folders are not named the same. mobile folder → DOM folder(s). */
 export const MAP = {
-  Activity: ['ActivityPage'],
+  ActivityStates: ['ActivityPage'],
+  TransactionItem: ['ActivityPage'],
   ConfirmSheet: ['ConfirmDialog'],
   Icon: ['Icon'],
   LockOverlay: ['LockScreen'],
-  Send: ['SendPage', 'InputAddress'],
+  RecipientInput: ['InputAddress'],
+  SendFailure: ['SendPage'],
   MemoScreen: ['MemoPage'],
   SkrScreen: ['SkrPage'],
   SwapScreen: ['SwapPage'],
@@ -109,20 +166,33 @@ export const MOBILE_ONLY = {
   QRScanner: 'camera — the side panel has no scanner; paste is the DOM path',
   SubAccountSelector: 'NftSectionHeader chips — mobile-only per spec 025 §Wallets',
   BottomSheetTitleHeader: 'RN sheet chrome; the DOM sheet is a <dialog> with SheetTitle inside',
-  InputAddress: 'the DOM twin is RecipientInput inside InputAddress (mapped from Send)',
   NetworkSelector: 'RN network switcher; the DOM side panel has no network-switch surface',
   UpdateRequiredScreen:
     'the store update gate; the browser store updates the extension itself, so the DOM has no screen to mirror',
+  HoldToCopyButton: 'press-and-hold copy; the DOM copies with a click and CopyTick',
 };
 
 /** DOM-only components, with the reason (spec 028 "DOM alternatives" or extension runtime). */
 export const DOM_ONLY = {
-  DAppApproval: 'extension-only surface (lot 5)',
+  AppIdentity: 'extension-only surface (lot 5)',
+  CardHead: 'extension-only surface (lot 5)',
+  DAppConnectApprovalView: 'extension-only surface (lot 5)',
+  DAppSignInApprovalView: 'extension-only surface (lot 5)',
+  DAppSignMessageApprovalView: 'extension-only surface (lot 5)',
+  DAppTransactionApprovalView: 'extension-only surface (lot 5)',
+  TransactionEffectsCard: 'extension-only surface (lot 5)',
   Hostname:
     'the unclipped counterparty hostname on dApp signing and trusted-app screens — extension-only surfaces',
   HoldToApproveButton:
-    'no mobile twin; mobile Button/HoldToCopyButton is a different control (copy, not approve)',
-  AuthFlow: 'onboarding screens are routes on mobile (app/(auth)); components on the DOM',
+    'no mobile twin; mobile HoldToCopyButton is a different control (copy, not approve)',
+  AnalyticsConsentPage:
+    'onboarding screens are routes on mobile (app/(auth)); components on the DOM',
+  CreateWalletPage: 'onboarding screens are routes on mobile (app/(auth)); components on the DOM',
+  NetworkChoicePage: 'onboarding screens are routes on mobile (app/(auth)); components on the DOM',
+  PasswordPage: 'onboarding screens are routes on mobile (app/(auth)); components on the DOM',
+  RecoverWalletPage: 'onboarding screens are routes on mobile (app/(auth)); components on the DOM',
+  SelectOptionsPage: 'onboarding screens are routes on mobile (app/(auth)); components on the DOM',
+  SuccessPage: 'onboarding screens are routes on mobile (app/(auth)); components on the DOM',
   WaterColumn:
     'the DOM ground composer; mobile mounts DepthBackground + ScalesBackground in the tab shell',
   SinkFloat: 'WAAPI sink/float wrapper — mobile uses Reanimated entering/exiting inline',
@@ -158,13 +228,15 @@ export const SCREENS = {
   '(app)/staking': 'packages/ui/src/components/StakeAccountsPage/StakeAccountsPage.tsx',
   '(app)/settings/index': 'packages/ui/src/components/SettingsPanelStack/SettingsPanelStack.tsx',
   '(app)/settings/[panel]': 'packages/ui/src/components/SettingsPanelStack/SettingsPanelStack.tsx',
-  '(auth)/index': 'packages/ui/src/components/AuthFlow/SelectOptionsPage.tsx',
-  '(auth)/create': 'packages/ui/src/components/AuthFlow/CreateWalletPage.tsx',
-  '(auth)/seed-warning': 'packages/ui/src/components/AuthFlow/CreateWalletPage.tsx',
-  '(auth)/recover': 'packages/ui/src/components/AuthFlow/RecoverWalletPage.tsx',
-  '(auth)/password': 'packages/ui/src/components/AuthFlow/PasswordPage.tsx',
-  '(auth)/success': 'packages/ui/src/components/AuthFlow/SuccessPage.tsx',
-  '(auth)/analytics-consent': 'packages/ui/src/components/AuthFlow/AnalyticsConsentPage.tsx',
+  '(auth)/index': 'packages/ui/src/components/SelectOptionsPage/SelectOptionsPage.tsx',
+  '(auth)/create': 'packages/ui/src/components/CreateWalletPage/CreateWalletPage.tsx',
+  '(auth)/seed-warning': 'packages/ui/src/components/CreateWalletPage/CreateWalletPage.tsx',
+  '(auth)/recover': 'packages/ui/src/components/RecoverWalletPage/RecoverWalletPage.tsx',
+  '(auth)/networks': 'packages/ui/src/components/NetworkChoicePage/NetworkChoicePage.tsx',
+  '(auth)/password': 'packages/ui/src/components/PasswordPage/PasswordPage.tsx',
+  '(auth)/success': 'packages/ui/src/components/SuccessPage/SuccessPage.tsx',
+  '(auth)/analytics-consent':
+    'packages/ui/src/components/AnalyticsConsentPage/AnalyticsConsentPage.tsx',
 };
 
 /** Mobile-only routes, with the reason. */
@@ -330,7 +402,17 @@ export function run(root, { clones = false } = {}) {
 
   // 6. clones -----------------------------------------------------------------
   if (clones) {
-    const lines = crossPlatformCloneLines(root);
+    const { crossPlatform: lines, sameSide } = cloneLines(root);
+    if (sameSide > SAME_SIDE_CLONE_LINES_MAX)
+      note(
+        'clones',
+        `${sameSide} lines duplicated on the same platform or inside packages/shared — above the ${SAME_SIDE_CLONE_LINES_MAX} ceiling; reuse or extract the helper instead of copying it`
+      );
+    else if (sameSide < SAME_SIDE_CLONE_LINES_MAX * 0.95)
+      note(
+        'clones',
+        `${sameSide} same-side lines duplicated — well under the ${SAME_SIDE_CLONE_LINES_MAX} ceiling; lower SAME_SIDE_CLONE_LINES_MAX to ${sameSide} so it cannot climb back`
+      );
     if (lines > CROSS_PLATFORM_CLONE_LINES_MAX)
       note(
         'clones',
@@ -346,8 +428,11 @@ export function run(root, { clones = false } = {}) {
   return { findings, pairs };
 }
 
-/** Lines jscpd reports as duplicated with one side on mobile and one on the DOM. */
-export function crossPlatformCloneLines(root) {
+/**
+ * Lines jscpd reports as duplicated: `crossPlatform` with one side on mobile
+ * and one on the DOM, `sameSide` for every other pair.
+ */
+export function cloneLines(root) {
   const out = mkdtempSync(join(tmpdir(), 'dom-parity-jscpd-'));
   try {
     execFileSync(
@@ -375,13 +460,12 @@ export function crossPlatformCloneLines(root) {
     const report = JSON.parse(readFileSync(join(out, 'jscpd-report.json'), 'utf8'));
     const side = (name) =>
       name.startsWith('mobile/') ? 'mobile' : /^(ui|extension)\//.test(name) ? 'dom' : 'other';
-    return report.duplicates
-      .filter((d) => {
-        const a = side(d.firstFile.name);
-        const b = side(d.secondFile.name);
-        return (a === 'mobile' && b === 'dom') || (a === 'dom' && b === 'mobile');
-      })
-      .reduce((sum, d) => sum + d.lines, 0);
+    const total = { crossPlatform: 0, sameSide: 0 };
+    for (const d of report.duplicates) {
+      const sides = [side(d.firstFile.name), side(d.secondFile.name)].sort().join('+');
+      total[sides === 'dom+mobile' ? 'crossPlatform' : 'sameSide'] += d.lines;
+    }
+    return total;
   } finally {
     rmSync(out, { recursive: true, force: true });
   }

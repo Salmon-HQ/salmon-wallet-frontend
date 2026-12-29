@@ -22,37 +22,20 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import i18n from 'i18next';
 
-import { useAccountsContext } from '../contexts/AccountsContext';
+import { useAccountsContext } from '../contexts';
 import { useUserConfig } from './useUserConfig';
-import { createAccount } from '../factories/account-factory';
-import { getAccountMnemonic } from '../utils/account-secret';
 import {
+  createAccount,
   getScanNetworks,
   getScanNetworksWithMirrors,
   scanDerivedAccounts,
-} from '../utils/derived-accounts';
-import type { Account } from '../types/account';
+} from '../factories';
+import { getAccountMnemonic, isNetworkChosen } from '../utils';
+import type { Account, DerivedAccountFind } from '../types';
 
 // ============================================================================
 // Types
 // ============================================================================
-
-/**
- * One path the scan found funded and nobody holds yet.
- *
- * The derivation index is carried because the import needs it; it is never
- * shown — a user reads wallets by name, not by position in a tree.
- */
-export interface DerivedAccountFind {
-  /** Derivation index the wallet would be created at. Never rendered. */
-  index: number;
-  /** Receive address on the network the find was made on. */
-  address: string;
-  /** Native balance already formatted for that network, e.g. "0.0500 SOL". */
-  balanceFormatted: string;
-  /** Token positions with a balance on the path, native excluded. */
-  tokenCount: number;
-}
 
 export interface UseDerivedAccountsScanResult {
   /** The wallet being scanned right now, or null when nothing is running. */
@@ -132,7 +115,8 @@ function heldAddresses(accounts: Account[]): Set<string> {
 export async function findDerivedAccounts(
   account: Account,
   accounts: Account[],
-  isCancelled: () => boolean
+  isCancelled: () => boolean,
+  bitcoinEnabled = true
 ): Promise<DerivedAccountFind[] | null> {
   const mnemonic = getAccountMnemonic(account);
   // A watch-only or private-key wallet has no derivation tree. There is
@@ -140,8 +124,8 @@ export async function findDerivedAccounts(
   if (!mnemonic) return [];
 
   const scanNetworks = await getScanNetworks();
-  const networkIds = Object.keys(account.networksAccounts).filter((id) =>
-    scanNetworks.includes(id)
+  const networkIds = Object.keys(account.networksAccounts).filter(
+    (id) => scanNetworks.includes(id) && isNetworkChosen(id, bitcoinEnabled)
   );
 
   const { accounts: found, failedNetworks } = await scanDerivedAccounts(
@@ -203,9 +187,11 @@ export function useDerivedAccountsScan({
   automatic = false,
 }: UseDerivedAccountsScanOptions = {}): UseDerivedAccountsScanResult {
   const [{ accounts, activeAccount, locked, ready }, accountActions] = useAccountsContext();
-  const { derivedScannedAccountIds, markDerivedScanned, isLoading } = useUserConfig({
-    activeBlockchainAccount: CONFIG_ACCOUNT,
-  });
+  const { derivedScannedAccountIds, markDerivedScanned, bitcoinEnabled, isLoading } = useUserConfig(
+    {
+      activeBlockchainAccount: CONFIG_ACCOUNT,
+    }
+  );
 
   const [scanningAccountId, setScanningAccountId] = useState<string | null>(null);
   const [rescanningAccountId, setRescanningAccountId] = useState<string | null>(null);
@@ -253,7 +239,12 @@ export function useDerivedAccountsScan({
       if (askWhenEmpty) setRescanningAccountId(account.id);
 
       try {
-        const finds = await findDerivedAccounts(account, accounts, () => cancelledRef.current);
+        const finds = await findDerivedAccounts(
+          account,
+          accounts,
+          () => cancelledRef.current,
+          bitcoinEnabled
+        );
         if (finds === null) return;
         if (finds.length === 0 && !askWhenEmpty) {
           await markDerivedScanned(account.id);
@@ -270,7 +261,7 @@ export function useDerivedAccountsScan({
         setRescanningAccountId(null);
       }
     },
-    [accounts, markDerivedScanned]
+    [accounts, markDerivedScanned, bitcoinEnabled]
   );
 
   useEffect(() => {

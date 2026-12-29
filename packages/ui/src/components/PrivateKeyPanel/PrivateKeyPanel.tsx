@@ -7,7 +7,7 @@
  * `ListRow` for the network gate, `Card` for each key block — and the gate
  * itself is untouched: a reveal always costs a fresh proof of identity.
  */
-import React, { useCallback, useMemo, useState } from 'react';
+import React, { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   borderRadius,
@@ -15,21 +15,22 @@ import {
   fontSize,
   getShortAddress,
   lineHeight,
+  readNetworkId,
   spacing,
   useAccountsContext,
+  useDeveloperModeSettings,
   usePrivateKeyPanelLogic,
   type AccountKeyInfo,
   type IconGlyphProps,
-} from '@salmon/shared';
-import {
   buildNetworkListFromAccount,
   getAccountKeysForNetwork,
-} from '@salmon/shared/utils/account';
+} from '@salmon/shared';
 
 import { secretClipboard } from '../../hooks/useSecretClipboard';
 import { useSemantic } from '../../theme/ThemeProvider';
 import { GlobeIcon, iconSize } from '../../icons';
-import { PrimaryButton, SecondaryButton } from '../Button';
+import { PrimaryButton } from '../PrimaryButton';
+import { SecondaryButton } from '../SecondaryButton';
 import { Card } from '../Card';
 import { Chip } from '../Chip';
 import { ConfirmDialog } from '../ConfirmDialog';
@@ -75,16 +76,10 @@ export function PrivateKeyPanel({ onBack }: PrivateKeyPanelProps): React.ReactEl
   const [state, actions] = useAccountsContext();
   const { activeAccount } = state;
 
-  const networks = useMemo(() => buildNetworkListFromAccount(activeAccount), [activeAccount]);
-
-  const [selectedNetworkId, setSelectedNetworkId] = useState<string | null>(null);
-
-  // Auto-select if only one network
-  const effectiveNetworkId = networks.length === 1 ? networks[0].id : selectedNetworkId;
-
-  const accountKeys: AccountKeyInfo[] = useMemo(
-    () => getAccountKeysForNetwork(activeAccount, effectiveNetworkId),
-    [effectiveNetworkId, activeAccount]
+  const { bitcoinEnabled } = useDeveloperModeSettings();
+  const networks = useMemo(
+    () => buildNetworkListFromAccount(activeAccount, bitcoinEnabled),
+    [activeAccount, bitcoinEnabled]
   );
 
   // The password is asked again before a private key, full spending control
@@ -99,27 +94,22 @@ export function PrivateKeyPanel({ onBack }: PrivateKeyPanelProps): React.ReactEl
     copyFailedIndex,
     reauthIndex,
     setReauthIndex,
-    resetRevealState,
+    selectedNetworkId: effectiveNetworkId,
+    handleSelectNetwork,
+    handleBackToNetworks,
     handleReveal,
     handleReauthenticated,
     handleCopy,
   } = usePrivateKeyPanelLogic({
+    networks,
     // Cleared 60 s later, or on the return to the panel (useSecretClipboard).
     copyToClipboard: (privateKey) => secretClipboard.copy(privateKey),
   });
 
-  const handleSelectNetwork = useCallback(
-    (networkId: string) => {
-      setSelectedNetworkId(networkId);
-      resetRevealState();
-    },
-    [resetRevealState]
+  const accountKeys: AccountKeyInfo[] = useMemo(
+    () => getAccountKeysForNetwork(activeAccount, effectiveNetworkId),
+    [effectiveNetworkId, activeAccount]
   );
-
-  const handleBackToNetworks = useCallback(() => {
-    setSelectedNetworkId(null);
-    resetRevealState();
-  }, [resetRevealState]);
 
   // ========================================================================
   // Step 1: Network Selection
@@ -136,9 +126,8 @@ export function PrivateKeyPanel({ onBack }: PrivateKeyPanelProps): React.ReactEl
           // Ids arrive canonical ('solana-mainnet', 'bitcoin-testnet'), so
           // the environment is the second segment; an id without one counts
           // as mainnet.
-          const [chain, env] = network.id.toLowerCase().split('-');
+          const { chain, env, isNonMainnet } = readNetworkId(network.id);
           const Mark = CHAIN_MARKS[chain] ?? GlobeIcon;
-          const isNonMainnet = Boolean(env) && env !== 'mainnet';
 
           return (
             <ListRow

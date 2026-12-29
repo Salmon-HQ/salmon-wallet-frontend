@@ -13,8 +13,8 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { createAccount, importAccountFromPrivateKey } from './account-factory';
 
 vi.mock('../utils/avatar', () => ({ getRandomAvatar: () => 'avatar' }));
-vi.mock('../utils/account', () => ({
-  generateAccountId: () => 'id',
+vi.mock('../utils/account', () => ({ generateAccountId: () => 'id' }));
+vi.mock('./blockchain-account', () => ({
   createBlockchainAccountForNetwork: vi.fn(
     async (networkId: string, _m: string, index: number) => ({
       getReceiveAddress: () => `${networkId}-${index}`,

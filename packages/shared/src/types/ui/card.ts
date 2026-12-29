@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 
-import type { Semantic } from '../../theme/semantic';
-import { borderRadius, spacing } from '../../theme/spacing';
+import type { Semantic } from '../../theme';
+import { borderRadius, spacing } from '../../theme';
 
 import type { Testable } from './testable';
 
@@ -48,6 +48,8 @@ export interface CardPropsBase extends Testable {
    */
   accessibilityRole?: 'button' | 'link';
   accessibilityLabel?: string;
+  /** A disclosure's open state, announced to screen readers. Omit on every other row. */
+  accessibilityExpanded?: boolean;
   children?: ReactNode;
 }
 

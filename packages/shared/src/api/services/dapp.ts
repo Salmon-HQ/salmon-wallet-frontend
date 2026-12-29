@@ -10,7 +10,7 @@
  */
 
 import { apiClient } from '../client';
-import type { DappMetadata } from '../../types/trusted-app';
+import type { DappMetadata } from '../../types';
 
 // ============================================================================
 // DApp Service Functions

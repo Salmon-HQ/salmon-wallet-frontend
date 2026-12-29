@@ -17,7 +17,7 @@ import {
 
 import { useSemantic } from '../../theme/ThemeProvider';
 import { BottomSheetContainer, SheetTitle } from '../BottomSheetContainer';
-import { SecondaryButton } from '../Button';
+import { SecondaryButton } from '../SecondaryButton';
 import { Card } from '../Card';
 import { ExplorerLinkButton } from '../ExplorerLinkButton';
 import { FactsCard } from '../FactsCard';

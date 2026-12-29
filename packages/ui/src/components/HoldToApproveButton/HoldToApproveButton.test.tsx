@@ -12,7 +12,7 @@ vi.mock('@salmon/shared', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@salmon/shared')>()),
 }));
 
-vi.mock('../Button', () => ({
+vi.mock('../PrimaryButton', () => ({
   PrimaryButton: ({
     onPress,
     disabled,
@@ -97,6 +97,35 @@ describe('HoldToApproveButton', () => {
     // A keyboard activation arrives as a click with `detail === 0`.
     fireEvent.click(screen.getByRole('button'), { detail: 0 });
 
+    expect(onApprove).toHaveBeenCalledTimes(1);
+  });
+
+  // The approval window turns Approve off the moment it stops being in front:
+  // a hold already running must not finish behind the user's back.
+  it('drops a hold in progress when the button is turned off', () => {
+    const onApprove = vi.fn();
+    const { rerender } = render(
+      <HoldToApproveButton onApprove={onApprove}>Hold to approve</HoldToApproveButton>
+    );
+
+    fireEvent.pointerDown(screen.getByRole('button'));
+    advance(200);
+    rerender(
+      <HoldToApproveButton onApprove={onApprove} disabled>
+        Hold to approve
+      </HoldToApproveButton>
+    );
+    advance(600);
+
+    expect(onApprove).not.toHaveBeenCalled();
+    expect(screen.queryByTestId('hold-progress')).not.toBeInTheDocument();
+
+    // Turned back on, a new hold counts from zero and goes through.
+    rerender(<HoldToApproveButton onApprove={onApprove}>Hold to approve</HoldToApproveButton>);
+    fireEvent.pointerDown(screen.getByRole('button'));
+    advance(300);
+    expect(onApprove).not.toHaveBeenCalled();
+    advance(300);
     expect(onApprove).toHaveBeenCalledTimes(1);
   });
 

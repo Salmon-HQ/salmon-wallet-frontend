@@ -49,6 +49,12 @@ around it. The iOS blur blocks no screenshot, so it does not cost them that.
 ## Testing
 
 - Add or update mobile tests when RN behavior or mobile-only flows change.
+- A test that mocks `@salmon/shared` builds on the real package with
+  `sharedWith({...})` (`test-utils/sharedWith.ts`) and replaces only what it
+  controls, so moving logic into a shared hook does not break it.
+- A test that renders an animated component without asserting on the
+  motion mocks the library with `test-utils/reanimatedStub.ts`; the real
+  module needs a native one Jest does not have.
 - Mobile end-to-end UI tests live in `.maestro/` (Maestro flows against
   the iOS Simulator or Android emulator with the Expo dev build
   installed). See `.maestro/README.md` for setup and `.maestro/AGENTS.md`
@@ -155,7 +161,9 @@ Pre-build checklist — run in order before `eas build --profile production`:
    The `versionCode` / `buildNumber` is assigned by EAS during the build;
    read it from the build page or `keytool -printcert -jarfile <file>` when
    you need it for handoff. `pnpm build:aab` / `pnpm build:apk` are the
-   `--local` fallbacks and need 8+ GB free disk and RAM.
+   `--local` fallbacks and need 8+ GB free disk and RAM. Every build
+   refuses a tree with uncommitted changes (`requireCommit` in `eas.json`),
+   so a binary always matches a commit.
 
 Post-build:
 

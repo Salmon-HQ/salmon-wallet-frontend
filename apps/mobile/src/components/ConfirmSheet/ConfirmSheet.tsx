@@ -13,22 +13,23 @@ import { ScrollView, View, Text, StyleSheet } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { WarningIcon } from '../../icons';
 import {
-  borderRadius,
   spacing,
-  fontSize,
   fontFamilyNative,
+  fontSize,
+  lineHeight,
   s,
-  vs,
   type ConfirmSheetPropsBase,
   type Semantic,
   usePasswordConfirm,
 } from '@salmon/shared';
+import { useAnnounce } from '../../../hooks/useAnnounce';
 import { useBottomSheetChrome } from '../../../hooks/useBottomSheetChrome';
+import { sheetBodyStyles } from '../BottomSheetContainer/sheet-body-styles';
 import { BottomSheetContainer, SheetTitle } from '../BottomSheetContainer';
 import { Card } from '../Card';
-import { HoldToApproveButton } from '../Button/HoldToCopyButton';
-import { PrimaryButton } from '../Button/PrimaryButton';
-import { SecondaryButton } from '../Button/SecondaryButton';
+import { HoldToApproveButton } from '../HoldToCopyButton/HoldToCopyButton';
+import { PrimaryButton } from '../PrimaryButton/PrimaryButton';
+import { SecondaryButton } from '../SecondaryButton/SecondaryButton';
 import { PasswordInput } from '../PasswordInput';
 import { useSemantic, useThemedStyles } from '../../theme/useThemedStyles';
 
@@ -65,6 +66,9 @@ export function ConfirmSheet({
   requirePassword = false,
   validatePassword,
   onConfirm,
+  errorText,
+  confirmTestID = 'confirm-dialog-confirm',
+  cancelTestID = 'confirm-dialog-cancel',
   children,
   bedrock = false,
 }: ConfirmSheetProps) {
@@ -77,16 +81,28 @@ export function ConfirmSheet({
     password,
     passwordError,
     loading,
+    actionError,
     canConfirm,
     setPassword: handlePasswordChange,
     confirm: handleConfirm,
-  } = usePasswordConfirm({ visible, requirePassword, validatePassword, onConfirm, onClose, t });
+  } = usePasswordConfirm({
+    visible,
+    requirePassword,
+    validatePassword,
+    onConfirm,
+    onClose,
+    errorText,
+    t,
+  });
+  useAnnounce(actionError);
 
   return (
     <BottomSheetContainer
       visible={visible}
       onClose={onClose}
       onClosed={onClosed}
+      // A swipe while the action runs would close on a result nobody saw.
+      dismissible={!loading}
       title={
         <SheetTitle
           // Colour is never the only channel: glyph, fill and label all say it
@@ -136,11 +152,17 @@ export function ConfirmSheet({
             painted into it, so it stays plainly a button without inviting the
             thumb that is already travelling toward the primary.
           */}
+        {actionError ? (
+          <Text style={styles.error} testID="confirm-dialog-error">
+            {actionError}
+          </Text>
+        ) : null}
+
         {acknowledgeOnly ? null : (
           <View style={styles.actions}>
             {isDanger ? (
               <>
-                <PrimaryButton onPress={onClose} disabled={loading} testID="confirm-dialog-cancel">
+                <PrimaryButton onPress={onClose} disabled={loading} testID={cancelTestID}>
                   {cancelText || t('actions.cancel', 'Cancel')}
                 </PrimaryButton>
                 {requiresHold ? (
@@ -157,7 +179,7 @@ export function ConfirmSheet({
                     onPress={handleConfirm}
                     disabled={!canConfirm || loading || confirmDisabled}
                     tone="danger-fill"
-                    testID="confirm-dialog-confirm"
+                    testID={confirmTestID}
                   >
                     {confirmText || t('actions.confirm', 'Confirm')}
                   </SecondaryButton>
@@ -165,11 +187,7 @@ export function ConfirmSheet({
               </>
             ) : (
               <>
-                <SecondaryButton
-                  onPress={onClose}
-                  disabled={loading}
-                  testID="confirm-dialog-cancel"
-                >
+                <SecondaryButton onPress={onClose} disabled={loading} testID={cancelTestID}>
                   {cancelText || t('actions.cancel', 'Cancel')}
                 </SecondaryButton>
                 {requiresHold ? (
@@ -185,7 +203,7 @@ export function ConfirmSheet({
                     onPress={handleConfirm}
                     disabled={!canConfirm || confirmDisabled}
                     loading={loading}
-                    testID="confirm-dialog-confirm"
+                    testID={confirmTestID}
                   >
                     {confirmText || t('actions.confirm', 'Confirm')}
                   </PrimaryButton>
@@ -199,38 +217,18 @@ export function ConfirmSheet({
   );
 }
 
-export default ConfirmSheet;
-
 // ============================================================================
 // Styles
 // ============================================================================
 
 const stylesFor = (t: Semantic) =>
   StyleSheet.create({
-    bedrock: {
-      ...StyleSheet.absoluteFill,
-      backgroundColor: t.surface.bedrock,
-      borderTopLeftRadius: borderRadius.header,
-      borderTopRightRadius: borderRadius.header,
-    },
-    // Hugs its content until the container's ceiling, then scrolls inside it.
-    scroll: {
-      flexGrow: 0,
-    },
-    content: {
-      paddingHorizontal: s(spacing.screenGutter),
-      paddingTop: vs(spacing.md),
-      gap: vs(spacing.xl),
-    },
-    message: {
-      color: t.text.secondary,
+    ...sheetBodyStyles(t),
+    error: {
+      color: t.status.danger,
       fontFamily: fontFamilyNative.regular,
-      fontSize: s(fontSize.bodyLg),
-      // Left-aligned: the message runs to several lines, and a centred block
-      // moves the start of every line.
-      textAlign: 'left',
-    },
-    actions: {
-      gap: vs(spacing.sm),
+      fontSize: s(fontSize.body),
+      lineHeight: fontSize.body * lineHeight.snug,
+      textAlign: 'center',
     },
   });

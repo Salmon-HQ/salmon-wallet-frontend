@@ -7,10 +7,17 @@
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import type { UsePaymentsScreenLogicParams } from './usePaymentsScreenLogic';
+import type { PaymentsState } from './types';
 import { act, renderHook } from '@testing-library/react';
 import { useCallback, useState } from 'react';
 
 const accounts = vi.hoisted(() => ({ activeBlockchainAccount: null as unknown }));
+// The last state the mocked seam held and its setter, so a test can deliver a
+// stored list late, the way the real seam does after its storage read.
+const seam = vi.hoisted(() => ({
+  state: null as unknown,
+  set: null as null | ((value: unknown) => void),
+}));
 vi.mock('../../contexts/AccountsContext', () => ({
   useAccountsContext: () => [
     {
@@ -42,6 +49,8 @@ vi.mock('../../hooks/usePowerupState', () => ({
         ),
       []
     );
+    seam.state = state;
+    seam.set = set as (value: unknown) => void;
     return [state, set];
   },
 }));
@@ -113,6 +122,130 @@ describe('usePaymentsScreenLogic', () => {
     expect(hook.result.current.sheet.visible).toBe(true);
     expect(hook.result.current.sheet.nested).toBe(true);
     expect(hook.result.current.ask.form.amountCard.value).toBe('');
+  });
+
+  it('resumes each check where the last one stopped', async () => {
+    const findSettlement = vi.fn(
+      async (_rpc, _query, onResume?: (point: { after?: string; marks?: string[] }) => void) => {
+        onResume?.({ after: 'examined-1' });
+        return null;
+      }
+    );
+    const { hook } = setup(findSettlement);
+    act(() => hook.result.current.ask.form.amountCard.onChangeValue('5'));
+    await act(() => hook.result.current.create());
+    await act(async () => vi.advanceTimersByTime(PAYMENTS_STATUS_POLL_MS));
+    await act(async () => vi.advanceTimersByTime(PAYMENTS_STATUS_POLL_MS));
+
+    expect(findSettlement.mock.calls[0][1].after).toBeUndefined();
+    expect(findSettlement.mock.calls.at(-1)?.[1]).toMatchObject({ after: 'examined-1' });
+  });
+
+  it('goes on down a list too long for one check, then drops the mark once the stretch is read', async () => {
+    const points = [{ marks: ['deep-1'] }, { after: 'examined-1' }];
+    const findSettlement = vi.fn(
+      async (_rpc, _query, onResume?: (point: { after?: string; marks?: string[] }) => void) => {
+        onResume?.(points.shift() ?? {});
+        return null;
+      }
+    );
+    const { hook } = setup(findSettlement);
+    act(() => hook.result.current.ask.form.amountCard.onChangeValue('5'));
+    await act(() => hook.result.current.create());
+    await act(async () => vi.advanceTimersByTime(PAYMENTS_STATUS_POLL_MS));
+    await act(async () => vi.advanceTimersByTime(PAYMENTS_STATUS_POLL_MS));
+    await act(async () => vi.advanceTimersByTime(PAYMENTS_STATUS_POLL_MS));
+
+    const queries = findSettlement.mock.calls.map((call) => call[1]);
+    expect(queries[1]).toMatchObject({ marks: ['deep-1'] });
+    expect(queries[2]).toMatchObject({ after: 'examined-1' });
+    expect(queries[2].marks).toBeUndefined();
+  });
+
+  // A node can answer one check with a list that lacks an entry; the check
+  // made when the screen opens reads from the start, as a floor under the
+  // resumed ones.
+  it('walks from the start when the screen opens, whatever the last check examined', async () => {
+    const resuming = vi.fn(
+      async (_rpc, _query, onResume?: (point: { after?: string; marks?: string[] }) => void) => {
+        onResume?.({ after: 'examined-1' });
+        return null;
+      }
+    );
+    const first = setup(resuming);
+    act(() => first.hook.result.current.ask.form.amountCard.onChangeValue('5'));
+    await act(() => first.hook.result.current.create());
+    await act(async () => vi.advanceTimersByTime(PAYMENTS_STATUS_POLL_MS));
+    const saved = seam.state;
+    first.hook.unmount();
+
+    const onOpen = vi.fn(
+      async (_rpc, _query, onResume?: (point: { after?: string; marks?: string[] }) => void) => {
+        onResume?.({ after: 'examined-2' });
+        return null;
+      }
+    );
+    setup(onOpen);
+    await act(async () => seam.set?.(saved));
+
+    expect(onOpen).toHaveBeenCalledTimes(1);
+    expect(onOpen.mock.calls[0][1]).not.toHaveProperty('after');
+    expect(onOpen.mock.calls[0][1]).not.toHaveProperty('marks');
+    const stored = Object.values((seam.state as PaymentsState).requests).flat()[0];
+    expect(stored.checkedThrough).toBe('examined-1');
+  });
+
+  it('checks the unpaid requests when the saved list arrives after the screen mounted', async () => {
+    const first = setup();
+    act(() => first.hook.result.current.ask.form.amountCard.onChangeValue('5'));
+    await act(() => first.hook.result.current.create());
+    const saved = seam.state;
+    first.hook.unmount();
+
+    // After an app start the list is still being read from storage at mount.
+    const { hook, findSettlement } = setup();
+    expect(findSettlement).not.toHaveBeenCalled();
+    await act(async () => seam.set?.(saved));
+
+    expect(hook.result.current.requests).toHaveLength(1);
+    expect(findSettlement).toHaveBeenCalledTimes(1);
+  });
+
+  it('leaves alone, when it opens, a request that expired more than a week ago', async () => {
+    const first = setup();
+    act(() => first.hook.result.current.ask.form.amountCard.onChangeValue('5'));
+    await act(() => first.hook.result.current.create());
+    const saved = seam.state;
+    first.hook.unmount();
+
+    const DAY = 24 * 60 * 60 * 1000;
+    // The request lasts a day by default: nine days on, it expired eight days ago.
+    const { hook, findSettlement } = setup(undefined, 1_000_000 + 9 * DAY);
+    await act(async () => seam.set?.(saved));
+
+    expect(hook.result.current.requests).toHaveLength(1);
+    expect(findSettlement).not.toHaveBeenCalled();
+  });
+
+  it('checks the saved unpaid requests one at a time, not all at once', async () => {
+    const first = setup();
+    for (const amount of ['5', '6']) {
+      act(() => first.hook.result.current.ask.form.amountCard.onChangeValue(amount));
+      await act(() => first.hook.result.current.create());
+      act(() => first.hook.result.current.closeRequest());
+    }
+    const saved = seam.state;
+    first.hook.unmount();
+
+    const answers: Array<(found: null) => void> = [];
+    const findSettlement = vi.fn(() => new Promise<null>((resolve) => answers.push(resolve)));
+    const { hook } = setup(findSettlement);
+    await act(async () => seam.set?.(saved));
+    expect(hook.result.current.requests).toHaveLength(2);
+    expect(answers).toHaveLength(1);
+
+    await act(async () => answers[0](null));
+    expect(answers).toHaveLength(2);
   });
 
   it('offers Pay only to an account that can sign, and only when the platform wired it', () => {
@@ -208,6 +341,27 @@ describe('usePaymentsScreenLogic', () => {
     expect(hook.result.current.requests[0].state).toBe('expired');
   });
 
+  it('a request that expires while only the list is on screen reads as expired', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval'] });
+    const { hook, advance } = setup();
+    act(() => {
+      hook.result.current.ask.form.amountCard.onChangeValue('1');
+      hook.result.current.ask.form.expiryChips.onChange('h1');
+    });
+    await act(() => hook.result.current.create());
+    act(() => hook.result.current.closeRequest());
+    expect(hook.result.current.requests[0].state).toBe('pending');
+
+    // No sheet is opened or closed from here on: only time passes.
+    const hour = 60 * 60 * 1000;
+    advance(hour + 1000);
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(hour + 1000);
+    });
+
+    expect(hook.result.current.requests[0].state).toBe('expired');
+  });
+
   it('removes a request from the list and closes it if open', async () => {
     const { hook } = setup();
     act(() => hook.result.current.ask.form.amountCard.onChangeValue('1'));
@@ -274,7 +428,7 @@ describe('what Payments reports (FR-010)', () => {
     expect(await analytics.sent()).toEqual([{ event: 'payment_request_created', props: {} }]);
   });
 
-  it('reports a payment once, when two checks in flight both find it, and never again', async () => {
+  it('reports a payment once, asks again only after the check in flight answered, and never again', async () => {
     const analytics = await startTestAnalytics();
     const answers: Array<(found: typeof settlement) => void> = [];
     const findSettlement = vi.fn(
@@ -283,11 +437,12 @@ describe('what Payments reports (FR-010)', () => {
     const { hook } = setup(findSettlement);
     act(() => hook.result.current.ask.form.amountCard.onChangeValue('1'));
     await act(() => hook.result.current.create());
-    // The open request's first check is still out when the poll asks again.
+    // The open request's first check is still out when the poll comes round:
+    // a slow node is not asked the same question again on top of it.
     await act(async () => {
-      await vi.advanceTimersByTimeAsync(PAYMENTS_STATUS_POLL_MS + 1);
+      await vi.advanceTimersByTimeAsync(2 * PAYMENTS_STATUS_POLL_MS + 1);
     });
-    expect(answers).toHaveLength(2);
+    expect(answers).toHaveLength(1);
 
     await act(async () => {
       for (const answer of answers) answer(settlement);
@@ -336,5 +491,25 @@ describe('a request paid after it expired', () => {
 
     expect(hook.result.current.open?.status).toBe('paid');
     expect(hook.result.current.openStatus?.state).toBe('paid');
+  });
+});
+
+describe('a request paid with more than was asked', () => {
+  it('shows what arrived', async () => {
+    const findSettlement = vi.fn().mockResolvedValue({
+      signature: 'sig',
+      payer: RECIPIENT,
+      blockTime: null,
+      receivedAtomic: '1500000',
+    });
+    const { hook } = setup(findSettlement);
+    act(() => hook.result.current.ask.form.amountCard.onChangeValue('1'));
+    await act(() => hook.result.current.create());
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(PAYMENTS_STATUS_POLL_MS + 1);
+    });
+
+    const received = hook.result.current.openStatus?.rows.find((row) => row.key === 'received');
+    expect(received?.value).toBe('1.50 USDC');
   });
 });

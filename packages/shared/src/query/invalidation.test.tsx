@@ -405,6 +405,7 @@ describe('useInvalidateAfterTx', () => {
       client.setQueryData(key, {
         nfts: [{ mint: { address: MINT_KEEP } }, { mint: { address: MINT_BURN } }],
         partial: false,
+        hiddenSpam: 0,
       });
       const { result } = renderHook(() => useInvalidateAfterTx(), {
         wrapper: makeWrapper(client),

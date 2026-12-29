@@ -19,13 +19,21 @@ appId: io.salmonwallet.app
     id: 'account-name-input'
 - eraseText: 32
 - inputText: 'Wallet A Test'
-# First tap dismisses keyboard (autoFocus on input grabs first tap),
-# second tap fires the save handler.
-- tapOn:
-    id: 'account-name-save-button'
+# The first tap saves and closes the panel; when the keyboard takes it
+# instead, the button is still there and a second tap saves.
 - tapOn:
     id: 'account-name-save-button'
 - waitForAnimationToEnd:
     timeout: 4000
+- runFlow:
+    when:
+      visible:
+        id: 'account-name-save-button'
+    commands:
+      - tapOn:
+          id: 'account-name-save-button'
+      - waitForAnimationToEnd:
+          timeout: 4000
 - assertVisible: 'Edit Account'
+- assertVisible: 'Wallet A Test'
 - takeScreenshot: screenshots/actions/account/account-name-saved

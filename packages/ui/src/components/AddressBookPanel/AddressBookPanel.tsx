@@ -22,7 +22,7 @@ import {
 
 import { useSemantic } from '../../theme/ThemeProvider';
 import { CaretRightIcon, PlusIcon, TrashIcon, iconSize } from '../../icons';
-import { SecondaryButton } from '../Button';
+import { SecondaryButton } from '../SecondaryButton';
 import { Card } from '../Card';
 import { ConfirmDialog } from '../ConfirmDialog';
 import { IconBubble } from '../IconBubble';

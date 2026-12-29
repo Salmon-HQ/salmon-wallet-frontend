@@ -5,8 +5,8 @@
  * be read, or when the network owes none.
  */
 import { useEffect, useState } from 'react';
-import { getNetworks } from '../api/services/network';
-import type { DataAttribution } from '../types/blockchain';
+import { getNetworks } from '../api';
+import type { DataAttribution } from '../types';
 
 export function useDataAttribution(networkId?: string | null): DataAttribution | null {
   const [attribution, setAttribution] = useState<DataAttribution | null>(null);

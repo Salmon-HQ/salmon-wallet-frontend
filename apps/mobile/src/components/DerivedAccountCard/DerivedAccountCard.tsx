@@ -12,7 +12,7 @@ import {
 } from '@salmon/shared';
 import React from 'react';
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
-import { SolanaSvgIcon, BitcoinSvgIcon, EthereumSvgIcon } from '../Icon/SvgIcons';
+import { SolanaSvgIcon, BitcoinSvgIcon, EthereumSvgIcon } from '../Icon/Icon';
 import { useSemantic, useThemedStyles } from '../../theme/useThemedStyles';
 import type { DerivedAccountCardProps } from './types';
 

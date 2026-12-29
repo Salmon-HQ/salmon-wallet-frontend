@@ -3,7 +3,12 @@
  */
 
 import { describe, it, expect } from 'vitest';
-import { EXPLORERS, DEFAULT_EXPLORERS, getTransactionUrl } from './explorers';
+import {
+  EXPLORERS,
+  DEFAULT_EXPLORERS,
+  getDefaultTransactionUrl,
+  getTransactionUrl,
+} from './explorers';
 
 // ============================================================================
 // Explorer Configuration Structure Tests
@@ -144,5 +149,28 @@ describe('Solana devnet explorers', () => {
 
   it('keeps the default explorer reachable on devnet', () => {
     expect(EXPLORERS.SOLANA['solana-devnet']?.[DEFAULT_EXPLORERS.SOLANA]).toBeDefined();
+  });
+
+  describe('getDefaultTransactionUrl', () => {
+    it('links a Bitcoin transaction to a Bitcoin explorer', () => {
+      const url = getDefaultTransactionUrl('bitcoin-mainnet', 'abc123');
+      expect(url).toBe(
+        getTransactionUrl('BITCOIN', 'bitcoin-mainnet', DEFAULT_EXPLORERS.BITCOIN, 'abc123')
+      );
+      expect(url).not.toContain('solscan');
+    });
+
+    it('keeps the test network of each chain', () => {
+      expect(getDefaultTransactionUrl('solana-devnet', '5abc')).toBe(
+        'https://solscan.io/tx/5abc?cluster=devnet'
+      );
+      expect(getDefaultTransactionUrl('bitcoin-testnet', 'abc123')).toBe(
+        getTransactionUrl('BITCOIN', 'bitcoin-testnet', DEFAULT_EXPLORERS.BITCOIN, 'abc123')
+      );
+    });
+
+    it('answers null for a network with no explorer', () => {
+      expect(getDefaultTransactionUrl('solana-testnet', '5abc')).toBeNull();
+    });
   });
 });

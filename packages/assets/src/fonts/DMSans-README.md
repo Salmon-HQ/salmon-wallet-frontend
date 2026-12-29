@@ -55,7 +55,7 @@ python3 scripts/dmsans.py           # rewrite the statics and both public/ mirro
 python3 scripts/dmsans.py --check   # verify tabularity and that the mirrors match
 ```
 
-`packages/shared/src/theme/tabularFigures.test.ts` asserts the same property from
+`packages/shared/src/theme/tabular-figures.test.ts` asserts the same property from
 the JS side, straight off the shipped bytes. After an upstream DM Sans release,
 replace the file in `upstream/` and re-run — and regenerate the wordmark
 (`python3 scripts/wordmark.py`), which is outlined from `DMSans-SemiBold.ttf`.

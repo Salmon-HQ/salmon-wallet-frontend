@@ -5,7 +5,9 @@ import React from 'react';
 import { cleanup, fireEvent, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { renderInMode } from '../../test/renderInMode';
+import { buildConfirmationReceipt } from '@salmon/shared';
+
+import { renderInMode } from '../../../test/render-in-mode';
 
 const mockHost = {
   request: null as null | {
@@ -14,6 +16,16 @@ const mockHost = {
     error: null;
   },
   receipt: null as null | { proposal: Record<string, unknown>; signature: string },
+  // What the real hook derives from `receipt`.
+  get receiptView() {
+    return this.receipt ? buildConfirmationReceipt(this.receipt as never) : null;
+  },
+  get isOpen(): boolean {
+    return this.request !== null || this.receipt !== null;
+  },
+  get isSigning(): boolean {
+    return this.request?.phase === 'signing';
+  },
   refreshing: false,
   confirmLabel: 'Confirm (10)',
   confirmOrRefresh: vi.fn(),
@@ -63,12 +75,24 @@ vi.mock('./TransactionConfirmation', () => ({
     onBack,
     onConfirm,
     confirmLabel,
+    requester,
+    requiresHold,
+    confirmDisabled,
   }: {
     onBack: () => void;
     onConfirm: () => void;
     confirmLabel: string;
+    requester?: { domain: string };
+    requiresHold?: boolean;
+    confirmDisabled?: boolean;
   }) => (
-    <div data-testid="transaction-confirmation" data-label={confirmLabel}>
+    <div
+      data-testid="transaction-confirmation"
+      data-label={confirmLabel}
+      data-requester={requester?.domain ?? ''}
+      data-hold={String(!!requiresHold)}
+      data-disabled={String(!!confirmDisabled)}
+    >
       <button type="button" data-testid="stub-back" onClick={onBack} />
       <button type="button" data-testid="stub-confirm" onClick={onConfirm} />
     </div>
@@ -104,6 +128,26 @@ describe('ConfirmationHost', () => {
     fireEvent.click(screen.getByTestId('stub-back'));
     expect(mockHost.confirmOrRefresh).toHaveBeenCalledTimes(1);
     expect(mockHost.cancel).toHaveBeenCalledTimes(1);
+  });
+
+  it("forwards the proposal's requester, hold and disabled confirm", () => {
+    mockHost.request = {
+      proposal: {
+        display: {
+          ...proposal.display,
+          requester: { name: 'Corner Café', domain: 'merchant.example' },
+          requiresHold: true,
+          confirmDisabled: true,
+        },
+      },
+      phase: 'review',
+      error: null,
+    };
+    renderInMode('dark', <ConfirmationHost />);
+    const screenEl = screen.getByTestId('transaction-confirmation');
+    expect(screenEl.getAttribute('data-requester')).toBe('merchant.example');
+    expect(screenEl.getAttribute('data-hold')).toBe('true');
+    expect(screenEl.getAttribute('data-disabled')).toBe('true');
   });
 
   it('replaces the confirmation with the wave while core signs', () => {

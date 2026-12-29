@@ -5,11 +5,14 @@ import {
   CurrencyProvider,
   focusManager,
   PendingTransactionsProvider,
+  PhraseBackupProvider,
   QueryClientProvider,
   registerSeedVault,
   setApiPlatform,
+  setMerchantFetch,
   ThemeProvider,
 } from '@salmon/shared';
+import { fetch as expoFetch } from 'expo/fetch';
 import { useFonts } from 'expo-font';
 import { useState, type ReactNode } from 'react';
 import { AppState, Platform, useColorScheme } from 'react-native';
@@ -23,6 +26,11 @@ import { deauthorizeSeed, SEED_VAULT_MAX_PER_REQUEST, seedVaultBridge } from '..
 // The backend's availability gate reads the platform on every request
 // (spec 018); named once, before any screen asks for anything.
 setApiPlatform(Platform.OS === 'ios' ? 'ios' : 'android');
+
+// Solana Pay merchants (spec 043) are asked through expo/fetch, which honours
+// `redirect: 'error'`; React Native's own fetch follows every redirect, to
+// plain http or a device on the local network included.
+setMerchantFetch(expoFetch as unknown as typeof fetch);
 
 // Seed Vault wallets (spec 037) sign through the device's Seed Vault, which
 // only Android has; everywhere else they refuse to sign as unavailable.
@@ -45,14 +53,19 @@ focusManager.setEventListener((handleFocus) => {
   return () => subscription.remove();
 });
 
+// Required, not imported: Metro reads @salmon/assets with its `exports` map off
+// and finds `src/fonts/index.ts`; TypeScript follows the map, which has no such path,
+// so the type is read through the mapped `@salmon/assets/fonts`, the same file.
+const { Fonts } = require('@salmon/assets/src/fonts') as typeof import('@salmon/assets/fonts');
+
 /** The fonts every screen assumes; both React roots (app and dApp approval) load them. */
 export function useAppFonts() {
   return useFonts({
-    DMSansRegular: require('@salmon/assets/src/fonts/DMSans-Regular.ttf'),
-    DMSansMedium: require('@salmon/assets/src/fonts/DMSans-Medium.ttf'),
-    DMSansSemiBold: require('@salmon/assets/src/fonts/DMSans-SemiBold.ttf'),
-    DMSansBold: require('@salmon/assets/src/fonts/DMSans-Bold.ttf'),
-    GeistMonoRegular: require('@salmon/assets/src/fonts/GeistMono-Regular.ttf'),
+    DMSansRegular: Fonts.DMSans.Regular,
+    DMSansMedium: Fonts.DMSans.Medium,
+    DMSansSemiBold: Fonts.DMSans.SemiBold,
+    DMSansBold: Fonts.DMSans.Bold,
+    GeistMonoRegular: Fonts.GeistMono.Regular,
     ...FontAwesome.font,
   });
 }
@@ -76,12 +89,14 @@ export function AppProviders({ children }: { children: ReactNode }) {
       <PendingTransactionsProvider>
         <AccountsProvider>
           <CurrencyProvider>
-            <ThemeProvider systemScheme={systemScheme === 'unspecified' ? null : systemScheme}>
+            <ThemeProvider systemScheme={systemScheme}>
               {/* Above both route groups: onboarding arms biometrics, the app
                   shell unlocks with them, and Settings toggles them. Three
                   copies of that state is how the toggle and the lock screen
                   came to disagree. */}
-              <BiometricProvider>{children}</BiometricProvider>
+              <BiometricProvider>
+                <PhraseBackupProvider>{children}</PhraseBackupProvider>
+              </BiometricProvider>
             </ThemeProvider>
           </CurrencyProvider>
         </AccountsProvider>

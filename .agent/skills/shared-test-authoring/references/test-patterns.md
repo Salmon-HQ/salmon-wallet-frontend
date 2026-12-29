@@ -149,7 +149,7 @@ Use real SDK objects when possible, mock API calls.
 import { describe, it, expect, vi } from 'vitest';
 import { Keypair, VersionedTransaction } from '@solana/web3.js';
 
-vi.mock('../hooks/useAvailableNetworks', () => ({
+vi.mock('../blockchain/network-configs', () => ({
   fetchAndMergeNetworkConfigs: vi.fn().mockResolvedValue(true),
 }));
 

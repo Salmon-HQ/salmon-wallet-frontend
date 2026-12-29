@@ -15,7 +15,7 @@ import {
   SiwsDomainMismatchError,
   verifyOffchainMessage,
 } from './index';
-import { approveSolanaSignIn } from '../../utils/dapp-approval';
+import { approveSolanaSignIn } from '../../core/dapp-approval';
 
 const ORIGIN = 'https://app.example.com';
 

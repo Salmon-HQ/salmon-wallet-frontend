@@ -4,10 +4,17 @@ appId: io.salmonwallet.app
 - runFlow: ../../../subflows/open-settings.yaml
 - assertVisible:
     id: 'settings-screen'
+- scrollUntilVisible:
+    element:
+      id: 'settings-item-block-explorer'
+    direction: DOWN
+    centerElement: true
 - tapOn:
     id: 'settings-item-block-explorer'
-- waitForAnimationToEnd:
-    timeout: 3000
+- extendedWaitUntil:
+    visible:
+      id: 'explorer-option-.*'
+    timeout: 10000
 - takeScreenshot: screenshots/smoke/settings/explorer
 - runFlow: ../../../subflows/settings-back.yaml
 - assertVisible:

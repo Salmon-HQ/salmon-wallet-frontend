@@ -3,7 +3,7 @@
  * Used by both mobile and extension settings components
  */
 
-import { neutral } from '../theme/palette';
+import { palette } from '../theme';
 
 /**
  * Available settings screens that can be navigated to
@@ -14,6 +14,7 @@ export type SettingsScreen =
   | 'language'
   | 'currency'
   | 'appearance'
+  | 'tokenList'
   | 'about'
   | 'backup'
   | 'privateKey'
@@ -372,6 +373,7 @@ export const SETTINGS_ITEM_SLUGS: Record<string, string> = {
   language: 'display-language',
   currency: 'display-currency',
   appearance: 'appearance',
+  tokenList: 'token-list',
   explorer: 'block-explorer',
   addressBook: 'address-book',
   trustedApps: 'trusted-apps',
@@ -403,11 +405,11 @@ export function getSettingsItemTestId(id: string): string {
  * and `neutral-950` are skipped — they are the card surfaces avatars sit on.
  */
 export const AVATAR_COLORS = [
-  neutral[600], // shallowest
-  neutral[700],
-  neutral[800],
-  neutral[850],
-  neutral[925], // deepest
+  palette.neutral[600], // shallowest
+  palette.neutral[700],
+  palette.neutral[800],
+  palette.neutral[850],
+  palette.neutral[925], // deepest
 ] as const;
 
 /**

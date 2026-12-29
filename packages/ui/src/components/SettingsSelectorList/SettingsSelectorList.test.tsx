@@ -6,7 +6,7 @@ import React from 'react';
 import { cleanup, fireEvent, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { renderInMode } from '../../test/renderInMode';
+import { renderInMode } from '../../../test/render-in-mode';
 import { SettingsSelectorList } from './SettingsSelectorList';
 
 vi.mock('react-i18next', () => ({
@@ -76,5 +76,45 @@ describe('SettingsSelectorList — a row per choice, the chosen one marked', () 
     );
 
     expect(screen.getByLabelText('general.loading')).toBeTruthy();
+  });
+
+  it('carries a well with the short code when the selector gives no art', () => {
+    renderList('en');
+
+    expect(screen.getByText('EN')).toBeTruthy();
+  });
+
+  it('draws the text alone when the selector asks for no well', () => {
+    renderInMode(
+      'dark',
+      <SettingsSelectorList<Option>
+        items={OPTIONS}
+        getKey={(item) => item.id}
+        isSelected={() => false}
+        onSelect={vi.fn()}
+        getPrimaryText={(item) => item.label}
+        renderLeadingElement={() => null}
+      />
+    );
+
+    expect(screen.getByText('English')).toBeTruthy();
+    expect(screen.queryByText('EN')).toBeNull();
+  });
+
+  it('speaks a row by the name the selector gives, keeping the visible text', () => {
+    renderInMode(
+      'dark',
+      <SettingsSelectorList<Option>
+        items={OPTIONS}
+        getKey={(item) => item.id}
+        isSelected={() => false}
+        onSelect={vi.fn()}
+        getPrimaryText={(item) => item.label}
+        getAccessibilityLabel={(item) => (item.id === 'en' ? 'Inglés' : undefined)}
+      />
+    );
+
+    expect(screen.getByRole('button', { name: 'Inglés' }).textContent).toContain('English');
+    expect(screen.getByRole('button', { name: 'Spanish' })).toBeTruthy();
   });
 });

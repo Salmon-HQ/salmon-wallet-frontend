@@ -18,7 +18,7 @@ import * as ecc from '@bitcoinerlab/secp256k1';
 import { createKeyPairSignerFromPrivateKeyBytes, type KeyPairSigner } from '@solana/kit';
 import { sha256 } from '@noble/hashes/sha256';
 import HDKey from 'micro-key-producer/slip10.js';
-import { pbkdf2 } from './fastCrypto';
+import { pbkdf2 } from './fast-crypto';
 
 // Initialize BIP32 with secp256k1 elliptic curve implementation
 const bip32 = BIP32Factory(ecc);

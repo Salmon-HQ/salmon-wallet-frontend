@@ -7,7 +7,11 @@ import React from 'react';
 import { Text } from 'react-native';
 import { render, screen, fireEvent } from '@testing-library/react-native';
 
-jest.mock('@salmon/shared', () => ({ ...jest.requireActual('../../../test-utils/themeTokens') }));
+jest.mock('@salmon/shared', () =>
+  require('../../../test-utils/sharedWith').sharedWith({
+    ...jest.requireActual('../../../test-utils/themeTokens'),
+  })
+);
 
 import { ListRow } from './ListRow';
 
@@ -54,5 +58,39 @@ describe('ListRow', () => {
     );
 
     expect(screen.getByTestId('explorer-row').props.accessibilityRole).toBe('link');
+  });
+
+  it("announces a disclosure's expanded state only when one is passed", () => {
+    const row = (expanded?: boolean) => (
+      <ListRow
+        testID="row"
+        leading={null}
+        title="Show more"
+        onPress={jest.fn()}
+        accessibilityExpanded={expanded}
+      />
+    );
+
+    const { rerender } = render(row(true));
+    expect(screen.getByTestId('row').props.accessibilityState.expanded).toBe(true);
+
+    rerender(row(false));
+    expect(screen.getByTestId('row').props.accessibilityState.expanded).toBe(false);
+
+    rerender(row());
+    expect(screen.getByTestId('row').props.accessibilityState?.expanded).toBeUndefined();
+  });
+
+  it('lets a title wrap whole when asked, and keeps it to one line otherwise', () => {
+    render(
+      <>
+        <ListRow leading={null} title="wallet.salmon.io.attacker.example" titleWraps />
+        <ListRow leading={null} title="Ana" />
+      </>
+    );
+    expect(
+      screen.getByText('wallet.salmon.io.attacker.example').props.numberOfLines
+    ).toBeUndefined();
+    expect(screen.getByText('Ana').props.numberOfLines).toBe(1);
   });
 });

@@ -4,7 +4,7 @@
  * parameters. Errors are thrown as the client's `ApiError` unchanged — the
  * code is what the screen renders from, so nothing here may swallow it.
  */
-import { apiClient } from '../../api/client';
+import { apiClient } from '../../api';
 import type { PowerupBuildEnvelope } from './types';
 
 export async function buildPowerup<T extends PowerupBuildEnvelope = PowerupBuildEnvelope>(

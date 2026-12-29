@@ -9,8 +9,8 @@
  */
 import { useCallback } from 'react';
 
-import { useAccountsContext } from '../contexts/AccountsContext';
-import type { DerivedAccountsSheetPropsBase } from '../types/ui/derived-accounts-sheet';
+import { useAccountsContext } from '../contexts';
+import type { DerivedAccountsSheetPropsBase } from '../types';
 import { useDerivedAccountsScan } from './useDerivedAccountsScan';
 
 export interface UseCheckDerivablesResult {

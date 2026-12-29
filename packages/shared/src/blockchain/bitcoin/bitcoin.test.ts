@@ -22,7 +22,7 @@ import {
   createKeyPairFromNode,
   BITCOIN_NETWORKS,
 } from './factory';
-import { BitcoinAccount } from './BitcoinAccount';
+import { BitcoinAccount } from './bitcoin-account';
 import {
   estimateBitcoinFee,
   confirmTransferTransaction,

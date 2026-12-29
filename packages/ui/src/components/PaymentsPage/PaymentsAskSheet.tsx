@@ -9,7 +9,7 @@ import { spacing, useFieldFocus } from '@salmon/shared';
 
 import { AmountEntryCard } from '../AmountEntryCard';
 import { BottomSheetContainer, SheetTitle } from '../BottomSheetContainer';
-import { PrimaryButton } from '../Button';
+import { PrimaryButton } from '../PrimaryButton';
 import { ChipGroup } from '../Chip';
 import { KeyValueRow } from '../KeyValueRow';
 import { SectionLabel } from '../SectionLabel';

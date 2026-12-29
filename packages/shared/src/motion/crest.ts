@@ -67,7 +67,7 @@
  * @module motion/crest
  */
 
-import { semantic } from '../theme/semantic';
+import { semantic } from '../theme';
 
 // ============================================================================
 // Shape

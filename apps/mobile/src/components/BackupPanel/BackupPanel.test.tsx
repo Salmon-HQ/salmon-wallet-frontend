@@ -24,18 +24,26 @@ const mockActiveAccount: { secret: { kind: string; mnemonic?: string } } = {
   secret: { kind: 'mnemonic', mnemonic: TEST_PHRASE },
 };
 
-jest.mock('@salmon/shared', () => ({
-  ...jest.requireActual('@salmon/shared/src/hooks/useCopyFeedback'),
-  ...jest.requireActual('@salmon/shared/src/hooks/useBackupPanelLogic'),
-  ...jest.requireActual('@salmon/shared/src/utils/account-secret'),
-  // The real design tokens: the panel composes kit blocks that read far more
-  // of them than a hand-listed subset can keep up with.
-  ...jest.requireActual('../../../test-utils/themeTokens'),
-  useAccountsContext: () => [
-    { activeAccount: mockActiveAccount },
-    { checkPassword: mockCheckPassword },
-  ],
-}));
+jest.mock('@salmon/shared', () =>
+  require('../../../test-utils/sharedWith').sharedWith({
+    // The phrase check (DEV-208) is never due here.
+    usePhraseBackup: () => ({
+      needsBackup: false,
+      requireBackup: async () => true,
+      openBackup: () => {},
+    }),
+    ...jest.requireActual('@salmon/shared/src/hooks/useCopyFeedback'),
+    ...jest.requireActual('@salmon/shared/src/hooks/useBackupPanelLogic'),
+    ...jest.requireActual('@salmon/shared/src/utils/account-secret'),
+    // The real design tokens: the panel composes kit blocks that read far more
+    // of them than a hand-listed subset can keep up with.
+    ...jest.requireActual('../../../test-utils/themeTokens'),
+    useAccountsContext: () => [
+      { activeAccount: mockActiveAccount },
+      { checkPassword: mockCheckPassword },
+    ],
+  })
+);
 // No worklets runtime in Jest: the kit's animated blocks need plain-JS
 // stand-ins.
 jest.mock('react-native-reanimated', () => {
@@ -84,15 +92,18 @@ jest.mock('../SettingsScreenLayout', () => {
   };
 });
 
-jest.mock('../Button', () => {
+jest.mock('../PrimaryButton', () => {
   const { Text: RNText, TouchableOpacity: RNTouchable } = require('react-native');
   const Button = ({ children, onPress, disabled, testID }: Record<string, any>) => (
     <RNTouchable onPress={onPress} disabled={disabled} testID={testID}>
       <RNText>{children}</RNText>
     </RNTouchable>
   );
-  return { PrimaryButton: Button, SecondaryButton: Button };
+  return { PrimaryButton: Button };
 });
+jest.mock('../SecondaryButton', () => ({
+  SecondaryButton: jest.requireMock('../PrimaryButton').PrimaryButton,
+}));
 
 // Stand-in for the real sheet: it only has to prove the panel routes the
 // reveal through a password check before showing anything.

@@ -14,6 +14,11 @@ pnpm + turbo monorepo (the web app was retired on 2026-09-02; the extension
 is the only DOM app). The same business logic powers both apps, so
 ownership boundaries are the core discipline of this codebase.
 
+To answer "how does X work in the app", read `docs/features/README.md` first:
+one page per feature contract, generated from the contracts and checked
+against the code. Never edit a file under `docs/features/` by hand; change
+the contract and rebuild them with `pnpm generate:contracts`.
+
 ## Branches and pull requests
 
 A change starts from `staging` and its PR targets `staging`; it is
@@ -52,6 +57,20 @@ A PR straight to `main` is an exception the owner agrees to: it carries the
   hardcoded colors/spacing/typography in apps, or visual drift creeps in.
 - Public barrels expose named exports only — named exports keep re-exports
   greppable and tree-shakeable.
+
+Where a new piece goes. Each row is a rule `pnpm check:architecture` holds;
+its heading in `docs/ARCHITECTURE-RULES.md` has the full statement and the fix.
+
+| New piece                                                                                                                                        | Goes in                                                                              | Rule heading                       |
+| ------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------ | ---------------------------------- |
+| A request to the Salmon backend                                                                                                                  | `packages/shared/src/api`, as a service function                                     | backend call outside api           |
+| A read from a chain node, or any other `fetch`                                                                                                   | `packages/shared/src/blockchain/<chain>` (or `api`, `analytics`)                     | network call                       |
+| What a screen, a screen component or an extension entrypoint needs from shared's `api`, `blockchain`, `core`, `crypto`, `factories` or `storage` | a hook in `packages/shared/src/hooks`, or a context; the screen imports the hook     | screen reaches below the hooks     |
+| An import from one folder of `packages/shared/src` into another                                                                                  | the folder's index (`../utils`, not `../utils/decimals`); Powerups are the exception | deep import between shared folders |
+| An import between folders of `packages/shared/src`                                                                                               | downwards only, in the order the rule lists                                          | shared layer                       |
+| A hook                                                                                                                                           | `use<Name>.ts` in `packages/shared/src/hooks` (or `apps/mobile/hooks`)               | hook name                          |
+| A kit component                                                                                                                                  | its own folder: `<Folder>.tsx` plus `index.ts`                                       | component folder                   |
+| Any other file                                                                                                                                   | lower case with hyphens; components, contexts and providers PascalCase `.tsx`        | file name                          |
 
 Detailed decision matrices (by platform scope, by artifact type, anti-patterns)
 live in `.agent/skills/salmon-repo-rules/references/`.
@@ -144,6 +163,93 @@ Package names: `@salmon/shared`, `@salmon/ui`, `@salmon/mobile`,
   `apps/mobile/src/components`, `apps/mobile/app`, `packages/ui` or
   `packages/shared/src/types/ui`; `pnpm check:parity:report` to read
   findings without failing.
+- Dead code: `pnpm check:dead-code` (knip, strict in CI) after removing a
+  caller, adding an export or adding an import of a new package. An export
+  nobody imports is deleted, not kept for later; a package is declared in
+  the `package.json` of the workspace that imports it; one thing has one
+  exported name. Exceptions live in `knip.json`, each for a use knip cannot
+  see.
+- Copied code: `pnpm check:duplicates` (jscpd, strict in CI on pull requests
+  into `staging`). Search for an existing helper before writing one; a change
+  that adds a copied block the base branch does not have fails.
+- Hidden characters: `pnpm check:hidden-unicode` (strict in CI). No
+  zero-width, bidirectional or tag character in a tracked file; where code
+  needs one, write its escape (`\u200B`).
+- Import cycles: `pnpm check:cycles` (madge, strict in CI). Two modules
+  that need each other at run time share a third one they both import;
+  `import type` does not count.
+- Known vulnerabilities: `pnpm check:audit` (strict in CI). No high or
+  critical advisory in the lockfile. The fix is a minimum version under
+  `pnpm.overrides`, within the same major.
+- One Solana kit: `pnpm check:single-kit` (strict in CI) after adding or
+  upgrading a dependency. The lockfile holds one version of `@solana/kit`
+  and of each `@solana-program/*` client, because a second kit adds about
+  forty packages to every bundle. A dependency that asks for an older one
+  gets an entry under `pnpm.overrides`, after checking that every function
+  it calls exists in the current version.
+- Architecture: `pnpm check:architecture` (strict in CI) after adding a
+  backend request or any network call. `apiClient` is used
+  only under `packages/shared/src/api`, and `fetch` and axios only under
+  `packages/shared/src/api`, `packages/shared/src/blockchain` and
+  `packages/shared/src/analytics`, so what leaves the device can be read in
+  three folders. A Powerup id written outside
+  its manifest (`id === 'swap'`) is compared with or passed to a value typed
+  `PowerupId` or a union that holds it (`HomeSubTabKey`), or written
+  `'swap' satisfies PowerupId`, never a plain `string`, so `tsc` rejects a
+  misspelt or renamed id; the apps keep the literal because the build with
+  Powerups off exports no manifest. The analytics list of ids
+  (`packages/shared/src/analytics/events.ts`) is the one permanent
+  exception; that rule loads the type checker, so the commit hook skips
+  it (`--no-types`) and CI runs it. The rules and today's exceptions are in
+  `architecture.yaml` (page: `docs/ARCHITECTURE-RULES.md`); a list only shrinks, so fix the finding
+  instead of adding to it, and delete an entry in the change that fixes it.
+- Backend routes: `pnpm check:backend-routes` (strict in CI) fails when a
+  contract here calls a backend route that no backend contract serves under
+  the same name. It reads the backend's generated index from its `staging`
+  branch, so a new route lands in the backend first; to check against a
+  backend branch or a local clone, set `BACKEND_INDEX` to its
+  `docs/features/index.json` (URL or path).
+- Backend error codes: the same check fails when a backend route the apps
+  call answers an error code with no class in
+  `packages/shared/src/api/backend-error-codes.json`. A class is per code,
+  not per route. `handled`: the source names the code, as a string or an
+  object key outside comments, so at least one caller has a branch or a
+  message for it (the check holds this both ways; it cannot tell whether
+  every route that answers the code handles it); `generic`: the user gets
+  the fallback for its status, by decision; `not-shown`: no screen shows
+  the failure. `ownMessageOwed` lists the generic codes a user would
+  understand better with their own message; writing one is a UI change.
+  When the backend adds a code, the check fails here: give it a class, and
+  `handled` only once the code that handles it is in.
+- Feature contracts: `pnpm check:contracts` (strict in CI) after changing
+  what a Powerup reaches. Each Powerup's `<id>.contract.yaml`, beside its
+  manifest, lists the backend routes, Solana node reads and outside parties
+  its code reaches, and the check fails both ways: a call the contract
+  omits, and a declaration the code no longer reaches. A backend call
+  whose network part is an untyped `string` is listed in `NETWORK_OF` in
+  `scripts/check-contracts.mjs`; that list only shrinks, and the fix is to
+  type the parameter `SolanaNetworkId`, `BitcoinNetworkId` or
+  `EthereumNetworkId` and delete the entry. Flows that are not Powerups
+  (transaction history, send, balance) carry a `kind: flow` contract beside
+  the first module of their chain; a call that belongs to no network and
+  starts in a provider every app mounts (exchange rates) is a chain named
+  `app`, entered from the files that mount the provider (`alsoFrom`).
+  Every backend route, node read and direct call is declared by a
+  contract: `UNCOVERED_FLOWS` in the same script is empty and stays empty,
+  so a new one no contract declares fails the check; a Powerup's contract
+  covers what it declares only while no app code outside every Powerup
+  reaches it too. Cover it with a contract beside the first step of its
+  flow (see "Cover a flow that has no contract" in
+  `specs/047-feature-contracts/quickstart.md`). A request to a server whose
+  address arrives at run time (a Solana Pay merchant) is declared as
+  `to: host-chosen-at-runtime` with `at` and `chosenBy`. Ethereum's
+  units are on `NOT_OFFERED_NETWORK` instead, because the backend offers no
+  Ethereum network (Linear DEV-228 decides whether that code goes); the
+  check accepts only Ethereum code there. An address built by a function in
+  `packages/shared/src/config/` (the Bitcoin relays) is read as its hosts.
+- Package boundaries are ESLint rules, which fail as errors:
+  `packages/shared` imports no platform package outside a `*.native.*` file and
+  nothing from `packages/ui` or an app; `packages/ui` imports no React Native.
 
 ## Gates that carry a baseline — what to update when X changes
 
@@ -154,17 +260,19 @@ baseline**, and a baseline only a human moves. When a change trips one of
 these, the fix is the deliberate update named here — never a weakened
 threshold or a skipped step.
 
-| You change…                                                                                                            | …so also update                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     | Command / where                                                              |
-| ---------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
-| Anything native in mobile: a package with native code, a config plugin, `app.json` native fields, `patches/`, Expo SDK | `apps/mobile/app.json → expo.version` (this ships as a binary, never as an OTA) and, when that binary is built, the fingerprint baseline `apps/mobile/native-fingerprint.json`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      | `pnpm --filter @salmon/mobile fingerprint:write`, in the pre-build checklist |
-| `permissions` / `host_permissions` in `apps/extension/wxt.config.ts`, or the API/CDN hosts in `apps/extension/.env.*`  | `apps/extension/manifest-permissions.json` — the diff must say why the extension asks for more                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      | `pnpm --filter @salmon/extension build && pnpm check:manifest --write`       |
-| A test that needs a phrase, a keypair or a signature                                                                   | Use the public vectors (`abandon…`, `test…junk`) or a random one generated inside the test; otherwise mark the line `// no-secrets-ignore: <why>`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   | `pnpm check:no-secrets`                                                      |
-| Coverage of a package goes up for good                                                                                 | Raise that package's `thresholds` (vitest config) / `coverageThreshold` (jest config). They are a ratchet: they only ever go up; a PR that drops below adds tests                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   | `pnpm test:coverage`                                                         |
-| Cross-platform duplication goes down                                                                                   | Lower `CROSS_PLATFORM_CLONE_LINES_MAX` in `scripts/check-dom-parity.mjs` — same ratchet, the other direction. It may be raised only for new twin pairs that copy no logic, with the reason in the commit (`docs/DOM-PARITY.md`)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     | `pnpm check:parity:report`                                                   |
-| `packageManager` (pnpm) or the Node version                                                                            | Keep `.nvmrc`, `package.json#engines`, `apps/mobile/eas.json → build.base.node` and `scripts/check-build-env.cjs` saying the same thing                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             | —                                                                            |
-| A dependency that has an entry in `package.json#pnpm.overrides`                                                        | Re-check the override: it exists to patch one advisory, bounded to one major. Remove it once the dependant pulls the fixed version on its own; never widen it past the major                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        | `pnpm audit`                                                                 |
-| A new Powerup, or a new string inside one                                                                              | Its code and copy live under `powerups/**` (shared: `packages/shared/src/powerups`, kit: `packages/ui/src/powerups.ts`, mobile: `apps/mobile/src/powerups`) and reach the apps only through those entries — the build flag aliases them out (`EXPO_PUBLIC_POWERUPS` / `VITE_POWERUPS`); nothing under `powerups/**` imports `core/signing`, `core/broadcast`, `crypto` or `storage` (lint fails). Add a marker to `scripts/check-powerups-bundle.mjs` if the Powerup carries a string the grep should catch. Its UI composes only the blocks in `docs/POWERUPS-UI.md` (the Powerup UI runbook: what is reused, what is fixed, the reviewer checklist), and a NEW Powerup starts at the §Starting a new Powerup section: research, then the questions to the human, then the runbook | `pnpm check:powerups-bundle <dist>` after a build with the flag off          |
-| A new `scripts/check-*.mjs` gate                                                                                       | The check list in `README.md`, `CONTRIBUTING.md` and `.github/PULL_REQUEST_TEMPLATE.md`, and a step in `.github/workflows/ci.yml`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   | —                                                                            |
+| You change…                                                                                                            | …so also update                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       | Command / where                                                              |
+| ---------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
+| Anything native in mobile: a package with native code, a config plugin, `app.json` native fields, `patches/`, Expo SDK | `apps/mobile/app.json → expo.version` (this ships as a binary, never as an OTA) and, when that binary is built, the fingerprint baseline `apps/mobile/native-fingerprint.json`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        | `pnpm --filter @salmon/mobile fingerprint:write`, in the pre-build checklist |
+| `permissions` / `host_permissions` in `apps/extension/wxt.config.ts`, or the API/CDN hosts in `apps/extension/.env.*`  | `apps/extension/manifest-permissions.json` — the diff must say why the extension asks for more                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        | `pnpm --filter @salmon/extension build && pnpm check:manifest --write`       |
+| A test that needs a phrase, a keypair or a signature                                                                   | Use the public vectors (`abandon…`, `test…junk`) or a random one generated inside the test; otherwise mark the line `// no-secrets-ignore: <why>`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     | `pnpm check:no-secrets`                                                      |
+| Coverage of a package goes up for good                                                                                 | Raise that package's `thresholds` (vitest config) / `coverageThreshold` (jest config). They are a ratchet: they only ever go up; a PR that drops below adds tests                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     | `pnpm test:coverage`                                                         |
+| Cross-platform duplication goes down                                                                                   | Lower `CROSS_PLATFORM_CLONE_LINES_MAX` in `scripts/check-dom-parity.mjs` — same ratchet, the other direction. It may be raised only for new twin pairs that copy no logic, with the reason in the commit (`docs/DOM-PARITY.md`)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       | `pnpm check:parity:report`                                                   |
+| Duplication on one platform or inside `packages/shared` goes down                                                      | Lower `SAME_SIDE_CLONE_LINES_MAX` in `scripts/check-dom-parity.mjs`. It never goes up: a change that trips it reuses or extracts the helper instead of copying it (`docs/DOM-PARITY.md`)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              | `pnpm check:parity:report`                                                   |
+| `packageManager` (pnpm) or the Node version                                                                            | Keep `.nvmrc`, `package.json#engines`, `apps/mobile/eas.json → build.base.node` and `scripts/check-build-env.cjs` saying the same thing                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               | —                                                                            |
+| A dependency that has an entry in `package.json#pnpm.overrides`                                                        | Re-check the override: it exists to patch one advisory, bounded to one major. Remove it once the dependant pulls the fixed version on its own; never widen it past the major                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          | `pnpm audit`                                                                 |
+| A new Powerup, or a new string inside one                                                                              | Its code and copy live under `powerups/**` (shared: `packages/shared/src/powerups`, kit: `packages/ui/src/powerups.ts`, mobile: `apps/mobile/src/powerups`) and reach the apps only through those entries — the build flag aliases them out (`EXPO_PUBLIC_POWERUPS` / `VITE_POWERUPS`); nothing under `powerups/**` imports `core/signing`, `core/broadcast`, `crypto`, `storage` or any other module listed in `POWERUP_DOORS` of `eslint.config.js` (lint fails). Add a marker to `scripts/check-powerups-bundle.mjs` if the Powerup carries a string the grep should catch. Its UI composes only the blocks in `docs/POWERUPS-UI.md` (the Powerup UI runbook: what is reused, what is fixed, the reviewer checklist), and a NEW Powerup starts at the §Starting a new Powerup section: research, then the questions to the human, then the runbook | `pnpm check:powerups-bundle <dist>` after a build with the flag off          |
+| A new `scripts/check-*.mjs` gate                                                                                       | The check list in `README.md`, `CONTRIBUTING.md` and `.github/PULL_REQUEST_TEMPLATE.md`, and a step in `.github/workflows/ci.yml`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     | —                                                                            |
+| What CI checks, branch protection or the release flow                                                                  | The page that describes them for non-engineers in the SOT (the sibling product repo): `03-dev/Repository Settings Runbook.md`. Nothing checks it against this repo                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 
 Also manual, by design: closing the "Nightly extension E2E is failing"
 issue once the run is green again; triaging a CodeQL alert (fix, or dismiss
@@ -280,6 +388,41 @@ keep, and `scripts/check-dom-parity.mjs` enforces:
   the failure is user-relevant.
 - Prefer unit and integration coverage in the owning package before adding
   E2E coverage — E2E is slower and flakier per bug caught.
+- A security fix lands with a `*.security.test.ts` beside the code it
+  attacks: a `describe('abuse: …')` that says what an attacker tries, and
+  tests that play the attacker and assert the attempt fails — over fast-check
+  generated input where the rule is a property ("whatever the catalogue says,
+  the host stays one this build shipped with"). The test must fail without
+  the fix: stash the fix once and watch it go red, because a test that cannot
+  fail protects nothing. `pnpm test:security` runs these alone; they also run
+  in every package's `test`. The same idea in a real browser, a hostile page
+  against the injected provider, is
+  `apps/extension/.playwright/tests/dapp-security.spec.ts`.
+- Tests run in a random order on every run, in every package, and call
+  counts start at zero in each test. A test sets the state it needs in
+  `beforeEach` and restores what it changed outside its own tree (globals,
+  prototypes, storage, `Platform.OS`, queued `mock…Once` answers). A failure
+  prints its seed: replay it with `--seed=<n>` (Jest) or
+  `--sequence.seed=<n>` (Vitest).
+- A change under `packages/shared` runs all four unit suites before it is
+  called green: `pnpm test:all` (shared, ui, extension, then mobile on its
+  own). The apps' tests assert on the shape of shared's calls, so a suite
+  left out hides a break until the next group of work.
+- Code that decides on a read made after a failed write is checked against
+  each platform's storage source, not its documentation: on iOS, AsyncStorage
+  answers a read with the value of a write that failed, while the disk keeps
+  the old one. A reviewer asks for the file and line that back the claim.
+- An end-to-end flow reaches its main assertion on the test wallet it runs
+  with. A flow whose core sits inside "when this element is visible" passes
+  on a wallet that never shows the element, having tested nothing: arrange
+  the state so the element must appear, and assert it. Wallet A holds three
+  tokens on mainnet (SOL, USDC and a dust position), so a list feature needs
+  a setting that bites on three rows.
+- A setting that is saved shows its new value at once and keeps a second tap
+  that lands before the first write does. Test both with slow storage:
+  `tapWhileSaving` in
+  `packages/shared/src/hooks/useUserConfig.instances.test.tsx` holds the
+  write open while the taps run.
 - Backend-dependent E2E tests may target `../salmon-wallet-backend` running in Docker.
   Before adding one, check whether `../salmon-wallet-backend` already covers the
   behavior to avoid redundant tests.
@@ -305,9 +448,10 @@ Suite-local outputs (`screenshots/`, `snapshots/`, `reports/`, `profiles/`,
 `fixtures/`) are gitignored. Cross-suite code belongs in `packages/shared`
 or `packages/ui` only when more than one suite needs it.
 
-Maestro must be invoked from `apps/mobile/.maestro/` — screenshot paths
-resolve against the cwd, so any other cwd litters stray directories. Details
-in `apps/mobile/.maestro/AGENTS.md`.
+Before running a Maestro flow, read `apps/mobile/.maestro/AGENTS.md` and run
+it through `apps/mobile/.maestro/run.sh`, one run at a time: the runner holds
+the preconditions (secrets, backend, Metro, device lock, a time limit) that a
+bare `maestro test` skips.
 
 ## i18n
 

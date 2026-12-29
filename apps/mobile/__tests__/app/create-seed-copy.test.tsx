@@ -1,6 +1,6 @@
 /**
  * Creating a wallet: the optional copy of the new phrase goes through the
- * clipboard Salmon clears, and the screen says when it is cleared.
+ * clipboard Salmon clears, and the copy button says when it is cleared.
  */
 import React from 'react';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
@@ -14,19 +14,43 @@ jest.mock('react-i18next', () => ({
   useTranslation: () => ({ t: (key: string) => key }),
 }));
 
-jest.mock('expo-router', () => ({ router: { back: jest.fn(), push: jest.fn() } }));
+const mockPush = jest.fn();
+const mockRemoveStashItem = jest.fn();
+
+jest.mock('expo-router', () => ({
+  router: { back: jest.fn(), push: (...args: unknown[]) => mockPush(...args) },
+  // Focus happens once here, on mount.
+  useFocusEffect: (effect: () => void) => require('react').useEffect(effect, [effect]),
+}));
 
 jest.mock('../../hooks/useSecretClipboard', () => ({
   secretClipboard: { copy: (text: string) => mockSecretCopy(text) },
 }));
 
-jest.mock('@salmon/shared', () => ({
-  ...jest.requireActual('../../test-utils/themeTokens'),
-  generateMnemonic: () => PHRASE,
-  generateValidationPositions: () => [1, 2, 3],
-  validateMnemonicWords: () => ({ isValid: false, results: [] }),
+jest.mock('@salmon/shared', () =>
+  require('../../test-utils/sharedWith').sharedWith({
+    ...jest.requireActual('../../test-utils/themeTokens'),
+    generateValidationPositions: () => [1, 2, 3],
+    validateMnemonicWords: () => ({ isValid: false, results: [] }),
+    useSecretCopied: jest.requireActual('@salmon/shared/src/hooks/useSecretCopied').useSecretCopied,
+  })
+);
+
+// The stash the pending phrase hook writes.
+jest.mock('../../../../packages/shared/src/storage/stash', () => ({
+  ...jest.requireActual('../../../../packages/shared/src/storage/stash'),
   setStashItem: jest.fn(),
-  STASH_KEYS: { PENDING_MNEMONIC: 'pending-mnemonic' },
+  removeStashItem: (key: string) => mockRemoveStashItem(key),
+}));
+jest.mock('../../../../packages/shared/src/storage/types', () => {
+  const actual = jest.requireActual('../../../../packages/shared/src/storage/types');
+  return { ...actual, STASH_KEYS: { ...actual.STASH_KEYS, PENDING_MNEMONIC: 'pending-mnemonic' } };
+});
+
+// Where the phrase hook takes its generator from.
+jest.mock('../../../../packages/shared/src/crypto/mnemonic', () => ({
+  ...jest.requireActual('../../../../packages/shared/src/crypto/mnemonic'),
+  generateMnemonic: () => PHRASE,
 }));
 
 jest.mock('../../src/icons', () => ({
@@ -49,9 +73,35 @@ jest.mock('../../src/components', () => {
     SeedWordGrid: () => null,
     SeedWordInput: () => null,
     Toggle: () => null,
-    PrimaryButton: Passthrough,
-    HoldToCopyButton: ({ onCopy, testID }: { onCopy: () => void; testID?: string }) =>
-      React.createElement(TouchableOpacity, { onPress: onCopy, testID }),
+    PrimaryButton: ({
+      onPress,
+      testID,
+      children,
+    }: {
+      onPress: () => void;
+      testID?: string;
+      children: string;
+    }) =>
+      React.createElement(
+        TouchableOpacity,
+        { onPress, testID },
+        React.createElement(Text, null, children)
+      ),
+    TextButton: Passthrough,
+    HoldToCopyButton: ({
+      onCopy,
+      testID,
+      children,
+    }: {
+      onCopy: () => void;
+      testID?: string;
+      children: string;
+    }) =>
+      React.createElement(
+        TouchableOpacity,
+        { onPress: onCopy, testID },
+        React.createElement(Text, null, children)
+      ),
     WarningNotice: ({ title }: { title: string }) => React.createElement(Text, null, title),
   };
 });
@@ -59,14 +109,35 @@ jest.mock('../../src/components', () => {
 import CreateWalletScreen from '../../app/(auth)/create';
 
 describe('the create flow seed-phrase copy', () => {
-  it('copies through the clearing clipboard and says when it is cleared', async () => {
+  it('copies through the clearing clipboard and the button says when it is cleared', async () => {
     render(<CreateWalletScreen />);
-    expect(screen.queryByTestId('create-seed-clipboard-clears')).toBeNull();
+    expect(screen.getByText('wallet.create.hold_to_copy')).toBeTruthy();
 
     fireEvent.press(screen.getByTestId('create-copy-seed-button'));
 
-    await waitFor(() => expect(screen.getByTestId('create-seed-clipboard-clears')).toBeTruthy());
+    await waitFor(() => expect(screen.getByText('wallet.create.copied_clears')).toBeTruthy());
     expect(mockSecretCopy).toHaveBeenCalledWith(PHRASE);
-    expect(screen.getByText('settings.secret_copied')).toBeTruthy();
+  });
+});
+
+describe('the create flow hand-off', () => {
+  it('takes the phrase out of the stash whenever the screen gains focus', () => {
+    mockRemoveStashItem.mockClear();
+    render(<CreateWalletScreen />);
+
+    expect(mockRemoveStashItem).toHaveBeenCalledWith('pending-mnemonic');
+  });
+
+  it('asks for the networks next, carrying the create flow', async () => {
+    render(<CreateWalletScreen />);
+
+    fireEvent.press(screen.getByTestId('create-backed-up-button'));
+
+    await waitFor(() =>
+      expect(mockPush).toHaveBeenCalledWith({
+        pathname: '/(auth)/networks',
+        params: { type: 'create' },
+      })
+    );
   });
 });

@@ -18,6 +18,8 @@ import {
   STAKED_SOL_KEY,
   useStakeAccountsScreen,
   useHomeStaking,
+  useTotalNote,
+  useTokenListFold,
   type HomeSubTabKey,
   getNetworkLabel,
   getHeldNetworkIds,
@@ -28,7 +30,6 @@ import {
   type PriceChartPeriod,
   type Token,
   type SendToken,
-  useCurrencyContext,
   usePrefetchBalances,
   useDeveloperModeSettings,
   useSendContacts,
@@ -37,6 +38,7 @@ import {
   motionMs,
   useFocusModePhase,
   type FocusModePhase,
+  hasInstalledPowerupTab,
   useNetworkPowerups,
   allowlistForDevice,
   EMPTY_POWERUP_ALLOWLIST,
@@ -79,9 +81,10 @@ import {
   PowerupsPage,
   getPowerupCatalog,
 } from '@salmon/ui/powerups';
+import type { PowerupId } from '@salmon/shared/powerups';
 
 import { PlaceholderPage } from './PlaceholderPage';
-import { renderPowerupBody, renderPowerupScreen } from './powerupBodies';
+import { renderPowerupBody, renderPowerupScreen } from './powerup-bodies';
 import { PortfolioColumn } from './PortfolioColumn';
 import {
   TOP_FADE_SCROLL_RANGE,
@@ -96,7 +99,7 @@ import {
   balanceBlockStyle,
   screenStyle,
   topSeamFadeStyle,
-} from './homeStyles';
+} from './home-styles';
 import { PAGE_DEPTH, type PageView } from './pages';
 import { useHomeMarketData } from './useHomeMarketData';
 import { useHomeNftFlow } from './useHomeNftFlow';
@@ -118,7 +121,6 @@ const NO_DEVICE_CAPABILITIES: readonly DeviceCapability[] = [];
 export function HomePage({ onAddAccount: _onAddAccount }: HomePageProps) {
   const { t } = useTranslation();
   const [state, actions] = useAccountsContext();
-  const [{ currency }] = useCurrencyContext();
   const { ready, activeAccount, activeBlockchainAccount, networkId } = state;
 
   // The two "show me more" flags come from the provider the side panel root
@@ -180,7 +182,13 @@ export function HomePage({ onAddAccount: _onAddAccount }: HomePageProps) {
   // What this device has installed. Nothing is installed out of the box, so
   // Home starts with Portfolio and NFTs and gains a tab only when the user
   // adds one from the catalogue.
-  const { installed, install, uninstall, hydrated: powerupsHydrated } = useInstalledPowerups();
+  const {
+    installed,
+    install,
+    uninstall,
+    hydrated: powerupsHydrated,
+    saveFailed: powerupsSaveFailed,
+  } = useInstalledPowerups();
 
   // Which panels Settings opens onto (Wallets opens it already deep), and the
   // screen leaving Settings returns to — the page that pushed it.
@@ -240,6 +248,7 @@ export function HomePage({ onAddAccount: _onAddAccount }: HomePageProps) {
     nativeAmount,
     changePercent,
     changeAmount,
+    pricesUnavailable,
     hasData,
     state: balanceState,
     refresh,
@@ -262,6 +271,7 @@ export function HomePage({ onAddAccount: _onAddAccount }: HomePageProps) {
     tokens,
     usdTotal,
   });
+  const totalNote = useTotalNote(staking.unpriced, pricesUnavailable);
   const stakeAccountsScreen = useStakeAccountsScreen({
     publicKey: activeBlockchainAccount?.getReceiveAddress(),
     networkId: networkId ?? undefined,
@@ -389,7 +399,9 @@ export function HomePage({ onAddAccount: _onAddAccount }: HomePageProps) {
   }, []);
 
   // A Powerup's pushed screen (Payments' history): which one is up.
-  const [powerupScreen, setPowerupScreen] = useState<{ id: string; screen: string } | null>(null);
+  const [powerupScreen, setPowerupScreen] = useState<{ id: HomeSubTabKey; screen: string } | null>(
+    null
+  );
   const handlePowerupScreenBack = useCallback(() => {
     setCurrentPage('home');
     setPowerupScreen(null);
@@ -438,7 +450,11 @@ export function HomePage({ onAddAccount: _onAddAccount }: HomePageProps) {
   // Mobile phone) is never offered here (spec 040). A watch-only account
   // holds no key, so it sees its assets and NFTs and no Powerup: no tab, no
   // catalogue entry.
-  const networkAllowlist = useNetworkPowerups(state.networkId ?? null);
+  const {
+    allowlist: networkAllowlist,
+    unverified: availabilityUnverified,
+    retry: retryAvailability,
+  } = useNetworkPowerups(state.networkId ?? null);
   const powerupAllowlist = useMemo(
     () =>
       isWatchOnly
@@ -446,6 +462,12 @@ export function HomePage({ onAddAccount: _onAddAccount }: HomePageProps) {
         : allowlistForDevice(networkAllowlist, POWERUPS, NO_DEVICE_CAPABILITIES),
     [isWatchOnly, networkAllowlist]
   );
+  // The check failed with no answer held: an installed Powerup's tab is
+  // missing and nothing else says why.
+  const powerupsUnverified =
+    availabilityUnverified &&
+    !isWatchOnly &&
+    hasInstalledPowerupTab(POWERUPS, installed, state.networkId ?? null);
   const powerupTabs = useHomePowerupTabs({
     installed,
     powerups: POWERUPS,
@@ -478,7 +500,8 @@ export function HomePage({ onAddAccount: _onAddAccount }: HomePageProps) {
       nativeAmount,
       changePercent,
       changeAmount,
-      hasData,
+      // The skeleton stays until staking answers, so the total does not jump.
+      hasData: hasData && !staking.pending,
     },
     isTaskEngaged,
     surfaceKey,
@@ -596,17 +619,25 @@ export function HomePage({ onAddAccount: _onAddAccount }: HomePageProps) {
   // BE handles spam/unknown filtering via `includeSpam` above; the rows are
   // mobile's mapping, from shared.
   const formattedTokens = useMemo(() => tokens.map(mapBalanceToToken), [tokens]);
+  // The token list preference (spec 044): which rows show and whether the rest
+  // are unfolded. Home stays mounted under a token's page, so the state
+  // survives the visit.
+  const tokenFold = useTokenListFold({
+    tokens: formattedTokens,
+    address: activeBlockchainAccount?.getReceiveAddress(),
+    networkId: currentNetworkId,
+  });
 
   // Bitcoin's row inside Portfolio and the selected token's detail page.
   const { bitcoin, selectedToken: selectedTokenMarket } = useHomeMarketData({
     currentChain,
-    currency,
     nativeAmount,
     usdTotal,
     bitcoinChartPeriod,
     selectedToken,
     selectedTokenChartPeriod,
     tokenDetailOpen: currentPage === 'tokenDetail',
+    networkId: networkId ?? undefined,
   });
 
   const accountName = activeAccount?.name || t('home.unnamed_account', 'Account');
@@ -654,13 +685,13 @@ export function HomePage({ onAddAccount: _onAddAccount }: HomePageProps) {
       if (token.address === STAKED_SOL_KEY) setCurrentPage('staking');
       else if (token.address === STAKED_SKR_KEY) {
         if (skrTabOffered) setActiveSubTab('skr');
-        else openCatalogAt('skr');
+        else openCatalogAt('skr' satisfies PowerupId);
       }
     },
     [setActiveSubTab, skrTabOffered, openCatalogAt]
   );
 
-  const skrOffered = powerupAllowlist.enabled.includes('skr');
+  const skrOffered = powerupAllowlist.enabled.includes('skr' satisfies PowerupId);
   const canStakingPress = useCallback(
     (token: Token) => token.address !== STAKED_SKR_KEY || skrOffered,
     [skrOffered]
@@ -758,6 +789,7 @@ export function HomePage({ onAddAccount: _onAddAccount }: HomePageProps) {
             entries={catalogEntries}
             onInstall={handleInstall}
             onUninstall={uninstall}
+            saveFailed={powerupsSaveFailed}
             focusId={catalogFocusId}
             onBack={() => {
               handleCatalogClose();
@@ -910,6 +942,7 @@ export function HomePage({ onAddAccount: _onAddAccount }: HomePageProps) {
                         onReceivePress={handleReceivePress}
                         onActivityPress={handleActivityPress}
                         sendDisabled={isWatchOnly}
+                        note={totalNote}
                       />
                     </div>
                   )}
@@ -965,11 +998,13 @@ export function HomePage({ onAddAccount: _onAddAccount }: HomePageProps) {
                       balanceError={balanceError}
                       hiddenBalance={hiddenBalance}
                       tokens={formattedTokens}
+                      tokenFold={tokenFold}
                       onTokenPress={handleTokenPress}
                       stakingTokens={staking.tokens}
                       onStakingPress={handleStakingPress}
                       canStakingPress={canStakingPress}
                       onRetry={refresh}
+                      onRetryPowerups={powerupsUnverified ? retryAvailability : undefined}
                       bitcoin={bitcoin}
                       bitcoinChartPeriod={bitcoinChartPeriod}
                       onBitcoinChartPeriodChange={setBitcoinChartPeriod}
@@ -1013,7 +1048,7 @@ export function HomePage({ onAddAccount: _onAddAccount }: HomePageProps) {
                     style={tabGutterStyle}
                   />
                 ) : (
-                  // Which surface this id draws is `powerupBodies.tsx`'s, the
+                  // Which surface this id draws is `powerup-bodies.tsx`'s, the
                   // DOM's counterpart to mobile's `getPowerupTab` — Home
                   // decides whether a Powerup is mounted, not which.
                   renderPowerupBody(effectiveSubTab, {
@@ -1082,5 +1117,3 @@ export function HomePage({ onAddAccount: _onAddAccount }: HomePageProps) {
     </SlideStack>
   );
 }
-
-export default HomePage;

@@ -1,4 +1,4 @@
-import type { BlockchainType } from '../blockchain';
+import type { BlockchainType } from '../../config';
 
 /**
  * Props for the ReceiveSheet component (base - platform-agnostic)

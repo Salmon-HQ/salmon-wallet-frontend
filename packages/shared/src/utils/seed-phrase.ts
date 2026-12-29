@@ -15,7 +15,7 @@
  * @module utils/seed-phrase
  */
 
-import { normalizeMnemonic } from '../crypto/mnemonic';
+import { normalizeMnemonic } from '../crypto';
 
 /** The two phrase lengths a wallet is recovered from in practice. */
 export const SHORT_PHRASE = 12;

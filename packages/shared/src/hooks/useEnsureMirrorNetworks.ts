@@ -1,8 +1,8 @@
 import { useEffect, useRef } from 'react';
 
-import { useAccountsContext } from '../contexts/AccountsContext';
-import { ensureMirrorNetworks } from '../utils/derived-accounts';
-import { MIRROR_NETWORK_IDS } from '../utils/network';
+import { useAccountsContext } from '../contexts';
+import { ensureMirrorNetworks } from '../factories';
+import { MIRROR_NETWORK_IDS } from '../utils';
 
 /**
  * Completes an existing wallet's mirror (devnet / testnet / sepolia) addresses

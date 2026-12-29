@@ -9,7 +9,7 @@
  * @module hooks/useUserConfig
  */
 
-import { useState, useEffect, useMemo, useCallback } from 'react';
+import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { getStorage, STORAGE_KEYS } from '../storage';
 import {
   EXPLORERS,
@@ -17,9 +17,14 @@ import {
   type Blockchain,
   type Explorer,
   type ExplorerWithKey,
-} from '../config/explorers';
-import type { UserConfig, ActiveBlockchainAccount } from '../types/account';
-import { getMainnetSibling } from '../utils/network';
+} from '../config';
+import type { UserConfig, ActiveBlockchainAccount } from '../types';
+import {
+  getMainnetSibling,
+  isNetworkChosen,
+  normalizeTokenListPreference,
+  type TokenListPreference,
+} from '../utils';
 
 // ============================================================================
 // Types
@@ -33,22 +38,9 @@ export interface UseUserConfigParams {
   activeBlockchainAccount: ActiveBlockchainAccount;
 }
 
-/**
- * What `toggleDeveloperNetworks` needs to know to leave the session somewhere
- * reachable when the flag goes off.
- *
- * The seam is here rather than in the accounts layer because this hook already
- * owns the flag and the accounts layer does not read user config at all:
- * handing it the active network and the switch it already exports is two
- * optional arguments, while the reverse would make every accounts consumer
- * load the settings store.
- */
-export interface ToggleDeveloperNetworksOptions {
-  /** The network the session is standing on. */
-  activeNetworkId?: string | null;
-  /** The accounts layer's `changeNetwork`, awaited before the flag is cleared. */
-  changeNetwork?: (networkId: string) => Promise<void>;
-}
+import type { ToggleDeveloperNetworksOptions } from '../contexts';
+
+export type { ToggleDeveloperNetworksOptions } from '../contexts';
 
 /**
  * Return type for the useUserConfig hook.
@@ -78,6 +70,20 @@ export interface UseUserConfigResult {
   derivedScannedAccountIds: string[];
   /** Records that one wallet's derived-account scan finished */
   markDerivedScanned: (walletId: string) => Promise<void>;
+  /** How many tokens Home shows and from what value; every token when never chosen */
+  tokenListPreference: TokenListPreference;
+  /** Stores the half of the token list preference that changed */
+  setTokenListPreference: (next: Partial<TokenListPreference>) => Promise<void>;
+  /** Whether Bitcoin is shown; on unless the user chose "Solana only" */
+  bitcoinEnabled: boolean;
+  /**
+   * Shows or hides Bitcoin, moving a session standing on it to Solana first.
+   * Resolves to whether the choice was stored.
+   */
+  setBitcoinEnabled: (
+    enabled: boolean,
+    options?: ToggleDeveloperNetworksOptions
+  ) => Promise<boolean>;
   /** Whether the configuration is still loading */
   isLoading: boolean;
 }
@@ -91,6 +97,56 @@ export interface UseUserConfigResult {
  * Using the existing STORAGE_KEYS.SETTINGS key for user preferences.
  */
 const USER_CONFIG_KEY = STORAGE_KEYS.SETTINGS;
+
+const hasDefaults = (config: UserConfig | null): config is UserConfig =>
+  !!config?.explorers && config.developerNetworks !== undefined;
+
+const withDefaults = (config: UserConfig | null): UserConfig => ({
+  ...config,
+  explorers: config?.explorers ?? { ...DEFAULT_EXPLORERS },
+  developerNetworks: config?.developerNetworks ?? false,
+});
+
+let writeQueue: Promise<unknown> = Promise.resolve();
+
+type ConfigListener = (config: UserConfig) => void;
+
+/** Every mounted instance, so a write one makes reaches the others. */
+const listeners = new Set<ConfigListener>();
+
+/**
+ * Several instances of this hook are live at once, each with its own copy of
+ * the record. Writing that copy back whole would erase whatever another
+ * instance stored since it loaded, so every write re-reads the stored record
+ * and merges only its own fields, one write at a time.
+ *
+ * The merged record then goes to every instance. One with a write of its own
+ * still waiting ignores it (see `commit`): that record does not hold its
+ * change yet, so applying it would undo the change on screen.
+ */
+function persistPatch(
+  patch: Partial<UserConfig> | ((stored: UserConfig) => Partial<UserConfig>)
+): Promise<UserConfig> {
+  const write = writeQueue.then(async () => {
+    const storage = getStorage();
+    const stored = withDefaults(await storage.getItem<UserConfig>(USER_CONFIG_KEY));
+    const merged = { ...stored, ...(typeof patch === 'function' ? patch(stored) : patch) };
+    await storage.setItem(USER_CONFIG_KEY, merged);
+    listeners.forEach((listener) => listener(merged));
+    return merged;
+  });
+  writeQueue = write.catch(() => undefined);
+  return write;
+}
+
+/**
+ * The onboarding step's write. Setup has no instance of this hook to commit
+ * through, so it goes straight into the queue and reaches every mounted
+ * instance — the extension's provider is already mounted under onboarding.
+ */
+export async function saveBitcoinChoice(enabled: boolean): Promise<void> {
+  await persistPatch({ bitcoinEnabled: enabled });
+}
 
 // ============================================================================
 // Hook Implementation
@@ -171,54 +227,55 @@ export function useUserConfig({
     }));
   }, []);
 
+  // The latest record, for a tap that lands before the render it caused.
+  const configRef = useRef<UserConfig | null>(null);
+
+  const applyConfig = useCallback(
+    (config: UserConfig) => {
+      configRef.current = config;
+      setUserConfig(config);
+      const networkExplorers = EXPLORERS[blockchain]?.[environment];
+      setExplorer(
+        networkExplorers?.[config.explorers[blockchain] || DEFAULT_EXPLORERS[blockchain]]
+      );
+      setDeveloperNetworks(config.developerNetworks);
+      setShowUnverifiedTokensState(config.showUnverifiedTokens ?? false);
+      setExcludedFromTotal(config.excludedFromTotal ?? []);
+      setDerivedScannedAccountIds(config.derivedScannedAccountIds ?? []);
+    },
+    [blockchain, environment]
+  );
+
+  const applyConfigRef = useRef(applyConfig);
+  applyConfigRef.current = applyConfig;
+
+  // This instance's writes still in the queue. While there is one, records
+  // broadcast by other writes are older than what this screen shows.
+  const pendingWrites = useRef(0);
+
+  useEffect(() => {
+    const listener: ConfigListener = (config) => {
+      if (pendingWrites.current === 0) applyConfigRef.current(config);
+    };
+    listeners.add(listener);
+    return () => {
+      listeners.delete(listener);
+    };
+  }, []);
+
   // Load configuration on mount and when blockchain/environment changes
   useEffect(() => {
     const loadConfig = async () => {
       setIsLoading(true);
 
       try {
-        const storage = getStorage();
-        let config = await storage.getItem<UserConfig>(USER_CONFIG_KEY);
+        const stored = await getStorage().getItem<UserConfig>(USER_CONFIG_KEY);
+        const config = hasDefaults(stored) ? stored : await persistPatch({});
 
-        // Initialize with defaults if not present
-        if (!config) {
-          config = {
-            explorers: { ...DEFAULT_EXPLORERS },
-            developerNetworks: false,
-          };
-        }
+        applyConfig(config);
 
-        // Ensure explorers object exists with defaults
-        if (!config.explorers) {
-          config.explorers = { ...DEFAULT_EXPLORERS };
-        }
-
-        // Ensure developerNetworks has a value
-        if (config.developerNetworks === undefined) {
-          config.developerNetworks = false;
-        }
-
-        // Persist any defaults that were added
-        await storage.setItem(USER_CONFIG_KEY, config);
-
-        // Update state
-        setUserConfig(config);
-
-        // Get explorers for current blockchain/network
         const networkExplorers = EXPLORERS[blockchain]?.[environment];
-        if (networkExplorers) {
-          const selectedExplorerKey = config.explorers[blockchain] || DEFAULT_EXPLORERS[blockchain];
-          setExplorer(networkExplorers[selectedExplorerKey]);
-          setAvailableExplorers(toArray(networkExplorers));
-        } else {
-          setExplorer(undefined);
-          setAvailableExplorers([]);
-        }
-
-        setDeveloperNetworks(config.developerNetworks);
-        setShowUnverifiedTokensState(config.showUnverifiedTokens ?? false);
-        setExcludedFromTotal(config.excludedFromTotal ?? []);
-        setDerivedScannedAccountIds(config.derivedScannedAccountIds ?? []);
+        setAvailableExplorers(networkExplorers ? toArray(networkExplorers) : []);
       } catch (error) {
         console.error('Failed to load user config:', error);
         // Set defaults on error
@@ -233,41 +290,63 @@ export function useUserConfig({
     };
 
     loadConfig();
-  }, [blockchain, environment, toArray]);
+  }, [blockchain, environment, toArray, applyConfig]);
+
+  /**
+   * Shows a change at once and stores it. The change is a function of a
+   * record so it runs twice: on this instance's copy, for the screen, and on
+   * the stored record inside the write queue, so a second tap that lands
+   * before the first write does is merged rather than computed from a stale
+   * copy. A failed write puts the screen back on what is stored. Resolves to
+   * whether the change was stored.
+   */
+  const tryCommit = useCallback(
+    async (change: (config: UserConfig) => Partial<UserConfig>, what: string): Promise<boolean> => {
+      const current = configRef.current;
+      if (!current) return false;
+      applyConfig({ ...current, ...change(current) });
+
+      pendingWrites.current += 1;
+      try {
+        const merged = await persistPatch(change);
+        pendingWrites.current -= 1;
+        // The last write of this instance holds every earlier one, its own
+        // and the other instances'.
+        if (pendingWrites.current === 0) applyConfigRef.current(merged);
+        return true;
+      } catch (error) {
+        pendingWrites.current -= 1;
+        console.error(`Failed to save ${what}:`, error);
+        try {
+          applyConfigRef.current(
+            withDefaults(await getStorage().getItem<UserConfig>(USER_CONFIG_KEY))
+          );
+        } catch {
+          // Storage is unreadable too: the screen keeps what the user chose.
+        }
+        return false;
+      }
+    },
+    [applyConfig]
+  );
+
+  const commit = useCallback(
+    async (change: (config: UserConfig) => Partial<UserConfig>, what: string): Promise<void> => {
+      await tryCommit(change, what);
+    },
+    [tryCommit]
+  );
 
   /**
    * Changes the selected explorer for the current blockchain.
    */
   const changeExplorer = useCallback(
-    async (explorerKey: string): Promise<void> => {
-      if (!userConfig) return;
-
-      const updatedConfig: UserConfig = {
-        ...userConfig,
-        explorers: {
-          ...userConfig.explorers,
-          [blockchain]: explorerKey,
-        },
-      };
-
-      // Update local state
-      setUserConfig(updatedConfig);
-
-      // Update explorer display
-      const networkExplorers = EXPLORERS[blockchain]?.[environment];
-      if (networkExplorers) {
-        setExplorer(networkExplorers[explorerKey]);
-      }
-
-      // Persist to storage
-      try {
-        const storage = getStorage();
-        await storage.setItem(USER_CONFIG_KEY, updatedConfig);
-      } catch (error) {
-        console.error('Failed to save explorer preference:', error);
-      }
-    },
-    [userConfig, blockchain, environment]
+    (explorerKey: string): Promise<void> =>
+      commit(
+        (config) => ({ explorers: { ...config.explorers, [blockchain]: explorerKey } }),
+        'explorer preference'
+      ),
+    [commit, blockchain]
   );
 
   /**
@@ -280,9 +359,9 @@ export function useUserConfig({
    */
   const toggleDeveloperNetworks = useCallback(
     async (options?: ToggleDeveloperNetworksOptions): Promise<void> => {
-      if (!userConfig) return;
+      if (!configRef.current) return;
 
-      const newValue = !developerNetworks;
+      const newValue = !configRef.current.developerNetworks;
 
       if (!newValue && options?.activeNetworkId && options.changeNetwork) {
         const mainnetId = getMainnetSibling(options.activeNetworkId);
@@ -291,24 +370,9 @@ export function useUserConfig({
         }
       }
 
-      const updatedConfig: UserConfig = {
-        ...userConfig,
-        developerNetworks: newValue,
-      };
-
-      // Update local state
-      setUserConfig(updatedConfig);
-      setDeveloperNetworks(newValue);
-
-      // Persist to storage
-      try {
-        const storage = getStorage();
-        await storage.setItem(USER_CONFIG_KEY, updatedConfig);
-      } catch (error) {
-        console.error('Failed to save developer networks preference:', error);
-      }
+      await commit(() => ({ developerNetworks: newValue }), 'developer networks preference');
     },
-    [userConfig, developerNetworks]
+    [commit]
   );
 
   /**
@@ -319,22 +383,9 @@ export function useUserConfig({
    * devnet in the carousel.
    */
   const setShowUnverifiedTokens = useCallback(
-    async (show: boolean): Promise<void> => {
-      if (!userConfig) return;
-      if (show === showUnverifiedTokens) return;
-
-      const updatedConfig: UserConfig = { ...userConfig, showUnverifiedTokens: show };
-      setUserConfig(updatedConfig);
-      setShowUnverifiedTokensState(show);
-
-      try {
-        const storage = getStorage();
-        await storage.setItem(USER_CONFIG_KEY, updatedConfig);
-      } catch (error) {
-        console.error('Failed to save unverified tokens preference:', error);
-      }
-    },
-    [userConfig, showUnverifiedTokens]
+    (show: boolean): Promise<void> =>
+      commit(() => ({ showUnverifiedTokens: show }), 'unverified tokens preference'),
+    [commit]
   );
 
   /**
@@ -344,28 +395,12 @@ export function useUserConfig({
    * every wallet created after this shipped — counts by default.
    */
   const setIncludedInTotal = useCallback(
-    async (walletId: string, included: boolean): Promise<void> => {
-      if (!userConfig) return;
-
-      const next = included
-        ? excludedFromTotal.filter((id) => id !== walletId)
-        : excludedFromTotal.includes(walletId)
-          ? excludedFromTotal
-          : [...excludedFromTotal, walletId];
-      if (next === excludedFromTotal) return;
-
-      const updatedConfig: UserConfig = { ...userConfig, excludedFromTotal: next };
-      setUserConfig(updatedConfig);
-      setExcludedFromTotal(next);
-
-      try {
-        const storage = getStorage();
-        await storage.setItem(USER_CONFIG_KEY, updatedConfig);
-      } catch (error) {
-        console.error('Failed to save wallet total preference:', error);
-      }
-    },
-    [userConfig, excludedFromTotal]
+    (walletId: string, included: boolean): Promise<void> =>
+      commit((config) => {
+        const rest = (config.excludedFromTotal ?? []).filter((id) => id !== walletId);
+        return { excludedFromTotal: included ? rest : [...rest, walletId] };
+      }, 'wallet total preference'),
+    [commit]
   );
 
   /**
@@ -376,23 +411,61 @@ export function useUserConfig({
    * what a cancelled or failed scan must leave behind.
    */
   const markDerivedScanned = useCallback(
-    async (walletId: string): Promise<void> => {
-      if (!userConfig) return;
-      if (derivedScannedAccountIds.includes(walletId)) return;
+    (walletId: string): Promise<void> =>
+      commit(
+        (config) => ({
+          derivedScannedAccountIds: [
+            ...(config.derivedScannedAccountIds ?? []).filter((id) => id !== walletId),
+            walletId,
+          ],
+        }),
+        'derived-scan state'
+      ),
+    [commit]
+  );
 
-      const next = [...derivedScannedAccountIds, walletId];
-      const updatedConfig: UserConfig = { ...userConfig, derivedScannedAccountIds: next };
-      setUserConfig(updatedConfig);
-      setDerivedScannedAccountIds(next);
+  const storedMaxCount = userConfig?.tokenList?.maxCount;
+  const storedMinValue = userConfig?.tokenList?.minValue;
+  const tokenListPreference = useMemo(
+    () => normalizeTokenListPreference({ maxCount: storedMaxCount, minValue: storedMinValue }),
+    [storedMaxCount, storedMinValue]
+  );
 
-      try {
-        const storage = getStorage();
-        await storage.setItem(USER_CONFIG_KEY, updatedConfig);
-      } catch (error) {
-        console.error('Failed to save derived-scan state:', error);
+  const setTokenListPreference = useCallback(
+    (next: Partial<TokenListPreference>): Promise<void> =>
+      commit(
+        (config) => ({ tokenList: { ...normalizeTokenListPreference(config.tokenList), ...next } }),
+        'token list preference'
+      ),
+    [commit]
+  );
+
+  /**
+   * Shows or hides Bitcoin. Turning it off while the session stands on a
+   * Bitcoin network moves the session to Solana mainnet first, for the same
+   * reason `toggleDeveloperNetworks` does.
+   */
+  const setBitcoinEnabled = useCallback(
+    async (enabled: boolean, options?: ToggleDeveloperNetworksOptions): Promise<boolean> => {
+      if (
+        !enabled &&
+        options?.activeNetworkId &&
+        options.changeNetwork &&
+        !isNetworkChosen(options.activeNetworkId, false)
+      ) {
+        await options.changeNetwork('solana-mainnet');
       }
+      // The derived-account search skipped Bitcoin while it was hidden, so the
+      // wallets it marked as searched are searched again.
+      return tryCommit(
+        (config) =>
+          enabled && config.bitcoinEnabled === false
+            ? { bitcoinEnabled: true, derivedScannedAccountIds: [] }
+            : { bitcoinEnabled: enabled },
+        'Bitcoin preference'
+      );
     },
-    [userConfig, derivedScannedAccountIds]
+    [tryCommit]
   );
 
   return {
@@ -408,6 +481,10 @@ export function useUserConfig({
     setIncludedInTotal,
     derivedScannedAccountIds,
     markDerivedScanned,
+    tokenListPreference,
+    setTokenListPreference,
+    bitcoinEnabled: userConfig?.bitcoinEnabled !== false,
+    setBitcoinEnabled,
     isLoading,
   };
 }

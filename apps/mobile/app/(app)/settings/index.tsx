@@ -19,6 +19,7 @@ import {
   ChartBarIcon,
   CircleHalfIcon,
   CodeIcon,
+  CurrencyBtcIcon,
   InfoIcon,
   KeyIcon,
   LockIcon,
@@ -27,6 +28,7 @@ import {
   ShieldCheckIcon,
   SignOutIcon,
   SquaresFourIcon,
+  StackIcon,
   EyeIcon,
   TranslateIcon,
   TrashIcon,
@@ -42,6 +44,7 @@ import {
   useDeveloperModeToggles,
   useTheme,
   useUserConfig,
+  useTokenListLabels,
   getSettingsItemTestId,
   fontFamilyNative,
   fontSize,
@@ -50,6 +53,8 @@ import {
   vs,
   SETTINGS_GROUPS,
   settingsRowValues,
+  useOpenAfterClosed,
+  VaultReadRefusedError,
   type SettingsIconName,
   type SettingsRowDef,
   type SettingsToggleKey,
@@ -63,9 +68,10 @@ import {
   ScalesBackground,
   ScreenHeader,
   SectionLabel,
+  VaultRefusedDialog,
 } from '../../../src/components';
 import { useLanguage } from '../../../src/i18n';
-import { useBiometric } from '../../../src/contexts/BiometricContext';
+import { useResetSalmon } from '../../../hooks/useResetSalmon';
 import { useSemantic, useThemedStyles } from '../../../src/theme/useThemedStyles';
 
 /** The leading well every settings row carries. */
@@ -82,9 +88,11 @@ const SETTINGS_ICONS: Record<
   key: KeyIcon,
   lock: LockIcon,
   translate: TranslateIcon,
+  stack: StackIcon,
   money: MoneyIcon,
   arrowSquareOut: ArrowSquareOutIcon,
   circleHalf: CircleHalfIcon,
+  currencyBtc: CurrencyBtcIcon,
   addressBook: AddressBookIcon,
   squaresFour: SquaresFourIcon,
   chartBar: ChartBarIcon,
@@ -102,7 +110,7 @@ export default function SettingsScreenIndex() {
   const styles = useThemedStyles(stylesFor);
   const semantic = useSemantic();
 
-  const [accountState, accountActions] = useAccountsContext();
+  const [accountState] = useAccountsContext();
   const { activeAccount, activeBlockchainAccount, networkId } = accountState;
 
   const userConfigAccount = useMemo(
@@ -127,6 +135,9 @@ export default function SettingsScreenIndex() {
     showUnverifiedTokens,
     handleToggleDeveloperNetworks,
     handleToggleUnverifiedTokens,
+    bitcoinEnabled,
+    handleToggleBitcoin,
+    bitcoinConfirm,
   } = useDeveloperModeToggles();
   const toggles = useMemo<
     Record<SettingsToggleKey, { checked: boolean; onChange: (next: boolean) => void }>
@@ -135,6 +146,7 @@ export default function SettingsScreenIndex() {
       analytics: { checked: analyticsConsent, onChange: setAnalyticsConsent },
       developerNetworks: { checked: developerNetworks, onChange: handleToggleDeveloperNetworks },
       unverifiedTokens: { checked: showUnverifiedTokens, onChange: handleToggleUnverifiedTokens },
+      bitcoin: { checked: bitcoinEnabled, onChange: handleToggleBitcoin },
     }),
     [
       analyticsConsent,
@@ -143,14 +155,21 @@ export default function SettingsScreenIndex() {
       handleToggleDeveloperNetworks,
       showUnverifiedTokens,
       handleToggleUnverifiedTokens,
+      bitcoinEnabled,
+      handleToggleBitcoin,
     ]
   );
   const { currentLanguage } = useLanguage();
   const [{ currency }] = useCurrencyContext();
   const { preference: appearancePreference } = useTheme();
-  const { disarm: disarmBiometric } = useBiometric();
+  const { rowValue: tokenListValue } = useTokenListLabels();
   const accountRemoval = useAccountRemoval();
   const [removeWalletVisible, setRemoveWalletVisible] = useState(false);
+  const [vaultRefused, setVaultRefused] = useState(false);
+  const { onConfirm: markRefused, onClosed: openRefusalAfterClosed } = useOpenAfterClosed(
+    useCallback(() => setVaultRefused(true), [])
+  );
+  const resetSalmon = useResetSalmon();
 
   const appearanceLabels: Record<typeof appearancePreference, string> = useMemo(
     () => ({
@@ -172,8 +191,9 @@ export default function SettingsScreenIndex() {
         explorerName: explorer?.name,
         appearance: appearancePreference,
         appearanceLabels,
+        tokenList: tokenListValue,
       }),
-    [currentLanguage, currency, explorer, appearanceLabels, appearancePreference]
+    [currentLanguage, currency, explorer, appearanceLabels, appearancePreference, tokenListValue]
   );
 
   // Asked in the kit's danger sheet, as the DOM twin does; the sheet's own
@@ -182,14 +202,12 @@ export default function SettingsScreenIndex() {
   const handleRemoveAllWallets = useCallback(() => setRemoveAllVisible(true), []);
   const confirmRemoveAllWallets = useCallback(async () => {
     try {
-      await disarmBiometric();
-      await accountActions.removeAllAccounts();
-      router.replace('/(auth)');
+      await resetSalmon();
     } catch (error) {
       console.error('Failed to remove all wallets:', error);
       Alert.alert(t('general.error'), t('settings.remove_wallets_error'));
     }
-  }, [accountActions, router, disarmBiometric, t]);
+  }, [resetSalmon, t]);
 
   // Removing one wallet re-encrypts the ones that are left, so it asks for the
   // password whenever the unlock key cache has lapsed — which an `Alert` has
@@ -216,13 +234,18 @@ export default function SettingsScreenIndex() {
         router.back();
       } catch (error) {
         console.error('Failed to remove wallet:', error);
+        // The refusal opens once this sheet has left (one sheet at a time).
+        if (error instanceof VaultReadRefusedError) {
+          markRefused();
+          return;
+        }
         Alert.alert(t('general.error'), t('settings.remove_wallet_error'));
         // Rethrown so the sheet stays open: when the vault key had just
         // expired it now carries the password field.
         throw error;
       }
     },
-    [accountRemoval, activeAccount, router, t]
+    [accountRemoval, activeAccount, markRefused, router, t]
   );
 
   const handleRowPress = useCallback(
@@ -243,7 +266,7 @@ export default function SettingsScreenIndex() {
       const testID = getSettingsItemTestId(row.id);
       const icon = SETTINGS_ICONS[row.icon];
 
-      // Three toggles, one row shape; which setting each flips is this
+      // The toggles share one row shape; which setting each flips is this
       // platform's wiring, the row itself is the shared table's.
       if (row.kind === 'toggle') {
         const toggle = toggles[row.id];
@@ -363,7 +386,14 @@ export default function SettingsScreenIndex() {
         isDanger
         requirePassword={accountRemoval.requiresPassword}
         validatePassword={accountRemoval.validatePassword}
+        onClosed={openRefusalAfterClosed}
         onConfirm={confirmRemoveWallet}
+      />
+
+      <VaultRefusedDialog
+        visible={vaultRefused}
+        onClose={() => setVaultRefused(false)}
+        onReset={resetSalmon}
       />
 
       <ConfirmSheet
@@ -375,6 +405,8 @@ export default function SettingsScreenIndex() {
         isDanger
         onConfirm={confirmRemoveAllWallets}
       />
+
+      <ConfirmSheet {...bitcoinConfirm} />
     </SafeAreaView>
   );
 }

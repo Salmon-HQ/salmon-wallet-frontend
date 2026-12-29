@@ -46,9 +46,11 @@ appId: io.salmonwallet.app
     timeout: 30000
 
 # --- Switch back to Account #1 ---
-# Row accessibility text is exactly "Account #1" (the active row reads
-# "Account 2, active"), and Maestro full-matches.
-- tapOn: 'Account #1'
+# The row's centre falls on its rename pencil, so the tap goes to the balance
+# line inside the first row, which selects the account.
+- tapOn:
+    id: 'wallet-balance-.*'
+    index: 0
 - waitForAnimationToEnd:
     timeout: 8000
 - extendedWaitUntil:
@@ -56,3 +58,13 @@ appId: io.salmonwallet.app
       id: 'wallet-header-account-switcher'
     timeout: 25000
 - takeScreenshot: screenshots/actions/account/switched-back-to-1
+# The switcher is on Home for any account, and iOS does not expose the name
+# beside it: the Wallets list labels the active one "<name>, active", and the
+# others by name alone.
+- tapOn:
+    id: 'wallet-header-account-switcher'
+- extendedWaitUntil:
+    visible:
+      id: 'wallets-screen'
+    timeout: 15000
+- assertVisible: 'Account #1, .*'

@@ -15,7 +15,7 @@ vi.mock('react-i18next', () => ({
 }));
 
 import { useHomePowerupTabs, useHomePowerupsCatalog } from './useHomePowerups';
-import { EMPTY_POWERUP_ALLOWLIST, type PowerupAllowlist } from '../utils/powerupSwitches';
+import { EMPTY_POWERUP_ALLOWLIST, type PowerupAllowlist } from '../utils/powerup-switches';
 
 const MEMO_ON: PowerupAllowlist = { enabled: ['memo'], disabled: {}, providers: {} };
 import { getPowerupCatalog } from '../powerups/catalog';

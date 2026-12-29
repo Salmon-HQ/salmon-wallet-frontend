@@ -11,6 +11,12 @@ appId: io.salmonwallet.app
 - tapOn:
     id: 'avatar-save-button'
 - extendedWaitUntil:
-    visible: 'Edit Account'
+    notVisible:
+      id: 'avatar-save-button'
+    timeout: 20000
+# Saving closes the panel and returns to the Settings list it was opened from.
+- extendedWaitUntil:
+    visible:
+      id: 'settings-item-profile-picture'
     timeout: 10000
 - takeScreenshot: screenshots/actions/profile/profile-picture-saved

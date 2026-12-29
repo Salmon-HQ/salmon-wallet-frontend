@@ -1,0 +1,120 @@
+old	new	why	source import statements	test files naming it	test files mocking it by path	other tracked files naming it (outside specs/)
+apps/extension/src/lib/SalmonAddress.ts	apps/extension/src/lib/salmon-address.ts	naming rule	3	2	0	docs/SOLANA_KIT_MIGRATION.md
+apps/extension/src/lib/SalmonAddress.test.ts	apps/extension/src/lib/salmon-address.test.ts	test of SalmonAddress.ts	0	0	0	docs/SOLANA_KIT_MIGRATION.md
+apps/extension/src/lib/SolanaProvider.ts	apps/extension/src/lib/solana-provider.ts	naming rule	2	1	0	docs/OFF_CHAIN_MESSAGE_SIGNING.md
+apps/extension/src/lib/SolanaProvider.test.ts	apps/extension/src/lib/solana-provider.test.ts	test of SolanaProvider.ts	0	0	0	
+apps/extension/src/pages/home/homeStyles.ts	apps/extension/src/pages/home/home-styles.ts	naming rule	2	0	0	
+apps/extension/src/pages/home/powerupBodies.tsx	apps/extension/src/pages/home/powerup-bodies.tsx	naming rule	1	1	0	docs/POWERUPS-UI.md eslint.config.js scripts/check-contracts.mjs scripts/check-contracts.test.mjs
+apps/extension/src/settings/panelRegistry.tsx	apps/extension/src/settings/panel-registry.tsx	naming rule	1	1	1	
+apps/extension/src/utils/sessionKeyCache.ts	apps/extension/src/utils/session-key-cache.ts	naming rule	4	4	4	
+apps/extension/src/utils/storageCompat.ts	apps/extension/src/utils/storage-compat.ts	naming rule	2	1	1	
+apps/mobile/src/analytics/appAnalytics.ts	apps/mobile/src/analytics/app-analytics.ts	naming rule	2	2	0	apps/mobile/index.js docs/ANALYTICS.md knip.json
+apps/mobile/src/analytics/appAnalytics.test.ts	apps/mobile/src/analytics/app-analytics.test.ts	test of appAnalytics.ts	0	0	0	docs/ANALYTICS.md
+apps/mobile/src/components/Activity/activityRows.ts	apps/mobile/src/components/Activity/activity-rows.ts	naming rule	2	2	0	
+apps/mobile/src/components/BottomSheetContainer/sheetBodyStyles.ts	apps/mobile/src/components/BottomSheetContainer/sheet-body-styles.ts	naming rule	2	0	0	
+apps/mobile/src/components/Button/actionHandover.ts	apps/mobile/src/components/Button/action-handover.ts	naming rule	2	0	0	
+apps/mobile/src/debug/forceWait.ts	apps/mobile/src/debug/force-wait.ts	naming rule	1	0	0	
+apps/mobile/src/mwa/sessionOpen.ts	apps/mobile/src/mwa/session-open.ts	naming rule	2	1	0	
+apps/mobile/src/mwa/sessionOpen.test.ts	apps/mobile/src/mwa/session-open.test.ts	test of sessionOpen.ts	0	0	0	
+apps/mobile/src/screens/home/homeStyles.ts	apps/mobile/src/screens/home/home-styles.ts	naming rule	2	0	0	
+apps/mobile/src/security/biometricStore.ts	apps/mobile/src/security/biometric-store.ts	naming rule	1	1	0	
+apps/mobile/src/security/biometricStore.test.ts	apps/mobile/src/security/biometric-store.test.ts	test of biometricStore.ts	0	0	0	
+apps/mobile/src/seed-vault/pendingSelection.ts	apps/mobile/src/seed-vault/pending-selection.ts	naming rule	2	0	0	
+apps/mobile/src/settings/panelRegistry.tsx	apps/mobile/src/settings/panel-registry.tsx	naming rule	1	1	1	
+apps/mobile/src/theme/blockingScreenStyles.ts	apps/mobile/src/theme/blocking-screen-styles.ts	naming rule	2	0	0	
+apps/mobile/src/utils/sinkAndFloat.ts	apps/mobile/src/utils/sink-and-float.ts	naming rule	12	13	10	DESIGN.md docs/POWERUPS-UI.md
+apps/mobile/src/utils/sinkAndFloat.test.ts	apps/mobile/src/utils/sink-and-float.test.ts	test of sinkAndFloat.ts	0	0	0	
+apps/mobile/utils/localAuthentication.ts	apps/mobile/utils/local-authentication.ts	naming rule	1	1	1	
+apps/mobile/utils/localAuthentication.native.ts	apps/mobile/utils/local-authentication.native.ts	platform twin of localAuthentication.ts	0	0	0	
+apps/mobile/utils/secureStore.ts	apps/mobile/utils/secure-store.ts	naming rule	2	1	1	
+apps/mobile/utils/secureStore.native.ts	apps/mobile/utils/secure-store.native.ts	platform twin of secureStore.ts	0	0	0	
+packages/shared/src/api/services/exchangeRates.ts	packages/shared/src/api/services/exchange-rates.ts	naming rule	2	2	1	.agent/skills/api-service-authoring/references/service-patterns.md .claude/skills/api-service-authoring/references/service-patterns.md docs/features/currency.md packages/shared/src/contexts/currency.contract.yaml
+packages/shared/src/api/services/exchangeRates.test.ts	packages/shared/src/api/services/exchange-rates.test.ts	test of exchangeRates.ts	0	0	0	
+packages/shared/src/blockchain/AccountWithoutSolanaFeatures.ts	packages/shared/src/blockchain/account-without-solana-features.ts	naming rule	2	1	0	
+packages/shared/src/blockchain/AccountWithoutSolanaFeatures.test.ts	packages/shared/src/blockchain/account-without-solana-features.test.ts	test of AccountWithoutSolanaFeatures.ts	0	0	0	
+packages/shared/src/blockchain/bitcoin/BitcoinAccount.ts	packages/shared/src/blockchain/bitcoin/bitcoin-account.ts	naming rule	4	2	0	docs/features/balance.md docs/features/send.md docs/features/transaction-history.md packages/shared/src/hooks/balance.contract.yaml packages/shared/src/hooks/send.contract.yaml packages/shared/src/hooks/transaction-history.contract.yaml
+packages/shared/src/blockchain/ethereum/EthereumAccount.ts	packages/shared/src/blockchain/ethereum/ethereum-account.ts	naming rule	4	2	0	docs/features/index.json scripts/check-contracts.mjs
+packages/shared/src/blockchain/portfolioTotals.ts	packages/shared/src/blockchain/portfolio-totals.ts	naming rule	3	1	0	
+packages/shared/src/blockchain/portfolioTotals.test.ts	packages/shared/src/blockchain/portfolio-totals.test.ts	test of portfolioTotals.ts	0	0	0	
+packages/shared/src/blockchain/solana/SolanaAccount.ts	packages/shared/src/blockchain/solana/solana-account.ts	naming rule	10	3	0	docs/features/balance.md docs/features/nft.md docs/features/payments.md docs/features/send.md docs/features/swap.md docs/features/transaction-history.md packages/shared/src/hooks/balance.contract.yaml packages/shared/src/hooks/nft.contract.yaml packages/shared/src/hooks/send.contract.yaml packages/shared/src/hooks/transaction-history.contract.yaml packages/shared/src/powerups/payments/payments.contract.yaml packages/shared/src/powerups/swap/swap.contract.yaml
+packages/shared/src/blockchain/solana/SolanaAccount.test.ts	packages/shared/src/blockchain/solana/solana-account.test.ts	test of SolanaAccount.ts	0	0	0	
+packages/shared/src/blockchain/solana/SolanaReadAccount.ts	packages/shared/src/blockchain/solana/solana-read-account.ts	naming rule	4	0	0	docs/features/balance.md docs/features/nft.md docs/features/payments.md docs/features/send.md docs/features/swap.md docs/features/transaction-history.md packages/shared/src/hooks/balance.contract.yaml packages/shared/src/hooks/nft.contract.yaml packages/shared/src/hooks/send.contract.yaml packages/shared/src/hooks/transaction-history.contract.yaml packages/shared/src/powerups/payments/payments.contract.yaml packages/shared/src/powerups/swap/swap.contract.yaml
+packages/shared/src/blockchain/solana/WatchOnlySolanaAccount.ts	packages/shared/src/blockchain/solana/watch-only-solana-account.ts	naming rule	3	0	0	
+packages/shared/src/crypto/fastCrypto.ts	packages/shared/src/crypto/fast-crypto.ts	naming rule	2	0	0	
+packages/shared/src/crypto/fastCrypto.native.ts	packages/shared/src/crypto/fast-crypto.native.ts	platform twin of fastCrypto.ts	0	0	0	
+packages/shared/src/hooks/persistedStore.ts	packages/shared/src/utils/persisted-store.ts	Story 3 (hooks rule): not a hook, moves out of hooks	2	0	0	
+packages/shared/src/kit/createBlockList.tsx	packages/shared/src/kit/create-block-list.tsx	naming rule	1	1	0	scripts/check-dom-parity.mjs
+packages/shared/src/kit/createNetworkChoiceScreen.tsx	packages/shared/src/kit/create-network-choice-screen.tsx	naming rule	1	1	0	
+packages/shared/src/kit/createNetworkChoiceScreen.test.tsx	packages/shared/src/kit/create-network-choice-screen.test.tsx	test of createNetworkChoiceScreen.tsx	0	2	0	
+packages/shared/src/kit/createRequesterRow.tsx	packages/shared/src/kit/create-requester-row.tsx	naming rule	1	1	0	scripts/check-dom-parity.mjs
+packages/shared/src/kit/createTokenListFoldRow.tsx	packages/shared/src/kit/create-token-list-fold-row.tsx	naming rule	1	0	0	scripts/check-dom-parity.mjs
+packages/shared/src/kit/createTokenListPanel.tsx	packages/shared/src/kit/create-token-list-panel.tsx	naming rule	1	1	0	scripts/check-dom-parity.mjs
+packages/shared/src/kit/createTokenListPanel.test.tsx	packages/shared/src/kit/create-token-list-panel.test.tsx	test of createTokenListPanel.tsx	0	0	0	
+packages/shared/src/motion/actionHandover.ts	packages/shared/src/motion/action-handover.ts	naming rule	1	0	0	
+packages/shared/src/motion/screenSlide.ts	packages/shared/src/motion/screen-slide.ts	naming rule	1	0	0	
+packages/shared/src/motion/sinkFloat.ts	packages/shared/src/motion/sink-float.ts	naming rule	4	9	0	docs/POWERUPS-UI.md
+packages/shared/src/motion/sinkFloat.test.ts	packages/shared/src/motion/sink-float.test.ts	test of sinkFloat.ts	0	0	0	
+packages/shared/src/powerups/skr/skrBlocks.ts	packages/shared/src/powerups/skr/skr-blocks.ts	naming rule	2	3	0	
+packages/shared/src/powerups/skr/skrBlocks.test.ts	packages/shared/src/powerups/skr/skr-blocks.test.ts	test of skrBlocks.ts	0	0	0	
+packages/shared/src/powerups/skr/skrView.ts	packages/shared/src/powerups/skr/skr-view.ts	naming rule	4	2	0	
+packages/shared/src/powerups/skr/skrView.test.ts	packages/shared/src/powerups/skr/skr-view.test.ts	test of skrView.ts	0	0	0	
+packages/shared/src/settings/accountEdit.ts	packages/shared/src/settings/account-edit.ts	naming rule	2	1	0	
+packages/shared/src/settings/accountEdit.test.ts	packages/shared/src/settings/account-edit.test.ts	test of accountEdit.ts	0	0	0	
+packages/shared/src/theme/iconBubble.ts	packages/shared/src/theme/icon-bubble.ts	naming rule	1	1	0	
+packages/shared/src/theme/iconBubble.test.ts	packages/shared/src/theme/icon-bubble.test.ts	test of iconBubble.ts	0	0	0	
+packages/shared/src/theme/onboardingGrid.ts	packages/shared/src/theme/onboarding-grid.ts	naming rule	3	2	0	DESIGN.md
+packages/shared/src/theme/onboardingGrid.test.ts	packages/shared/src/theme/onboarding-grid.test.ts	test of onboardingGrid.ts	0	0	0	
+packages/shared/src/theme/withAlpha.ts	packages/shared/src/theme/with-alpha.ts	naming rule	2	2	0	
+packages/shared/src/theme/withAlpha.test.ts	packages/shared/src/theme/with-alpha.test.ts	test of withAlpha.ts	0	0	0	
+packages/shared/src/utils/ContentLoader.ts	packages/shared/src/utils/content-loader.ts	naming rule	1	0	0	DESIGN.md
+packages/shared/src/utils/ContentLoader.native.ts	packages/shared/src/utils/content-loader.native.ts	platform twin of ContentLoader.ts	0	0	0	
+packages/shared/src/utils/accountAddPanelCopy.ts	packages/shared/src/utils/account-add-panel-copy.ts	naming rule	2	2	0	
+packages/shared/src/utils/accountAddPanelCopy.test.ts	packages/shared/src/utils/account-add-panel-copy.test.ts	test of accountAddPanelCopy.ts	0	0	0	
+packages/shared/src/utils/activityRows.ts	packages/shared/src/utils/activity-rows.ts	naming rule	2	2	0	
+packages/shared/src/utils/activityRows.test.ts	packages/shared/src/utils/activity-rows.test.ts	test of activityRows.ts	0	0	0	
+packages/shared/src/utils/appearanceOptions.ts	packages/shared/src/utils/appearance-options.ts	naming rule	3	2	0	
+packages/shared/src/utils/appearanceOptions.test.ts	packages/shared/src/utils/appearance-options.test.ts	test of appearanceOptions.ts	0	0	0	
+packages/shared/src/utils/balanceCues.ts	packages/shared/src/utils/balance-cues.ts	naming rule	2	1	0	
+packages/shared/src/utils/balanceCues.test.ts	packages/shared/src/utils/balance-cues.test.ts	test of balanceCues.ts	0	0	0	
+packages/shared/src/utils/currencyFormatting.ts	packages/shared/src/utils/currency-formatting.ts	naming rule	3	2	0	
+packages/shared/src/utils/networkDisplay.ts	packages/shared/src/utils/network-display.ts	naming rule	6	2	0	
+packages/shared/src/utils/networkDisplay.test.ts	packages/shared/src/utils/network-display.test.ts	test of networkDisplay.ts	0	0	0	
+packages/shared/src/utils/overflowEdges.ts	packages/shared/src/utils/overflow-edges.ts	naming rule	2	4	0	docs/POWERUPS-UI.md
+packages/shared/src/utils/overflowEdges.test.ts	packages/shared/src/utils/overflow-edges.test.ts	test of overflowEdges.ts	0	0	0	
+packages/shared/src/utils/powerupBadgeTier.ts	packages/shared/src/utils/powerup-badge-tier.ts	naming rule	2	3	0	
+packages/shared/src/utils/powerupBadgeTier.test.ts	packages/shared/src/utils/powerup-badge-tier.test.ts	test of powerupBadgeTier.ts	0	0	0	
+packages/shared/src/utils/powerupFacts.ts	packages/shared/src/utils/powerup-facts.ts	naming rule	1	1	0	
+packages/shared/src/utils/powerupSwitches.ts	packages/shared/src/utils/powerup-switches.ts	naming rule	5	3	0	
+packages/shared/src/utils/powerupSwitches.test.ts	packages/shared/src/utils/powerup-switches.test.ts	test of powerupSwitches.ts	0	0	0	
+packages/shared/src/utils/priceChartPath.ts	packages/shared/src/utils/price-chart-path.ts	naming rule	2	2	0	
+packages/shared/src/utils/priceChartPath.test.ts	packages/shared/src/utils/price-chart-path.test.ts	test of priceChartPath.ts	0	0	0	
+packages/shared/src/utils/recipientOptions.ts	packages/shared/src/utils/recipient-options.ts	naming rule	3	2	0	
+packages/shared/src/utils/recipientOptions.test.ts	packages/shared/src/utils/recipient-options.test.ts	test of recipientOptions.ts	0	0	0	
+packages/shared/src/utils/scalingCore.ts	packages/shared/src/utils/scaling-core.ts	naming rule	2	1	0	
+packages/shared/src/utils/scalingCore.test.ts	packages/shared/src/utils/scaling-core.test.ts	test of scalingCore.ts	0	0	0	
+packages/shared/src/utils/sendReceiptRows.ts	packages/shared/src/utils/send-receipt-rows.ts	naming rule	1	2	0	
+packages/shared/src/utils/sendRequestReview.ts	packages/shared/src/utils/send-request-review.ts	naming rule	2	2	0	
+packages/shared/src/utils/sendRequestReview.test.ts	packages/shared/src/utils/send-request-review.test.ts	test of sendRequestReview.ts	0	0	0	
+packages/shared/src/utils/stakingBlocks.ts	packages/shared/src/utils/staking-blocks.ts	naming rule	1	1	0	
+packages/shared/src/utils/stakingBlocks.test.ts	packages/shared/src/utils/staking-blocks.test.ts	test of stakingBlocks.ts	0	0	0	
+packages/shared/src/utils/storeRelease.ts	packages/shared/src/utils/store-release.ts	naming rule	2	2	0	
+packages/shared/src/utils/storeRelease.test.ts	packages/shared/src/utils/store-release.test.ts	test of storeRelease.ts	0	0	0	
+packages/shared/src/utils/tokenListFold.ts	packages/shared/src/utils/token-list-fold.ts	naming rule	5	7	0	
+packages/shared/src/utils/tokenListFold.test.ts	packages/shared/src/utils/token-list-fold.test.ts	test of tokenListFold.ts	0	0	0	
+packages/shared/src/utils/tokenRowDisplay.ts	packages/shared/src/utils/token-row-display.ts	naming rule	1	1	0	
+packages/shared/src/utils/tokenRowDisplay.test.ts	packages/shared/src/utils/token-row-display.test.ts	test of tokenRowDisplay.ts	0	0	0	
+packages/shared/src/utils/transactionDeveloperRows.ts	packages/shared/src/utils/transaction-developer-rows.ts	naming rule	2	2	0	
+packages/shared/src/utils/transactionDeveloperRows.test.ts	packages/shared/src/utils/transaction-developer-rows.test.ts	test of transactionDeveloperRows.ts	0	0	0	
+packages/shared/src/utils/transactionDisplay.ts	packages/shared/src/utils/transaction-display.ts	naming rule	3	3	0	
+packages/shared/src/utils/transactionDisplay.test.ts	packages/shared/src/utils/transaction-display.test.ts	test of transactionDisplay.ts	0	0	0	
+packages/shared/src/utils/walletCards.ts	packages/shared/src/utils/wallet-cards.ts	naming rule	3	2	0	
+packages/shared/src/utils/walletCards.test.ts	packages/shared/src/utils/wallet-cards.test.ts	test of walletCards.ts	0	0	0	
+packages/ui/src/components/Button/actionHandover.ts	packages/ui/src/components/Button/action-handover.ts	naming rule	2	0	0	
+packages/ui/src/components/TransactionDetail/detailStyles.ts	packages/ui/src/components/TransactionDetail/detail-styles.ts	naming rule	1	0	0	
+packages/ui/src/motion/screenSlide.ts	packages/ui/src/motion/screen-slide.ts	naming rule	3	0	0	
+packages/ui/src/motion/sinkAndFloat.ts	packages/ui/src/motion/sink-and-float.ts	naming rule	2	13	10	DESIGN.md docs/POWERUPS-UI.md
+packages/ui/src/motion/sinkAndFloat.test.ts	packages/ui/src/motion/sink-and-float.test.ts	test of sinkAndFloat.ts	0	0	0	
+packages/ui/src/theme/cssVars.ts	packages/ui/src/theme/css-vars.ts	naming rule	2	1	0	
+packages/ui/src/theme/cssVars.test.ts	packages/ui/src/theme/css-vars.test.ts	test of cssVars.ts	0	0	0	
+packages/ui/src/utils/injectKeyframes.ts	packages/ui/src/utils/inject-keyframes.ts	naming rule	7	0	0	
+packages/ui/src/utils/visuallyHidden.ts	packages/ui/src/utils/visually-hidden.ts	naming rule	2	0	0	

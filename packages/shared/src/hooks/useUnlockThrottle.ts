@@ -9,7 +9,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 
-import { getUnlockPenalty, type UnlockPenalty } from '../utils/unlock-throttle';
+import { getUnlockPenalty, type UnlockPenalty } from '../utils';
 
 const TICK_MS = 500;
 

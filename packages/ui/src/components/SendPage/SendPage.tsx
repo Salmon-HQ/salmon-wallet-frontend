@@ -25,12 +25,14 @@ import {
   classifyTransactionError,
   getShortAddress,
   useNftTransfer,
+  usePhraseBackup,
   useSendCommitState,
   useSendFlowState,
   useWaitExit,
   type SendRecipient,
   type SendStep,
   type SendToken,
+  type TransactionRequestLink,
   type TransferRequest,
 } from '@salmon/shared';
 
@@ -40,6 +42,7 @@ import { DepthBackground } from '../DepthBackground';
 import { LoadingScreen } from '../LoadingScreen';
 import { ScalesBackground } from '../ScalesBackground';
 import { SinkFloat } from '../SinkFloat';
+import { SolanaPayRequest } from '../SolanaPayRequestSheet';
 import { SendFailure } from './SendFailure';
 import { StepAmount } from './StepAmount';
 import { StepRecipient } from './StepRecipient';
@@ -85,12 +88,15 @@ export function SendPage({
   // Mobile's `NftFlowContext`, the send half: the same `useNftTransfer`, the
   // same NFT object, paid at the resolved address.
   const { sendNft, settling: nftSettling } = useNftTransfer({ account });
+  const { requireBackup } = usePhraseBackup();
   const [nftSending, setNftSending] = useState(false);
   const [nftError, setNftError] = useState<string | null>(null);
   const [nftTxId, setNftTxId] = useState<string | null>(null);
 
   const submitNft = useCallback(async () => {
     if (!nft || !recipient || nftSending) return;
+    // A new wallet's first transaction waits on the phrase check (DEV-208).
+    if (!(await requireBackup())) return;
     setNftSending(true);
     setNftError(null);
     try {
@@ -102,7 +108,7 @@ export function SendPage({
     } finally {
       setNftSending(false);
     }
-  }, [nft, recipient, nftSending, sendNft]);
+  }, [nft, recipient, nftSending, sendNft, requireBackup]);
 
   // ---------------------------------------------------------------- token ---
   // The commit state — the wait's hold, the failure's words — decided once
@@ -177,6 +183,12 @@ export function SendPage({
     [startFromRequest, tokens, goToStep]
   );
 
+  // A pasted transaction request: the merchant builds the payment, so the
+  // flow runs over this step until its receipt (spec 043). Mounted only while
+  // a link is open, because it needs the confirmation host's received door.
+  const [merchantLink, setMerchantLink] = useState<TransactionRequestLink | null>(null);
+  const closeMerchant = useCallback(() => setMerchantLink(null), []);
+
   // A token picked on review may not cover the amount already typed: the fee
   // re-estimates itself, but the amount is the one thing review cannot fix.
   const handleReviewSelectToken = useCallback(
@@ -230,6 +242,7 @@ export function SendPage({
             onSelectToken={setToken}
             nft={nft}
             onRequest={handleRequest}
+            onTransactionRequest={nft ? undefined : setMerchantLink}
           />
         )}
 
@@ -286,6 +299,15 @@ export function SendPage({
           />
         )}
       </SinkFloat>
+
+      {merchantLink && (
+        <SolanaPayRequest
+          link={merchantLink}
+          account={account}
+          onDone={handleLeave}
+          onCancel={closeMerchant}
+        />
+      )}
 
       {/* The wave wait, in its own window above every piece of chrome. */}
       {isWaveHeld && (

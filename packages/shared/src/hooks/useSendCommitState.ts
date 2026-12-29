@@ -15,7 +15,7 @@
  * entered on stale state. The failure surface renders over the wait, so its
  * ebb plays out of sight (spec 031 §4).
  */
-import { sendFailureReport, type SendFailureReport } from '../utils/send-failure-report';
+import { sendFailureReport, type SendFailureReport } from '../utils';
 import type { UseSendTransactionResult } from './useSendTransaction';
 import { useWaitExit } from './useWaitExit';
 

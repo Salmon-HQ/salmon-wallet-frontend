@@ -17,8 +17,8 @@
  * motion: the target settles at once.
  */
 import { useCallback, useEffect, useState } from 'react';
-import { motionMs } from '../theme/durations';
-import { FLOAT_DELAY_MS, FLOAT_IN_MS, SINK_OUT_MS } from './sinkFloat';
+import { motionMs } from '../theme';
+import { FLOAT_DELAY_MS, FLOAT_IN_MS, SINK_OUT_MS } from './sink-float';
 import type { FocusModePhase } from './useFocusModePhase';
 
 export interface UseSettledSubTabOptions<K extends string> {

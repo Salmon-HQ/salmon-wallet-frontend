@@ -1,7 +1,7 @@
 /**
  * @vitest-environment jsdom
  *
- * The gap scan itself is covered in `utils/derived-accounts.test.ts`. What is
+ * The gap scan itself is covered in `factories/derived-accounts.test.ts`. What is
  * proven here is what spec 025 put on top of it: which paths are worth asking
  * about, that nothing is created until the user says so, and that a wallet is
  * never recorded as asked on a result nobody could trust.
@@ -9,25 +9,23 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { renderHook, waitFor, act } from '@testing-library/react';
 
-import { useDerivedAccountsScan } from './useDerivedAccountsScan';
+import { findDerivedAccounts, useDerivedAccountsScan } from './useDerivedAccountsScan';
 import { useAccountsContext } from '../contexts/AccountsContext';
 import { useUserConfig } from './useUserConfig';
 import { createAccount } from '../factories/account-factory';
-import {
-  getScanNetworks,
-  getScanNetworksWithMirrors,
-  scanDerivedAccounts,
-} from '../utils/derived-accounts';
+import { DuplicateAccountError } from './useAccountsMutationHelpers';
+import { scanDerivedAccounts } from '../factories/derived-accounts';
+import { getScanNetworks, getScanNetworksWithMirrors } from '../factories/scan-networks';
 import type { Account, AccountSecret } from '../types/account';
 import type { BlockchainAccount } from '../types/blockchain';
 
 vi.mock('../contexts/AccountsContext', () => ({ useAccountsContext: vi.fn() }));
 vi.mock('./useUserConfig', () => ({ useUserConfig: vi.fn() }));
 vi.mock('../factories/account-factory', () => ({ createAccount: vi.fn() }));
-vi.mock('../utils/derived-accounts', () => ({
+vi.mock('../factories/derived-accounts', () => ({ scanDerivedAccounts: vi.fn() }));
+vi.mock('../factories/scan-networks', () => ({
   getScanNetworks: vi.fn(),
   getScanNetworksWithMirrors: vi.fn(),
-  scanDerivedAccounts: vi.fn(),
 }));
 
 const accountsMock = vi.mocked(useAccountsContext);
@@ -78,7 +76,8 @@ function arrange({
   accounts,
   scanned = [] as string[],
   locked = false,
-}: { accounts?: Account[]; scanned?: string[]; locked?: boolean } = {}) {
+  bitcoinEnabled = true,
+}: { accounts?: Account[]; scanned?: string[]; locked?: boolean; bitcoinEnabled?: boolean } = {}) {
   const list = accounts ?? [wallet()];
   accountsMock.mockReturnValue([
     { accounts: list, activeAccount: list[0], locked, ready: true },
@@ -88,6 +87,7 @@ function arrange({
     derivedScannedAccountIds: scanned,
     markDerivedScanned,
     isLoading: false,
+    bitcoinEnabled,
   } as unknown as ReturnType<typeof useUserConfig>);
   return list[0];
 }
@@ -183,6 +183,39 @@ describe('useDerivedAccountsScan', () => {
     }
     expect(markDerivedScanned).toHaveBeenCalledWith('wallet-1');
     expect(result.current.sheetVisible).toBe(false);
+  });
+
+  it('logs a path the save refuses as already stored, shows nothing, and moves on', async () => {
+    scanMock.mockResolvedValue({
+      accounts: [find(2, 'sol-2', 0.5), find(4, 'sol-4', 2)],
+      failedNetworks: [],
+    });
+    arrange();
+    const duplicate = new DuplicateAccountError();
+    addAccount.mockRejectedValueOnce(duplicate);
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+
+    const { result } = renderHook(() => useDerivedAccountsScan({ automatic: true }));
+    await waitFor(() => expect(result.current.sheetVisible).toBe(true));
+    await act(async () => {
+      await result.current.importFinds([2, 4]);
+    });
+
+    await waitFor(() => expect(addAccount).toHaveBeenCalledTimes(2));
+    expect(createMock.mock.calls.map(([options]) => options.startIndex)).toEqual([2, 4]);
+    expect(warn).toHaveBeenCalledWith('Derived-account import failed:', duplicate);
+    expect(result.current.sheetVisible).toBe(false);
+    expect(Object.keys(result.current).sort()).toEqual([
+      'dismiss',
+      'finds',
+      'importFinds',
+      'rescan',
+      'rescanningAccountId',
+      'scanningAccountId',
+      'sheetRequested',
+      'sheetVisible',
+    ]);
+    warn.mockRestore();
   });
 
   it('"Not now" records the answer and creates nothing', async () => {
@@ -399,5 +432,50 @@ describe('useDerivedAccountsScan', () => {
       release();
     });
     expect(result.current.rescanningAccountId).toBeNull();
+  });
+});
+
+describe('the derived search with the Bitcoin choice', () => {
+  const phraseWallet = () =>
+    wallet({
+      networksAccounts: {
+        'solana-mainnet': [blockchainAccount('sol-0')],
+        'bitcoin-mainnet': [blockchainAccount('btc-0')],
+      } as Account['networksAccounts'],
+    });
+  const scannedNetworks = () => scanMock.mock.calls.flatMap(([, networkIds]) => networkIds);
+
+  beforeEach(() => {
+    networksMock.mockResolvedValue(['solana-mainnet', 'bitcoin-mainnet']);
+  });
+
+  it('never looks on Bitcoin while the user chose Solana only', async () => {
+    const account = phraseWallet();
+
+    await findDerivedAccounts(account, [account], () => false, false);
+
+    expect(scannedNetworks()).toEqual(['solana-mainnet']);
+  });
+
+  it('looks on Bitcoin as before when the choice is not given', async () => {
+    const account = phraseWallet();
+
+    await findDerivedAccounts(account, [account], () => false);
+
+    expect(scannedNetworks()).toEqual(['solana-mainnet', 'bitcoin-mainnet']);
+  });
+
+  it.each([
+    [false, ['solana-mainnet']],
+    [true, ['solana-mainnet', 'bitcoin-mainnet']],
+  ])('a rescan with Bitcoin %s looks on %j', async (bitcoinEnabled, expected) => {
+    arrange({ accounts: [phraseWallet()], scanned: ['wallet-1'], bitcoinEnabled });
+    const { result } = renderHook(() => useDerivedAccountsScan());
+
+    await act(async () => {
+      await result.current.rescan('wallet-1');
+    });
+
+    expect(scannedNetworks()).toEqual(expected);
   });
 });

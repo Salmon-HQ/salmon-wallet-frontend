@@ -99,7 +99,6 @@ export {
   removeStashItem,
   clearStash,
   // Session management helpers
-  updateLastActivity,
   getLastActivity,
   isSessionTimedOut,
 } from './stash';

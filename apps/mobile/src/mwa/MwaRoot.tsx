@@ -18,10 +18,11 @@ import { AppState, BackHandler, Linking, StyleSheet, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
-import { setMwaOnScreen } from '../analytics/appAnalytics';
+import { setMwaOnScreen } from '../analytics/app-analytics';
 import { ConfirmSheet } from '../components/ConfirmSheet';
 import { LockContent } from '../components/LockOverlay';
 import { DepthBackground } from '../components/DepthBackground';
+import { PhraseBackupSheet } from '../components/PhraseBackupSheet';
 import { useBiometric } from '../contexts/BiometricContext';
 import { I18nProvider } from '../i18n';
 import { AppProviders, useAppFonts } from '../providers/AppProviders';
@@ -32,7 +33,7 @@ import {
   onSeedVaultScreensClosed,
   SEED_VAULT_CLOSE_SETTLE_MS,
 } from '../seed-vault/bridge';
-import { setMwaSessionOpen } from './sessionOpen';
+import { setMwaSessionOpen } from './session-open';
 import { useMwaSession } from './useMwaSession';
 
 /**
@@ -42,7 +43,7 @@ import { useMwaSession } from './useMwaSession';
  */
 export function MwaRoot() {
   // Before fonts, before anything: the app's lock behind this one must hold
-  // its biometric prompt from the first frame (see `sessionOpen`).
+  // its biometric prompt from the first frame (see `session-open.ts`).
   useLayoutEffect(() => {
     setMwaSessionOpen(true);
     return () => setMwaSessionOpen(false);
@@ -199,12 +200,19 @@ export function MwaHost() {
 
   const account = state.activeBlockchainAccount;
   return (
-    <MwaRequest
-      key={current.requestId}
-      request={current}
-      respond={respond}
-      account={account && isSignableSolanaAccount(account) ? account : null}
-    />
+    <>
+      <MwaRequest
+        key={current.requestId}
+        request={current}
+        respond={respond}
+        account={account && isSignableSolanaAccount(account) ? account : null}
+      />
+      {/* A new wallet's first transaction waits on the phrase check (DEV-208). */}
+      <PhraseBackupSheet
+        biometricAvailable={biometric.available && biometric.armed}
+        verifyBiometric={async () => (await biometric.unlock()).status === 'ok'}
+      />
+    </>
   );
 }
 

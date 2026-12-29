@@ -1,12 +1,9 @@
 import { useCallback, type Dispatch, type SetStateAction } from 'react';
 
-import { clearSeedCache } from '../crypto/mnemonic';
-import { toAccountSecret, type SecretVault } from '../utils/account-secret';
+import { clearSeedCache } from '../crypto';
+import { toAccountSecret, type SecretVault, isMainnetNetworkId } from '../utils';
 import { getStorageItem, setStorageItem, STORAGE_KEYS } from '../storage';
-import type { Account, AccountSecret, StoredAccount } from '../types/account';
-import type { TrustedApps } from '../types/trusted-app';
-import type { CustomTokens } from '../types/token';
-import { isMainnetNetworkId } from '../utils/network';
+import type { Account, AccountSecret, StoredAccount, TrustedApps, CustomTokens } from '../types';
 
 interface UseAccountsLoaderParams {
   setLoaded: Dispatch<SetStateAction<boolean>>;
@@ -24,7 +21,15 @@ interface UseAccountsLoaderParams {
 
 interface UseAccountsLoaderResult {
   loadMetadata: () => Promise<void>;
-  loadAccounts: (mnemonics: SecretVault) => Promise<void>;
+  /**
+   * `persist: false` loads into memory only and writes nothing back. `list` is
+   * the wallet list read together with these secrets; without it the list is
+   * read from storage now.
+   */
+  loadAccounts: (
+    mnemonics: SecretVault,
+    options?: { persist?: boolean; list?: StoredAccount[] | null }
+  ) => Promise<void>;
 }
 
 export function useAccountsLoader({
@@ -81,8 +86,12 @@ export function useAccountsLoader({
   ]);
 
   const loadAccounts = useCallback(
-    async (mnemonics: SecretVault): Promise<void> => {
-      const storedAccounts = await getStorageItem<StoredAccount[]>(STORAGE_KEYS.ACCOUNTS);
+    async (
+      mnemonics: SecretVault,
+      { persist = true, list }: { persist?: boolean; list?: StoredAccount[] | null } = {}
+    ): Promise<void> => {
+      const storedAccounts =
+        list === undefined ? await getStorageItem<StoredAccount[]>(STORAGE_KEYS.ACCOUNTS) : list;
       if (!storedAccounts) {
         setLoaded(true);
         return;
@@ -130,11 +139,11 @@ export function useAccountsLoader({
       setTrustedApps((await getStorageItem<TrustedApps>(STORAGE_KEYS.TRUSTED_APPS)) ?? {});
       setTokens((await getStorageItem<CustomTokens>(STORAGE_KEYS.CUSTOM_TOKENS)) ?? {});
 
-      if (!storedNetworkId && defaultNetworkId) {
+      if (persist && !storedNetworkId && defaultNetworkId) {
         await setStorageItem(STORAGE_KEYS.NETWORK_ID, defaultNetworkId);
       }
 
-      if (activeId && activeId !== storedAccountId) {
+      if (persist && activeId && activeId !== storedAccountId) {
         await setStorageItem(STORAGE_KEYS.ACCOUNT_ID, activeId);
       }
 

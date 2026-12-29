@@ -22,7 +22,7 @@
  */
 
 import { useEffect, useRef, useState } from 'react';
-import { motionMs } from '../theme/durations';
+import { motionMs } from '../theme';
 
 export interface UseWaitGateOptions {
   /** Delay before the wait screen may mount. Defaults to `motionMs.waitDelay`. */

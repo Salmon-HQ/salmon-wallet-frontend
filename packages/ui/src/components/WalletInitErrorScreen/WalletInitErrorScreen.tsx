@@ -14,7 +14,7 @@ import { useTranslation } from 'react-i18next';
 import { componentSizes, fontFamily, fontSize, fontWeight, spacing } from '@salmon/shared';
 
 import { useSemantic } from '../../theme/ThemeProvider';
-import { PrimaryButton } from '../Button';
+import { PrimaryButton } from '../PrimaryButton';
 import type { WalletInitErrorScreenProps } from './types';
 
 export type { WalletInitErrorScreenProps };

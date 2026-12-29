@@ -33,6 +33,7 @@ export function SettingsSelectorList<T>({
   onSelect,
   getPrimaryText,
   getSecondaryText,
+  getAccessibilityLabel,
   renderLeadingElement,
   loading,
   emptyMessage,
@@ -51,7 +52,9 @@ export function SettingsSelectorList<T>({
       // No art of its own (Explorer, Language): the row still carries a
       // leading well, filled with the same short code its subtitle already
       // states, rather than mixing bare and bubbled rows in one list.
-      const leading = renderLeadingElement?.(item) ?? (
+      const leading = renderLeadingElement ? (
+        renderLeadingElement(item)
+      ) : (
         <IconBubble size={ROW_BUBBLE_SIZE} tone="surface">
           {(secondary ?? primary).slice(0, 2).toUpperCase()}
         </IconBubble>
@@ -62,6 +65,7 @@ export function SettingsSelectorList<T>({
           key={key}
           testID={testIdPrefix ? `${testIdPrefix}-${key}` : undefined}
           onPress={() => onSelect(item)}
+          accessibilityLabel={getAccessibilityLabel?.(item)}
           leading={leading}
           title={primary}
           subtitle={secondary || undefined}
@@ -86,6 +90,7 @@ export function SettingsSelectorList<T>({
       onSelect,
       getPrimaryText,
       getSecondaryText,
+      getAccessibilityLabel,
       renderLeadingElement,
       testIdPrefix,
       accent,

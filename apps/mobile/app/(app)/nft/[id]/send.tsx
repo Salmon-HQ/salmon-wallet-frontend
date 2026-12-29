@@ -4,7 +4,7 @@
  * One question only: who receives this collectible. The field and its verdict
  * are the send flow's own (`RecipientInput` over `useAddressValidation`), so
  * an NFT recipient is judged by exactly the machinery a token recipient is —
- * the sheet reached the same hook through `InputAddress`, which read the
+ * the sheet reached the same hook through the kit's address field, which read the
  * globally active account rather than the one that owns the NFT. This screen
  * validates against the owning sub-account, which is the account that will
  * sign.

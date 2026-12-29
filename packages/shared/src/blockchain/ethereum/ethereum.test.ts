@@ -17,7 +17,7 @@ import {
   createEthereumAccountFromPrivateKey,
   deriveEthereumAccounts,
 } from './factory';
-import { EthereumAccount } from './EthereumAccount';
+import { EthereumAccount } from './ethereum-account';
 import { WEI_PER_ETH_BIGINT } from '../../utils/decimals';
 import { formatAmount } from './transfer';
 import { formatBalanceDisplay } from './balance';

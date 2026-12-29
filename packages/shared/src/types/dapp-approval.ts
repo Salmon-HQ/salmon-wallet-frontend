@@ -2,7 +2,7 @@
  * Canonical types for dApp approval flows shared by web and extension.
  */
 
-import type { SolanaSignInInputFields } from '../blockchain/solana/sign-in';
+import type { SolanaSignInInputFields } from '../blockchain';
 
 export interface DAppConnectRequest {
   id: string | number;

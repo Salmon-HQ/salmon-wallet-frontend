@@ -18,7 +18,7 @@ import {
 import { MEMO_MAX_BYTES, useMemoScreenLogic } from '@salmon/shared/powerups';
 
 import { useThemedStyles } from '../../theme/useThemedStyles';
-import { PrimaryButton } from '../Button';
+import { PrimaryButton } from '../PrimaryButton';
 import { SectionLabel } from '../SectionLabel';
 import { TextField } from '../TextInput';
 import type { MemoScreenProps } from './types';
@@ -88,5 +88,3 @@ const stylesFor = (t: Semantic) =>
       height: vs(componentSizes.buttonHeightCompact),
     },
   });
-
-export default MemoScreen;

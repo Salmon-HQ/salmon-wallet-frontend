@@ -10,11 +10,10 @@
  */
 
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { queryKeys } from '../query/keys';
-import { withoutHeldBackNfts } from '../query/invalidation';
-import { getSolanaNfts, type SolanaNftPageWalk } from '../api/services/solana-nft';
-import type { Nft } from '../types/nft';
-import type { NetworkId } from '../types/blockchain';
+import { queryKeys, withoutHeldBackNfts } from '../query';
+import { getSolanaNfts, type SolanaNftPageWalk } from '../api';
+import type { Nft } from '../types';
+import type { NetworkId } from '../types';
 
 // ============================================================================
 // Types
@@ -50,6 +49,8 @@ export interface UseSolanaNftsResult {
    * partial list is worth showing, it just must not be presented as complete.
    */
   partial: boolean;
+  /** How many NFTs the backend left out of this list as spam. */
+  hiddenSpam: number;
   /** Error message if the fetch failed */
   error: string | null;
   /** Whether an error occurred */
@@ -97,6 +98,7 @@ export function useSolanaNfts(params: UseSolanaNftsParams): UseSolanaNftsResult 
     refreshing: query.isFetching && !query.isPending,
     hasData: query.data !== undefined,
     partial: query.data?.partial ?? false,
+    hiddenSpam: query.data?.hiddenSpam ?? 0,
     error: query.error?.message ?? null,
     isError: query.isError,
     refresh: () => query.refetch().then(() => undefined),

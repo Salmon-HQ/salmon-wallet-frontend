@@ -11,18 +11,14 @@
  */
 
 import { useState, useCallback } from 'react';
-import type { BlockchainAccount } from '../types/blockchain';
-import { isSignableAccount } from '../utils/account';
-import type { NftData, SolanaNftData } from '../utils/nft';
-import { useInvalidateAfterTx, useSettleUntilChanged } from '../query/invalidation';
+import type { BlockchainAccount, NftData, SolanaNftData, SolanaNetworkId } from '../types';
+import { isSignableAccount, classifyTransactionError } from '../utils';
+import { useInvalidateAfterTx, useSettleUntilChanged } from '../query';
 import { trackEvent } from '../analytics';
-import { createNftTransferTransaction } from '../api/services/nft-transfer';
-import { signAndSendPreparedSolanaTransactions } from '../blockchain/solana/prepared-transactions';
-import type { SolanaAccount } from '../blockchain/solana';
-import type { SolanaNetworkId } from '../types/blockchain';
-import { classifyTransactionError } from '../utils/transaction-errors';
-import { SolanaOutcomeUnknownError } from '../blockchain/solana/confirm';
-import { usePendingTransactionsOptional } from '../contexts/PendingTransactionsContext';
+import { createNftTransferTransaction } from '../api';
+import { signAndSendPreparedSolanaTransactions } from '../core';
+import { type SolanaAccount, SolanaOutcomeUnknownError } from '../blockchain';
+import { usePendingTransactionsOptional } from '../contexts';
 
 export type NftTransferStatus = 'idle' | 'sending' | 'success' | 'failed';
 

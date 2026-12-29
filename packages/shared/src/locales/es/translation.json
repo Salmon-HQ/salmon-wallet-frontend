@@ -11,6 +11,7 @@
     "nfts": "NFTs"
   },
   "general": {
+    "hold_to_confirm": "Mantené para confirmar",
     "address": "Dirección",
     "name_or_address": "Nombre o Dirección \"{{token}}\"",
     "seed_phrase": "Seed-phrase",
@@ -93,7 +94,7 @@
     "siws_domain_mismatch_title": "Dominio no coincide",
     "siws_domain": "Dominio",
     "sign_in_title": "Iniciar sesión",
-    "sign_in_subtitle": "Esta app solicita que inicies sesión con tu cuenta de Solana. Esto no enviará una transacción.",
+    "sign_in_subtitle": "Esta app solicita que inicies sesión con tu cuenta de Solana. Esto no enviará una transacción. Al aprobar, este sitio también queda conectado a tu billetera.",
     "sign_in_hint": "Salmon construyó este mensaje de inicio de sesión a partir del sitio que estás visitando realmente, por lo que no puede suplantar a otro sitio.",
     "sign_in_message_label": "Mensaje de inicio de sesión",
     "sign_in_domain_mismatch": "Esta app pidió iniciar sesión para \"{{requested}}\" pero la solicitud proviene de este sitio. Salmon se negó a firmarla.",
@@ -155,7 +156,16 @@
     "effects_reason_unanalysed_account": "Esta transacción cambia una cuenta que Salmon no muestra acá, como el permiso para cerrar una cuenta de tokens o su depósito, que pasa a otra persona.",
     "effects_reason_durable_nonce": "Esta firma no vence nunca, así que el sitio puede enviar la transacción más adelante, cuando quiera.",
     "batch_size": "Transacciones en esta solicitud",
-    "batch_first_only": "Se van a firmar {{count}} transacciones. La comisión, la cantidad de instrucciones, quien paga la comisión y el blockhash de abajo describen solo la primera.",
+    "batch_total_fee": "Comisión estimada, todas las transacciones",
+    "batch_item": "Transacción {{number}}",
+    "batch_item_instructions_one": "{{count}} instrucción",
+    "batch_item_instructions_other": "{{count}} instrucciones",
+    "batch_fee_payer_varies": "Distinto en cada transacción",
+    "batch_simulated": "Simulación: {{line}}",
+    "batch_can_move": "Puede mover: {{assets}}",
+    "batch_up_to": "hasta {{amount}} {{asset}}",
+    "batch_reach_empty": "No puede mover el SOL ni los tokens de esta cuenta.",
+    "batch_reach_caveat": "Salmon no ve otras cosas que tu firma controla, como SOL en staking.",
     "mwa_refused_title": "Solicitud rechazada",
     "mwa_unverified": "Salmon no pudo confirmar que esta solicitud venga de {{origin}}. Aprobá solo si abriste esa app o sitio vos mismo.",
     "mwa_unverified_origin": "App no verificada que dice ser {{origin}}",
@@ -177,6 +187,14 @@
   },
   "settings": {
     "title": "Configuración",
+    "token_list": "Lista de tokens",
+    "token_list_subtitle": "Elegí cuántos tokens muestra Inicio. El resto queda a un toque.",
+    "token_list_count_title": "Tokens visibles",
+    "token_list_min_value_title": "Ocultar tokens que valen menos de",
+    "token_list_all": "Todos",
+    "token_list_off": "Desactivado",
+    "token_list_count": "{{count}} tokens",
+    "token_list_from": "desde {{value}}",
     "address_book": "Contactos",
     "address_book_subtitle": "Guardá direcciones a las que enviás seguido.",
     "display_language": "Idioma",
@@ -213,6 +231,9 @@
     "security_notice_title": "Nunca compartas tus claves",
     "currency": "Moneda de visualización",
     "currency_subtitle": "Elegí en qué moneda se muestran tus saldos.",
+    "currency_search": "Buscar moneda",
+    "currency_no_match": "Ninguna moneda coincide",
+    "currency_rates_unavailable": "Tasas no disponibles, montos en USD",
     "appearance": "Apariencia",
     "appearance_subtitle": "Elegí modo claro, oscuro o automático.",
     "appearance_options": {
@@ -243,6 +264,11 @@
     "developer_networks_description": "Mostrar redes testnet y devnet",
     "unverified_tokens": "Mostrar tokens no verificados",
     "unverified_tokens_description": "Mostrá los tokens y coleccionables no verificados o de baja capitalización, spam incluido. Desactivado por defecto.",
+    "bitcoin": "Bitcoin",
+    "bitcoin_description": "Mostrar Bitcoin en tu wallet",
+    "bitcoin_off_title": "¿Ocultar Bitcoin?",
+    "bitcoin_off_message": "Tus bitcoins siguen en tu wallet. Vuelven a verse cuando activás Bitcoin otra vez en Configuración.",
+    "bitcoin_off_confirm": "Ocultar Bitcoin",
     "analytics": "Datos de Uso",
     "analytics_description": "Compartí estadísticas de uso pseudónimas, como cada cuánto abrís la app y qué funciones usás, para ayudar a mejorar Salmon. Nunca incluye direcciones, balances ni montos. Desactivado por defecto.",
     "analytics_prompt_title": "Ayudá a mejorar Salmon",
@@ -459,6 +485,9 @@
     "enter_password_error": "Por favor ingresá tu contraseña",
     "unlock_failed": "Error al desbloquear la billetera. Por favor, intentalo de nuevo.",
     "reset_failed": "Error al restablecer la billetera. Por favor, intentalo de nuevo.",
+    "vault_refused_title": "No pudimos leer tus billeteras guardadas",
+    "vault_refused_message": "Salmon no guardó el cambio para no pisar lo que ya tenés. Cerrá la app y volvé a abrirla. Si sigue pasando, podés reiniciar Salmon: se borran las billeteras de este dispositivo y solo vas a poder restaurar las que tengas respaldadas con su frase de recuperación o su clave privada.",
+    "reset_salmon": "Reiniciar Salmon",
     "unlocking": "Desbloqueando billetera",
     "use_biometric": "Usar Biometría",
     "biometric_unlock_failed": "Error al desbloquear con biometría",
@@ -470,6 +499,9 @@
     "password_label": "Contraseña"
   },
   "wallet": {
+    "show_more_tokens_one": "Ver {{count}} token más",
+    "show_more_tokens_other": "Ver {{count}} tokens más",
+    "show_less_tokens": "Ver menos",
     "partial_load_error": "Algunos balances no se pudieron cargar. Los datos mostrados pueden estar incompletos.",
     "init_failed_title": "No se pudo cargar tu billetera",
     "init_failed_body": "Tus cuentas y fondos están a salvo. Intentá de nuevo.",
@@ -516,7 +548,18 @@
       "biometric_setup_error": "Error al habilitar biometría. Podés configurarlo después en Ajustes.",
       "creating_account": "Creando Cuenta",
       "securing_wallet": "Esperá mientras aseguramos tu billetera",
-      "acknowledge_written_down": "Anoté mi frase de recuperación en un lugar seguro"
+      "acknowledge_written_down": "Anoté mi frase de recuperación en un lugar seguro",
+      "saved_it": "Ya la guardé",
+      "clipboard_hint": "Otras apps pueden leer el portapapeles: anotala en papel.",
+      "copied_clears": "Copiada · se borra en {{seconds}} s"
+    },
+    "networks": {
+      "title": "Elegí tus redes",
+      "solana_bitcoin": "Solana + Bitcoin",
+      "solana_bitcoin_spoken": "Solana y Bitcoin",
+      "solana_bitcoin_description": "Usá Solana y Bitcoin en una sola wallet.",
+      "solana_only": "Solo Solana",
+      "solana_only_description": "Podés sumar Bitcoin después en Configuración."
     },
     "recover": {
       "messageTitle": "Recuperar Cuenta existente",
@@ -750,6 +793,7 @@
     "sendSummary": "{{amount}} {{symbol}} a {{recipient}}",
     "errors": {
       "nftNotOwned": "Este NFT ya no está en tu billetera. Lo sacamos de tu lista.",
+      "proposalKind": "Este tipo de transacción no se puede confirmar acá.",
       "insufficientFeeSol": "Necesitás una pequeña cantidad de SOL para pagar la fee de red. Agregá SOL a esta cuenta y volvé a intentarlo.",
       "insufficientFunds": "Saldo insuficiente para esta transacción.",
       "expired": "La red tardó demasiado en confirmar. Volvé a intentarlo.",
@@ -822,7 +866,11 @@
   "collectibles": {
     "no_account_for_network": "No hay una cuenta disponible para esta red.",
     "load_error": "Tus coleccionables no se pudieron cargar en este momento.",
-    "partial_error": "Algunos de tus coleccionables no se pudieron cargar. Deslizá para reintentar."
+    "partial_error": "Algunos de tus coleccionables no se pudieron cargar. Deslizá para reintentar.",
+    "spam_hidden_one": "{{count}} oculto como spam · Mostrar",
+    "spam_hidden_other": "{{count}} ocultos como spam · Mostrar",
+    "spam_shown_one": "Mostrando {{count}} marcado como spam · Ocultar",
+    "spam_shown_other": "Mostrando {{count}} marcados como spam · Ocultar"
   },
   "common": {
     "coming_soon": "Próximamente...",
@@ -833,7 +881,8 @@
     "invalid_password": "Contraseña incorrecta",
     "password_check_failed": "No se pudo verificar la contraseña",
     "password_required": "La contraseña es obligatoria",
-    "password_throttled": "Demasiadas contraseñas incorrectas. Esperá un momento y volvé a intentar; tu billetera no se toca."
+    "password_throttled": "Demasiadas contraseñas incorrectas. Esperá un momento y volvé a intentar; tu billetera no se toca.",
+    "save_failed": "No se pudo guardar tu elección. Intentá de nuevo."
   },
   "activity": {
     "emptyFiltered": "Ninguna transacción coincide con este filtro",
@@ -846,6 +895,7 @@
   },
   "home": {
     "unnamed_account": "Cuenta",
+    "prices_unavailable": "Precios no disponibles por el momento",
     "tabs": {
       "order": {
         "title": "Ordená las pestañas",
@@ -871,7 +921,9 @@
         "amount": "La solicitud indica un monto inválido",
         "splToken": "La solicitud indica un token inválido",
         "reference": "La solicitud lleva una referencia inválida",
-        "memoTooLong": "La solicitud lleva un memo demasiado largo"
+        "memoTooLong": "La solicitud lleva un memo demasiado largo",
+        "transactionRequestMalformed": "Este link de pago está mal formado",
+        "paymentLinkNotHere": "Esto es un link de pago. Abrilo desde Enviar."
       },
       "memo": "Nota en la cadena"
     },
@@ -921,6 +973,8 @@
     }
   },
   "powerups": {
+    "unverified": "No pudimos verificar tus Powerups.",
+    "unverified_retry": "Reintentar",
     "browse_title": "Powerups",
     "browse_subtitle": "Complementos que le dan nuevas habilidades a tu billetera.",
     "empty_section": "Todavía no hay nada acá",
@@ -940,8 +994,10 @@
       "networks": "Redes",
       "uses": "Usa"
     },
+    "save_failed": "No se pudo guardar. Probá de nuevo.",
     "disabled": {
       "region": "{{name}} no está disponible en la región en donde te encontrás.",
+      "region_unknown": "No pudimos verificar tu región, así que {{name}} no está disponible por ahora.",
       "maintenance": "Este Powerup está en pausa por mantenimiento. Volvé a probar en un rato.",
       "deprecated": "Este Powerup fue retirado. Podés quitarlo de Home."
     },
@@ -965,7 +1021,8 @@
     "confirm": "Confirmar",
     "confirmCountdown": "Confirmar ({{seconds}})",
     "refreshQuote": "Actualizar cotización",
-    "expiredDismiss": "Expiró — Descartar"
+    "expiredDismiss": "Expiró — Descartar",
+    "mismatch": "Lo frenamos: lo que ibas a firmar no coincidía con lo que viste en pantalla. No se movió nada."
   },
   "updates": {
     "required_title": "Actualizá Salmon para continuar",
@@ -976,6 +1033,7 @@
     "title": "Staking",
     "staked_sol": "SOL en staking",
     "staked_skr": "SKR en staking",
+    "unpriced_total": "Precio no disponible: el staking no está sumado",
     "detail": {
       "title": "Cuentas de staking",
       "subtitle": "SOL delegado a validadores, y lo que pagó cada época.",
@@ -992,5 +1050,58 @@
       "deactivating": "Desactivándose",
       "inactive": "Inactiva"
     }
+  },
+  "solanaPay": {
+    "contacting": "Contactando al comercio…",
+    "preparing": "Preparando el pago…",
+    "shareAddress": "Tu dirección se va a compartir con {{merchant}}",
+    "claimsName": "Dice llamarse: {{name}}",
+    "reviewTitle": "Revisar pago",
+    "paying": "Pagando a {{label}}",
+    "receiptTitle": "Pago enviado",
+    "merchantMessage": "El comercio dice: {{message}}",
+    "message": "Mensaje",
+    "feePaidBy": "La paga {{address}}",
+    "notEnoughSolForFee": "No tenés suficiente SOL para la comisión de red",
+    "refreshed": "El comercio actualizó este pago. Revisalo de nuevo.",
+    "retry": "Reintentar",
+    "errors": {
+      "watchOnly": "Esta cuenta solo observa. Cambiá a una cuenta con claves para pagar.",
+      "malformedLink": "Este link de pago está mal formado.",
+      "unreachable": "No pudimos contactar al comercio. Revisá tu conexión y probá de nuevo.",
+      "merchantError": "El comercio no pudo preparar este pago.",
+      "unreadable": "El comercio respondió algo que la billetera no puede leer.",
+      "malformedIcon": "Los datos del comercio están mal formados.",
+      "malformedTransaction": "El comercio envió una transacción que la billetera no puede leer.",
+      "invalidSignature": "Una firma de esta transacción no coincide. No se firmó nada.",
+      "notForThisAccount": "Esta transacción no pide la firma de esta cuenta.",
+      "alreadySigned": "Esta transacción ya trae una firma de esta cuenta. No se firmó nada.",
+      "missingSignature": "A esta transacción todavía le falta la firma de otra parte, así que no es seguro firmarla.",
+      "staleOrWrongNetwork": "Este pago venció o es para otra red.",
+      "expired": "Este pago venció. No se envió nada.",
+      "accountChanged": "La cuenta cambió después de que el comercio preparó este pago. No se firmó nada.",
+      "networkUnavailable": "No pudimos conectarnos a la red de Solana. Revisá tu conexión y probá de nuevo.",
+      "unexpected": "Algo salió mal al preparar este pago. Probá de nuevo."
+    }
+  },
+  "phrase_check": {
+    "send_title": "Antes de tu primer envío",
+    "send_body": "Confirmá que guardaste tu frase de recuperación. Es la única forma de recuperar tus fondos si perdés este dispositivo.",
+    "manual_title": "Confirmá tu frase de recuperación",
+    "manual_body": "Respondé tres preguntas sobre tu frase para confirmar que la guardaste.",
+    "start": "Confirmar ahora",
+    "password_title": "Ingresá tu contraseña",
+    "password_body": "A continuación se muestra tu frase de recuperación. Asegurate de que nadie esté mirando.",
+    "phrase_title": "Tu frase de recuperación",
+    "phrase_body": "Comparala con la copia que guardaste.",
+    "missed": "Esa no era la palabra. Revisá tu frase y probá de nuevo.",
+    "phrase_seen": "Continuar",
+    "question_title": "Pregunta {{current}} de {{total}}",
+    "question": "¿Cuál es la palabra #{{position}}?",
+    "reminder_title": "Guardá tu frase de recuperación",
+    "reminder_body": "Es la única forma de recuperar tus fondos si perdés este dispositivo. Confirmala antes de tu primer envío.",
+    "reminder_action": "Guardar ahora",
+    "settings_action": "Confirmar frase",
+    "settings_pending": "Sin confirmar"
   }
 }

@@ -9,7 +9,7 @@ import { componentSizes, fontFamily, fontSize, spacing } from '@salmon/shared';
 import { MEMO_MAX_BYTES, useMemoScreenLogic } from '@salmon/shared/powerups';
 
 import { useSemantic } from '../../theme/ThemeProvider';
-import { PrimaryButton } from '../Button';
+import { PrimaryButton } from '../PrimaryButton';
 import { SectionLabel } from '../SectionLabel';
 import { TextInput } from '../TextInput';
 import type { MemoPageProps } from './types';

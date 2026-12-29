@@ -1,3 +1,43 @@
 packages:
   - 'apps/*'
   - 'packages/*'
+
+# A version must be 7 days old before it can be installed: most hijacked
+# releases are pulled within that window.
+minimumReleaseAge: 10080
+
+# Refuse a version published with weaker proof of origin than an earlier one of
+# the same package (the usual mark of a stolen publish token).
+trustPolicy: no-downgrade
+# ethers pins @types/node 22.7.5, which pins this release. It was published
+# without provenance after earlier releases had it; excluded so the tree the
+# lockfile already holds keeps resolving.
+trustPolicyExclude:
+  - 'undici-types@6.19.8'
+  # npm's own 2023 security backport of the 6.x line, published without
+  # provenance after 7.5 had it. Babel and eslint-plugin-react require semver 6.
+  - 'semver@6.3.1'
+  # The 1.x line is published by its author without provenance while 2.x has
+  # it. react-native-web pulls it in through fbjs.
+  - 'ua-parser-js@1.0.41'
+# A dependency of a dependency may only come from the registry, never from a
+# git URL or a tarball.
+blockExoticSubdeps: true
+
+# Advisories the audit reports and the owner accepts, each with its reason.
+# Both are slow processing of a hostile HTML or XML document in domutils, fixed
+# only in 4.1, while its two users here require 3.x: htmlparser2 inside the
+# extension's build tool, which reads this repo's own HTML, and css-select
+# inside react-native-svg, reached only by the SvgCss, SvgUri and SvgXml
+# components, which no app uses. Review this the day an app renders an SVG it
+# did not ship, and drop it once both users take domutils 4.1.
+#
+# The last two are node-forge, reached only through Expo's build tooling. The
+# one release that fixes both, 1.5.0, is younger than minimumReleaseAge above
+# until 2027-01-03: issue #401 raises the override and removes them that day.
+auditConfig:
+  ignoreGhsas:
+    - GHSA-42h4-gpjh-8xhf
+    - GHSA-67qx-9g9r-35qr
+    - GHSA-9qhm-wq3j-j774
+    - GHSA-q5xr-2c22-5qfr

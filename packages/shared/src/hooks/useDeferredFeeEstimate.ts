@@ -10,7 +10,7 @@
  */
 import { useEffect } from 'react';
 
-import { motionMs } from '../theme/durations';
+import { motionMs } from '../theme';
 
 export function useDeferredFeeEstimate(estimateFee: () => void, amount: string): void {
   const hasAmount = parseFloat(amount) > 0;

@@ -41,6 +41,7 @@ import {
   type LayoutChangeEvent,
   type NativeScrollEvent,
   type NativeSyntheticEvent,
+  type ScrollViewInstance,
 } from 'react-native';
 import Animated, {
   Easing,
@@ -71,7 +72,7 @@ import {
 
 import { useSemantic, useThemedStyles } from '../../theme/useThemedStyles';
 import { timing } from '../../utils/motion';
-import { CHROME_SCALE, floatEntering, sinkExiting } from '../../utils/sinkAndFloat';
+import { CHROME_SCALE, floatEntering, sinkExiting } from '../../utils/sink-and-float';
 import type { UnderlineTabsProps, UnderlineTabsSize } from './types';
 
 const UNDERLINE_WIDTH = 48;
@@ -227,7 +228,7 @@ export const UnderlineTabs: React.FC<UnderlineTabsProps> = ({
   const [layouts, setLayouts] = useState<Record<string, TabLayoutMeasure>>({});
   const [containerWidth, setContainerWidth] = useState(0);
   const [scrollOffset, setScrollOffset] = useState(0);
-  const scrollRef = useRef<ScrollView>(null);
+  const scrollRef = useRef<ScrollViewInstance>(null);
   const hasMeasuredActive = useRef(false);
   const underlineX = useSharedValue(0);
   const underlineWidth = useSharedValue(UNDERLINE_WIDTH);
@@ -480,5 +481,3 @@ const stylesFor = (t: Semantic) =>
       width: s(OVERFLOW_FADE_WIDTH),
     },
   });
-
-export default UnderlineTabs;

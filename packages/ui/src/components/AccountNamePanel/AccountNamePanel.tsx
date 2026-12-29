@@ -10,7 +10,7 @@ import { useTranslation } from 'react-i18next';
 import { fontFamily, fontSize, useAccountNameDraft } from '@salmon/shared';
 
 import { useSemantic } from '../../theme/ThemeProvider';
-import { PrimaryButton } from '../Button';
+import { PrimaryButton } from '../PrimaryButton';
 import { SettingsPanelContent } from '../SettingsPanelContent';
 import { TextInput } from '../TextInput';
 import type { AccountNamePanelProps } from './types';

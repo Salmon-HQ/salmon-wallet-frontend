@@ -5,9 +5,9 @@
  * local over the list in hand, or the catalogue when `onSearch` is given.
  */
 import { useMemo } from 'react';
-import { useUnverifiedTokens } from '../contexts/DeveloperModeContext';
-import type { SendToken } from '../types/ui/send-sheet';
-import { formatTokenAmount } from '../utils/formatting';
+import { useUnverifiedTokens } from '../contexts';
+import type { SendToken } from '../types';
+import { formatTokenAmount } from '../utils';
 import { useTokenSearch, type UseTokenSearchResult } from './useTokenSearch';
 
 export interface UseTokenSelectListOptions<T extends SendToken> {

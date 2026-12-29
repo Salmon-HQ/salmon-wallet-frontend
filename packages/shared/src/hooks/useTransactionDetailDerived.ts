@@ -6,7 +6,7 @@
  */
 import { useMemo } from 'react';
 
-import type { Transaction } from '../types/transaction';
+import type { Transaction } from '../types';
 
 export function useTransactionDetailDerived<TypeConfig, StatusConfig>(
   transaction: Transaction | null | undefined,

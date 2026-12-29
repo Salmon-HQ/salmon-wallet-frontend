@@ -8,7 +8,14 @@
  * @module config/blockchains
  */
 
-import type { BlockchainType } from '../types/blockchain';
+/**
+ * Supported blockchain identifiers.
+ *
+ * Previously duplicated as `BlockchainType` (useAddressValidation, useAddressbook,
+ * useBalance, useTransactions), `ChainType` (useMultiChainTokens),
+ * `SendBlockchainType` (useSendTransaction).
+ */
+export type BlockchainType = 'solana' | 'bitcoin' | 'ethereum';
 
 // ============================================================================
 // Configuration

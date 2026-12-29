@@ -13,7 +13,7 @@ import { swapScreenView, useSwapScreenLogic } from '@salmon/shared/powerups';
 import { useSemantic, useThemedStyles } from '../../theme/useThemedStyles';
 import { CaretRightIcon, iconSize } from '../../icons';
 import { AmountEntryCard } from '../AmountEntryCard';
-import { PrimaryButton } from '../Button';
+import { PrimaryButton } from '../PrimaryButton';
 import { ChipGroup } from '../Chip';
 import { ListRow } from '../ListRow';
 import { SectionLabel } from '../SectionLabel';
@@ -97,5 +97,3 @@ const stylesFor = (_t: Semantic) =>
       paddingTop: vs(spacing.lg),
     },
   });
-
-export default SwapScreen;

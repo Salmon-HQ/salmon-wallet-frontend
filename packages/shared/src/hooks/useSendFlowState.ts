@@ -13,14 +13,14 @@
  * params; haptics, routing and keyboards stay with the caller.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import type { TransferRequest } from '../blockchain/solana/transfer-request';
-import type { BlockchainAccount, BlockchainType } from '../types/blockchain';
-import type { SendRecipient, SendRequest, SendToken } from '../types/ui/send-sheet';
-import { SOL_CONSTANTS } from '../utils/balance';
-import { withinDecimals } from '../utils/decimals';
+import type { TransferRequest } from '../blockchain';
+import type { BlockchainType } from '../config';
+import type { BlockchainAccount, SendRecipient, SendRequest, SendToken } from '../types';
+import { SOL_CONSTANTS, withinDecimals } from '../utils';
 import type { AmountShortcutKey } from './useAmountShortcuts';
 import { useRecipientWarning } from './useRecipientWarning';
 import { useSendTransaction } from './useSendTransaction';
+import { usePhraseBackup } from '../contexts';
 
 /** Where a request-started Send lands, or why it could not start. */
 export type StartFromRequestResult =
@@ -63,6 +63,7 @@ export function useSendFlowState({
   const [request, setRequest] = useState<SendRequest | null>(null);
 
   const sendHook = useSendTransaction({ account, blockchain });
+  const { requireBackup } = usePhraseBackup();
 
   const setAmount = useCallback(
     (next: string, shortcut?: AmountShortcutKey) => {
@@ -197,6 +198,8 @@ export function useSendFlowState({
   /** Commit the transfer. The hook's `failed` status is the report. */
   const submit = useCallback(async () => {
     if (!token || !recipient) return;
+    // A new wallet's first transaction waits on the phrase check (DEV-208).
+    if (!(await requireBackup())) return;
     try {
       const result = await sendHook.sendTransaction({
         token: { address: token.address, decimals: token.decimals ?? 9, symbol: token.symbol },
@@ -211,7 +214,7 @@ export function useSendFlowState({
     } catch {
       // The hook's `failed` status is the report; the failure surface renders it.
     }
-  }, [sendHook, token, recipient, amount, maxFor, request]);
+  }, [sendHook, token, recipient, amount, maxFor, request, requireBackup]);
 
   return {
     token,

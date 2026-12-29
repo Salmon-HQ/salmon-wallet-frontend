@@ -5,7 +5,7 @@
  *
  * Services re-exported from this barrel:
  * - Price Service (./price)
- * - Exchange Rates Service (./exchangeRates)
+ * - Exchange Rates Service (./exchange-rates)
  * - Token Service (./tokens)
  * - NFT Burn Service (./nft-burn)
  * - Bitcoin Service (./bitcoin)
@@ -34,7 +34,7 @@ export {
 // Exchange Rates Service
 // ============================================================================
 
-export { getExchangeRates } from './exchangeRates';
+export { getExchangeRates, FALLBACK_RATES } from './exchange-rates';
 
 // ============================================================================
 // Token Service
@@ -129,6 +129,7 @@ export {
 export {
   // Functions
   getSolanaNfts,
+  type SolanaNftPageWalk,
 } from './solana-nft';
 
 // ============================================================================
@@ -149,6 +150,12 @@ export {
 
 export { getPowerupAvailability } from './powerups';
 export type { PowerupAvailabilityEntry } from './powerups';
+
+// ============================================================================
+// Store release (the mobile store update gate)
+// ============================================================================
+
+export { STORE_RELEASE_URL, readPublishedStoreRelease } from './store-release';
 
 // ============================================================================
 // Staking Service (read-only)

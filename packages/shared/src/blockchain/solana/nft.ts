@@ -16,7 +16,7 @@
  * accept dependency-injected fetchers that wrap the api-service.
  */
 
-import type { SolanaNetwork } from '../../types/blockchain';
+import type { SolanaNetwork } from '../../types';
 import type {
   Nft,
   NftPaginatedResponse,
@@ -25,7 +25,7 @@ import type {
   FetchNftsFromBackendPaginatedFn,
   FetchNftByAddressFn,
   GetNftsOptions,
-} from '../../types/nft';
+} from '../../types';
 
 // ============================================================================
 // Main Public Functions

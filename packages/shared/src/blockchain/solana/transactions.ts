@@ -10,21 +10,17 @@
  * with inputs/outputs arrays instead of raw Helius format.
  */
 
-import { formatRelativeTimeCompact } from '../../utils/date';
+import { formatRelativeTimeCompact } from '../../utils';
 
-import type {
-  SolanaTransaction,
-  SolanaTransactionsResponse,
-  SolanaPagingParams,
-} from '../../api/services/solana';
-import type { SolanaNetworkId } from '../../types/blockchain';
+import type { SolanaTransaction, SolanaTransactionsResponse, SolanaPagingParams } from '../../api';
+import type { SolanaNetworkId } from '../../types';
 import type {
   TransactionTokenAmount,
   TransactionFee,
   TransactionType,
   TransactionDisplayStatus,
-} from '../../types/transaction';
-import type { FetchSolanaTransactionsFn } from '../../types/transfer';
+} from '../../types';
+import type { FetchSolanaTransactionsFn } from '../../types';
 
 // ============================================================================
 // Re-export API types for convenience
@@ -38,7 +34,6 @@ export type {
   TransactionFee,
   TransactionType,
   TransactionDisplayStatus,
-  SolanaNetworkId,
 };
 
 // ============================================================================

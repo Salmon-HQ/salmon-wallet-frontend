@@ -9,7 +9,8 @@
  */
 import type { ReactNode } from 'react';
 
-import type { UseAddressBookFormResult } from '../../hooks/useAddressBookForm';
+import type { AddressInput } from '../address';
+import type { ValidationCallbackResult } from '../validation';
 
 import type {
   AddressBookAddBaseProps,
@@ -23,6 +24,27 @@ import type {
   TrustedAppsSelectorBaseProps,
 } from '../settings';
 import type { Testable } from './testable';
+
+export interface UseAddressBookFormResult {
+  /** Current label value */
+  label: string;
+  setLabel: (v: string) => void;
+  /** Current raw address/domain value (what the user sees in the input) */
+  address: string;
+  setAddress: (v: string) => void;
+  /** Whether the address has been validated */
+  isAddressValid: boolean;
+  /** Resolved on-chain address (may differ from `address` when a domain is entered) */
+  resolvedAddress: string | null;
+  /** Whether the current input is a domain */
+  isDomain: boolean;
+  /** Whether the form can be submitted */
+  canSave: boolean;
+  /** Pass this to InputAddress `onValidation` */
+  handleValidation: (result: ValidationCallbackResult) => void;
+  /** Build the AddressInput payload from current form state */
+  buildInput: () => AddressInput;
+}
 
 // ---------------------------------------------------------------------------
 // The selectors and the address book, under the kit's naming
@@ -77,7 +99,9 @@ export interface SettingsSelectorListPropsBase<T> {
   getPrimaryText: (item: T) => string;
   /** Return `undefined` to omit the row's subtitle. */
   getSecondaryText?: (item: T) => string | undefined;
-  /** Custom element before the text (a currency symbol, a glyph). */
+  /** Overrides the row's spoken "primary, secondary" name; `undefined` keeps it. */
+  getAccessibilityLabel?: (item: T) => string | undefined;
+  /** Custom element before the text (a currency symbol, a glyph); `null` draws the text alone. */
   renderLeadingElement?: (item: T) => ReactNode;
   loading?: boolean;
   emptyMessage?: string;
@@ -142,6 +166,15 @@ export interface ConfirmSheetPropsBase {
    * has already checked it with `validatePassword` by then.
    */
   onConfirm: (password?: string) => void | Promise<void>;
+  /**
+   * What the sheet says, announced, when `onConfirm` rejects. The sheet stays
+   * open on a rejection either way; without this it says nothing.
+   */
+  errorText?: string;
+  /** Test id for the confirm button; `confirm-dialog-confirm` without it. */
+  confirmTestID?: string;
+  /** Test id for the cancel button; `confirm-dialog-cancel` without it. */
+  cancelTestID?: string;
 }
 
 /** DerivedAccountCard — a selectable account found by a derivation scan. */

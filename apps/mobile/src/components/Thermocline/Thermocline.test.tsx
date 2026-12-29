@@ -7,21 +7,23 @@ const CREST = '#111624';
 const THIN = 'rgba(11, 15, 25, 0.48)';
 const THICK = 'rgba(11, 15, 25, 0.66)';
 
-jest.mock('@salmon/shared', () => ({
-  semantic: {
-    surface: {
-      raised: RAISED,
-      crest: CREST,
-      membraneThin: THIN,
-      membraneThick: THICK,
+jest.mock('@salmon/shared', () =>
+  require('../../../test-utils/sharedWith').sharedWith({
+    semantic: {
+      surface: {
+        raised: RAISED,
+        crest: CREST,
+        membraneThin: THIN,
+        membraneThick: THICK,
+      },
     },
-  },
-}));
+  })
+);
 
 import { Thermocline } from './Thermocline';
 
 // The tab bar's geometry: `componentSizes.tabBarRadius` (the control radius,
-// 12 — a control, not a pill; pinned in shared's `controlRadius.test.ts`).
+// 12 — a control, not a pill; pinned in shared's `control-radius.test.ts`).
 const GEOMETRY = { borderRadius: 12 };
 
 describe('Thermocline', () => {

@@ -55,6 +55,7 @@ import {
   decodeAccountState,
   deriveEffects,
   previewTransactionEffects,
+  readTransactionReach,
 } from './simulation';
 import type { AccountState, DerivationInput, MintState, TransactionEffects } from './simulation';
 import type { SolanaRpc } from './networks';
@@ -1849,5 +1850,95 @@ describe('previewTransactionEffects — each account before and after', () => {
     const other = result.accounts?.find((entry) => entry.address === OTHER);
     expect(other?.before?.lamports).toBe(1n);
     expect(other?.after?.lamports ?? 0n).toBe(0n);
+  });
+});
+
+describe('readTransactionReach', () => {
+  const through = (accounts: Instruction['accounts'], feePayer = WALLET) =>
+    wireOf([{ programAddress: SPENDER, accounts, data: new Uint8Array([9]) }], feePayer);
+  const book = {
+    [WALLET]: rawSol(2_000_000_000n),
+    [USDC_ATA]: rawToken(WALLET, 152_300_000n),
+    [WSOL_ATA]: rawToken(WALLET, 0n),
+    [POOL_ATA]: rawToken(OTHER, 999n),
+  };
+  const RENT = rawToken(WALLET, 0n).lamports;
+
+  it('names the SOL and the tokens of the wallet a transaction may write, at their full balance', async () => {
+    const wire = through([
+      { address: USDC_ATA, role: AccountRole.WRITABLE },
+      { address: POOL_ATA, role: AccountRole.WRITABLE },
+    ]);
+
+    expect(await readTransactionReach(rpcFor(book), wire, WALLET)).toEqual({
+      // The wallet pays the fee, which alone can take its SOL; closing the
+      // token account would hand over what it holds in SOL too.
+      lamports: 2_000_000_000n + RENT,
+      tokens: [{ mint: USDC, amount: 152_300_000n, decimals: 6, symbol: null }],
+    });
+  });
+
+  it('counts the SOL an empty token account of the wallet holds, which closing it gives away', async () => {
+    const wire = through(
+      [
+        { address: WALLET, role: AccountRole.READONLY_SIGNER },
+        { address: WSOL_ATA, role: AccountRole.WRITABLE },
+      ],
+      OTHER
+    );
+
+    expect(await readTransactionReach(rpcFor(book), wire, WALLET)).toEqual({
+      lamports: RENT,
+      tokens: [],
+    });
+  });
+
+  it('finds nothing within reach when the wallet only signs and none of its accounts can be written', async () => {
+    const wire = through(
+      [
+        { address: WALLET, role: AccountRole.READONLY_SIGNER },
+        { address: USDC_ATA, role: AccountRole.READONLY },
+        { address: POOL_ATA, role: AccountRole.WRITABLE },
+      ],
+      OTHER
+    );
+
+    expect(await readTransactionReach(rpcFor(book), wire, WALLET)).toEqual({
+      lamports: null,
+      tokens: [],
+    });
+  });
+
+  it('leaves the SOL of a wallet that is written without signing out of reach', async () => {
+    const wire = through([{ address: WALLET, role: AccountRole.WRITABLE }], OTHER);
+
+    expect(await readTransactionReach(rpcFor(book), wire, WALLET)).toEqual({
+      lamports: null,
+      tokens: [],
+    });
+  });
+
+  it('answers nothing, never a shorter list, when a mint cannot be read', async () => {
+    const wire = through([{ address: USDC_ATA, role: AccountRole.WRITABLE }]);
+
+    expect(await readTransactionReach(rpcFor({ ...book, [USDC]: null }), wire, WALLET)).toBeNull();
+  });
+
+  it('answers nothing when a token program account it may write cannot be decoded', async () => {
+    const wire = through([{ address: POOL_ATA, role: AccountRole.WRITABLE }]);
+    const unreadable = { ...rawToken(WALLET, 5n), data: ['AAAA', 'base64'] as const };
+
+    expect(
+      await readTransactionReach(rpcFor({ ...book, [POOL_ATA]: unreadable as never }), wire, WALLET)
+    ).toBeNull();
+  });
+
+  it('reads a mint the transaction may write as a mint, not as an unreadable account', async () => {
+    const wire = through([{ address: USDC, role: AccountRole.WRITABLE }], OTHER);
+
+    expect(await readTransactionReach(rpcFor(book), wire, WALLET)).toEqual({
+      lamports: null,
+      tokens: [],
+    });
   });
 });

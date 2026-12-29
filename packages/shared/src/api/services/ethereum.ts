@@ -14,16 +14,11 @@
  */
 
 import { get } from '../client';
-import { lookupCoingeckoId } from '../../utils/tokens';
-import { removeDecimals } from '../../utils/decimals';
-import type { AlchemyTokenMetadata, DetectedERC20Token } from '../../types/token';
+import { lookupCoingeckoId, removeDecimals } from '../../utils';
+import type { AlchemyTokenMetadata, DetectedERC20Token } from '../../types';
 
 // Re-export types for backwards compatibility
-export type {
-  AlchemyTokenBalance,
-  AlchemyTokenMetadata,
-  DetectedERC20Token,
-} from '../../types/token';
+export type { AlchemyTokenBalance, AlchemyTokenMetadata, DetectedERC20Token } from '../../types';
 
 /**
  * Response from Ethplorer API (free public API)
@@ -235,9 +230,9 @@ import type {
   EthereumBalanceItem,
   EthereumAccountApiFunctions,
   AccountTransactionListResponse,
-} from '../../types/transfer';
+} from '../../types';
 
-export const fetchEthereumAccountBalance: EthereumAccountApiFunctions['fetchBalance'] = async (
+const fetchEthereumAccountBalance: EthereumAccountApiFunctions['fetchBalance'] = async (
   networkId,
   address
 ) => {
@@ -251,7 +246,7 @@ export const fetchEthereumAccountBalance: EthereumAccountApiFunctions['fetchBala
   }));
 };
 
-export const fetchEthereumAccountRecentTransactions: EthereumAccountApiFunctions['fetchRecentTransactions'] =
+const fetchEthereumAccountRecentTransactions: EthereumAccountApiFunctions['fetchRecentTransactions'] =
   async (networkId, address, paging?) => {
     const { nextPageToken, pageSize } = paging || {};
     const params: Record<string, string | number> = {};

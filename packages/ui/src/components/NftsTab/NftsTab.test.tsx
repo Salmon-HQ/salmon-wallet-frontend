@@ -5,7 +5,7 @@ import React from 'react';
 import { cleanup, fireEvent, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { renderInMode } from '../../test/renderInMode';
+import { renderInMode } from '../../../test/render-in-mode';
 import { NftsTab } from './NftsTab';
 
 vi.mock('react-i18next', () => ({
@@ -30,18 +30,22 @@ const nftsResult = {
   loading: false,
   error: null as string | null,
   partial: false,
+  hiddenSpam: 0,
   refresh: vi.fn(async () => {}),
 };
 
-vi.mock('@salmon/shared', async () => {
-  const actual = await vi.importActual<Record<string, unknown>>('@salmon/shared');
-  return {
-    ...actual,
-    useAccountsContext: () => [accountsState, {}],
-    useSolanaNfts: () => nftsResult,
-    canonicalNftToSolanaNftData: (nft: { mint: string; name: string }) => nft,
-  };
-});
+// The grid's state is `useNftsGrid` in shared, which reads these three modules
+// directly, so they are replaced where it imports them from.
+vi.mock('../../../../shared/src/contexts/AccountsContext', () => ({
+  useAccountsContext: () => [accountsState, {}],
+}));
+vi.mock('../../../../shared/src/hooks/useSolanaNfts', () => ({
+  useSolanaNfts: () => nftsResult,
+}));
+vi.mock('../../../../shared/src/utils/nft', async (importOriginal) => ({
+  ...(await importOriginal<Record<string, unknown>>()),
+  canonicalNftToSolanaNftData: (nft: { mint: string; name: string }) => nft,
+}));
 
 function stubMatchMedia() {
   vi.stubGlobal(
@@ -61,6 +65,7 @@ beforeEach(() => {
   nftsResult.loading = false;
   nftsResult.error = null;
   nftsResult.partial = false;
+  nftsResult.hiddenSpam = 0;
 });
 
 afterEach(() => {
@@ -110,5 +115,16 @@ describe('NftsTab', () => {
 
     fireEvent.scroll(screen.getByTestId('nfts-tab'));
     expect(onScroll).toHaveBeenCalled();
+  });
+
+  it('ends with a line when NFTs were left out as spam, also beside the empty state', () => {
+    renderInMode('dark', <NftsTab />);
+    expect(screen.queryByTestId('collectibles-spam-toggle')).toBeNull();
+
+    cleanup();
+    nftsResult.hiddenSpam = 2;
+    renderInMode('dark', <NftsTab />);
+    expect(screen.getByTestId('collectibles-empty')).toBeTruthy();
+    expect(screen.getByTestId('collectibles-spam-toggle')).toBeTruthy();
   });
 });

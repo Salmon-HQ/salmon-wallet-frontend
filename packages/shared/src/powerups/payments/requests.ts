@@ -3,7 +3,7 @@
  * and the facts the sheet shows. Both twins render what these return.
  */
 import { encodeTransferRequest } from '../../blockchain/solana/transfer-request';
-import type { TransferRequestSettlementQuery } from '../../blockchain/solana/transfer-request-settlement';
+import type { TransferRequestSettlementQuery } from '../../blockchain';
 import type { PaymentRequest, PaymentRequestState } from './types';
 
 /** Leading digit required, dot or comma, at most six decimals (USDC). */
@@ -47,6 +47,20 @@ export function requestIdFor(reference: string): string {
 export function stateOf(request: PaymentRequest, now: number): PaymentRequestState {
   if (request.status === 'paid') return 'paid';
   return now > request.expiresAt ? 'expired' : 'pending';
+}
+
+/** Paid, but by a transfer the chain dates after the request's own deadline. */
+export function paidLate(request: PaymentRequest): boolean {
+  const at = request.settlement?.blockTime;
+  return request.status === 'paid' && at != null && at * 1000 > request.expiresAt;
+}
+
+/** The state the row and the sheet name: `stateOf`, with a late payment told apart. */
+export function statusLabelOf(
+  request: PaymentRequest,
+  now: number
+): PaymentRequestState | 'paidLate' {
+  return paidLate(request) ? 'paidLate' : stateOf(request, now);
 }
 
 /** The request as the standard writes it; `label` is the account's name now, never stored. */

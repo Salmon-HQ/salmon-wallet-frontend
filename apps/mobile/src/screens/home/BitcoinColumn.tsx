@@ -10,7 +10,7 @@ import {
   TokenListItem,
 } from '../../components';
 
-import type { HomeStyles } from './homeStyles';
+import type { HomeStyles } from './home-styles';
 import type { HomeBitcoinMarket } from './useHomeBitcoinMarket';
 
 interface BitcoinColumnProps {

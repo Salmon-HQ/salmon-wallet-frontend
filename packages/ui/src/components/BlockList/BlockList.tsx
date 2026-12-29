@@ -8,7 +8,7 @@ import React from 'react';
 import { borderWidth, createBlockList, spacing } from '@salmon/shared';
 
 import { BarChart } from '../BarChart';
-import { SecondaryButton } from '../Button';
+import { SecondaryButton } from '../SecondaryButton';
 import { Card } from '../Card';
 import { FactsCard } from '../FactsCard';
 import { IconBubble } from '../IconBubble';

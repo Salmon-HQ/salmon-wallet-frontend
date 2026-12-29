@@ -21,7 +21,6 @@ import {
 
 interface UseHomeMarketDataOptions {
   currentChain: BlockchainId;
-  currency: string;
   /** The active chain's native amount and total, for the Bitcoin row. */
   nativeAmount: number | undefined;
   usdTotal: number | undefined;
@@ -30,17 +29,19 @@ interface UseHomeMarketDataOptions {
   selectedTokenChartPeriod: PriceChartPeriod;
   /** True while the token detail page is the one on screen. */
   tokenDetailOpen: boolean;
+  /** The active network: off mainnet no market data is fetched. */
+  networkId: string | undefined;
 }
 
 export function useHomeMarketData({
   currentChain,
-  currency,
   nativeAmount,
   usdTotal,
   bitcoinChartPeriod,
   selectedToken,
   selectedTokenChartPeriod,
   tokenDetailOpen,
+  networkId,
 }: UseHomeMarketDataOptions) {
   // Bitcoin coin info + chart via shared React Query hook
   const bitcoinCoinId = currentChain === 'bitcoin' ? BLOCKCHAIN_TO_COINGECKO.bitcoin : undefined;
@@ -53,9 +54,9 @@ export function useHomeMarketData({
     error: bitcoinDataError,
   } = useCoinMarketData({
     coinId: bitcoinCoinId,
-    currency,
     days: PERIOD_TO_DAYS[bitcoinChartPeriod],
     enabled: currentChain === 'bitcoin',
+    networkId,
   });
   const bitcoinChartData: PriceDataPoint[] = bitcoinChartDataRaw ?? [];
 
@@ -84,9 +85,9 @@ export function useHomeMarketData({
   } = useCoinMarketData({
     coinId: selectedTokenCoinId,
     contractAddress: selectedToken?.address,
-    currency,
     days: PERIOD_TO_DAYS[selectedTokenChartPeriod],
     enabled: !!selectedToken && tokenDetailOpen,
+    networkId,
   });
   const selectedTokenChartData: PriceDataPoint[] = selectedTokenChartDataRaw ?? [];
   const selectedTokenMarketData: MarketData | undefined = useMemo(

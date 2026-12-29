@@ -5,14 +5,13 @@ import {
 } from '@solana/kit';
 import { createSeedVaultSigner } from './seed-vault-signer';
 import HDKey from 'micro-key-producer/slip10.js';
-import { SolanaAccount, type SolanaSigningKey } from './SolanaAccount';
-import { WatchOnlySolanaAccount } from './WatchOnlySolanaAccount';
-import type { SolanaNetwork } from '../../types/blockchain';
+import { SolanaAccount, type SolanaSigningKey } from './solana-account';
+import { WatchOnlySolanaAccount } from './watch-only-solana-account';
+import type { SolanaNetwork, SolanaAccountApiFunctions } from '../../types';
 
 // Re-export for backward compatibility — canonical definition is in ./networks
 export { SOLANA_NETWORKS } from './networks';
-import type { SolanaAccountApiFunctions } from '../../types/transfer';
-import { mnemonicToSeed, COIN_TYPES, SOLANA_PATH } from '../../crypto/mnemonic';
+import { mnemonicToSeed, COIN_TYPES, SOLANA_PATH } from '../../crypto';
 
 /**
  * SLIP-0044 coin type for Solana

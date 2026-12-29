@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 
-import type { Semantic } from '../../theme/semantic';
+import type { Semantic } from '../../theme';
 import type { Testable } from './testable';
 
 /** The four inks a value can take. A label is always secondary. */

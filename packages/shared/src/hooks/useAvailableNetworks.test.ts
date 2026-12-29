@@ -5,13 +5,14 @@
  */
 
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { renderHook, waitFor } from '@testing-library/react';
-import { fetchAndMergeNetworkConfigs, useAvailableNetworks } from './useAvailableNetworks';
+import { act, renderHook, waitFor } from '@testing-library/react';
+import { useAvailableNetworks } from './useAvailableNetworks';
+import { fetchAndMergeNetworkConfigs } from '../blockchain/network-configs';
 import { SOLANA_NETWORKS } from '../blockchain/solana/networks';
-import { BITCOIN_NETWORKS } from '../blockchain/bitcoin/networks';
 import * as useUserConfigModule from './useUserConfig';
 import * as networkService from '../api/services/network';
 import type { ActiveBlockchainAccount } from '../types/account';
+import { DEFAULT_TOKEN_LIST_PREFERENCE } from '../utils/token-list-fold';
 
 // ============================================================================
 // Mocks
@@ -23,6 +24,18 @@ vi.mock('./useUserConfig', () => ({
 
 vi.mock('../api/services/network', () => ({
   getNetworks: vi.fn(),
+}));
+
+// Only the cases that run the real `useUserConfig` read it.
+const settingsStore = new Map<string, unknown>();
+vi.mock('../storage', () => ({
+  getStorage: () => ({
+    getItem: async (key: string) => (settingsStore.has(key) ? settingsStore.get(key) : null),
+    setItem: async (key: string, value: unknown) => {
+      settingsStore.set(key, value);
+    },
+  }),
+  STORAGE_KEYS: { SETTINGS: 'settings' },
 }));
 
 vi.mock('../blockchain/solana/networks', () => ({
@@ -205,6 +218,10 @@ describe('useAvailableNetworks Hook', () => {
         setIncludedInTotal: vi.fn(),
         derivedScannedAccountIds: [],
         markDerivedScanned: vi.fn(),
+        tokenListPreference: DEFAULT_TOKEN_LIST_PREFERENCE,
+        setTokenListPreference: vi.fn(),
+        bitcoinEnabled: true,
+        setBitcoinEnabled: vi.fn(),
       });
     });
 
@@ -352,6 +369,10 @@ describe('useAvailableNetworks Hook', () => {
         setIncludedInTotal: vi.fn(),
         derivedScannedAccountIds: [],
         markDerivedScanned: vi.fn(),
+        tokenListPreference: DEFAULT_TOKEN_LIST_PREFERENCE,
+        setTokenListPreference: vi.fn(),
+        bitcoinEnabled: true,
+        setBitcoinEnabled: vi.fn(),
       });
     });
 
@@ -418,6 +439,10 @@ describe('useAvailableNetworks Hook', () => {
         setIncludedInTotal: vi.fn(),
         derivedScannedAccountIds: [],
         markDerivedScanned: vi.fn(),
+        tokenListPreference: DEFAULT_TOKEN_LIST_PREFERENCE,
+        setTokenListPreference: vi.fn(),
+        bitcoinEnabled: true,
+        setBitcoinEnabled: vi.fn(),
       });
 
       const { result } = renderHook(() =>
@@ -457,6 +482,10 @@ describe('useAvailableNetworks Hook', () => {
         setIncludedInTotal: vi.fn(),
         derivedScannedAccountIds: [],
         markDerivedScanned: vi.fn(),
+        tokenListPreference: DEFAULT_TOKEN_LIST_PREFERENCE,
+        setTokenListPreference: vi.fn(),
+        bitcoinEnabled: true,
+        setBitcoinEnabled: vi.fn(),
       });
 
       const { result } = renderHook(() =>
@@ -491,6 +520,10 @@ describe('useAvailableNetworks Hook', () => {
         setIncludedInTotal: vi.fn(),
         derivedScannedAccountIds: [],
         markDerivedScanned: vi.fn(),
+        tokenListPreference: DEFAULT_TOKEN_LIST_PREFERENCE,
+        setTokenListPreference: vi.fn(),
+        bitcoinEnabled: true,
+        setBitcoinEnabled: vi.fn(),
       });
 
       const { result } = renderHook(() =>
@@ -522,6 +555,10 @@ describe('useAvailableNetworks Hook', () => {
         setIncludedInTotal: vi.fn(),
         derivedScannedAccountIds: [],
         markDerivedScanned: vi.fn(),
+        tokenListPreference: DEFAULT_TOKEN_LIST_PREFERENCE,
+        setTokenListPreference: vi.fn(),
+        bitcoinEnabled: true,
+        setBitcoinEnabled: vi.fn(),
       });
 
       const { result } = renderHook(() =>
@@ -555,6 +592,10 @@ describe('useAvailableNetworks Hook', () => {
         setIncludedInTotal: vi.fn(),
         derivedScannedAccountIds: [],
         markDerivedScanned: vi.fn(),
+        tokenListPreference: DEFAULT_TOKEN_LIST_PREFERENCE,
+        setTokenListPreference: vi.fn(),
+        bitcoinEnabled: true,
+        setBitcoinEnabled: vi.fn(),
       });
 
       const { result } = renderHook(() =>
@@ -586,6 +627,10 @@ describe('useAvailableNetworks Hook', () => {
         setIncludedInTotal: vi.fn(),
         derivedScannedAccountIds: [],
         markDerivedScanned: vi.fn(),
+        tokenListPreference: DEFAULT_TOKEN_LIST_PREFERENCE,
+        setTokenListPreference: vi.fn(),
+        bitcoinEnabled: true,
+        setBitcoinEnabled: vi.fn(),
       });
 
       const { result } = renderHook(() =>
@@ -593,6 +638,134 @@ describe('useAvailableNetworks Hook', () => {
       );
 
       expect(result.current.developerNetworks).toBe(true);
+    });
+  });
+
+  describe('the Bitcoin choice', () => {
+    const realUserConfig = async () => {
+      const actual = await vi.importActual<typeof useUserConfigModule>('./useUserConfig');
+      vi.mocked(useUserConfigModule.useUserConfig).mockImplementation(actual.useUserConfig);
+      return actual.useUserConfig;
+    };
+
+    beforeEach(() => {
+      settingsStore.clear();
+    });
+
+    it.each([false, true])(
+      'offers no Bitcoin network when it is off (developer networks %s)',
+      async (developerNetworks) => {
+        settingsStore.set('settings', {
+          explorers: {},
+          developerNetworks,
+          bitcoinEnabled: false,
+        });
+        await realUserConfig();
+
+        const { result } = renderHook(() =>
+          useAvailableNetworks({ activeBlockchainAccount: mockActiveAccount })
+        );
+
+        await waitFor(() => expect(result.current.allNetworks.length).toBeGreaterThan(0));
+        expect(result.current.networks.bitcoin).toEqual([]);
+        const ids = result.current.allNetworks.map((n) => n.id);
+        expect(ids).not.toContain('bitcoin-mainnet');
+        expect(ids).not.toContain('bitcoin-testnet');
+      }
+    );
+
+    // Loading settings read Bitcoin as on; the catalogue can land first.
+    const loadingSettings = () =>
+      vi.mocked(useUserConfigModule.useUserConfig).mockReturnValue({
+        developerNetworks: false,
+        bitcoinEnabled: true,
+        isLoading: true,
+      } as unknown as ReturnType<typeof useUserConfigModule.useUserConfig>);
+
+    it('offers no Bitcoin network until the settings have loaded', async () => {
+      loadingSettings();
+
+      const { result } = renderHook(() =>
+        useAvailableNetworks({ activeBlockchainAccount: mockActiveAccount })
+      );
+
+      await waitFor(() => expect(result.current.networksReady).toBe(true));
+      expect(result.current.allNetworks.map((n) => n.id)).toEqual([
+        'solana-mainnet',
+        'ethereum-mainnet',
+      ]);
+    });
+
+    it('keeps the Bitcoin network the session stands on while the settings load', async () => {
+      loadingSettings();
+
+      const { result } = renderHook(() =>
+        useAvailableNetworks({
+          activeBlockchainAccount: mockActiveAccount,
+          activeNetworkId: 'bitcoin-mainnet',
+        })
+      );
+
+      await waitFor(() => expect(result.current.networksReady).toBe(true));
+      expect(result.current.networks.bitcoin.map((n) => n.id)).toEqual(['bitcoin-mainnet']);
+    });
+
+    it('offers Bitcoin as before when the record has never seen the choice', async () => {
+      settingsStore.set('settings', { explorers: {}, developerNetworks: false });
+      await realUserConfig();
+
+      const { result } = renderHook(() =>
+        useAvailableNetworks({ activeBlockchainAccount: mockActiveAccount })
+      );
+
+      await waitFor(() =>
+        expect(result.current.allNetworks.map((n) => n.id)).toEqual([
+          'solana-mainnet',
+          'bitcoin-mainnet',
+          'ethereum-mainnet',
+        ])
+      );
+    });
+
+    it('drops Bitcoin when another instance turns it off, without remounting', async () => {
+      settingsStore.set('settings', { explorers: {}, developerNetworks: false });
+      const useRealUserConfig = await realUserConfig();
+      const { result } = renderHook(() =>
+        useAvailableNetworks({ activeBlockchainAccount: mockActiveAccount })
+      );
+      const settings = renderHook(() =>
+        useRealUserConfig({ activeBlockchainAccount: mockActiveAccount })
+      );
+      await waitFor(() =>
+        expect(result.current.allNetworks.map((n) => n.id)).toContain('bitcoin-mainnet')
+      );
+      await waitFor(() => expect(settings.result.current.isLoading).toBe(false));
+
+      await act(async () => {
+        await settings.result.current.setBitcoinEnabled(false);
+      });
+
+      expect(result.current.allNetworks.map((n) => n.id)).not.toContain('bitcoin-mainnet');
+    });
+
+    // The extension's first Home: its provider was mounted before onboarding
+    // wrote the choice, and must not keep offering Bitcoin after "Solana only".
+    it('drops Bitcoin when onboarding saves "Solana only", without remounting', async () => {
+      settingsStore.set('settings', { explorers: {}, developerNetworks: false });
+      const actual = await vi.importActual<typeof useUserConfigModule>('./useUserConfig');
+      await realUserConfig();
+      const { result } = renderHook(() =>
+        useAvailableNetworks({ activeBlockchainAccount: mockActiveAccount })
+      );
+      await waitFor(() =>
+        expect(result.current.allNetworks.map((n) => n.id)).toContain('bitcoin-mainnet')
+      );
+
+      await act(async () => {
+        await actual.saveBitcoinChoice(false);
+      });
+
+      expect(result.current.allNetworks.map((n) => n.id)).not.toContain('bitcoin-mainnet');
     });
   });
 });
@@ -604,6 +777,14 @@ describe('useAvailableNetworks Hook', () => {
  */
 describe('fetchAndMergeNetworkConfigs endpoint validation', () => {
   const MAINNET = 'solana-mainnet';
+
+  // A merge writes into the shared network table; every test hands it back
+  // as compiled, so none depends on which ran before it.
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    SOLANA_NETWORKS[MAINNET].config.nodeUrl = 'https://api.mainnet-beta.solana.com';
+    delete SOLANA_NETWORKS[MAINNET].config.wsUrl;
+  });
 
   it.each([
     ['javascript:', 'javascript:alert(1)'],
@@ -632,11 +813,6 @@ describe('fetchAndMergeNetworkConfigs endpoint validation', () => {
       await fetchAndMergeNetworkConfigs();
       return SOLANA_NETWORKS[MAINNET].config.nodeUrl;
     };
-    afterEach(() => {
-      vi.unstubAllEnvs();
-      SOLANA_NETWORKS[MAINNET].config.nodeUrl = DEFAULT;
-    });
-
     it.each([
       'https://salmon-mainnet-1.mainnet.rpcpool.com/token',
       'https://api.mainnet-beta.solana.com',
@@ -703,7 +879,7 @@ describe('fetchAndMergeNetworkConfigs endpoint validation', () => {
     expect(SOLANA_NETWORKS[MAINNET].config.wsUrl).toBe(before.wsUrl);
   });
 
-  it('stores the websocket and Bitcoin endpoints normalized too', async () => {
+  it('stores the websocket endpoint normalized too', async () => {
     vi.mocked(networkService.getNetworks).mockResolvedValue([
       {
         id: MAINNET,
@@ -713,11 +889,6 @@ describe('fetchAndMergeNetworkConfigs endpoint validation', () => {
           wsUrl: 'wss://api.mainnet-beta.solana.com\\@evil.example/',
         },
       },
-      {
-        id: 'bitcoin-mainnet',
-        blockchain: 'bitcoin',
-        config: { apiUrl: 'https://mempool.space\\@evil.example/api' },
-      },
     ] as any);
 
     await fetchAndMergeNetworkConfigs();
@@ -725,19 +896,11 @@ describe('fetchAndMergeNetworkConfigs endpoint validation', () => {
     expect(SOLANA_NETWORKS[MAINNET].config.wsUrl).toBe(
       'wss://api.mainnet-beta.solana.com/@evil.example/'
     );
-    expect(BITCOIN_NETWORKS['bitcoin-mainnet'].config.apiUrl).toBe(
-      'https://mempool.space/@evil.example/api'
-    );
     delete SOLANA_NETWORKS[MAINNET].config.wsUrl;
   });
 
   describe('a validator on this machine', () => {
     const local = { nodeUrl: 'http://localhost:8899', wsUrl: 'ws://127.0.0.1:8900' };
-    afterEach(() => {
-      vi.unstubAllEnvs();
-      SOLANA_NETWORKS[MAINNET].config.nodeUrl = 'https://api.mainnet-beta.solana.com';
-      delete SOLANA_NETWORKS[MAINNET].config.wsUrl;
-    });
 
     it('is accepted over plain http in a build that declares itself local', async () => {
       vi.stubEnv('VITE_SALMON_ENV', 'local');

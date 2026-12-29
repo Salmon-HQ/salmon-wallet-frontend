@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
  * The Payments Powerup's contracts — both twins extend them
  * (`apps/mobile/src/components/PaymentsScreen`, `packages/ui/src/components/PaymentsPage`).
  */
-import type { NetworkEnvironment } from '../../config/explorers';
+import type { NetworkEnvironment } from '../../config';
 import type { FactsCardRow } from './facts-card';
 import type { Testable } from './testable';
 

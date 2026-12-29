@@ -1,4 +1,4 @@
-import type { NetworkId } from '../types/blockchain';
+import type { NetworkId } from '../types';
 
 export const queryKeys = {
   balance: (params: { accountId: string; networkId: NetworkId; includeSpam?: boolean }) =>

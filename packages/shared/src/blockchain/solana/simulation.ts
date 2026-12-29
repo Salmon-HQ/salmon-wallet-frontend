@@ -52,15 +52,22 @@ import {
 } from '@solana-program/token-2022';
 
 import type { SolanaRpc } from './networks';
-import { decodeAccountState, hasTransferHook } from './simulation-decode';
+import {
+  decodeAccountState,
+  decodeMintState,
+  hasTransferHook,
+  isTokenProgram,
+} from './simulation-decode';
 import { deriveEffects, findUnreadChange } from './simulation-derive';
 import { fetchAccountsAt, fetchMints, resolveMessage, simulate } from './simulation-rpc';
 import type { ResolvedMessage } from './simulation-rpc';
 import type {
+  AccountState,
   EffectDetails,
   PreviewOptions,
   RawAccount,
   TransactionEffects,
+  TransactionReach,
   UndeterminedEffects,
   UndeterminedReason,
 } from './simulation-types';
@@ -81,8 +88,10 @@ export type {
   ResolveSymbolFn,
   SolChange,
   TokenAccountState,
+  BatchItemReading,
   TokenChange,
   TransactionEffects,
+  TransactionReach,
   TransactionWouldFail,
   UndeterminedEffects,
   UndeterminedReason,
@@ -351,4 +360,52 @@ export async function previewTransactionEffects(
         known,
       }
     : effects;
+}
+
+/**
+ * What the transaction is able to move out of `account`, without running it.
+ *
+ * @returns The ceiling, or `null` when it cannot be read whole (a lookup table
+ * or a mint the node does not return): a partial ceiling would read as a full one.
+ */
+export async function readTransactionReach(
+  rpc: SolanaRpc,
+  wireTransaction: Base64EncodedWireTransaction,
+  account: Address
+): Promise<TransactionReach | null> {
+  const message = await resolveMessage(rpc, wireTransaction);
+  if (!message) return null;
+
+  const { accounts } = await fetchAccountsAt(rpc, [account, ...message.writable]);
+  const states = new Map(
+    [...accounts].map(([address, raw]) => [address, decodeAccountState(raw)] as const)
+  );
+  const owned: AccountState[] = [];
+  for (const [address, state] of states) {
+    if (state?.token?.owner === account) owned.push(state);
+    // A token program's account that reads as neither a token account nor a
+    // mint may be one of the owner's that this module cannot decode.
+    else if (state && !state.token && isTokenProgram(state.owner)) {
+      if (!decodeMintState(accounts.get(address) ?? null)) return null;
+    }
+  }
+  const mints = await fetchMints(rpc, [states], [accounts]);
+  if (owned.some((state) => !mints.has(state.token!.mint))) return null;
+
+  const spendsSol = message.writable.has(account) && message.signers.has(account);
+  const lamports =
+    (spendsSol ? (states.get(account)?.lamports ?? 0n) : 0n) +
+    owned.reduce((sum, state) => sum + state.lamports, 0n);
+  return {
+    lamports: lamports > 0n ? lamports : null,
+    tokens: owned
+      .map((state) => state.token!)
+      .filter((token) => token.amount > 0n)
+      .map((token) => ({
+        mint: token.mint,
+        amount: token.amount,
+        decimals: mints.get(token.mint)!.decimals,
+        symbol: null,
+      })),
+  };
 }

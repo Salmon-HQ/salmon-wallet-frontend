@@ -1,18 +1,20 @@
 import React from 'react';
-import { ScrollView, StyleSheet, Text } from 'react-native';
+import { AccessibilityInfo, ScrollView, StyleSheet, Text } from 'react-native';
 import { act, render, screen, fireEvent, waitFor } from '@testing-library/react-native';
 import { semantic } from '@salmon/shared';
 
 import { ConfirmSheet } from './ConfirmSheet';
 
-jest.mock('@salmon/shared', () => ({
-  ...jest.requireActual('../../../test-utils/themeTokens'),
-  // Passthrough: the real scaling helpers read Dimensions at import time,
-  // which needs a native bridge this suite does not have.
-  vs: (value: number) => value,
-  // The gate's state is real: the password check is what this sheet is for.
-  ...jest.requireActual('@salmon/shared/src/hooks/usePasswordConfirm'),
-}));
+jest.mock('@salmon/shared', () =>
+  require('../../../test-utils/sharedWith').sharedWith({
+    ...jest.requireActual('../../../test-utils/themeTokens'),
+    // Passthrough: the real scaling helpers read Dimensions at import time,
+    // which needs a native bridge this suite does not have.
+    vs: (value: number) => value,
+    // The gate's state is real: the password check is what this sheet is for.
+    ...jest.requireActual('@salmon/shared/src/hooks/usePasswordConfirm'),
+  })
+);
 
 jest.mock('react-i18next', () => ({
   useTranslation: () => ({ t: (key: string, fallback?: string) => fallback ?? key }),
@@ -24,7 +26,7 @@ jest.mock('../../../hooks/useBottomSheetChrome', () => ({
 
 // The real container drags in Reanimated/expo-blur, which need native modules
 // Jest does not have. Its own behaviour is covered in its own suite.
-const mockContainerProps: { style?: unknown; onClosed?: () => void } = {};
+const mockContainerProps: { style?: unknown; onClosed?: () => void; dismissible?: boolean } = {};
 jest.mock('../BottomSheetContainer', () => ({
   BottomSheetContainer: ({
     visible,
@@ -33,6 +35,7 @@ jest.mock('../BottomSheetContainer', () => ({
     background,
     style,
     onClosed,
+    dismissible,
   }: {
     visible: boolean;
     children: React.ReactNode;
@@ -40,8 +43,10 @@ jest.mock('../BottomSheetContainer', () => ({
     background?: React.ReactNode;
     style?: unknown;
     onClosed?: () => void;
+    dismissible?: boolean;
   }) => {
     if (!visible) return null;
+    mockContainerProps.dismissible = dismissible;
     mockContainerProps.style = style;
     mockContainerProps.onClosed = onClosed;
     const RN = require('react-native');
@@ -57,7 +62,7 @@ jest.mock('../BottomSheetContainer', () => ({
 
 // Buttons and the password field are Reanimated-backed; stubbed to plain RN so
 // this suite can exercise the sheet's gate without a native runtime.
-jest.mock('../Button/PrimaryButton', () => ({
+jest.mock('../PrimaryButton/PrimaryButton', () => ({
   PrimaryButton: ({ children, onPress, disabled, testID }: any) => {
     const RN = require('react-native');
     const R = require('react');
@@ -69,7 +74,7 @@ jest.mock('../Button/PrimaryButton', () => ({
   },
 }));
 
-jest.mock('../Button/SecondaryButton', () => ({
+jest.mock('../SecondaryButton/SecondaryButton', () => ({
   SecondaryButton: ({ children, onPress, disabled, testID }: any) => {
     const RN = require('react-native');
     const R = require('react');
@@ -282,5 +287,50 @@ describe('ConfirmSheet arrival', () => {
 
     mockContainerProps.onClosed?.();
     expect(onClosed).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('ConfirmSheet failed action', () => {
+  it('stays open and shows and announces its error text', async () => {
+    const announce = jest.spyOn(AccessibilityInfo, 'announceForAccessibility');
+    const quiet = jest.spyOn(console, 'error').mockImplementation(() => {});
+    const { onClose } = renderSheet({
+      onConfirm: jest.fn().mockRejectedValue(new Error('not stored')),
+      errorText: 'Could not save',
+    });
+
+    await act(async () => {
+      fireEvent.press(screen.getByText('Confirm'));
+    });
+
+    expect(screen.getByTestId('confirm-dialog-error')).toHaveTextContent('Could not save');
+    expect(announce).toHaveBeenCalledWith('Could not save');
+    expect(onClose).not.toHaveBeenCalled();
+    announce.mockRestore();
+    quiet.mockRestore();
+  });
+});
+
+// A swipe while the action runs would close a sheet whose result is unknown.
+describe('ConfirmSheet while confirming', () => {
+  it('cannot be dismissed until the action settles', async () => {
+    let finish = () => {};
+    renderSheet({
+      onConfirm: jest.fn(
+        () =>
+          new Promise<void>((resolve) => {
+            finish = resolve;
+          })
+      ),
+    });
+    expect(mockContainerProps.dismissible).toBe(true);
+
+    await act(async () => {
+      fireEvent.press(screen.getByText('Confirm'));
+    });
+    expect(mockContainerProps.dismissible).toBe(false);
+
+    await act(async () => finish());
+    expect(mockContainerProps.dismissible).toBe(true);
   });
 });

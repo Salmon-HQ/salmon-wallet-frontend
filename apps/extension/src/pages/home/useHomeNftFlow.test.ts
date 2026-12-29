@@ -8,11 +8,8 @@ const flowSpy = vi.fn((..._args: unknown[]) => ({}));
 vi.mock('@salmon/shared', () => ({
   useAccountsContext: vi.fn(),
   useNftFlowState: (opts: unknown) => flowSpy(opts),
-}));
-vi.mock('@salmon/shared/utils/account', () => ({
   isSignableSolanaAccount: () => true,
 }));
-
 import { useHomeNftFlow } from './useHomeNftFlow';
 
 const solanaAccount = (networkId: string) => ({ getNetworkId: () => networkId });

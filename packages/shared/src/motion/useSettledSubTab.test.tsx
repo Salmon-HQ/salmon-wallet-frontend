@@ -4,7 +4,7 @@
 import { act, renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { FLOAT_IN_MS, SINK_OUT_MS } from './sinkFloat';
+import { FLOAT_IN_MS, SINK_OUT_MS } from './sink-float';
 import type { FocusModePhase } from './useFocusModePhase';
 import { SUB_TAB_SETTLE_MS, useHomeSubTabContent, useSettledSubTab } from './useSettledSubTab';
 

@@ -2,6 +2,7 @@ import React from 'react';
 import { act, render, screen, fireEvent, waitFor } from '@testing-library/react-native';
 
 const mockAddAccount = jest.fn();
+const mockResetSalmon = jest.fn();
 const mockScanDerivedAccounts = jest.fn();
 const mockCreateAccount = jest.fn();
 const mockImportAccountFromPrivateKey = jest.fn();
@@ -78,6 +79,7 @@ let mockActiveAccount: { secret: { kind: string; mnemonic?: string; address?: st
 // imports) — a stub on the barrel alone would leave the hook talking to the
 // real modules.
 jest.mock('@salmon/shared/src/contexts/AccountsContext', () => ({
+  ...jest.requireActual('@salmon/shared/src/contexts/AccountsContext'),
   useAccountsContext: () => [
     {
       accounts: [{ id: 'a1' }, { id: 'a2' }],
@@ -86,21 +88,28 @@ jest.mock('@salmon/shared/src/contexts/AccountsContext', () => ({
     { addAccount: mockAddAccount, checkPassword: mockCheckPassword },
   ],
 }));
-jest.mock('@salmon/shared/src/utils/derived-accounts', () => ({
+jest.mock('@salmon/shared/src/factories/scan-networks', () => ({
+  ...jest.requireActual('@salmon/shared/src/factories/scan-networks'),
   getScanNetworks: jest.fn().mockResolvedValue(['solana-mainnet']),
   getScanNetworksWithMirrors: jest.fn().mockResolvedValue(['solana-mainnet', 'solana-devnet']),
+}));
+jest.mock('@salmon/shared/src/factories/derived-accounts', () => ({
+  ...jest.requireActual('@salmon/shared/src/factories/derived-accounts'),
   scanDerivedAccounts: (...args: unknown[]) => mockScanDerivedAccounts(...args),
 }));
 jest.mock('@salmon/shared/src/crypto/mnemonic', () => ({
+  ...jest.requireActual('@salmon/shared/src/crypto/mnemonic'),
   validateMnemonic: (value: string) => value === 'valid seed phrase',
   normalizeMnemonic: (value: string) => value.trim().replace(/\s+/g, ' '),
 }));
 jest.mock('@salmon/shared/src/factories/account-factory', () => ({
+  ...jest.requireActual('@salmon/shared/src/factories/account-factory'),
   createAccount: (...args: unknown[]) => mockCreateAccount(...args),
   importAccountFromPrivateKey: (...args: unknown[]) => mockImportAccountFromPrivateKey(...args),
   importWatchOnlyAccount: (...args: unknown[]) => mockImportWatchOnlyAccount(...args),
 }));
 jest.mock('@salmon/shared/src/crypto/encrypt-mnemonics', () => ({
+  ...jest.requireActual('@salmon/shared/src/crypto/encrypt-mnemonics'),
   isVaultKeyCached: () => mockIsVaultKeyCached(),
   EncryptionMaterialMissingError: class EncryptionMaterialMissingError extends Error {
     constructor(message?: string) {
@@ -110,44 +119,53 @@ jest.mock('@salmon/shared/src/crypto/encrypt-mnemonics', () => ({
     }
   },
 }));
-jest.mock('@salmon/shared/src/analytics/client', () => ({ trackEvent: jest.fn() }));
+jest.mock('@salmon/shared/src/analytics/client', () => ({
+  ...jest.requireActual('@salmon/shared/src/analytics/client'),
+  trackEvent: jest.fn(),
+}));
 // Stubbed rather than requireActual'd: the real hooks reach @solana/kit,
 // whose ESM build Jest cannot parse here. Their own behaviour (parsing,
 // duplicate rejection) is covered in packages/shared.
 jest.mock('@salmon/shared/src/hooks/useImportPrivateKey', () => ({
+  ...jest.requireActual('@salmon/shared/src/hooks/useImportPrivateKey'),
   useImportPrivateKey: () => mockPrivateKeyImport,
 }));
 jest.mock('@salmon/shared/src/hooks/useImportWatchOnly', () => ({
+  ...jest.requireActual('@salmon/shared/src/hooks/useImportWatchOnly'),
   useImportWatchOnly: () => mockWatchOnlyImport,
 }));
 
 // The real signer pulls in @solana/kit's ESM build, which Jest does not parse;
 // the flow only asks whether an error came from Seed Vault.
 jest.mock('@salmon/shared/src/blockchain/solana/seed-vault-signer', () => ({
+  ...jest.requireActual('@salmon/shared/src/blockchain/solana/seed-vault-signer'),
   isSeedVaultError: (error: unknown) => error instanceof Error && error.name === 'SeedVaultError',
 }));
 
-jest.mock('@salmon/shared', () => ({
-  // The real design tokens: hand-listing the subset a screen happens to read
-  // breaks this test whenever the panel starts reading one more (see
-  // test-utils/themeTokens).
-  ...jest.requireActual('../../../test-utils/themeTokens'),
-  ...jest.requireMock('@salmon/shared/src/contexts/AccountsContext'),
-  ...jest.requireMock('@salmon/shared/src/utils/derived-accounts'),
-  ...jest.requireMock('@salmon/shared/src/crypto/mnemonic'),
-  ...jest.requireMock('@salmon/shared/src/factories/account-factory'),
-  ...jest.requireMock('@salmon/shared/src/crypto/encrypt-mnemonics'),
-  ...jest.requireMock('@salmon/shared/src/analytics/client'),
-  ...jest.requireMock('@salmon/shared/src/hooks/useImportPrivateKey'),
-  ...jest.requireMock('@salmon/shared/src/hooks/useImportWatchOnly'),
-  ...jest.requireActual('@salmon/shared/src/utils/account-secret'),
-  ...jest.requireActual('@salmon/shared/src/utils/accountAddPanelCopy'),
-  useAccountAddFlow: jest.requireActual('@salmon/shared/src/hooks/useAccountAddFlow')
-    .useAccountAddFlow,
-  SHORT_PHRASE: 12,
-  getShortAddress: (address: string) => `${address.slice(0, 4)}...${address.slice(-4)}`,
-  NETWORK_DISPLAY: { 'solana-mainnet': { blockchain: 'solana' } },
-}));
+jest.mock('@salmon/shared', () =>
+  require('../../../test-utils/sharedWith').sharedWith({
+    // The real design tokens: hand-listing the subset a screen happens to read
+    // breaks this test whenever the panel starts reading one more (see
+    // test-utils/themeTokens).
+    ...jest.requireActual('../../../test-utils/themeTokens'),
+    ...jest.requireMock('@salmon/shared/src/contexts/AccountsContext'),
+    ...jest.requireMock('@salmon/shared/src/factories/derived-accounts'),
+    ...jest.requireMock('@salmon/shared/src/factories/scan-networks'),
+    ...jest.requireMock('@salmon/shared/src/crypto/mnemonic'),
+    ...jest.requireMock('@salmon/shared/src/factories/account-factory'),
+    ...jest.requireMock('@salmon/shared/src/crypto/encrypt-mnemonics'),
+    ...jest.requireMock('@salmon/shared/src/analytics/client'),
+    ...jest.requireMock('@salmon/shared/src/hooks/useImportPrivateKey'),
+    ...jest.requireMock('@salmon/shared/src/hooks/useImportWatchOnly'),
+    ...jest.requireActual('@salmon/shared/src/utils/account-secret'),
+    ...jest.requireActual('@salmon/shared/src/utils/account-add-panel-copy'),
+    useAccountAddFlow: jest.requireActual('@salmon/shared/src/hooks/useAccountAddFlow')
+      .useAccountAddFlow,
+    SHORT_PHRASE: 12,
+    getShortAddress: (address: string) => `${address.slice(0, 4)}...${address.slice(-4)}`,
+    NETWORK_DISPLAY: { 'solana-mainnet': { blockchain: 'solana' } },
+  })
+);
 
 // No worklets runtime in Jest: the kit's animated blocks (IconBubble, the
 // pressable Card under every method row) need plain-JS stand-ins.
@@ -188,7 +206,7 @@ jest.mock('../SettingsScreenLayout', () => ({
   SettingsScreenLayout: ({ children }: { children?: React.ReactNode }) => <>{children}</>,
 }));
 
-jest.mock('../Button', () => {
+jest.mock('../PrimaryButton', () => {
   const Button = ({
     children,
     onPress,
@@ -208,21 +226,17 @@ jest.mock('../Button', () => {
       React.createElement(Text, null, children)
     );
   };
-  return { PrimaryButton: Button, SecondaryButton: Button };
+  return { PrimaryButton: Button };
 });
+jest.mock('../SecondaryButton', () => ({
+  SecondaryButton: jest.requireMock('../PrimaryButton').PrimaryButton,
+}));
 
 // The failure notice renders through ConfirmSheet; the stub shows its title
-// and message as plain text only while visible, like the real sheet does.
+// and message as plain text only while visible, like the real sheet does. A
+// sheet with buttons (the refusal and the reset after it) is the shared stand-in.
 jest.mock('../ConfirmSheet', () => ({
-  ConfirmSheet: ({
-    visible,
-    title,
-    message,
-    acknowledgeOnly,
-    requirePassword,
-    validatePassword,
-    onConfirm,
-  }: {
+  ConfirmSheet: (props: {
     visible: boolean;
     title: string;
     message: string;
@@ -231,14 +245,23 @@ jest.mock('../ConfirmSheet', () => ({
     validatePassword?: (password: string) => Promise<boolean>;
     onConfirm?: (password?: string) => Promise<void>;
   }) => {
-    if (!visible) return null;
+    const {
+      visible,
+      title,
+      message,
+      acknowledgeOnly,
+      requirePassword,
+      validatePassword,
+      onConfirm,
+    } = props;
     const React = require('react');
+    if (!acknowledgeOnly && !requirePassword) {
+      const { ConfirmSheetStandIn } = jest.requireActual('../../../test-utils/confirmSheetStandIn');
+      return React.createElement(ConfirmSheetStandIn, props);
+    }
+    if (!visible) return null;
     const { Text, View, TouchableOpacity } = require('react-native');
-    const testID = requirePassword
-      ? 'confirm-sheet-password'
-      : acknowledgeOnly
-        ? 'confirm-sheet-acknowledge'
-        : 'confirm-sheet';
+    const testID = requirePassword ? 'confirm-sheet-password' : 'confirm-sheet-acknowledge';
     return React.createElement(
       View,
       { testID },
@@ -307,7 +330,7 @@ jest.mock('../../../hooks/useSecretScreen', () => ({
 // The seed is entered through the shared grid, not a free-text field. The stub
 // exposes one input that splits its text into the grid's words array — the
 // panel only consumes the joined result.
-jest.mock('../SeedPhrase', () => ({
+jest.mock('../SeedPhraseEntry', () => ({
   SeedPhraseEntry: ({
     testID,
     onChange,
@@ -324,7 +347,23 @@ jest.mock('../SeedPhrase', () => ({
   },
 }));
 
+import { finishClosing } from '../../../test-utils/confirmSheetStandIn';
 import { AccountAddPanel } from './AccountAddPanel';
+
+/**
+ * The save failed: the wait is going down, and what follows it may show only
+ * once the wait reports it has left (iOS presents one modal at a time, and the
+ * full-screen wait is one).
+ */
+async function failedSaveLeavesWait(stillHidden: string) {
+  await waitFor(() => expect(mockAddAccount).toHaveBeenCalled());
+  await act(async () => {});
+  expect(mockLoadingScreenProps.visible).toBe(false);
+  expect(screen.queryByText(stillHidden)).toBeNull();
+  await act(async () => {
+    mockLoadingScreenProps.onExited?.();
+  });
+}
 
 beforeEach(() => {
   jest.clearAllMocks();
@@ -361,7 +400,9 @@ describe('AccountAddPanel', () => {
     mockPrivateKeyImport.hasInput = true;
     mockValidatePrivateKey.mockResolvedValue(false);
 
-    render(<AccountAddPanel onComplete={jest.fn()} onBack={jest.fn()} />);
+    render(
+      <AccountAddPanel onComplete={jest.fn()} onBack={jest.fn()} onResetSalmon={mockResetSalmon} />
+    );
 
     fireEvent.press(screen.getByText('settings.account_add.import_private_key'));
     fireEvent.press(screen.getByText('actions.continue'));
@@ -376,7 +417,9 @@ describe('AccountAddPanel', () => {
   it('imports a wallet from a private key without going through createAccount', async () => {
     mockPrivateKeyImport.hasInput = true;
 
-    render(<AccountAddPanel onComplete={jest.fn()} onBack={jest.fn()} />);
+    render(
+      <AccountAddPanel onComplete={jest.fn()} onBack={jest.fn()} onResetSalmon={mockResetSalmon} />
+    );
 
     fireEvent.press(screen.getByText('settings.account_add.import_private_key'));
     // The field is masked by default — PasswordInput owns the reveal toggle.
@@ -396,18 +439,22 @@ describe('AccountAddPanel', () => {
         name: 'Account 3',
         privateKey: 'base58-secret-key',
         networkId: 'solana-mainnet',
+        id: expect.any(String),
+        avatar: expect.any(String),
       });
     });
 
     // A private key derives nothing, so the mnemonic fan-out must stay out of it.
     expect(mockCreateAccount).not.toHaveBeenCalled();
-    expect(mockAddAccount).toHaveBeenCalledWith({ id: 'imported-1' }, undefined, undefined);
+    expect(mockAddAccount).toHaveBeenCalledWith({ id: 'imported-1' }, undefined);
     // The key does not linger in component state after the account is stored.
     expect(mockPrivateKeyImport.reset).toHaveBeenCalled();
   });
 
   it('offers Continue only once the phrase checks out, and says so when a full grid does not', () => {
-    render(<AccountAddPanel onComplete={jest.fn()} onBack={jest.fn()} />);
+    render(
+      <AccountAddPanel onComplete={jest.fn()} onBack={jest.fn()} onResetSalmon={mockResetSalmon} />
+    );
 
     fireEvent.press(screen.getByText('settings.account_add.import_seed'));
 
@@ -439,7 +486,9 @@ describe('AccountAddPanel', () => {
   it('imports a valid seed phrase and completes account creation', async () => {
     const onComplete = jest.fn();
 
-    render(<AccountAddPanel onComplete={onComplete} onBack={jest.fn()} />);
+    render(
+      <AccountAddPanel onComplete={onComplete} onBack={jest.fn()} onResetSalmon={mockResetSalmon} />
+    );
 
     fireEvent.press(screen.getByText('settings.account_add.import_seed'));
     fireEvent.changeText(screen.getByTestId('account-add-seed-entry'), '  valid   seed phrase  ');
@@ -461,7 +510,7 @@ describe('AccountAddPanel', () => {
       );
     });
 
-    expect(mockAddAccount).toHaveBeenCalledWith({ id: 'account-1' }, undefined, undefined);
+    expect(mockAddAccount).toHaveBeenCalledWith({ id: 'account-1' }, undefined);
 
     // The completion is parked behind the wait's exit: dropping `loading`
     // starts the wave's exit, and only its report hands the panel back.
@@ -480,7 +529,9 @@ describe('AccountAddPanel', () => {
   it('falls back to the generic creation_error notice when addAccount throws another error', async () => {
     mockAddAccount.mockRejectedValueOnce(new Error('boom'));
 
-    render(<AccountAddPanel onComplete={jest.fn()} onBack={jest.fn()} />);
+    render(
+      <AccountAddPanel onComplete={jest.fn()} onBack={jest.fn()} onResetSalmon={mockResetSalmon} />
+    );
     fireEvent.press(screen.getByText('settings.account_add.import_seed'));
     fireEvent.changeText(screen.getByTestId('account-add-seed-entry'), 'valid seed phrase');
     fireEvent.press(screen.getByText('actions.continue'));
@@ -490,15 +541,16 @@ describe('AccountAddPanel', () => {
     });
 
     fireEvent.press(screen.getByText('settings.account_add.confirm'));
+    await failedSaveLeavesWait('settings.account_add.creation_error');
 
-    await waitFor(() => {
-      expect(screen.getByTestId('confirm-sheet-acknowledge')).toBeTruthy();
-      expect(screen.getByText('settings.account_add.creation_error')).toBeTruthy();
-    });
+    expect(screen.getByTestId('confirm-sheet-acknowledge')).toBeTruthy();
+    expect(screen.getByText('settings.account_add.creation_error')).toBeTruthy();
   });
 
   it('scans derived accounts and creates from selected derivation index', async () => {
-    render(<AccountAddPanel onComplete={jest.fn()} onBack={jest.fn()} />);
+    render(
+      <AccountAddPanel onComplete={jest.fn()} onBack={jest.fn()} onResetSalmon={mockResetSalmon} />
+    );
 
     fireEvent.press(screen.getByText('settings.account_add.create_new'));
 
@@ -529,7 +581,9 @@ describe('AccountAddPanel', () => {
 async function reachConfirmWithPrivateKey() {
   mockPrivateKeyImport.hasInput = true;
 
-  render(<AccountAddPanel onComplete={jest.fn()} onBack={jest.fn()} />);
+  render(
+    <AccountAddPanel onComplete={jest.fn()} onBack={jest.fn()} onResetSalmon={mockResetSalmon} />
+  );
 
   fireEvent.press(screen.getByText('settings.account_add.import_private_key'));
   await act(async () => {
@@ -578,7 +632,7 @@ describe('AccountAddPanel expired vault key', () => {
         expect.objectContaining({ privateKey: 'base58-secret-key' })
       );
     });
-    expect(mockAddAccount).toHaveBeenCalledWith({ id: 'imported-1' }, SHEET_PASSWORD, undefined);
+    expect(mockAddAccount).toHaveBeenCalledWith({ id: 'imported-1' }, SHEET_PASSWORD);
   });
 
   it('never writes the vault under a password it has not verified', async () => {
@@ -605,17 +659,157 @@ describe('AccountAddPanel failure notice', () => {
     mockPrivateKeyImport.privateKey = 'base58-secret-key';
     mockAddAccount.mockRejectedValueOnce(new Error('disk on fire'));
 
-    render(<AccountAddPanel onComplete={jest.fn()} onBack={jest.fn()} />);
+    render(
+      <AccountAddPanel onComplete={jest.fn()} onBack={jest.fn()} onResetSalmon={mockResetSalmon} />
+    );
 
     fireEvent.press(screen.getByText('settings.account_add.import_private_key'));
     fireEvent.press(screen.getByText('actions.continue'));
     await waitFor(() => expect(screen.getByDisplayValue('Account 3')).toBeTruthy());
     fireEvent.press(screen.getByText('settings.account_add.confirm'));
+    await failedSaveLeavesWait('general.error');
 
-    await waitFor(() => {
-      expect(screen.getByText('general.error')).toBeTruthy();
-    });
+    expect(screen.getByText('general.error')).toBeTruthy();
     expect(screen.getByText('settings.account_add.creation_error')).toBeTruthy();
+  });
+
+  it('says the wallet is already in the list when the save refuses an imported key as a duplicate', async () => {
+    const { DuplicateAccountError } = jest.requireActual(
+      '@salmon/shared/src/hooks/useAccountsMutationHelpers'
+    );
+    mockPrivateKeyImport.hasInput = true;
+    mockPrivateKeyImport.privateKey = 'base58-secret-key';
+    mockAddAccount.mockRejectedValueOnce(new DuplicateAccountError());
+
+    render(
+      <AccountAddPanel onComplete={jest.fn()} onBack={jest.fn()} onResetSalmon={mockResetSalmon} />
+    );
+
+    fireEvent.press(screen.getByText('settings.account_add.import_private_key'));
+    fireEvent.press(screen.getByText('actions.continue'));
+    await waitFor(() => expect(screen.getByDisplayValue('Account 3')).toBeTruthy());
+    fireEvent.press(screen.getByText('settings.account_add.confirm'));
+    await failedSaveLeavesWait('wallet.import.errors.duplicate');
+
+    expect(screen.getByText('wallet.import.errors.duplicate')).toBeTruthy();
+    expect(screen.getByTestId('confirm-sheet-acknowledge')).toBeTruthy();
+    expect(screen.getByText('general.error')).toBeTruthy();
+    expect(screen.queryByText('settings.account_add.creation_error')).toBeNull();
+  });
+
+  it('says the address is already watched when the save refuses a watched address as a duplicate', async () => {
+    const { DuplicateAccountError } = jest.requireActual(
+      '@salmon/shared/src/hooks/useAccountsMutationHelpers'
+    );
+    mockWatchOnlyImport.hasInput = true;
+    mockWatchOnlyImport.address = 'Watched1111111111111111111111111111';
+    mockValidateWatchOnly.mockReturnValue(true);
+    mockImportWatchOnlyAccount.mockResolvedValue({ account: { id: 'watched-1' } });
+    mockAddAccount.mockRejectedValueOnce(new DuplicateAccountError());
+
+    try {
+      render(
+        <AccountAddPanel
+          onComplete={jest.fn()}
+          onBack={jest.fn()}
+          onResetSalmon={mockResetSalmon}
+        />
+      );
+
+      fireEvent.press(screen.getByText('settings.account_add.import_watch_only'));
+      fireEvent.press(screen.getByTestId('account-add-watch-only-continue-button'));
+      await waitFor(() => expect(screen.getByDisplayValue('Account 3')).toBeTruthy());
+      fireEvent.press(screen.getByText('settings.account_add.confirm'));
+      await failedSaveLeavesWait('wallet.watchOnly.errors.duplicate');
+
+      expect(screen.getByText('wallet.watchOnly.errors.duplicate')).toBeTruthy();
+      expect(screen.getByTestId('confirm-sheet-acknowledge')).toBeTruthy();
+      expect(screen.queryByText('settings.account_add.creation_error')).toBeNull();
+    } finally {
+      mockWatchOnlyImport.hasInput = false;
+      mockWatchOnlyImport.address = null;
+    }
+  });
+});
+
+/**
+ * A save refused because storage read in a way that contradicts the rest
+ * shows one dialog with a way out: close, or the lock screen's two-step reset.
+ */
+describe('AccountAddPanel when the save is refused', () => {
+  const press = (testID: string) => act(async () => fireEvent.press(screen.getByTestId(testID)));
+  const leave = () => act(() => finishClosing());
+
+  /** Presses `testID`; `next` shows only once the pressed sheet has left. */
+  async function pressThenLeave(testID: string, next: string) {
+    await press(testID);
+    expect(screen.queryByText(next)).toBeNull();
+    await leave();
+    expect(screen.getByText(next)).toBeTruthy();
+  }
+
+  async function refuse() {
+    const { VaultReadRefusedError } = jest.requireActual(
+      '@salmon/shared/src/hooks/useAccountsMutationHelpers'
+    );
+    mockPrivateKeyImport.hasInput = true;
+    mockPrivateKeyImport.privateKey = 'base58-secret-key';
+    mockAddAccount.mockRejectedValueOnce(
+      new VaultReadRefusedError('The stored wallet secrets are unreadable')
+    );
+    mockResetSalmon.mockResolvedValue(undefined);
+
+    render(
+      <AccountAddPanel onComplete={jest.fn()} onBack={jest.fn()} onResetSalmon={mockResetSalmon} />
+    );
+    fireEvent.press(screen.getByText('settings.account_add.import_private_key'));
+    fireEvent.press(screen.getByText('actions.continue'));
+    await waitFor(() => expect(screen.getByDisplayValue('Account 3')).toBeTruthy());
+    fireEvent.press(screen.getByText('settings.account_add.confirm'));
+    await failedSaveLeavesWait('lock.vault_refused_title');
+    expect(screen.getByText('lock.vault_refused_title')).toBeTruthy();
+  }
+
+  afterEach(() => {
+    mockPrivateKeyImport.hasInput = false;
+    mockPrivateKeyImport.privateKey = null;
+  });
+
+  it('shows the refusal instead of the creation error', async () => {
+    await refuse();
+    expect(screen.queryByText('settings.account_add.creation_error')).toBeNull();
+    expect(screen.queryByTestId('confirm-sheet-acknowledge')).toBeNull();
+  });
+
+  it('closes on close and erases nothing', async () => {
+    await refuse();
+    await press('vault-refused-close-button');
+    await leave();
+
+    expect(screen.queryByText('lock.vault_refused_title')).toBeNull();
+    expect(mockResetSalmon).not.toHaveBeenCalled();
+  });
+
+  it('resets Salmon after both reset sheets, once', async () => {
+    await refuse();
+    await pressThenLeave('vault-refused-reset-button', 'lock.reset_wallet_title');
+    await pressThenLeave('confirm-dialog-confirm', 'lock.confirm_title');
+    expect(mockResetSalmon).not.toHaveBeenCalled();
+    await press('confirm-dialog-confirm');
+
+    expect(mockResetSalmon).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([1, 2])('erases nothing when the reset is cancelled at step %i', async (step) => {
+    await refuse();
+    await pressThenLeave('vault-refused-reset-button', 'lock.reset_wallet_title');
+    if (step === 2) await pressThenLeave('confirm-dialog-confirm', 'lock.confirm_title');
+    await press('confirm-dialog-cancel');
+    await leave();
+
+    expect(screen.queryByText('lock.reset_wallet_title')).toBeNull();
+    expect(screen.queryByText('lock.confirm_title')).toBeNull();
+    expect(mockResetSalmon).not.toHaveBeenCalled();
   });
 });
 
@@ -625,7 +819,9 @@ describe('AccountAddPanel derive card', () => {
   });
 
   it('offers deriving when the active account has a seed phrase', () => {
-    render(<AccountAddPanel onComplete={() => {}} onBack={() => {}} />);
+    render(
+      <AccountAddPanel onComplete={() => {}} onBack={() => {}} onResetSalmon={mockResetSalmon} />
+    );
 
     expect(screen.getByTestId('account-add-method-derive')).toBeTruthy();
   });
@@ -635,7 +831,9 @@ describe('AccountAddPanel derive card', () => {
     // silently without a mnemonic, so tapping it did nothing at all.
     mockActiveAccount = { secret: { kind: 'privateKey', address: 'Addr111' } };
 
-    render(<AccountAddPanel onComplete={() => {}} onBack={() => {}} />);
+    render(
+      <AccountAddPanel onComplete={() => {}} onBack={() => {}} onResetSalmon={mockResetSalmon} />
+    );
 
     expect(screen.queryByTestId('account-add-method-derive')).toBeNull();
     // The other methods stay: importing is still possible from here.
@@ -645,7 +843,9 @@ describe('AccountAddPanel derive card', () => {
   it('does not offer deriving from a watch-only account either', () => {
     mockActiveAccount = { secret: { kind: 'watchOnly', address: 'Addr222' } };
 
-    render(<AccountAddPanel onComplete={() => {}} onBack={() => {}} />);
+    render(
+      <AccountAddPanel onComplete={() => {}} onBack={() => {}} onResetSalmon={mockResetSalmon} />
+    );
 
     expect(screen.queryByTestId('account-add-method-derive')).toBeNull();
   });

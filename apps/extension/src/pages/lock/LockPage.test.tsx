@@ -60,7 +60,7 @@ vi.mock('../../components', () => ({
   },
 }));
 
-vi.mock('../../utils/sessionKeyCache', () => ({
+vi.mock('../../utils/session-key-cache', () => ({
   clearSessionKey: () => mockClearSessionKey(),
 }));
 

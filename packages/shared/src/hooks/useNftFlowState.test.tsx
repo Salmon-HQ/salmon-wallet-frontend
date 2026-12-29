@@ -35,7 +35,7 @@ vi.mock('../config/explorers', () => ({
 }));
 
 import { useNftFlowState } from './useNftFlowState';
-import type { NftData } from '../utils/nft';
+import type { NftData } from '../types/nft';
 import type { BlockchainAccount } from '../types/blockchain';
 
 const nft = {

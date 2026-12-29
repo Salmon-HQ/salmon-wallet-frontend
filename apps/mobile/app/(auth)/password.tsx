@@ -32,47 +32,50 @@
  * - In RECOVER flow, always show 2 inputs to set new password (seed phrase proves ownership)
  * - Call checkPassword() to validate when showSingleInput is true
  * - If valid, proceed to create account
+ * - A vault stored with no wallet listed is checked against a password the
+ *   user may not know, so the screen offers the lock screen's reset ("Forgot
+ *   my password"): under the single field, and in RECOVER only once that
+ *   vault rejected the password, since its fields ask for a new one
  */
 
 import {
-  ApiError,
-  createAccount,
-  importSeedVaultAccount,
   fontFamilyNative,
+  generateAccountId,
   generateAccountName,
-  getMirrorNetworks,
-  getScanNetworks,
-  getStashItem,
-  PASSWORD_CONSTRAINTS,
+  getRandomAvatar,
   fontScaleCap,
   fontSize,
   lineHeight,
-  removeStashItem,
   s,
   spacing,
-  STASH_KEYS,
   trackOnboardingEvent,
+  VaultReadRefusedError,
   useAccountsContext,
-  validatePassword,
-  getPasswordIssue,
+  useCreateWallet,
+  usePendingPhrase,
   componentSizes,
-  YIELD_TO_PAINT_MS,
   type Semantic,
-  passwordCheckErrorKey,
-  isSeedVaultError,
-  SeedVaultError,
+  useSetupPasswordForm,
 } from '@salmon/shared';
 import { LockIcon } from '../../src/icons';
 import { listSeedVaultAccounts } from '../../src/seed-vault/bridge';
 import {
   getPendingSeedVaultSelection,
   setPendingSeedVaultSelection,
-} from '../../src/seed-vault/pendingSelection';
+} from '../../src/seed-vault/pending-selection';
 import { router, useLocalSearchParams } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Keyboard, Linking, StyleSheet, Text, TextInput, View } from 'react-native';
+import {
+  BackHandler,
+  Keyboard,
+  Linking,
+  StyleSheet,
+  Text,
+  View,
+  type TextInputInstance,
+} from 'react-native';
 import Animated from 'react-native-reanimated';
 import { useWaitPassage } from '../../src/utils/useWaitPassage';
 import { useEnrolmentPassword } from '../../src/contexts/EnrolmentPasswordContext';
@@ -88,14 +91,19 @@ import {
   PasswordStrengthBar,
   PrimaryButton,
   ReservedSlot,
+  ResetConfirm,
   ScreenHeader,
   SecondaryButton,
+  TextButton,
+  VaultRefusedDialog,
 } from '../../src/components';
 
-/** Warning, phrase, confirmation, password. */
+/** Warning, phrase, networks, password. */
 const CREATE_FLOW_STEPS = 4;
-/** Phrase, password. */
-const RECOVER_FLOW_STEPS = 2;
+/** Phrase, networks, password. */
+const RECOVER_FLOW_STEPS = 3;
+/** Seed Vault account, password: Seed Vault asks no network question. */
+const SEED_VAULT_FLOW_STEPS = 2;
 
 // ============================================================================
 // Component
@@ -109,17 +117,44 @@ export default function PasswordScreen() {
   const params = useLocalSearchParams<{ type?: string }>();
   const [state, actions] = useAccountsContext();
   const [mnemonic, setMnemonic] = useState<string | null>(null);
+  // The phrase this screen took from the stash and owes back until a wallet
+  // is saved from it.
+  const owedPhraseRef = useRef<string | null>(null);
+  // Picked on the first submit and kept: a retry saves the same wallet again
+  // instead of adding a second one.
+  const identityRef = useRef<{ id: string; avatar: string } | null>(null);
+  // Only create and recover (the default) come here with a phrase in the
+  // stash; protect and Seed Vault never take or put one back.
+  const usesPhrase = !params.type || params.type === 'create' || params.type === 'recover';
+  const pendingPhrase = usePendingPhrase();
+  const createWallet = useCreateWallet();
 
   useEffect(() => {
+    if (!usesPhrase) return;
     const loadMnemonic = async () => {
-      const stored = await getStashItem<string>(STASH_KEYS.PENDING_MNEMONIC);
+      const stored = await pendingPhrase.read();
       if (stored) {
+        owedPhraseRef.current = stored;
         setMnemonic(stored);
-        await removeStashItem(STASH_KEYS.PENDING_MNEMONIC);
+        await pendingPhrase.clear();
       }
     };
     void loadMnemonic();
-  }, []);
+  }, [usesPhrase, pendingPhrase]);
+
+  // Back from here lands on the network question, whose choice opens a new
+  // password screen that reads the phrase from the stash again. Leaving
+  // without a wallet saved puts it back where this screen found it.
+  useEffect(
+    () => () => {
+      const owed = owedPhraseRef.current;
+      if (!owed) return;
+      pendingPhrase.stash(owed).catch((error) => {
+        console.error('Failed to put the recovery phrase back:', error);
+      });
+    },
+    [pendingPhrase]
+  );
 
   // A Seed Vault wallet (spec 037) arrives instead of a phrase: which seed,
   // which path, which address. Nothing secret — the key stays in Seed Vault.
@@ -140,6 +175,12 @@ export default function PasswordScreen() {
   // In recover flow, user has proven ownership via seed phrase
   // They should always be able to set a new password, regardless of requiredLock
   const isRecoverFlow = flowType === 'recover';
+  const flowSteps =
+    flowType === 'create'
+      ? CREATE_FLOW_STEPS
+      : flowType === 'seed-vault'
+        ? SEED_VAULT_FLOW_STEPS
+        : RECOVER_FLOW_STEPS;
 
   // Only show single input when adding account to existing encrypted wallet
   // (not during recover, and never when protecting: that sets a new password)
@@ -152,34 +193,68 @@ export default function PasswordScreen() {
   // the same removal as removing every wallet, then the welcome screen.
   const { disarm: disarmBiometric } = useBiometric();
   const [removeOpen, setRemoveOpen] = useState(false);
+  const [vaultRefused, setVaultRefused] = useState(false);
+  // Either flow here proves the password against that vault: the single field
+  // asks for it, and recover's new password fails unless it matches.
+  const offerReset = requiredLock && !protect && state.accounts.length === 0;
+  const [passwordRejected, setPasswordRejected] = useState(false);
+  const [resetOpen, setResetOpen] = useState(false);
   const handleRemoveWallet = useCallback(async () => {
     await disarmBiometric();
     await actions.removeAllAccounts();
     router.replace('/(auth)');
   }, [actions, disarmBiometric]);
 
-  // State
-  const [password, setPassword] = useState('');
-  const [confirmPassword, setConfirmPassword] = useState('');
-  const [isLoading, setIsLoading] = useState(false);
-  const [isChecking, setIsChecking] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [wrongPassword, setWrongPassword] = useState(false);
+  const {
+    password,
+    confirmPassword,
+    passwordValidation,
+    isLoading,
+    setIsLoading,
+    isChecking,
+    error,
+    setError,
+    isFormValid,
+    submitDisabled,
+    handlePasswordChange,
+    handleConfirmPasswordChange,
+    begin,
+    passwordError,
+    confirmError,
+    buttonText,
+  } = useSetupPasswordForm({
+    showSingleInput,
+    protect,
+    flowType,
+    canSubmit: hasSecret,
+    checkPassword: actions.checkPassword,
+    t,
+  });
 
   // The passage into the wait: when the wait rises, the form sinks under it.
   // The auth layout owns the ground, so the whole layout may travel; the wait
   // itself owns the beat on its way in.
   const { exiting: waitExiting } = useWaitPassage(isLoading);
 
+  // Android's back during the wait would leave this screen while the wallet
+  // is still being written, and put the phrase back for a second run.
+  useEffect(() => {
+    if (!isLoading) return;
+    const subscription = BackHandler.addEventListener('hardwareBackPress', () => true);
+    return () => subscription.remove();
+  }, [isLoading]);
+
   // Refs
-  const confirmPasswordRef = useRef<TextInput>(null);
+  const confirmPasswordRef = useRef<TextInputInstance>(null);
   /**
    * Where to go once the wait has fully left the screen. Set on success
    * instead of navigating immediately — navigation unmounts the wait, and an
    * unmounted wait is a wave cut mid-crossing. Consumed exactly once by
    * `handleWaitExited`.
    */
-  const pendingRouteRef = useRef<'/(auth)/biometric-setup' | '/(app)/(tabs)' | null>(null);
+  const pendingRouteRef = useRef<
+    '/(auth)/biometric-setup' | '/(auth)/success' | '/(app)/(tabs)' | null
+  >(null);
   const handleWaitExited = useCallback(() => {
     const route = pendingRouteRef.current;
     if (!route) return;
@@ -187,53 +262,11 @@ export default function PasswordScreen() {
     router.replace(route);
   }, []);
 
-  // Password validation
-  const passwordValidation = validatePassword(password);
-  const passwordsMatch = password === confirmPassword && confirmPassword.length > 0;
-
-  /**
-   * Check if form is valid
-   * - For showSingleInput: just need a password to verify
-   * - For new password: need valid password that matches confirmation
-   */
-  const isFormValid = useCallback((): boolean => {
-    if (showSingleInput) {
-      // Just need a password to check
-      return password.length > 0 && hasSecret;
-    }
-    // Need valid password and matching confirmation
-    return passwordValidation.isValid && passwordsMatch && hasSecret;
-  }, [showSingleInput, password, passwordValidation.isValid, passwordsMatch, hasSecret]);
-
   /**
    * Handle back navigation
    */
   const handleBack = useCallback(() => {
     router.back();
-  }, []);
-
-  /**
-   * Handle password change
-   */
-  const handlePasswordChange = useCallback(
-    (text: string) => {
-      setPassword(text);
-      setError(null);
-
-      if (showSingleInput) {
-        // Clear wrong password error when user types
-        setWrongPassword(false);
-      }
-    },
-    [showSingleInput]
-  );
-
-  /**
-   * Handle confirm password change
-   */
-  const handleConfirmPasswordChange = useCallback((text: string) => {
-    setConfirmPassword(text);
-    setError(null);
   }, []);
 
   /**
@@ -247,39 +280,12 @@ export default function PasswordScreen() {
    * Handle form submission - create account and navigate to success
    */
   const handleSubmit = useCallback(async () => {
-    if (!isFormValid() || !hasSecret) return;
+    if (!isFormValid) return;
 
     Keyboard.dismiss();
 
-    // If showSingleInput, first verify the existing password
-    if (showSingleInput) {
-      setIsChecking(true);
-      setError(null);
-
-      try {
-        const isValidPassword = await actions.checkPassword(password);
-
-        if (!isValidPassword) {
-          setWrongPassword(true);
-          setIsChecking(false);
-          return;
-        }
-      } catch (err) {
-        console.error('Failed to check password:', err);
-        setError(t(passwordCheckErrorKey(err, 'wallet.create.invalid_password')));
-        setIsChecking(false);
-        return;
-      }
-
-      setIsChecking(false);
-    }
-
-    // Proceed to create account
-    setIsLoading(true);
-    setError(null);
-
-    // Yield to UI thread so LoadingScreen renders before heavy crypto derivation
-    await new Promise((resolve) => setTimeout(resolve, YIELD_TO_PAINT_MS));
+    // Verifies an existing password when there is one, then raises the wait
+    if (!(await begin())) return;
 
     if (protect) {
       const protectedNow = await actions.protectWallet(password);
@@ -289,6 +295,7 @@ export default function PasswordScreen() {
       return;
     }
 
+    const t0 = Date.now();
     try {
       // Get counter from useAccounts state
       const accountName = generateAccountName(state.counter, t('wallet.name_template'));
@@ -296,140 +303,127 @@ export default function PasswordScreen() {
       // Create account using factory
       // Derives accounts for ALL networks (mainnet + devnet/testnet)
       // This ensures accounts are ready when user enables developer mode later
-      const t0 = Date.now();
       if (seedVault) {
         // Asked of Seed Vault again, so the wallet is only ever an account
         // Seed Vault itself reports for that authorization.
         const listed = await listSeedVaultAccounts(seedVault.authToken);
-        if (
-          !listed.some(
-            (a) => a.derivationPath === seedVault.derivationPath && a.address === seedVault.address
-          )
-        ) {
-          throw new SeedVaultError('failed');
-        }
+        createWallet.confirmSeedVaultListed(listed, seedVault);
       } else if (!mnemonic) {
         throw new Error('No recovery phrase to create the wallet from');
       }
+      identityRef.current ??= { id: generateAccountId(), avatar: getRandomAvatar() };
       const { account } = seedVault
-        ? await importSeedVaultAccount({
+        ? await createWallet.importSeedVault({
+            ...identityRef.current,
             name: accountName,
             ...seedVault,
             networkId: 'solana-mainnet',
           })
-        : await createAccount({
+        : await createWallet.create({
+            ...identityRef.current,
             name: accountName,
             mnemonic: mnemonic!,
-            networkIds: [...(await getScanNetworks()), ...Object.values(await getMirrorNetworks())],
             startIndex: 0,
           });
       console.log(`[perf] recovery: createAccount ${Date.now() - t0}ms`);
 
-      // Add account with password encryption
+      // Add account with password encryption. Created here without the phrase
+      // check: the save marks it, and the first send asks for it.
       const t1 = Date.now();
-      await actions.addAccount(account, password);
-      setPendingSeedVaultSelection(null);
+      await actions.addAccount(account, password, {
+        unconfirmed: flowType === 'create' && !seedVault,
+      });
       console.log(`[perf] recovery: addAccount (encrypt + storage) ${Date.now() - t1}ms`);
+    } catch (err) {
+      console.error('Failed to create account:', err);
+      if (err instanceof VaultReadRefusedError) {
+        setError(null);
+        setVaultRefused(true);
+        setIsLoading(false);
+        return;
+      }
+      if (createWallet.isPasswordRejection(err)) {
+        setPasswordRejected(true);
+      }
+      setError(
+        createWallet.errorMessage(err, t, {
+          seedVault: true,
+          fallback: 'Failed to recover account. Please check your seed phrase and try again.',
+        })
+      );
+      setIsLoading(false);
+      return;
+    }
 
-      // Unlock the wallet so no lock screen appears when navigating to the app.
-      // The derived key is already cached in stash from addAccount, so this is fast.
-      await actions.unlockAccounts(password);
-      console.log(`[perf] recovery: TOTAL ${Date.now() - t0}ms`);
+    // The wallet is saved: the phrase leaves now, and nothing below may report
+    // the save as failed or offer it again.
+    owedPhraseRef.current = null;
+    setMnemonic(null);
+    setPendingSeedVaultSelection(null);
+
+    // Unlock the wallet so no lock screen appears when navigating to the app.
+    // The derived key is already cached in stash from addAccount, so this is
+    // fast. It reports failure by returning false; enrolment is then skipped,
+    // and the flow goes on to success and the consent question.
+    const unlocked = await actions.unlockAccounts(password);
+    console.log(`[perf] recovery: TOTAL ${Date.now() - t0}ms`);
+
+    // Navigate to biometric setup (auto-skips to success if unavailable) —
+    // but not yet. Navigating here unmounts the wait mid-wave: the overlay
+    // used to vanish with the front still crossing, a hard cut on the one
+    // transition that should close the gesture. The route is parked and the
+    // wait is handed its exit instead (`isLoading` flips false below): the
+    // last front leaves the screen, the content sinks with the departing
+    // wave, and `onExited` performs the navigation — the arriving screen then
+    // floats in through the auth layout's FloatRegion, one beat later.
+    // LoadingScreen's own watchdog guarantees `onExited` fires even if the
+    // animation callback is dropped, so the route cannot be stranded.
+    pendingRouteRef.current = unlocked ? '/(auth)/biometric-setup' : '/(auth)/success';
+
+    try {
+      // Parked for the enrolment step: arming biometrics seals this password,
+      // and that screen has no other way to reach it. Held in memory by the
+      // `(auth)` layout, taken and dropped there.
+      if (unlocked) enrolmentPassword?.remember(password);
 
       // Pseudonymous funnel event: a wallet was created or recovered. No seed,
       // address or key material — just which flow completed. The consent prompt
       // comes a couple of steps later, so this defers on-device until it is
       // answered (fires on accept, discarded on decline).
       void trackOnboardingEvent(flowType === 'create' ? 'wallet_created' : 'wallet_recovered');
-
-      // Navigate to biometric setup (auto-skips to success if unavailable) —
-      // but not yet. Navigating here unmounts the wait mid-wave: the overlay
-      // used to vanish with the front still crossing, a hard cut on the one
-      // transition that should close the gesture. The route is parked and the
-      // wait is handed its exit instead (`isLoading` flips false in the
-      // finally below): the last front leaves the screen, the content sinks
-      // with the departing wave, and `onExited` performs the navigation — the
-      // arriving screen then floats in through the auth layout's FloatRegion,
-      // one beat later. LoadingScreen's own watchdog guarantees `onExited`
-      // fires even if the animation callback is dropped, so the route cannot
-      // be stranded.
-      // Parked for the enrolment step: arming biometrics seals this password,
-      // and that screen has no other way to reach it. Held in memory by the
-      // `(auth)` layout, taken and dropped there.
-      enrolmentPassword?.remember(password);
-
-      pendingRouteRef.current = '/(auth)/biometric-setup';
     } catch (err) {
-      console.error('Failed to create account:', err);
-      // Account setup calls the backend, so an unreachable server lands here
-      // too. Blaming the seed phrase for that sends users hunting for a lost
-      // wallet when all they need is a connection.
-      setError(
-        isSeedVaultError(err)
-          ? t(`wallet.seedVault.errors.${err.reason}`)
-          : err instanceof ApiError && err.isNetworkError()
-            ? t('wallet.create.recovery_network_error') ||
-              'Could not reach the server. Check your connection and try again. Your seed phrase is fine.'
-            : t('wallet.create.recovery_error') ||
-              'Failed to recover account. Please check your seed phrase and try again.'
-      );
-    } finally {
-      setIsLoading(false);
+      console.error('A step after the wallet was saved failed:', err);
     }
+    setIsLoading(false);
   }, [
     isFormValid,
-    hasSecret,
+    begin,
+    setError,
+    setIsLoading,
     seedVault,
     mnemonic,
     password,
     actions,
-    showSingleInput,
     protect,
     t,
     state.counter,
     flowType,
     enrolmentPassword,
+    createWallet,
   ]);
 
-  // Error states for inputs
-  const passwordIssue =
-    !showSingleInput && password.length > 0 ? getPasswordIssue(passwordValidation) : null;
-  const showConfirmError =
-    !showSingleInput &&
-    confirmPassword.length > 0 &&
-    !passwordsMatch &&
-    password.length >= PASSWORD_CONSTRAINTS.MIN_LENGTH;
-
-  // Get button text based on flow type and checking state
-  const getButtonText = () => {
-    if (isChecking) {
-      return t('wallet.create.passwordChecking') || 'Checking...';
-    }
-    if (protect) {
-      return t('wallet.protect.button');
-    }
-    if (flowType === 'create') {
-      return t('wallet.create_wallet') || 'CREATE WALLET';
-    }
-    return t('wallet.recover_wallet') || 'RECOVER ACCOUNT';
-  };
-
-  // Password error message
-  const passwordError =
-    passwordIssue === 'too_short'
-      ? t('wallet.create.password_too_short', { min: PASSWORD_CONSTRAINTS.MIN_LENGTH })
-      : passwordIssue === 'too_long'
-        ? t('wallet.create.password_too_long', { max: PASSWORD_CONSTRAINTS.MAX_LENGTH })
-        : passwordIssue === 'too_weak'
-          ? t('wallet.create.password_too_weak')
-          : wrongPassword
-            ? t('wallet.create.invalid_password') || 'Invalid Password'
-            : undefined;
-
-  // Confirm password error message
-  const confirmError = showConfirmError
-    ? t('wallet.create.passwords_dont_match') || 'Passwords do not match'
-    : undefined;
+  const forgotLink = offerReset && (
+    <View style={styles.forgotRow}>
+      <TextButton
+        testID="password-forgot-button"
+        onPress={() => setResetOpen(true)}
+        disabled={isLoading || isChecking}
+        color={semantic.text.primary}
+      >
+        {t('lock.forgot_password')}
+      </TextButton>
+    </View>
+  );
 
   // Loading screen title based on flow
   const loadingTitle = protect
@@ -472,13 +466,14 @@ export default function PasswordScreen() {
               // Protecting has no way back: nothing else opens until the
               // wallet has a password.
               <ScreenHeader
+                testID="password-back"
                 onBack={protect ? undefined : handleBack}
                 stepIndicator={
                   protect
                     ? undefined
                     : {
-                        totalSteps: flowType === 'create' ? CREATE_FLOW_STEPS : RECOVER_FLOW_STEPS,
-                        currentStep: flowType === 'create' ? CREATE_FLOW_STEPS : RECOVER_FLOW_STEPS,
+                        totalSteps: flowSteps,
+                        currentStep: flowSteps,
                       }
                 }
                 backDisabled={isLoading || isChecking}
@@ -534,6 +529,7 @@ export default function PasswordScreen() {
                       }
                     }}
                   />
+                  {showSingleInput && forgotLink}
 
                   {/*
                 Feedback about the field above it, so it sits against that
@@ -570,6 +566,7 @@ export default function PasswordScreen() {
                 <ReservedSlot visible={!!error}>
                   <Text style={styles.generalError}>{error ?? ' '}</Text>
                 </ReservedSlot>
+                {!showSingleInput && passwordRejected && forgotLink}
               </>
             }
             assist={
@@ -604,11 +601,11 @@ export default function PasswordScreen() {
             action={
               <PrimaryButton
                 onPress={handleSubmit}
-                disabled={!isFormValid() || wrongPassword}
+                disabled={submitDisabled}
                 loading={isLoading || isChecking}
                 testID="password-submit-button"
               >
-                {getButtonText()}
+                {buttonText}
               </PrimaryButton>
             }
           />
@@ -627,6 +624,19 @@ export default function PasswordScreen() {
           onConfirm={handleRemoveWallet}
         />
       )}
+
+      {/* A refused save offers the same reset as removing the wallet above. */}
+      <VaultRefusedDialog
+        visible={vaultRefused}
+        onClose={() => setVaultRefused(false)}
+        onReset={handleRemoveWallet}
+      />
+
+      <ResetConfirm
+        visible={resetOpen}
+        onClose={() => setResetOpen(false)}
+        onReset={handleRemoveWallet}
+      />
 
       {/* Loading Screen Overlay */}
       <LoadingScreen
@@ -654,6 +664,10 @@ const stylesFor = (t: Semantic) =>
     inputContainer: {
       width: '100%',
       marginBottom: spacing.lg,
+    },
+    forgotRow: {
+      alignItems: 'center',
+      marginTop: spacing.sm,
     },
     strengthContainer: {
       marginTop: spacing.sm,

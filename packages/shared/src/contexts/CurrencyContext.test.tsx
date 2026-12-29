@@ -2,19 +2,19 @@
  * @vitest-environment jsdom
  */
 
-import { renderHook, waitFor } from '@testing-library/react';
+import { act, renderHook, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import React from 'react';
 
-vi.mock('../api/services/exchangeRates', async () => {
-  const actual = await vi.importActual<typeof import('../api/services/exchangeRates')>(
-    '../api/services/exchangeRates'
+vi.mock('../api/services/exchange-rates', async () => {
+  const actual = await vi.importActual<typeof import('../api/services/exchange-rates')>(
+    '../api/services/exchange-rates'
   );
 
   return { ...actual, getExchangeRates: vi.fn() };
 });
 
-import { getExchangeRates, FALLBACK_RATES } from '../api/services/exchangeRates';
+import { getExchangeRates, FALLBACK_RATES } from '../api/services/exchange-rates';
 import { CurrencyProvider, useCurrencyContext } from './CurrencyContext';
 import { AccountsContext, type AccountsContextValue } from './AccountsContext';
 import {
@@ -72,6 +72,8 @@ describe('CurrencyProvider', () => {
 
   afterEach(() => {
     resetStorage();
+    // The chosen currency is persisted; one test's choice is not the next one's.
+    localStorage.clear();
   });
 
   it('holds the rate fetch through boot and lock, and runs it on unlock', async () => {
@@ -105,9 +107,80 @@ describe('CurrencyProvider', () => {
     mockGetExchangeRates.mockResolvedValue(FALLBACK_RATES);
 
     const { result } = setup({ ready: true, locked: false });
+    await waitFor(() => expect(result.current[0].isLoading).toBe(false));
+    // In US dollars the fallback changes nothing the user sees.
+    expect(result.current[0].isFallback).toBe(false);
 
-    await waitFor(() => expect(result.current[0].isFallback).toBe(true));
-    expect(result.current[0].isLoading).toBe(false);
+    await act(() => result.current[1].changeCurrency('eur'));
+
+    expect(result.current[0].isFallback).toBe(true);
+  });
+
+  it('shows no figure while the first rates are on their way for a currency other than US dollars', async () => {
+    let answer: (rates: ExchangeRates) => void = () => {};
+    mockGetExchangeRates.mockReturnValue(new Promise((resolve) => (answer = resolve)));
+    const { result } = setup({ ready: true, locked: false });
+
+    expect(result.current[0].isPending).toBe(false);
+    expect(result.current[1].formatValue(10)).toBe('$10.00');
+
+    await act(() => result.current[1].changeCurrency('eur'));
+
+    expect(result.current[0].isPending).toBe(true);
+    expect(result.current[1].formatValue(10)).toBe('-');
+    expect(result.current[1].formatChange(10)).toBeNull();
+
+    await act(async () => answer(REAL_RATES));
+
+    expect(result.current[0].isPending).toBe(false);
+    expect(result.current[1].formatValue(10)).not.toBe('-');
+    expect(result.current[1].formatValue(10)).not.toBe('$10.00');
+  });
+
+  it('keeps the rates it holds when a later refresh fails', async () => {
+    // A refresh that cannot reach the backend answers the dollar-only
+    // fallback. Rates a few minutes old are better than none: the user who
+    // chose euros must keep seeing euros.
+    mockGetExchangeRates.mockResolvedValue(REAL_RATES);
+    const { result, advance } = setup({ ready: true, locked: false });
+    await waitFor(() => expect(result.current[0].rates).toEqual(REAL_RATES));
+
+    mockGetExchangeRates.mockResolvedValue(FALLBACK_RATES);
+    advance({ ready: true, locked: true });
+    advance({ ready: true, locked: false });
+    await waitFor(() => expect(mockGetExchangeRates).toHaveBeenCalledTimes(2));
+    await act(async () => {});
+
+    expect(result.current[0].rates).toEqual(REAL_RATES);
+    expect(result.current[0].isFallback).toBe(false);
+  });
+
+  it('shows US dollars, never a dollar figure under another symbol, when the chosen currency has no rate', async () => {
+    // An older backend, or its long-term cache, rates only the original 15.
+    mockGetExchangeRates.mockResolvedValue(REAL_RATES);
+    const { result } = setup({ ready: true, locked: false });
+    await waitFor(() => expect(result.current[0].rates).toEqual(REAL_RATES));
+
+    await act(() => result.current[1].changeCurrency('czk'));
+
+    expect(result.current[0].currency).toBe('czk');
+    expect(result.current[0].isFallback).toBe(true);
+    expect(result.current[1].formatValue(10)).toBe('$10.00');
+    expect(result.current[1].convert(10)).toBe(10);
+  });
+
+  it('converts into the chosen currency when it has a rate', async () => {
+    mockGetExchangeRates.mockResolvedValue({
+      ...REAL_RATES,
+      rates: { usd: 1, eur: 0.92, czk: 22 },
+    } as unknown as ExchangeRates);
+    const { result } = setup({ ready: true, locked: false });
+    await waitFor(() => expect(result.current[0].rates).not.toBeNull());
+
+    await act(() => result.current[1].changeCurrency('czk'));
+
+    expect(result.current[0].isFallback).toBe(false);
+    expect(result.current[1].formatValue(10)).toBe('220.00 Kč');
   });
 
   it('still surfaces an unexpected failure as a console error', async () => {

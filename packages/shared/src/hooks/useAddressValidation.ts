@@ -28,13 +28,13 @@
  */
 
 import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
-import type { BlockchainAccount } from '../types/blockchain';
 import type {
+  BlockchainAccount,
   ValidationResult,
   ValidationState,
   ValidationCallbackResult,
-} from '../types/validation';
-import { VALIDATION_MESSAGES, getValidationState, getMessageType } from '../utils/validation';
+} from '../types';
+import { VALIDATION_MESSAGES, getValidationState, getMessageType } from '../utils';
 
 /**
  * Return type for useAddressValidation hook

@@ -1,7 +1,7 @@
 /**
  * What an MWA approval sheet says about the request, as kit cards — the
  * mobile reading of the extension's approval cards
- * (`packages/ui/src/components/DAppApproval`): who is asking, from which
+ * (the `DApp*ApprovalView` folders of `packages/ui/src/components`): who is asking, from which
  * wallet, and what is signed, each in its own container, never a joined
  * string. `ConfirmSheet` draws it above the message that says what approving
  * does.

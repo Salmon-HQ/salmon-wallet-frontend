@@ -4,7 +4,7 @@
  * @module types/token
  */
 
-import type { BlockchainType } from './blockchain';
+import type { BlockchainType } from '../config';
 
 // ============================================================================
 // Token metadata (from API / token lists)
@@ -105,6 +105,8 @@ export interface CatalogToken {
   chain?: BlockchainType;
   /** Network ID (e.g., 'solana-mainnet') */
   networkId?: string;
+  /** The backend tags it verified; the catalogue also lists community tokens. */
+  verified?: boolean;
 }
 
 export interface UnifiedToken {

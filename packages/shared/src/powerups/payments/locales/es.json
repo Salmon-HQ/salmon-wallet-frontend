@@ -49,6 +49,7 @@
     "status": "Estado",
     "paidBy": "Pagada por",
     "paidAt": "Pagada",
+    "received": "Recibido",
     "copy": "Copiar solicitud",
     "copied": "Copiada",
     "remove": "Eliminar solicitud"
@@ -56,6 +57,7 @@
   "status": {
     "pending": "Esperando el pago",
     "paid": "Pagada",
+    "paidLate": "Pagada después del vencimiento",
     "expired": "Vencida",
     "checkFailed": "No se pudo consultar la red. Se muestra el último estado conocido."
   },

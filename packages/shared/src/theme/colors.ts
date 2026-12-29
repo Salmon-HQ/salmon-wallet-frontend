@@ -3,10 +3,15 @@
  * Works for both React Native (Expo) and Web (WXT+Vite extension)
  */
 
-import type { BlockchainId } from '../types/ui/balance-card';
 import { danger, neutral, salmon, success } from './palette';
 import { chainMarks } from './brand';
 import { scales, surface } from './semantic';
+
+/**
+ * Supported blockchain types for the carousel
+ */
+export type BlockchainId =
+  'solana' | 'solana-devnet' | 'bitcoin' | 'bitcoin-testnet' | 'ethereum' | 'ethereum-sepolia';
 
 export const colors = {
   background: {

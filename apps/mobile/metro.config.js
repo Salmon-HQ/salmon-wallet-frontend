@@ -7,6 +7,14 @@ const monorepoRoot = path.resolve(projectRoot, '../..');
 
 const config = getDefaultConfig(projectRoot);
 
+// Metro watches every workspace package, the extension's build output too.
+// A rebuild of the extension while Metro runs rewrites those folders and
+// stopped Metro with "TreeFS: Failed to make parent directory entry".
+const extensionBuildOutput = new RegExp(
+  `^${path.join(monorepoRoot, 'apps/extension').replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}/(dist|dev|coverage)/.*`
+);
+config.resolver.blockList = [].concat(config.resolver.blockList ?? [], extensionBuildOutput);
+
 // Helper to find a package in node_modules (supports both pnpm hoisted and non-hoisted)
 function findPackage(packageName, subPath = '') {
   // Try hoisted (flat) structure first (node-linker=hoisted)
@@ -75,6 +83,15 @@ config.resolver.resolveRequest = (context, moduleName, platform) => {
   // (exports are disabled above); it is the one Powerups entry, aliased here.
   if (moduleName === '@salmon/shared/powerups') {
     return withPowerupsFlag({ filePath: SHARED_POWERUPS_ENTRY, type: 'sourceFile' });
+  }
+
+  // React Native 0.88 and Expo SDK 58 publish entries only through their
+  // "exports" maps (react-native/asset-registry, @react-native/asset-utils,
+  // expo/dom/global), unresolvable while unstable_enablePackageExports is
+  // disabled above. Exports stay on for these packages alone.
+  if (/^(@?react-native|@?expo|expo-[^/]+)\//.test(moduleName)) {
+    const withExports = { ...context, unstable_enablePackageExports: true };
+    return (originalResolveRequest ?? context.resolveRequest)(withExports, moduleName, platform);
   }
 
   // Fix for rpc-websockets: package only has "browser" and "node" export conditions,

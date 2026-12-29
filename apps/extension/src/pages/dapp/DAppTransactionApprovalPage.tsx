@@ -1,14 +1,15 @@
 import React, { useCallback, useMemo } from 'react';
 import { DAppTransactionApprovalView } from '@salmon/ui';
 import {
-  approveSolanaTransactionRequest,
   getDAppTransactionRequestSummary,
   useDAppMetadata,
+  usePhraseBackup,
+  useSolanaDAppSigner,
   useSolanaTransactionApproval,
   type BlockchainAccount,
   type DAppTransactionRequest,
+  isSignableSolanaAccount,
 } from '@salmon/shared';
-import { isSignableSolanaAccount } from '@salmon/shared/utils/account';
 import { useDAppApproval } from './useDAppApproval';
 
 interface Props {
@@ -53,6 +54,7 @@ export function DAppTransactionApprovalPage({
   onDismiss,
 }: Props): React.ReactElement | null {
   const { metadata } = useDAppMetadata(origin);
+  const { requireBackup } = usePhraseBackup();
   const {
     loading,
     reject: handleReject,
@@ -67,11 +69,12 @@ export function DAppTransactionApprovalPage({
     () => (account && isSignableSolanaAccount(account) ? account : null),
     [account]
   );
-  const { details, feeSol, priorityFeeSol, parsingError, effects, effectsLoading } =
+  const { details, feeSol, priorityFeeSol, batch, parsingError, effects, effectsLoading } =
     useSolanaTransactionApproval({
       account: refused ? null : solanaAccount,
       request,
     });
+  const signer = useSolanaDAppSigner(account);
 
   // The request may name a network; the popup signs and sends on the wallet's
   // active one and never switches on a site's word. A mismatch is surfaced and
@@ -85,26 +88,19 @@ export function DAppTransactionApprovalPage({
     [networkId, requestedNetwork]
   );
 
-  const handleApprove = useCallback(
-    () =>
-      approve(
-        () =>
-          approveSolanaTransactionRequest(
-            account as Parameters<typeof approveSolanaTransactionRequest>[0],
-            request
-          ),
-        {
-          guardError: networkMismatch
-            ? `Network mismatch: the request targets ${networkMismatch.requested} but the wallet is on ${networkMismatch.active}`
-            : !account || !isSignableSolanaAccount(account)
-              ? 'Solana account not available'
-              : null,
-          failureError: 'Transaction approval failed',
-          event: 'dapp_transaction_signed',
-        }
-      ),
-    [account, approve, networkMismatch, request]
-  );
+  const handleApprove = useCallback(async () => {
+    // A new wallet's first transaction waits on the phrase check (DEV-208).
+    if (!(await requireBackup())) return;
+    return approve(() => signer.signTransactionRequest(request), {
+      guardError: networkMismatch
+        ? `Network mismatch: the request targets ${networkMismatch.requested} but the wallet is on ${networkMismatch.active}`
+        : !account || !isSignableSolanaAccount(account)
+          ? 'Solana account not available'
+          : null,
+      failureError: 'Transaction approval failed',
+      event: 'dapp_transaction_signed',
+    });
+  }, [account, approve, networkMismatch, request, requireBackup, signer]);
 
   if (refused) return null;
 
@@ -125,6 +121,7 @@ export function DAppTransactionApprovalPage({
       feePayer={details?.feePayer ?? null}
       recentBlockhash={details?.recentBlockhash ?? null}
       transactionCount={details?.transactionCount ?? 1}
+      batch={batch}
       parsingError={parsingError}
       networkMismatch={networkMismatch}
       disabled={!account || !networkId}

@@ -12,5 +12,5 @@ Claude-specific wiring only:
 
 For additional context about technologies to be used, project structure,
 shell commands, and other important information, read the current plan
-at `specs/042-analytics-v2/plan.md`.
+at `specs/047-feature-contracts/plan.md`.
 <!-- SPECKIT END -->

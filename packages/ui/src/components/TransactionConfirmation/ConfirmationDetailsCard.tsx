@@ -16,13 +16,17 @@ import { KeyValueRow } from '../KeyValueRow';
 import { PendingValue } from '../PendingValue';
 import type { ConfirmationDetailsCardProps, ConfirmationRow } from './types';
 
-function DetailRow({ label, value, pending = false }: ConfirmationRow) {
+function DetailRow({ label, value, pending = false, stacked }: ConfirmationRow) {
   return (
     <KeyValueRow
       label={label}
+      layout={stacked ? 'stacked' : 'inline'}
       value={
         <PendingValue pending={pending}>
-          <span>{value}</span>
+          {/* The kit styles only a plain string; a sentence set under its label keeps its line breaks. */}
+          <span style={stacked ? { whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' } : undefined}>
+            {value}
+          </span>
         </PendingValue>
       }
     />

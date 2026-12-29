@@ -20,7 +20,7 @@ import React from 'react';
 import { motionDuration, motionEasing, motionMs, opacity } from '@salmon/shared';
 
 import { useReducedMotion } from '../../motion/useReducedMotion';
-import { injectKeyframes } from '../../utils/injectKeyframes';
+import { injectKeyframes } from '../../utils/inject-keyframes';
 import type { PendingValueProps } from './types';
 
 const BREATHE = 'sw-pending-value-breathe';

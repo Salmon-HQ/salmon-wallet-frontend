@@ -10,7 +10,7 @@
  */
 
 import { apiClient } from '../client';
-import type { NetworkCatalogEntry } from '../../types/blockchain';
+import type { NetworkCatalogEntry } from '../../types';
 
 // ============================================================================
 // Cache

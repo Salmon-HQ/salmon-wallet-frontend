@@ -14,6 +14,7 @@
 import { ZxcvbnFactory } from '@zxcvbn-ts/core';
 import * as zxcvbnCommon from '@zxcvbn-ts/language-common';
 import * as zxcvbnEn from '@zxcvbn-ts/language-en';
+import type { PasswordStrength } from '../types';
 
 // ============================================================================
 // Constants
@@ -33,7 +34,7 @@ export const PASSWORD_CONSTRAINTS = {
 // Types
 // ============================================================================
 
-export type PasswordStrength = 'weak' | 'medium' | 'strong';
+export type { PasswordStrength };
 
 export interface PasswordValidation {
   /** Whether the password meets the enforced policy (length + guessability). */

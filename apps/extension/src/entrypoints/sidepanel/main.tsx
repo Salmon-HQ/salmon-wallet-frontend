@@ -10,17 +10,9 @@ import '../../assets/fonts.css';
 // Initialize i18n configuration - must be imported before App
 import '../../i18n/config';
 
-// Initialize storage and stash for extension platform
-import { initStorage, initStash, setApiPlatform } from '@salmon/shared';
-import { startExtensionAnalytics } from '../../analytics';
+import { startExtensionRuntime } from '../../start';
 
-initStorage({ platform: 'extension' });
-initStash('extension');
-
-// The backend's availability gate reads the platform on every request (spec 018).
-setApiPlatform('extension');
-// Anonymous, opt-in usage analytics (no events until the user opts in).
-startExtensionAnalytics();
+startExtensionRuntime();
 
 // Wait for the viewport to have dimensions before importing App.
 // The side panel may not be sized yet at script execution time, and

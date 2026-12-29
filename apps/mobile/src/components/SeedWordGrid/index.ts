@@ -1,0 +1,1 @@
+export { SeedWordGrid } from './SeedWordGrid';

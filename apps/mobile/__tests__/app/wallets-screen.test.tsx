@@ -110,8 +110,7 @@ jest.mock('react-i18next', () => {
 // modules) internally import `useBalance`, `useUserConfig` and
 // `useWalletTotals` by relative path — those three are mocked here at their
 // own file path, the same treatment `utils/account` gets, because their real
-// implementations reach `@solana/kit` / `@tanstack/react-query` machinery
-// jest-expo will not transform. Jest's module registry keys mocks by
+// implementations need a query client and a network. Jest's module registry keys mocks by
 // resolved path, so this intercepts them regardless of how a caller spells
 // the relative import.
 jest.mock('../../../../packages/shared/src/hooks/useBalance', () => ({
@@ -121,17 +120,22 @@ const mockExcluded: string[] = [];
 jest.mock('../../../../packages/shared/src/hooks/useUserConfig', () => ({
   useUserConfig: () => ({ excludedFromTotal: mockExcluded, setIncludedInTotal: jest.fn() }),
 }));
+jest.mock('../../../../packages/shared/src/hooks/useTotalNote', () => ({
+  useTotalNote: () => undefined,
+}));
 jest.mock('../../../../packages/shared/src/hooks/useWalletTotals', () => ({
-  useWalletTotals: () => ({ totals: { w1: 10, w2: 5, w3: 3 } }),
+  useWalletTotals: () => ({
+    totals: { w1: 10, w2: 5, w3: 3 },
+    unpriced: [],
+    withoutPrices: [],
+  }),
   sumIncludedTotals: () => 18,
 }));
 
 jest.mock('@salmon/shared', () => {
-  // `account-secret` is pure type-level work, so the real predicates can run;
-  // `utils/account` cannot be required here (it reaches @solana/kit, which
-  // jest-expo will not transform), so its one helper is stood in for.
+  // `account-secret` is pure type-level work, so the real predicates run.
   const actualSecret = jest.requireActual('../../../../packages/shared/src/utils/account-secret');
-  return {
+  return require('../../test-utils/sharedWith').sharedWith({
     ...jest.requireActual('../../test-utils/themeTokens'),
     // Developer mode lives in shared now; the screen reads it through the barrel.
     useUnverifiedTokens: () => false,
@@ -141,7 +145,7 @@ jest.mock('@salmon/shared', () => {
     // hook runs here, it is a leaf with no platform reach.
     ...jest.requireActual('../../../../packages/shared/src/hooks/useDerivedFindRows'),
     // The card order is real: parent, then its derived wallets, is what this suite reads.
-    ...jest.requireActual('../../../../packages/shared/src/utils/walletCards'),
+    ...jest.requireActual('../../../../packages/shared/src/utils/wallet-cards'),
     // The screen's own aggregation and per-card derived logic — real, composed
     // on top of the three hooks mocked above.
     ...jest.requireActual('../../../../packages/shared/src/hooks/useWalletsScreen'),
@@ -157,13 +161,14 @@ jest.mock('@salmon/shared', () => {
       mockAccountState,
       { changeAccount: mockChangeAccount, changePathIndex: mockChangePathIndex },
     ],
+    useTotalNote: () => undefined,
     useCurrencyContext: () => [
       {},
       { formatValue: (value: number | undefined) => `$${value ?? 0}` },
     ],
     ContentLoader: () => null,
     Rect: () => null,
-  };
+  });
 });
 
 // The sheet has its own suite; what this one reads is the wiring — that the

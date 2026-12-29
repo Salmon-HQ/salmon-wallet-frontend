@@ -27,6 +27,21 @@
 # CI/CD and deploy configuration.
 /.github/  @Luquish
 
+# What coding agents obey: instructions, skills, agent definitions and the git
+# hooks. A change here changes how every later change is written, so it is
+# reviewed like code that runs.
+AGENTS.md     @Luquish
+CLAUDE.md     @Luquish
+/.claude/     @Luquish
+/.githooks/   @Luquish
+/docs/REVIEW-CRITERIA.md     @Luquish
+/docs/ARCHITECTURE-RULES.md  @Luquish
+
+# The structure rules every change is judged by: a change here changes what
+# the architecture check accepts, so a maintainer reads it.
+/architecture.yaml               @Luquish
+/scripts/check-architecture.mjs  @Luquish
+
 # Security-sensitive paths — these areas can lose user funds if broken.
 # Key material, seed encryption, persistence.
 /packages/shared/src/crypto/   @Luquish

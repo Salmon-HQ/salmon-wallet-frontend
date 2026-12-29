@@ -45,7 +45,7 @@ import {
 
 import { useSemantic } from '../../theme/ThemeProvider';
 import { useReducedMotion } from '../../motion';
-import { injectKeyframes } from '../../utils/injectKeyframes';
+import { injectKeyframes } from '../../utils/inject-keyframes';
 import { ShimmerRect } from '../ShimmerRect';
 import { UnderlineTabs } from '../UnderlineTabs';
 import type { PriceChartProps } from './types';

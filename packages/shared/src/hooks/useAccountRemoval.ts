@@ -15,9 +15,9 @@
  */
 import { useCallback, useEffect, useState } from 'react';
 
-import { useAccountsContext } from '../contexts/AccountsContext';
-import { EncryptionMaterialMissingError, isVaultKeyCached } from '../crypto/encrypt-mnemonics';
-import type { Account } from '../types/account';
+import { useAccountsContext } from '../contexts';
+import { EncryptionMaterialMissingError, isVaultKeyCached } from '../crypto';
+import type { Account } from '../types';
 
 export interface UseAccountRemovalResult {
   /** Whether the confirmation must ask for the password before removing. */

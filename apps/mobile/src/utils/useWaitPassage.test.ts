@@ -1,7 +1,7 @@
 /**
  * The passage's contract: it is `useWaitExit` plus the verb's two halves,
  * with the standard beat on the entering side — and nothing of its own. No
- * new timing lives here; a number changing in `sinkAndFloat` must show up
+ * new timing lives here; a number changing in `sink-and-float` must show up
  * through this hook unchanged.
  */
 import { act, renderHook } from '@testing-library/react-native';
@@ -20,12 +20,14 @@ jest.mock('react-native-reanimated', () => ({
 // does not transform. The passage needs the real motion vocabulary and the
 // real wait-exit hook — a fake of either would let this test pass while the
 // composition drifted.
-jest.mock('@salmon/shared', () => ({
-  ...jest.requireActual('@salmon/shared/src/theme/durations'),
-  ...jest.requireActual('@salmon/shared/src/hooks/useWaitExit'),
-}));
+jest.mock('@salmon/shared', () =>
+  require('../../test-utils/sharedWith').sharedWith({
+    ...jest.requireActual('@salmon/shared/src/theme/durations'),
+    ...jest.requireActual('@salmon/shared/src/hooks/useWaitExit'),
+  })
+);
 
-import { FLOAT_DELAY_MS, SINK_OUT_MS } from './sinkAndFloat';
+import { FLOAT_DELAY_MS, SINK_OUT_MS } from './sink-and-float';
 import { useWaitPassage } from './useWaitPassage';
 
 type StubTiming = { toValue: number; config: { duration: number }; delayMs?: number };

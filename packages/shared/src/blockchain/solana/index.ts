@@ -1,10 +1,10 @@
 // Solana Account
-export { SolanaAccount } from './SolanaAccount';
-export type { SolanaAccountOptions, SolanaBalance, SolanaSigningKey } from './SolanaAccount';
-export { SolanaReadAccount } from './SolanaReadAccount';
-export type { SolanaReadAccountOptions } from './SolanaReadAccount';
-export { WatchOnlySolanaAccount } from './WatchOnlySolanaAccount';
-export type { WatchOnlySolanaAccountOptions } from './WatchOnlySolanaAccount';
+export { SolanaAccount } from './solana-account';
+export type { SolanaAccountOptions, SolanaBalance, SolanaSigningKey } from './solana-account';
+export { SolanaReadAccount } from './solana-read-account';
+export type { SolanaReadAccountOptions } from './solana-read-account';
+export { WatchOnlySolanaAccount } from './watch-only-solana-account';
+export type { WatchOnlySolanaAccountOptions } from './watch-only-solana-account';
 
 // Factory functions and utilities
 export {
@@ -37,6 +37,28 @@ export type {
   TransferRequestParseReason,
   TransferRequestParseResult,
 } from './transfer-request';
+// Solana Pay transaction requests (a merchant builds the transaction, spec 043)
+export {
+  TransactionRequestError,
+  fetchMerchantDetails,
+  fetchMerchantTransaction,
+  parseTransactionRequestLink,
+  setMerchantFetch,
+  SOLANA_PAY_ERROR_KEY,
+} from './transaction-request';
+export type {
+  TransactionRequestLink,
+  TransactionRequestLinkResult,
+  TransactionRequestRefusal,
+  MerchantDetails,
+  MerchantTransactionResponse,
+} from './transaction-request';
+export {
+  assertReceivedTransactionSignable,
+  opensWithAdvanceNonce,
+  prepareMerchantTransaction,
+} from './transaction-request-checks';
+export type { PreparedMerchantTransaction } from './transaction-request-checks';
 export { findTransferRequestSettlement } from './transfer-request-settlement';
 export type {
   TransferRequestSettlement,
@@ -91,12 +113,6 @@ export {
 
 // Transaction history functions
 export {
-  getPreparedSolanaTransactions,
-  signAndSendPreparedSolanaTransactions,
-} from './prepared-transactions';
-export type { SignAndSendPreparedSolanaTransactionsOptions } from './prepared-transactions';
-
-export {
   getRecentTransactions,
   isTransferTransaction,
   isNftTransaction,
@@ -143,8 +159,20 @@ export {
 } from './offchain-message';
 export type { SignedOffchainMessage } from './offchain-message';
 
+// A compiled transaction message as a dApp sends it
+export {
+  buildTransactionFromEncodedMessage,
+  emptySignatureMap,
+  isTransactionLookalike,
+  serializeSignedTransactionFromApproval,
+  TransactionLookalikeMessageError,
+  UnsupportedTransactionVersionError,
+} from './compiled-message';
+export type { ParsedSolanaTransaction } from './compiled-message';
+
 // Sign-In-With-Solana (`solana:signIn`)
 export {
+  assertSiwsTextBoundToOrigin,
   buildSiwsMessageText,
   getSiwsDomain,
   prepareSignInMessage,
@@ -165,6 +193,7 @@ export {
   decodeAccountState,
   deriveEffects,
   previewTransactionEffects,
+  readTransactionReach,
 } from './simulation';
 export type {
   AccountState,
@@ -179,8 +208,10 @@ export type {
   ResolveSymbolFn,
   SolChange,
   TokenAccountState,
+  BatchItemReading,
   TokenChange,
   TransactionEffects,
+  TransactionReach,
   TransactionWouldFail,
   UndeterminedEffects,
   UndeterminedReason,
@@ -210,3 +241,4 @@ export {
   type SeedVaultFailure,
   type SeedVaultRegistration,
 } from './seed-vault-signer';
+export { confirmSolanaSignature, sendExpectingOutcome, SolanaOutcomeUnknownError } from './confirm';

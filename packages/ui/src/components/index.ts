@@ -6,8 +6,12 @@
  */
 
 // Button components - Primary, Secondary, and Text action buttons
-export { PrimaryButton, SecondaryButton, TextButton } from './Button';
-export type { PrimaryButtonProps, SecondaryButtonProps, TextButtonProps } from './Button';
+export { PrimaryButton } from './PrimaryButton';
+export { SecondaryButton } from './SecondaryButton';
+export { TextButton } from './TextButton';
+export type { PrimaryButtonProps } from './PrimaryButton';
+export type { SecondaryButtonProps } from './SecondaryButton';
+export type { TextButtonProps } from './TextButton';
 
 // The blockchain marks — brand assets, hand-drawn on both platforms
 export { SolanaSvgIcon, BitcoinSvgIcon, EthereumSvgIcon } from './Icon';
@@ -18,7 +22,7 @@ export { WalletHeader } from './WalletHeader';
 export type { WalletHeaderProps } from './WalletHeader';
 
 // TokenList - Token list display components
-export { TokenList, TokenListItem, TokenListSkeleton } from './TokenList';
+export { TokenList, TokenListFoldRow, TokenListItem, TokenListSkeleton } from './TokenList';
 export { BlockList } from './BlockList';
 export type { BlockListProps } from './BlockList';
 export { StakeAccountsPage } from './StakeAccountsPage';
@@ -26,7 +30,12 @@ export type { StakeAccountsPageProps } from './StakeAccountsPage';
 // TokenLogo - a token's mark, the same one the list, the picker, the detail and the receipt draw
 export { TokenLogo } from './TokenLogo';
 export type { TokenLogoProps } from './TokenLogo';
-export type { TokenListItemProps, TokenListProps, TokenListSkeletonProps } from './TokenList';
+export type {
+  TokenListFoldRowProps,
+  TokenListItemProps,
+  TokenListProps,
+  TokenListSkeletonProps,
+} from './TokenList';
 
 // LoadingScreen - Animated loading overlay
 export { LoadingScreen } from './LoadingScreen';
@@ -224,64 +233,71 @@ export {
   ConfirmationDetailsCard,
   ConfirmationExchange,
   ConfirmationHost,
+  RequesterRow,
   TransactionConfirmation,
 } from './TransactionConfirmation';
+
+// SolanaPayRequestSheet - the merchant a Solana Pay link names, while the payment is prepared (spec 043)
+export { SolanaPayRequest, SolanaPayRequestSheet } from './SolanaPayRequestSheet';
+export type { SolanaPayRequestProps, SolanaPayRequestSheetProps } from './SolanaPayRequestSheet';
 export type {
   ConfirmationButtonsProps,
   ConfirmationDetailsCardProps,
   ConfirmationExchangeProps,
   ConfirmationRow,
   ProposalDisplay,
+  RequesterRowProps,
   TransactionConfirmationProps,
 } from './TransactionConfirmation';
 
-// DAppApproval - Shared approval views for web and extension
-export {
-  DAppConnectApprovalView,
-  DAppSignInApprovalView,
-  DAppSignMessageApprovalView,
-  DAppTransactionApprovalView,
-} from './DAppApproval';
-export type {
-  DAppConnectApprovalViewProps,
-  DAppSignInApprovalViewProps,
-  DAppSignMessageApprovalViewProps,
-  DAppTransactionApprovalViewProps,
-} from './DAppApproval';
+// The dApp approval views, for the extension
+export { DAppConnectApprovalView } from './DAppConnectApprovalView';
+export type { DAppConnectApprovalViewProps } from './DAppConnectApprovalView';
+export { DAppSignInApprovalView } from './DAppSignInApprovalView';
+export type { DAppSignInApprovalViewProps } from './DAppSignInApprovalView';
+export { DAppSignMessageApprovalView } from './DAppSignMessageApprovalView';
+export type { DAppSignMessageApprovalViewProps } from './DAppSignMessageApprovalView';
+export { DAppTransactionApprovalView } from './DAppTransactionApprovalView';
+export type { DAppTransactionApprovalViewProps } from './DAppTransactionApprovalView';
 
 // HoldToApproveButton - generic press-and-hold confirm control
 export { HoldToApproveButton } from './HoldToApproveButton';
 export type { HoldToApproveButtonProps } from './HoldToApproveButton';
 
-// AuthFlow - the onboarding screens, on the slot grid
-export {
-  AnalyticsConsentPage,
-  CreateWalletPage,
-  PasswordPage,
-  RecoverWalletPage,
-  SelectOptionsPage,
-  SuccessPage,
-} from './AuthFlow';
-export type {
-  AnalyticsConsentPageProps,
-  CreateWalletPageProps,
-  PasswordPageProps,
-  RecoverWalletPageProps,
-  SelectOptionsPageProps,
-  SuccessPageProps,
-} from './AuthFlow';
+// The onboarding screens, on the slot grid
+export { AnalyticsConsentPage } from './AnalyticsConsentPage';
+export type { AnalyticsConsentPageProps } from './AnalyticsConsentPage';
+export { CreateWalletPage } from './CreateWalletPage';
+export type { CreateWalletPageProps } from './CreateWalletPage';
+export { NetworkChoicePage } from './NetworkChoicePage';
+export type { NetworkChoicePageProps } from './NetworkChoicePage';
+export { PasswordPage } from './PasswordPage';
+export type { PasswordPageProps } from './PasswordPage';
+export { RecoverWalletPage } from './RecoverWalletPage';
+export type { RecoverWalletPageProps } from './RecoverWalletPage';
+export { SelectOptionsPage } from './SelectOptionsPage';
+export type { SelectOptionsPageProps } from './SelectOptionsPage';
+export { SuccessPage } from './SuccessPage';
+export type { SuccessPageProps } from './SuccessPage';
 
 // ConfirmDialog - the confirmation sheet for destructive actions (mobile's ConfirmSheet)
 export { ConfirmDialog } from './ConfirmDialog';
 export type { ConfirmDialogProps } from './ConfirmDialog';
+
+// VaultRefusedDialog - a refused save, with the lock screen's reset as the way out
+export { VaultRefusedDialog } from './ResetConfirm';
 
 // TextInput - a Card holding an input, the settings screens' plain field
 export { TextInput } from './TextInput';
 export type { TextInputProps } from './TextInput';
 
 // SeedPhrase - Seed word display grid and validation input
-export { SeedPhraseEntry, SeedWordGrid, SeedWordInput } from './SeedPhrase';
-export type { SeedPhraseEntryProps, SeedWordGridProps, SeedWordInputProps } from './SeedPhrase';
+export { SeedPhraseEntry } from './SeedPhraseEntry';
+export type { SeedPhraseEntryProps } from './SeedPhraseEntry';
+export { SeedWordGrid } from './SeedWordGrid';
+export type { SeedWordGridProps } from './SeedWordGrid';
+export { SeedWordInput } from './SeedWordInput';
+export type { SeedWordInputProps } from './SeedWordInput';
 
 // ExplorerSelector - Block explorer selection for settings
 export { ExplorerSelector } from './ExplorerSelector';
@@ -342,6 +358,10 @@ export type { SecurityPanelProps } from './SecurityPanel';
 // BackupPanel - Seed phrase reveal and copy
 export { BackupPanel } from './BackupPanel';
 export type { BackupPanelProps } from './BackupPanel';
+
+// PhraseBackupSheet - the recovery-phrase check (DEV-208)
+export { PhraseBackupSheet } from './PhraseBackupSheet';
+export type { PhraseBackupSheetProps } from './PhraseBackupSheet';
 
 // PrivateKeyPanel - Private key reveal per network
 export { PrivateKeyPanel } from './PrivateKeyPanel';

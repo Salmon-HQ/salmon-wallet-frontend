@@ -1,5 +1,5 @@
-import type { Semantic } from '../../theme/semantic';
-import { fontSize } from '../../theme/typography';
+import type { Semantic } from '../../theme';
+import { fontSize } from '../../theme';
 import type { PillPropsBase } from './pill';
 import type { Testable } from './testable';
 

@@ -1,25 +1,16 @@
 // URL utilities
 export { normalizeIpfsUrl, DEAD_DOMAINS, getExplorerUrl, getSolscanUrl, formatOrigin } from './url';
 // Store update gate: is the installed app older than the published minimum?
-export { isUpdateRequired, isBelowVersion, parseVersion, readMinimumVersion } from './storeRelease';
-export type { StorePlatform } from './storeRelease';
 export {
-  approveSolanaSignIn,
-  approveSolanaSignMessage,
-  approveSolanaSignOffchainMessage,
-  approveSolanaTransactionRequest,
-  buildTransactionFromEncodedMessage,
-  decodeDAppMessage,
-  getDAppTransactionRequestSummary,
-  isTransactionLookalike,
-  loadSolanaTransactionApprovalDetails,
-  parseOffchainMessageForApproval,
-  previewSolanaApprovalEffects,
-  serializeSignedTransactionFromApproval,
-  TransactionLookalikeMessageError,
-  UnsupportedTransactionVersionError,
-} from './dapp-approval';
-export type { SolanaTransactionApprovalDetails } from './dapp-approval';
+  isUpdateRequired,
+  isBelowVersion,
+  parseVersion,
+  readMinimumVersion,
+} from './store-release';
+export type { StorePlatform } from './store-release';
+export { decodeDAppMessage, getDAppTransactionRequestSummary } from './dapp-message';
+export { withVaultWriteLock } from './vault-write-lock';
+export type { DecodedDAppMessage } from './dapp-message';
 export {
   encodeMwaAuthToken,
   isMwaAuthorizationValid,
@@ -33,14 +24,11 @@ export {
   mwaNetworkSwitch,
   mwaPrecheck,
   newMwaAuthToken,
-  toSignAllTransactionsRequest,
-  toSignAndSendRequest,
-  withSignature,
+  isInsecureOrigin,
 } from './mwa';
-export type { MwaFailReason, MwaPrecheck, MwaSendOptions } from './mwa';
-export { mwaSignAndSend, mwaSignIn, mwaSignMessages, mwaSignTransactions } from './mwa-sign';
-export type { MwaSignInResult } from './mwa-sign';
+export type { MwaFailReason, MwaPrecheck } from './mwa';
 export {
+  batchItemReadingText,
   dappTransactionDisplay,
   dappTransactionGate,
   formatSigningAccount,
@@ -62,15 +50,12 @@ export {
   isEthereumAccount,
   generateAccountId,
   generateAccountName,
-  createBlockchainAccountForNetwork,
-  createBlockchainAccountFromPrivateKey,
-  createBlockchainAccountForWatchOnly,
-  createBlockchainAccountForSeedVault,
   collectSolanaAddresses,
   buildNetworkListFromAccount,
   getAccountKeysForNetwork,
   getAccountAddress,
   getActiveSolanaApprovalAccount,
+  mainnetReceiveAddresses,
 } from './account';
 
 // Active selection — the network and slot a wallet can be read on
@@ -91,8 +76,13 @@ export {
   isWatchOnlyAccount,
   seedVaultAccessToRelease,
   isSeedVaultAccount,
+  sealAccountSecret,
 } from './account-secret';
 export type { StoredSecret, SecretVault } from './account-secret';
+
+// Recovery-phrase check
+export { buildPhraseQuiz, PHRASE_QUIZ_OPTIONS, PHRASE_QUIZ_QUESTIONS } from './phrase-quiz';
+export type { PhraseQuizQuestion } from './phrase-quiz';
 
 // Native-fee requirements
 export {
@@ -114,7 +104,7 @@ export {
 } from './avatar';
 
 // Address utilities
-export { chunkAddress, getShortAddress, truncateHash } from './address';
+export { chunkAddress, getShortAddress, truncateHash, truncatedAddress } from './address';
 export { classifyTransactionError, describeTransactionError } from './transaction-errors';
 export type { TransactionFailure } from './transaction-errors';
 export { sendFailureReport } from './send-failure-report';
@@ -132,18 +122,7 @@ export { SECRET_CLIPBOARD_CLEAR_MS, createSecretClipboard } from './secret-clipb
 export type { SecretClipboard, SecretClipboardPlatform } from './secret-clipboard';
 
 // Responsive scaling utilities
-export {
-  DESIGN_WIDTH,
-  DESIGN_HEIGHT,
-  scale,
-  s,
-  verticalScale,
-  vs,
-  moderateScale,
-  ms,
-  moderateVerticalScale,
-  mvs,
-} from './scaling';
+export { DESIGN_WIDTH, DESIGN_HEIGHT, s, vs, ms, mvs } from './scaling';
 
 // Formatting utilities
 export {
@@ -186,6 +165,7 @@ export {
   // Price performance
   isPositivePerformance,
 } from './formatting';
+export { tokenRowDisplay } from './token-row-display';
 
 // Decimal & unit conversion utilities
 export {
@@ -205,6 +185,11 @@ export {
   // BTC conversions
   btcToSatoshis,
   satoshisToBtc,
+  toBaseUnits,
+  fromBaseUnits,
+  resolveUiAmount,
+  parseDecimal,
+  shiftDecimal,
 } from './decimals';
 
 // Token utilities
@@ -247,7 +232,8 @@ export {
   formatFiatChange,
   formatFiatPrecise,
   formatFiatIntl,
-} from './currencyFormatting';
+  roundToCurrency,
+} from './currency-formatting';
 
 // Date utilities
 export {
@@ -293,6 +279,7 @@ export {
   getChainSelectorTrigger,
   getChainSelectorOptions,
   getChainSelectorTabs,
+  isNetworkChosen,
 } from './network';
 export type {
   VisibleNetworkIdsParams,
@@ -313,7 +300,7 @@ export {
 } from './transactions';
 
 // Content loader (platform-split: native uses react-content-loader/native, web uses SVG)
-export { ContentLoader, Rect, Circle } from './ContentLoader';
+export { ContentLoader, Rect, Circle } from './content-loader';
 
 // NFT utilities
 export {
@@ -342,37 +329,19 @@ export {
 export type { UnlockPenalty } from './unlock-throttle';
 
 // Legacy migration (v2 -> v3)
-export { migrateLegacyWallets } from './legacy-migration';
-export type { MigrationDeps, MigrationResult } from './legacy-migration';
 
 // Price constants & helpers
 export { BLOCKCHAIN_TO_COINGECKO, PERIOD_TO_DAYS, coinInfoToMarketData } from './price-constants';
 
 // Legacy local blockchain config helpers.
 // Backend `/v1/networks` is the runtime source of truth for enablement.
-export { ENABLED_BLOCKCHAINS, isBlockchainEnabled } from '../config/blockchains';
+export { ENABLED_BLOCKCHAINS, isBlockchainEnabled } from '../config';
 
-// Derived-accounts scanning utilities (shared between mobile and extension)
-export {
-  // Constants
-  GAP_LIMIT,
-  NETWORK_DISPLAY,
-  // Types
-  type NetworkDisplayInfo,
-  type DerivedAccountInfo,
-  type ScanDerivedAccountsResult,
-  // Functions
-  getAccountFunds,
-  getScanNetworks,
-  getMirrorNetworks,
-  getScanNetworksWithMirrors,
-  ensureMirrorNetworks,
-  formatDerivedAccountBalance,
-  scanDerivedAccounts,
-} from './derived-accounts';
-export { ACTIVITY_FILTER_KEYS, GROUP_LABEL_KEYS, groupByDay, matchesFilter } from './activityRows';
-export { balanceCues } from './balanceCues';
-export type { BalanceCue, BalanceCues } from './balanceCues';
+export { NETWORK_DISPLAY, readNetworkId, type NetworkDisplayInfo } from './network-display';
+
+export { ACTIVITY_FILTER_KEYS, GROUP_LABEL_KEYS, groupByDay, matchesFilter } from './activity-rows';
+export { balanceCues } from './balance-cues';
+export type { BalanceCue, BalanceCues } from './balance-cues';
 export {
   CONFIRMATION_CONFIG,
   CONFIRMATION_LABEL_KEYS,
@@ -384,7 +353,8 @@ export {
   transactionStatusDisplayFor,
   transactionTypeDisplayFor,
   withPlatformGlyphs,
-} from './transactionDisplay';
+  transactionVerbKey,
+} from './transaction-display';
 export type {
   ConfirmationTone,
   TransactionSentence,
@@ -392,24 +362,19 @@ export type {
   TransactionStatusGlyph,
   TransactionTypeDisplay,
   TransactionTypeGlyph,
-} from './transactionDisplay';
-export { groupWalletFamilies } from './walletCards';
-export type { WalletFamily } from './walletCards';
-export { MAX_RECENTS, recipientOptions } from './recipientOptions';
-export type { RecipientOption, RecipientOptions } from './recipientOptions';
-export { RESAMPLE_POINTS, buildLinePath, getDataBounds, resampleYs } from './priceChartPath';
-export type { ChartBounds } from './priceChartPath';
-export { APPEARANCE_OPTIONS } from './appearanceOptions';
-export type { AppearanceOption } from './appearanceOptions';
-export type { ActivityFilter, ActivityGroup, ActivityRow } from './activityRows';
+} from './transaction-display';
+export { groupWalletFamilies } from './wallet-cards';
+export type { WalletFamily } from './wallet-cards';
+export { MAX_RECENTS, recipientOptions } from './recipient-options';
+export type { RecipientOption, RecipientOptions } from './recipient-options';
+export { RESAMPLE_POINTS, buildLinePath, getDataBounds, resampleYs } from './price-chart-path';
+export type { ChartBounds } from './price-chart-path';
+export { APPEARANCE_OPTIONS, appearanceRows } from './appearance-options';
+export type { AppearanceRow } from './appearance-options';
+export type { AppearanceOption } from './appearance-options';
+export type { ActivityFilter, ActivityGroup, ActivityRow } from './activity-rows';
 export type {
-  NftBlockchain,
   // NftAttribute is exported from blockchain/solana/nft
-  NftDataBase,
-  NftData,
-  NftDataSimple,
-  SolanaNftData,
-  BitcoinNftData,
   SolanaNftFromHelius,
   NftSectionKey,
   NftSection,
@@ -417,37 +382,45 @@ export type {
 } from './nft';
 export {
   ACCOUNT_ADD_METHODS,
+  accountAddMethods,
   ACCOUNT_ADD_STEP_TITLE_KEYS,
   ACCOUNT_ADD_STEP_SUBTITLE_KEYS,
-} from './accountAddPanelCopy';
-export type { AccountAddMethodId, AccountAddMethodCopy } from './accountAddPanelCopy';
-export { buildTransactionDeveloperSections } from './transactionDeveloperRows';
+} from './account-add-panel-copy';
+export type { AccountAddMethodId, AccountAddMethodCopy } from './account-add-panel-copy';
+export { buildTransactionDeveloperSections } from './transaction-developer-rows';
 export type {
   TransactionDeveloperRow,
   TransactionDeveloperSection,
   TransactionDeveloperTranslate,
-} from './transactionDeveloperRows';
+} from './transaction-developer-rows';
 
 export {
   EMPTY_POWERUP_ALLOWLIST,
   parsePowerupSwitches,
   toPowerupAllowlist,
   allowlistForDevice,
-} from './powerupSwitches';
-export type { DeviceCapability, PowerupAllowlist } from './powerupSwitches';
-export { powerupFactRows } from './powerupFacts';
-export { overflowEdges } from './overflowEdges';
-export type { OverflowEdges, OverflowEdgesInput } from './overflowEdges';
+} from './powerup-switches';
+export type { DeviceCapability, PowerupAllowlist } from './powerup-switches';
+export { powerupFactRows } from './powerup-facts';
+export { overflowEdges } from './overflow-edges';
+export type { OverflowEdges, OverflowEdgesInput } from './overflow-edges';
 
-// What a scanned or pasted payload is (the mobile scanner and the DOM paste field)
-export { classifyScanPayload, readSettledPaymentLink } from './scan-payload';
-export { isSendRequestUnderfunded, sendRequestReviewRows } from './sendRequestReview';
-export type { SendRequestReviewRow } from './sendRequestReview';
-export { sendReceiptRows } from './sendReceiptRows';
-export type { ScanClassification, SettledPaymentLink } from './scan-payload';
+export { isSendRequestUnderfunded, sendRequestReviewRows } from './send-request-review';
+export type { SendRequestReviewRow } from './send-request-review';
+export { sendReceiptRows } from './send-receipt-rows';
 
 export { stakeAccountCards, stakingSummary, STAKED_SOL_KEY, STAKED_SKR_KEY } from './staking';
-export type { StakeAccountCard, StakingSummary } from './staking';
-export { stakeAccountsBlocks, stakingSectionBlocks } from './stakingBlocks';
-export { powerupBadgeTier } from './powerupBadgeTier';
-export type { PowerupBadgeLook } from './powerupBadgeTier';
+export type { StakingSummary } from './staking';
+export {
+  DEFAULT_TOKEN_LIST_PREFERENCE,
+  foldTokenList,
+  normalizeTokenListPreference,
+  TOKEN_LIST_COUNT_PRESETS,
+  TOKEN_LIST_MIN_VALUE_PRESETS,
+} from './token-list-fold';
+export type { TokenListPreference } from './token-list-fold';
+export { stakeAccountsBlocks, stakingSectionBlocks } from './staking-blocks';
+export { powerupBadgeTier } from './powerup-badge-tier';
+export type { PowerupBadgeLook } from './powerup-badge-tier';
+export { createPersistedStore } from './persisted-store';
+export type { TokenSelectorToken } from './tokens';

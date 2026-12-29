@@ -13,7 +13,7 @@ vi.mock('../BrandMark', () => ({
   BrandMark: () => <svg data-testid="brand-mark" />,
 }));
 
-import { asRenderedColor, renderInMode } from '../../test/renderInMode';
+import { asRenderedColor, renderInMode } from '../../../test/render-in-mode';
 import { QRCode } from './QRCode';
 
 afterEach(cleanup);

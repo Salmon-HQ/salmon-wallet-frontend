@@ -16,7 +16,7 @@ import type { BitcoinBalanceItem, SolanaBalanceItem, EthereumBalanceItem } from 
 /**
  * Simple balance information for a Bitcoin account (satoshis and BTC).
  *
- * Previously defined in blockchain/bitcoin/BitcoinAccount.ts.
+ * Previously defined in blockchain/bitcoin/bitcoin-account.ts.
  */
 export interface BitcoinAccountBalance {
   /** Balance in satoshis */
@@ -28,7 +28,7 @@ export interface BitcoinAccountBalance {
 /**
  * Wallet balance response with totals for Bitcoin.
  *
- * Previously defined in blockchain/bitcoin/BitcoinAccount.ts.
+ * Previously defined in blockchain/bitcoin/bitcoin-account.ts.
  */
 export interface BitcoinWalletBalance {
   /** Total USD value */
@@ -70,7 +70,7 @@ export interface EthereumWalletBalance {
 /**
  * Balance information for an Ethereum account.
  *
- * Previously defined as `EthereumBalance` in blockchain/ethereum/EthereumAccount.ts.
+ * Previously defined as `EthereumBalance` in blockchain/ethereum/ethereum-account.ts.
  */
 export interface EthereumAccountBalance {
   /** Balance in wei */
@@ -82,7 +82,7 @@ export interface EthereumAccountBalance {
 /**
  * Balance information for a Solana account.
  *
- * Previously defined as `SolanaBalance` in blockchain/solana/SolanaAccount.ts.
+ * Previously defined as `SolanaBalance` in blockchain/solana/solana-account.ts.
  */
 export interface SolanaAccountBalance {
   /** Balance in lamports */

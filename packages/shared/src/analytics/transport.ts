@@ -11,7 +11,7 @@
  * log, to avoid analytics noise polluting the console or crash reporter.
  */
 
-import { getAnalyticsUrl } from '../api/config';
+import { getAnalyticsUrl } from '../api';
 import type { AnalyticsBatch, AnalyticsTransport } from './types';
 
 /** Endpoint path on salmon-api. Follows the existing `/v1/...` convention. */

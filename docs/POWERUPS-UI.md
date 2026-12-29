@@ -53,7 +53,7 @@ style prop nor wraps the block to change its look. Every block accepts
   `t(manifest.usageKey)`, in the header's subtitle voice: how to use the
   Powerup (which control does what), never what it is — the catalogue's
   description and About already say that. Home draws it (mobile
-  `PowerupTabBody`, extension `powerupBodies.tsx`); the Powerup's root
+  `PowerupTabBody`, extension `powerup-bodies.tsx`); the Powerup's root
   starts under it. Portfolio and NFTs carry none (owner, 2026-09-16).
 - **Fixed:** the row is `PortfolioSubTabs` over `UnderlineTabs`; the label is
   `t(manifest.nameKey)`; the underline, the type, the carousel when the row
@@ -346,11 +346,11 @@ const shortcuts = useAmountShortcuts({ balance, decimals, setAmount, maxLabel: t
 
 ### 1.11 Motion — what a Powerup may animate
 
-|        |                                                                                                                                                                                         |
-| ------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Shared | `packages/shared/src/theme/durations.ts` (`motionMs`, `motionEasing`, `resolveMotionMs`), `packages/shared/src/motion` (`sinkFloat`, `wait`, `wavefront`, `crest`, `useFocusModePhase`) |
-| Mobile | `apps/mobile/src/utils/sinkAndFloat.ts` (`floatEntering`, `sinkExiting`), `apps/mobile/src/utils/motion.ts` (`timing`, `curve`), Reanimated `useReducedMotion`                          |
-| DOM    | `packages/ui/src/motion` (`SinkFloat`, `floatEntering`, `sinkExiting`, `SlideStack`, `useReducedMotion`)                                                                                |
+|        |                                                                                                                                                                                          |
+| ------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Shared | `packages/shared/src/theme/durations.ts` (`motionMs`, `motionEasing`, `resolveMotionMs`), `packages/shared/src/motion` (`sink-float`, `wait`, `wavefront`, `crest`, `useFocusModePhase`) |
+| Mobile | `apps/mobile/src/utils/sink-and-float.ts` (`floatEntering`, `sinkExiting`), `apps/mobile/src/utils/motion.ts` (`timing`, `curve`), Reanimated `useReducedMotion`                         |
+| DOM    | `packages/ui/src/motion` (`SinkFloat`, `floatEntering`, `sinkExiting`, `SlideStack`, `useReducedMotion`)                                                                                 |
 
 - **Allowed:** exactly two verbs. Content that is replaced **sinks and
   floats** (`SinkFloat` on the DOM, `entering={floatEntering(reduceMotion)}`
@@ -370,7 +370,7 @@ const shortcuts = useAmountShortcuts({ balance, decimals, setAmount, maxLabel: t
 |          |                                                                                                                                                                                                              |
 | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | Mobile   | A sheet the tab raises itself (`PaymentsHistorySheet`: the same rows under `SheetTitle` + subtitle, at the ask sheet's height) — the catalogue's split: sheet on mobile, page on the DOM (owner, 2026-09-17) |
-| DOM      | `apps/extension/src/pages/home/powerupBodies.tsx` → `renderPowerupScreen(id, screen, ctx)`; Home mounts it as the `powerupScreen` page of its stack, pushed with `SlideStack`, back returns to Home          |
+| DOM      | `apps/extension/src/pages/home/powerup-bodies.tsx` → `renderPowerupScreen(id, screen, ctx)`; Home mounts it as the `powerupScreen` page of its stack, pushed with `SlideStack`, back returns to Home         |
 | Contract | `PaymentsHistoryPropsBase`: `publicKey`, `networkId`, `onBack` (the sheet's close on mobile). The DOM tab opens it through `onOpenScreen(screen)`; the mobile tab flips its own sheet                        |
 
 - **When:** a list or a detail the user visits and leaves, not something
@@ -442,7 +442,8 @@ Apply in order; a "no" on any line blocks.
 
 1. **Boundary.** `pnpm turbo run lint` green: nothing under `powerups/**`
    imports `core/signing`, `core/broadcast`, `crypto`, `storage`, account
-   classes or `@solana/kit` signing; no `.signer` / `.keyPair` / mnemonic
+   classes, `@solana/kit` signing or any other module listed in
+   `POWERUP_DOORS` of `eslint.config.js`; no `.signer` / `.keyPair` / mnemonic
    access. The manifest's `endpoints` list matches every network call in the
    folder (grep for `fetch(`, `axios`, `http`).
 2. **Manifest honest.** `permissions` matches what leaves the device;

@@ -1,4 +1,4 @@
-import type { TransferRequest } from '../../blockchain/solana/transfer-request';
+import type { TransferRequest } from '../../blockchain';
 import type { Token } from '../index';
 import type { ValidationState } from '../validation';
 

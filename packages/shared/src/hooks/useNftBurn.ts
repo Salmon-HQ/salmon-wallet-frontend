@@ -12,12 +12,11 @@
  */
 
 import { useCallback, useRef, useState } from 'react';
-import type { SolanaAccount } from '../blockchain/solana/SolanaAccount';
-import { SolanaOutcomeUnknownError } from '../blockchain/solana/confirm';
-import { signAndSendPreparedSolanaTransactions } from '../blockchain/solana/prepared-transactions';
-import { usePendingTransactionsOptional } from '../contexts/PendingTransactionsContext';
-import { useSettleUntilChanged } from '../query/invalidation';
-import { classifyTransactionError } from '../utils/transaction-errors';
+import { type SolanaAccount, SolanaOutcomeUnknownError } from '../blockchain';
+import { signAndSendPreparedSolanaTransactions } from '../core';
+import { usePendingTransactionsOptional } from '../contexts';
+import { useSettleUntilChanged } from '../query';
+import { classifyTransactionError } from '../utils';
 
 type PreparedBurn = Parameters<typeof signAndSendPreparedSolanaTransactions>[1];
 

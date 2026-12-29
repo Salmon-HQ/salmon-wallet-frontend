@@ -10,6 +10,7 @@
     }
   },
   "history": {
+    "unavailable": "We couldn't load your rewards.",
     "empty": "Salmon records your rewards from {{date}}. The first one shows here after the next payout.",
     "emptyToday": "Salmon records your rewards from today. The first one shows here after the next payout."
   },
@@ -20,7 +21,11 @@
   "error": {
     "title": "Could not load your SKR."
   },
+  "price": {
+    "unavailable": "Price unavailable"
+  },
   "header": {
+    "stale": "May be out of date",
     "subtitle": "Seeker · Staking position"
   },
   "apy": "{{value}} APY",

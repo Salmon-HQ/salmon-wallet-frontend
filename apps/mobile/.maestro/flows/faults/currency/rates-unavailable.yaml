@@ -1,0 +1,41 @@
+appId: io.salmonwallet.app
+---
+# Contract currency, onFailure "On the first load after unlocking, the backend
+# cannot be reached": with euros chosen, Home says under its total that the
+# amounts are in US dollars.
+# The rule goes first: the backend lets a rates answer be reused for 15
+# minutes, and the phone's own HTTP cache would serve it without asking.
+- runScript:
+    file: ../../../scripts/set-faults.js
+    env:
+      RULES: '[{"match":"/exchange-rates","status":503}]'
+- runFlow: ../../../subflows/onboard-walletA.yaml
+- runFlow: ../../../subflows/open-settings.yaml
+- tapOn:
+    id: 'settings-item-display-currency'
+- tapOn:
+    id: 'currency-search-input'
+- waitForAnimationToEnd
+- inputText: 'EUR'
+- tapOn:
+    id: 'currency-option-eur'
+- launchApp:
+    stopApp: true
+- runFlow: ../../../subflows/unlock.yaml
+- extendedWaitUntil:
+    visible:
+      id: 'balance-note'
+    timeout: 90000
+- waitForAnimationToEnd
+- takeScreenshot: screenshots/faults/currency/rates-unavailable
+- runScript: ../../../scripts/set-faults.js
+- launchApp:
+    stopApp: true
+- runFlow: ../../../subflows/unlock.yaml
+- extendedWaitUntil:
+    visible:
+      id: 'token-row-SOL'
+    timeout: 45000
+- assertNotVisible:
+    id: 'balance-note'
+- takeScreenshot: screenshots/faults/currency/rates-unavailable-recovered

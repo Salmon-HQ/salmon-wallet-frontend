@@ -10,7 +10,7 @@ import { cleanup, fireEvent, screen } from '@testing-library/react';
 import { createSemantic } from '@salmon/shared';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { asRenderedColor, renderInMode } from '../../test/renderInMode';
+import { asRenderedColor, renderInMode } from '../../../test/render-in-mode';
 import { ListRow } from './ListRow';
 
 afterEach(cleanup);
@@ -87,5 +87,42 @@ describe('ListRow', () => {
     row.focus();
     fireEvent.click(row);
     expect(onPress).toHaveBeenCalledTimes(1);
+  });
+
+  it("announces a disclosure's expanded state only when one is passed", () => {
+    const row = (expanded?: boolean) => (
+      <ListRow
+        testID="row"
+        leading={null}
+        title="Show more"
+        onPress={() => {}}
+        accessibilityExpanded={expanded}
+      />
+    );
+
+    renderInMode('dark', row(true));
+    expect(screen.getByTestId('row').getAttribute('aria-expanded')).toBe('true');
+    cleanup();
+
+    renderInMode('dark', row(false));
+    expect(screen.getByTestId('row').getAttribute('aria-expanded')).toBe('false');
+    cleanup();
+
+    renderInMode('dark', row());
+    expect(screen.getByTestId('row').hasAttribute('aria-expanded')).toBe(false);
+  });
+
+  it('lets a title wrap whole when asked, and cuts it otherwise', () => {
+    renderInMode(
+      'dark',
+      <>
+        <ListRow leading={null} title="wallet.salmon.io.attacker.example" titleWraps />
+        <ListRow leading={null} title="Ana" />
+      </>
+    );
+    const host = screen.getByText('wallet.salmon.io.attacker.example');
+    expect(host.style.whiteSpace).toBe('pre-wrap');
+    expect(host.style.textOverflow).toBe('');
+    expect(screen.getByText('Ana').style.textOverflow).toBe('ellipsis');
   });
 });

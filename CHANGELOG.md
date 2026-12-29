@@ -2,6 +2,39 @@
 
 All notable, user-visible changes to the wallet apps are recorded here, newest first. Extension and mobile releases follow store submissions; the web wallet was retired on 2026-09-02. Each entry should list what a user or dApp developer can observe: new/changed flows, fixed bugs, behavior changes.
 
+## mobile 1.5.0 — unreleased
+
+- Balances can be shown in 45 currencies, up from 15, including the Czech koruna, Polish złoty, Swedish krona and Argentine peso.
+- Each currency's symbol sits where its own country writes it: 1,234.50 Kč, CHF 1,234.50, €1,234.50.
+- Fixed: in any currency other than the US dollar, a token's market cap, volume and all-time high, and the Bitcoin price on Home, were converted twice.
+- If the chosen currency has no exchange rate available, amounts are shown in US dollars rather than under the wrong symbol.
+- Creating a wallet no longer stops for a recovery-phrase test: after the phrase, "I saved it" goes on to the password. Copying the phrase shows a countdown to when Salmon clears the clipboard and cannot be repeated until it ends.
+- Before a new wallet's first transaction, Salmon asks you to confirm its recovery phrase: after your password or biometrics it shows the phrase, then asks for three of its words, each picked from four. A wrong pick shows the phrase again. Wallets you imported or created before this version are never asked.
+- Home reminds a new wallet to save its phrase until you confirm it; Settings → Seed Phrase offers the check at any time.
+- Pay merchants with Solana Pay transaction requests (`solana:https://…`): scan or paste the link in Send, check the merchant's name and website, review what you send and receive, and confirm.
+- When a merchant or a sponsor such as Kora pays the network fee, the review says who pays it. Otherwise you pay it, and Confirm stays disabled without enough SOL or when the network would reject the payment.
+- Salmon refuses to sign a merchant transaction with an invalid signature, a missing signature from another party, or no place for your account, and says why.
+- If the payment expires before you confirm, Salmon asks the merchant for a new one and shows it again if anything changed.
+- Watch-only accounts cannot pay a payment link.
+- Fixed: amounts and fees on payment and dApp reviews used a period as the decimal separator in Spanish.
+
+## extension 0.19.0 — unreleased
+
+- Balances can be shown in 45 currencies, up from 15, including the Czech koruna, Polish złoty, Swedish krona and Argentine peso.
+- Each currency's symbol sits where its own country writes it: 1,234.50 Kč, CHF 1,234.50, €1,234.50.
+- Fixed: in any currency other than the US dollar, a token's market cap, volume and all-time high, and the Bitcoin price on Home, were converted twice.
+- If the chosen currency has no exchange rate available, amounts are shown in US dollars rather than under the wrong symbol.
+- Creating a wallet no longer stops for a recovery-phrase test: after the phrase, "I saved it" goes on to the password. Copying the phrase shows a countdown to when Salmon clears the clipboard and cannot be repeated until it ends.
+- Before a new wallet's first transaction, Salmon asks you to confirm its recovery phrase: after your password or biometrics it shows the phrase, then asks for three of its words, each picked from four. A wrong pick shows the phrase again. Wallets you imported or created before this version are never asked.
+- Home reminds a new wallet to save its phrase until you confirm it; Settings → Seed Phrase offers the check at any time.
+- Pay merchants with Solana Pay transaction requests (`solana:https://…`): paste the link in Send, check the merchant's name and website, review what you send and receive, and confirm.
+- When a merchant or a sponsor such as Kora pays the network fee, the review says who pays it. Otherwise you pay it, and Confirm stays disabled without enough SOL or when the network would reject the payment.
+- Salmon refuses to sign a merchant transaction with an invalid signature, a missing signature from another party, or no place for your account, and says why.
+- If the payment expires before you confirm, Salmon asks the merchant for a new one and shows it again if anything changed.
+- Watch-only accounts cannot pay a payment link.
+- Fixed: amounts and fees on payment and dApp reviews used a period as the decimal separator in Spanish.
+- The extension can pay only merchants whose site accepts requests from other websites (CORS); mobile has no such limit.
+
 ## extension 0.18.0 — 2026-10-28
 
 - Sending a token whose shown balance carries a multiplier (Token-2022 Scaled UI Amount or Interest Bearing, such as tokenised shares) moves the amount on screen, converted at the multiplier in force at that moment, and Max sends the whole balance when the amount on screen is all of it. Within five minutes of a scheduled multiplier change the send stops, so the amount converted is the one the user saw. Max on any token now fills the balance to its last unit. Every Solana send moves the amount exactly as typed, and Review stays closed on an amount with more decimal places than the token has, which a send used to round to a different amount.

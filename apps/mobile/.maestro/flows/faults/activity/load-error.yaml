@@ -1,0 +1,30 @@
+appId: io.salmonwallet.app
+---
+# Contract transaction-history, onFailure "Any other failure of the request":
+# Activity says it could not load and offers a retry, and the retry recovers.
+# The history request is made to fail before the wallet exists, so no earlier
+# answer can stand in for it.
+- runScript:
+    file: ../../../scripts/set-faults.js
+    env:
+      RULES: '[{"match":"/transactions","status":503}]'
+- runFlow: ../../../subflows/onboard-walletA.yaml
+- tapOn:
+    id: 'home-activity-button'
+- assertVisible:
+    id: 'activity-screen'
+- extendedWaitUntil:
+    visible:
+      id: 'activity-error'
+    timeout: 45000
+- assertVisible:
+    id: 'activity-retry-button'
+- takeScreenshot: screenshots/faults/activity/load-error
+- runScript: ../../../scripts/set-faults.js
+- tapOn:
+    id: 'activity-retry-button'
+- extendedWaitUntil:
+    notVisible:
+      id: 'activity-error'
+    timeout: 45000
+- takeScreenshot: screenshots/faults/activity/load-error-recovered

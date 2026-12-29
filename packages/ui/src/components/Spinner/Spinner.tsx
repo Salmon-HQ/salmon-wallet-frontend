@@ -3,7 +3,7 @@
  * `motionMs.spinCycle`. The mobile twin is `apps/mobile/src/components/Spinner`.
  */
 import { SPINNER_DEFAULT_SIZE, motionMs } from '@salmon/shared';
-import { injectKeyframes } from '../../utils/injectKeyframes';
+import { injectKeyframes } from '../../utils/inject-keyframes';
 import type { SpinnerProps } from './types';
 
 const SPIN_KEYFRAMES = 'sw-spinner-spin';

@@ -1,7 +1,7 @@
 // Ethereum Account
-export { EthereumAccount } from './EthereumAccount';
+export { EthereumAccount } from './ethereum-account';
 // Note: WEI_PER_ETH removed — use WEI_PER_ETH_BIGINT from utils/decimals
-export type { EthereumAccountOptions, EthereumBalance } from './EthereumAccount';
+export type { EthereumAccountOptions, EthereumBalance } from './ethereum-account';
 
 // Factory functions and utilities
 export {

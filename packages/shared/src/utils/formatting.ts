@@ -9,7 +9,7 @@
 import round from 'lodash-es/round';
 import isNil from 'lodash-es/isNil';
 import i18n from 'i18next';
-import type { PriceDataPoint } from '../types/ui';
+import type { PriceDataPoint } from '../types';
 
 // ============================================================================
 // Types
@@ -162,6 +162,7 @@ export function formatAmount(amount: number, decimals: number): string {
  *
  * @param amount - Amount in the mint's base units. Sign is ignored.
  * @param decimals - The mint's decimals.
+ * @param locale - Override locale; defaults to the active i18next language.
  * @returns The magnitude, with trailing fractional zeros trimmed.
  *
  * @example
@@ -171,14 +172,24 @@ export function formatAmount(amount: number, decimals: number): string {
  * formatBaseUnits(1n, 9)              // '0.000000001'
  * ```
  */
-export function formatBaseUnits(amount: bigint, decimals: number): string {
+export function formatBaseUnits(amount: bigint, decimals: number, locale?: string): string {
   const magnitude = amount < 0n ? -amount : amount;
   if (decimals <= 0) return magnitude.toString();
 
   const digits = magnitude.toString().padStart(decimals + 1, '0');
   const whole = digits.slice(0, digits.length - decimals);
-  const fraction = digits.slice(digits.length - decimals).replace(/0+$/, '');
-  return fraction ? `${whole}.${fraction}` : whole;
+  // Trailing zeros are dropped by index: `/0+$/` rescans from every zero and is
+  // quadratic on a long run of them that does not reach the end.
+  let end = digits.length;
+  while (end > digits.length - decimals && digits[end - 1] === '0') end -= 1;
+  const fraction = digits.slice(digits.length - decimals, end);
+  return fraction ? `${whole}${decimalSeparator(locale)}${fraction}` : whole;
+}
+
+// Hermes has no `formatToParts`: the separator is what is left of "1.5" once
+// the digits are gone.
+function decimalSeparator(locale?: string): string {
+  return numberFormatFor(resolveLocale(locale), {}).format(1.5).replace(/\d/g, '') || '.';
 }
 
 /**
@@ -259,7 +270,7 @@ export function formatTokenAmountSignificant(amount: number | string, locale?: s
 /**
  * Formats an amount as a USD dollar value
  *
- * @deprecated Use `formatFiatValue` from `currencyFormatting` for multi-currency support.
+ * @deprecated Use `formatFiatValue` from `currency-formatting` for multi-currency support.
  *
  * @param amount - The amount to format (can be null or undefined)
  * @param decimals - Number of decimal places (default: 2)
@@ -474,7 +485,7 @@ export function formatCurrency(amount: number, currency: Currency): string {
 /**
  * Formats an absolute price change with sign and dollar symbol
  *
- * @deprecated Use `formatFiatChange` from `currencyFormatting` for multi-currency support.
+ * @deprecated Use `formatFiatChange` from `currency-formatting` for multi-currency support.
  *
  * @param absChange - The absolute change value (can be null or undefined)
  * @param decimals - Number of decimal places (default: 2)
@@ -526,7 +537,7 @@ export function formatLargeNumber(value: number | undefined | null, locale?: str
   return formatTokenAmount(value, locale);
 }
 
-/** @deprecated Use `formatFiatLarge` from `currencyFormatting` for multi-currency support. */
+/** @deprecated Use `formatFiatLarge` from `currency-formatting` for multi-currency support. */
 export function formatUSD(value: number | undefined | null): string {
   if (value === undefined || value === null) return '-';
   return `$${formatLargeNumber(value)}`;
@@ -609,7 +620,7 @@ export function formatTokenBalance(
   return formatTokenAmount(Number(value.toFixed(decimals)), locale);
 }
 
-/** @deprecated Use `formatFiatPrecise` from `currencyFormatting` for multi-currency support. */
+/** @deprecated Use `formatFiatPrecise` from `currency-formatting` for multi-currency support. */
 export function formatUsdPrecise(value: number | undefined | null, decimals: number = 4): string {
   if (value === undefined || value === null) return (0).toFixed(decimals);
   return value.toFixed(decimals);

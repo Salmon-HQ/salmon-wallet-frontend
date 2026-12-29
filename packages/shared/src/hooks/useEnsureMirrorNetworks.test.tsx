@@ -24,7 +24,7 @@ vi.mock('../utils/network', () => ({
     'bitcoin-mainnet': 'bitcoin-testnet',
   },
 }));
-vi.mock('../utils/derived-accounts', () => ({
+vi.mock('../factories/derived-accounts', () => ({
   ensureMirrorNetworks: (...args: unknown[]) => mockEnsureMirrorNetworks(...args),
 }));
 vi.mock('../contexts/AccountsContext', () => ({

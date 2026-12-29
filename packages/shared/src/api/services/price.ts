@@ -11,7 +11,7 @@
  */
 
 import { apiClient, ApiError } from '../client';
-import type { MarketChartData, CoinInfo } from '../../types/price';
+import type { MarketChartData, CoinInfo } from '../../types';
 
 // ============================================================================
 // Resolved coin-id cache
@@ -60,7 +60,7 @@ export async function getMarketChart(
     return data;
   } catch (error) {
     // Handled degradation: the caller gets null and renders a chart-less
-    // state. Warn, not error — see exchangeRates.ts for the rationale.
+    // state. Warn, not error — see exchange-rates.ts for the rationale.
     console.warn(`[PriceService] Failed to fetch chart for ${coinId}:`, error);
     return null;
   }
@@ -228,7 +228,7 @@ export async function getCoinInfo(
     return data;
   } catch (error) {
     // Handled degradation: resolves to null, caller renders without market
-    // data. Warn, not error — see exchangeRates.ts for the rationale.
+    // data. Warn, not error — see exchange-rates.ts for the rationale.
     console.warn(`[PriceService] Failed to fetch coin info for ${coinId}:`, error);
     return null;
   }

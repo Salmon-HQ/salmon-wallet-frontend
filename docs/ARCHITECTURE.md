@@ -14,6 +14,12 @@ Una wallet, dos aplicaciones, una lógica:
 
 La app web se retiró el 2026-09-02; la extensión es la única superficie DOM.
 
+![Las pantallas usan la lógica de pantallas y los Powerups; estos usan el núcleo de la wallet; una pantalla nunca usa el núcleo directamente](architecture-diagram.svg)
+
+Una flecha significa "usa". Una pantalla nunca llama al núcleo de la wallet: pasa por la lógica de pantallas, que se escribe una vez; las pantallas se dibujan dos veces, una para el teléfono y otra para el navegador. Un Powerup lee las cadenas, llama al backend y le pide a la wallet que firme; firmar y alcanzar claves se lo cierra el lint (`POWERUP_DOORS` en `eslint.config.js`).
+
+El dibujo se genera con `pnpm generate:architecture` desde `architecture.yaml` y los imports reales; `pnpm check:architecture:diagram` falla si quedó desactualizado, y el CI lo corre en cada pull request. "Extension screens" incluye los archivos con los que arranca la extensión. Quedan fuera el resto del código de cada app que no es pantalla (sus hooks, contextos y el archivo que la arranca) y las carpetas de `packages/shared` que todos usan (tipos, tema, utilidades, textos, configuración, analítica, caché y ajustes). Las reglas completas están en `docs/ARCHITECTURE-RULES.md`.
+
 ## Gemelas: la extensión es la app móvil sobre el DOM
 
 Cada componente del kit y cada pantalla existen dos veces — una en React Native, otra en el DOM — sobre **un solo contrato** en `packages/shared/src/types/ui` (`XPropsBase`). El `types.ts` de cada plataforma lo extiende y el componente importa sus props de ahí. Un cambio en una gemela es un cambio en las dos; un tamaño, color o espaciado que comparten es un token en `packages/shared/src/theme`, nunca un literal repetido.
@@ -35,15 +41,16 @@ Los mapas dentro del script (`MAP`, `MOBILE_ONLY`, `DOM_ONLY`, `SCREENS`, `MOBIL
 
 ## `packages/shared`
 
-Es el núcleo. Capas, de abajo hacia arriba:
+Es el núcleo. Qué carpeta puede importar a cuál lo decide la regla `shared-layers` de `architecture.yaml`, y su orden de capas está en `docs/ARCHITECTURE-RULES.md`, generado de ese archivo; esta lista describe las carpetas, no ese orden:
 
 - `api/` — el contrato con el backend (`../salmon-wallet-backend`): cliente, configuración de entorno, servicios.
-- `blockchain/` — lógica por cadena (`solana` sobre `@solana/kit`, `bitcoin`, `ethereum` como andamiaje futuro). Firma en el cliente. Solana envía al RPC que el backend nombra en `/v1/networks` cuando es https y, en todo build que no sea local (staging y TestFlight incluidos), uno de los hosts compilados (Triton `*.rpcpool.com` y los clústeres públicos de Solana); si no, usa el endpoint compilado (`hooks/useAvailableNetworks.ts`). Bitcoin publica el hex firmado directamente a los relays públicos (`config/bitcoin-relays.ts`), nunca a nuestro backend.
-- `crypto/`, `storage/` — material de claves, cifrado del vault, persistencia. Área sensible: no se cambia sin firma humana.
+- `blockchain/` — lógica por cadena (`solana` sobre `@solana/kit`, `bitcoin`, `ethereum` como andamiaje futuro). Firma en el cliente. Solana envía al RPC que el backend nombra en `/v1/networks` cuando es https y, en todo build que no sea local (staging y TestFlight incluidos), uno de los hosts compilados (Triton `*.rpcpool.com` y los clústeres públicos de Solana); si no, usa el endpoint compilado (`blockchain/network-configs.ts`). Bitcoin publica el hex firmado directamente a los relays públicos (`config/bitcoin-relays.ts`), nunca a nuestro backend.
+- `crypto/`, `storage/` — material de claves, cifrado del vault, persistencia. Área sensible: no se cambia sin firma humana. En las escrituras de wallets (`hooks/useAccountsMutations.ts`) la lista de wallets es la escritura que decide: guardar una wallet escribe el vault antes que la lista, quitarla escribe la lista antes que el vault, y un cambio no escribe nada si una lectura contradice al resto.
 - `theme/` — la única fuente de tokens (`createSemantic(mode)` para claro y oscuro, spacing, tipografía, sombras, geometría de la marca).
 - `motion/` — las constantes de movimiento que ambas plataformas leen.
 - `types/` — tipos de dominio; `types/ui/` los contratos de las gemelas.
-- `hooks/`, `contexts/`, `utils/`, `settings/` — **la lógica de pantalla, una sola vez.** El estado de un flujo (Home, Send, NFT, Wallets, Settings, confirmación con contraseña, cambio de contraseña, derivación de redes espejo, idioma) vive acá como hook o contexto que recibe inyectados la cuenta y las acciones; las plataformas son un proveedor delgado más el render. Las derivaciones puras (filas de actividad, cues del balance, orden de wallets, opciones de destinatario, geometría del gráfico de precio) son utilidades con test propio.
+- Qué redes ofrece la app es una sola regla en `utils/network.ts` (`visibleNetworkIds`, con `isNetworkChosen` como primer filtro), que se angosta por lo que habilita el backend, lo que tiene la wallet, Developer Networks y la elección de Bitcoin del usuario ("Solana + Bitcoin" o "Solana only", guardada en el registro de settings). Con Bitcoin oculto, cada wallet de frase sigue derivando su dirección de Bitcoin, así que volver a mostrarlo es instantáneo; las superficies fuera de la regla (clave privada, búsqueda de cuentas derivadas, la red activa de la sesión) llaman a `isNetworkChosen` directo.
+- `hooks/`, `contexts/`, `utils/`, `settings/` — **la lógica de pantalla, una sola vez.** El estado de un flujo (Home, Send, NFT, Wallets, Settings, confirmación con contraseña, cambio de contraseña, derivación de redes espejo) vive acá como hook o contexto que recibe inyectados la cuenta y las acciones; las plataformas son un proveedor delgado más el render. El idioma es la excepción: la extensión lo lee de acá (`hooks/useLanguage.ts`), pero mobile mantiene el suyo en `apps/mobile/src/i18n/useLanguage.ts`. `useUserConfig` entrega cada escritura del registro de settings a las demás instancias montadas, así que una preferencia cambiada en una pantalla se ve en todas sin remontar. Las derivaciones puras (filas de actividad, cues del balance, orden de wallets, opciones de destinatario, geometría del gráfico de precio) son utilidades con test propio.
 - `locales/` — EN y ES; toda cadena visible pasa por `t()`.
 
 No contiene componentes DOM ni React Native.
@@ -92,7 +99,7 @@ Off-chain message signing (OCMS v1) — firmar un mensaje que no es una transacc
 pueda reinterpretar como firma de transacción — está implementado en
 `packages/shared/src/blockchain/solana/offchain-message.ts`, con su capa de aprobación en
 `packages/shared/src/utils/dapp-approval.ts` y la UI de aprobación en
-`packages/ui/src/components/DAppApproval/`.
+las carpetas `DApp*ApprovalView` de `packages/ui/src/components/`.
 
 ## Verificación
 

@@ -8,7 +8,7 @@ import React from 'react';
 import { cleanup, fireEvent, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { renderInMode } from '../../test/renderInMode';
+import { renderInMode } from '../../../test/render-in-mode';
 import { UnderlineTabs } from './UnderlineTabs';
 
 const TABS = [
@@ -78,6 +78,11 @@ function stubOverflowMetrics(overflowing = true): { scrollBy: ReturnType<typeof 
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
+  // `stubOverflowMetrics` writes on the shared prototype; removing the
+  // properties hands the next test jsdom's own.
+  for (const key of ['clientWidth', 'scrollWidth', 'scrollBy', 'scrollTo']) {
+    delete (HTMLElement.prototype as unknown as Record<string, unknown>)[key];
+  }
 });
 
 describe('UnderlineTabs', () => {

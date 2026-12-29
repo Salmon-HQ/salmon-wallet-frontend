@@ -1,19 +1,25 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useReducedMotion } from 'react-native-reanimated';
-import { Stack, useRouter } from 'expo-router';
+import { Stack } from 'expo-router';
 
 import {
-  SignatureRequestProvider,
+  WalletSignatureRequestProvider,
   isSignableSolanaAccount,
   useAccountsContext,
 } from '@salmon/shared';
-import { ConfirmationHost, LockOverlay, LockContent } from '../../src/components';
+import {
+  ConfirmationHost,
+  LockOverlay,
+  LockContent,
+  PhraseBackupSheet,
+} from '../../src/components';
 import { useBiometric } from '../../src/contexts/BiometricContext';
+import { useResetSalmon } from '../../hooks/useResetSalmon';
 import { TaskChromeProvider } from '../../src/contexts/TaskChromeContext';
 import { DerivedAccountsProvider } from '../../src/contexts/DerivedAccountsContext';
 import { DeveloperModeProvider } from '../../src/contexts/DeveloperModeContext';
-import { useMwaSessionOpen } from '../../src/mwa/sessionOpen';
-import { FLOAT_DELAY_MS } from '../../src/utils/sinkAndFloat';
+import { useMwaSessionOpen } from '../../src/mwa/session-open';
+import { FLOAT_DELAY_MS } from '../../src/utils/sink-and-float';
 
 /**
  * App shell for the whole `(app)` stack.
@@ -33,7 +39,6 @@ import { FLOAT_DELAY_MS } from '../../src/utils/sinkAndFloat';
  * starts on the first unlocked mount and is not restarted by navigation.
  */
 export default function AppLayout() {
-  const router = useRouter();
   const [accountState, accountActions] = useAccountsContext();
   const mwaSessionOpen = useMwaSessionOpen();
 
@@ -43,9 +48,14 @@ export default function AppLayout() {
     kind: biometricKind,
     needsReArm: biometricNeedsReArm,
     unlock: biometricUnlock,
-    disarm: disarmBiometric,
     refresh: refreshBiometricState,
   } = useBiometric();
+
+  // The phrase check reads only the verdict; the recovered password is dropped.
+  const verifyBiometric = useCallback(
+    async () => (await biometricUnlock()).status === 'ok',
+    [biometricUnlock]
+  );
 
   // The parked unlock release. A password unlock flips `locked` the instant the
   // crypto resolves, and unmounting the overlay takes the unlock wait with it,
@@ -112,11 +122,7 @@ export default function AppLayout() {
     }, FLOAT_DELAY_MS);
   }, [isReduceMotionEnabled, release]);
 
-  const handleRemoveAllAccountsFromLock = useCallback(async () => {
-    await disarmBiometric();
-    await accountActions.removeAllAccounts();
-    router.replace('/(auth)');
-  }, [accountActions, router, disarmBiometric]);
+  const handleRemoveAllAccountsFromLock = useResetSalmon();
 
   const lockBiometricConfig = React.useMemo(
     () => ({
@@ -153,7 +159,7 @@ export default function AppLayout() {
   return (
     <TaskChromeProvider covered={isLocked}>
       <DerivedAccountsProvider>
-        <SignatureRequestProvider account={signingAccount}>
+        <WalletSignatureRequestProvider account={signingAccount}>
           {/* The developer-mode settings belong to the unlocked session, not to
           a screen. Mounted inside the tabs layout (where they used to live)
           every screen this stack pushes — Activity, Send, NFT detail,
@@ -207,6 +213,15 @@ export default function AppLayout() {
           request in context; it is presented again once the wallet is open. */}
             {!isLocked && <ConfirmationHost />}
 
+            {/* The recovery-phrase check (DEV-208): a send waits on it, so it
+          sits with the confirmation window, and not over the lock either. */}
+            {!isLocked && (
+              <PhraseBackupSheet
+                biometricAvailable={biometricAvailable && biometricArmed}
+                verifyBiometric={verifyBiometric}
+              />
+            )}
+
             {/* The lock screen. It covers every screen this stack can push and
           takes every touch. */}
             {isLocked && (
@@ -222,7 +237,7 @@ export default function AppLayout() {
               </LockOverlay>
             )}
           </DeveloperModeProvider>
-        </SignatureRequestProvider>
+        </WalletSignatureRequestProvider>
       </DerivedAccountsProvider>
     </TaskChromeProvider>
   );

@@ -21,7 +21,8 @@ import {
 import { useSemantic, useThemedStyles } from '../../theme/useThemedStyles';
 import { CheckIcon } from '../../icons';
 import { Card } from '../Card';
-import { PrimaryButton, SecondaryButton } from '../Button';
+import { PrimaryButton } from '../PrimaryButton';
+import { SecondaryButton } from '../SecondaryButton';
 import { IconBubble } from '../IconBubble';
 import { KeyValueRow } from '../KeyValueRow';
 import { useTabChrome } from '../../../hooks/useTabChrome';

@@ -23,41 +23,43 @@ jest.mock('react-native-reanimated', () => {
 });
 
 // The real barrel pulls in @solana/kit, which jest-expo cannot transform.
-jest.mock('@salmon/shared', () => ({
-  ...jest.requireActual('@salmon/shared/src/theme/durations'),
-  colors: {
-    text: { primary: '#fff', secondary: '#aaa', tertiary: '#888' },
-    palette: { amber: '#cc0' },
-    border: { subtle: 'rgba(255, 255, 255, 0.15)' },
-  },
-  semantic: {
-    status: { warning: '#FFB020', warningTint: '#330', danger: '#F00' },
-    text: { primary: '#fff', secondary: '#aaa', tertiary: '#888' },
-  },
-  valueInkFor: () => ({ primary: '#fff', success: '#0f0', danger: '#f00', secondary: '#aaa' }),
-  fontScaleCap: { dense: 1.2, chrome: 1.2 },
-  componentSizes: { confirmationDetailRowHeight: 38 },
-  fontSize: { sm: 14, body: 14, bodyLg: 16, headline: 24 },
-  fontFamilyNative: { semiBold: 'System', medium: 'System', bold: 'System', extraBold: 'System' },
-  borderRadius: { md: 12 },
-  letterSpacing: { normal: 0, slight: 0, snug: -0.12 },
-  lineHeight: { condensed: 1.2, snug: 1.4, normal: 1.5 },
-  opacity: { faint: 0.05, soft: 0.8 },
-  spacing: {
-    xs: 4,
-    sm: 8,
-    md: 12,
-    base: 16,
-    lg: 16,
-    '2xl': 24,
-    '3xl': 32,
-    '4xl': 40,
-    headerPadding: 20,
-  },
-  ms: (value: number) => value,
-  s: (value: number) => value,
-  vs: (value: number) => value,
-}));
+jest.mock('@salmon/shared', () =>
+  require('../../../test-utils/sharedWith').sharedWith({
+    ...jest.requireActual('@salmon/shared/src/theme/durations'),
+    colors: {
+      text: { primary: '#fff', secondary: '#aaa', tertiary: '#888' },
+      palette: { amber: '#cc0' },
+      border: { subtle: 'rgba(255, 255, 255, 0.15)' },
+    },
+    semantic: {
+      status: { warning: '#FFB020', warningTint: '#330', danger: '#F00' },
+      text: { primary: '#fff', secondary: '#aaa', tertiary: '#888' },
+    },
+    valueInkFor: () => ({ primary: '#fff', success: '#0f0', danger: '#f00', secondary: '#aaa' }),
+    fontScaleCap: { dense: 1.2, chrome: 1.2 },
+    componentSizes: { confirmationDetailRowHeight: 38 },
+    fontSize: { sm: 14, body: 14, bodyLg: 16, headline: 24 },
+    fontFamilyNative: { semiBold: 'System', medium: 'System', bold: 'System', extraBold: 'System' },
+    borderRadius: { md: 12 },
+    letterSpacing: { normal: 0, slight: 0, snug: -0.12 },
+    lineHeight: { condensed: 1.2, snug: 1.4, normal: 1.5 },
+    opacity: { faint: 0.05, soft: 0.8 },
+    spacing: {
+      xs: 4,
+      sm: 8,
+      md: 12,
+      base: 16,
+      lg: 16,
+      '2xl': 24,
+      '3xl': 32,
+      '4xl': 40,
+      headerPadding: 20,
+    },
+    ms: (value: number) => value,
+    s: (value: number) => value,
+    vs: (value: number) => value,
+  })
+);
 
 jest.mock('../WarningNotice', () => {
   const { Text, View } = jest.requireActual('react-native');
@@ -121,6 +123,16 @@ jest.mock('./ConfirmationExchange', () => {
         <RNText>{send.label}</RNText>
         <RNText>{receive.label}</RNText>
       </RNView>
+    ),
+  };
+});
+
+// The identity row has its own suite; here it only has to be placed.
+jest.mock('./RequesterRow', () => {
+  const { Text: RNText } = require('react-native');
+  return {
+    RequesterRow: ({ name, domain, testID }: { name: string; domain: string; testID: string }) => (
+      <RNText testID={testID}>{`${name} · ${domain}`}</RNText>
     ),
   };
 });
@@ -235,6 +247,35 @@ describe('TransactionConfirmation — every fee is its own line, the provider is
     expect(getByTestId('confirmation-error').props.children).toBe('transaction.errors.networkBusy');
     expect(queryByTestId('confirmation-error')).toBeTruthy();
     expect(renderScreen().queryByTestId('confirmation-error')).toBeNull();
+  });
+});
+
+describe('TransactionConfirmation — who asks', () => {
+  it('shows a stacked row whole, where an ordinary one is cut to a line', () => {
+    const { getByText } = renderScreen({
+      display: {
+        ...display,
+        rows: [
+          { label: 'Fee', value: '0.000005 SOL' },
+          { label: 'Transaction 2', value: 'Can move: up to 152.3 USDC', stacked: true },
+        ],
+      },
+    });
+    expect(getByText('0.000005 SOL').props.numberOfLines).toBe(1);
+    expect(getByText('Can move: up to 152.3 USDC').props.numberOfLines).toBeUndefined();
+  });
+
+  it('draws no identity row when nobody but the wallet asks', () => {
+    expect(renderScreen().queryByTestId('confirmation-requester')).toBeNull();
+  });
+
+  it('names the merchant that asks above the details', () => {
+    const { getByTestId } = renderScreen({
+      requester: { name: 'Corner Café', icon: null, domain: 'merchant.example' },
+    });
+    expect(getByTestId('confirmation-requester').props.children).toBe(
+      'Corner Café · merchant.example'
+    );
   });
 });
 

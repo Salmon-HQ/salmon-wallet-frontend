@@ -2,7 +2,7 @@
  * The DOM theme — what is left once MUI left (2026-09-02, spec 028 lot 4
  * close): the focus ring, and nothing else. Every token reaches the kit
  * through `useSemantic()` (`./ThemeProvider`) or the `--sw-*` custom
- * properties (`./cssVars`); the global baseline that used to ride on
+ * properties (`./css-vars`); the global baseline that used to ride on
  * `CssBaseline` is `<Global>` inside `SalmonThemeProvider`.
  */
 import { semantic } from '@salmon/shared';
@@ -30,15 +30,12 @@ export const focusRing = {
 
 /**
  * Opt-out for a field whose visual boundary is an outer wrapper rather than
- * the input itself. Pair it with `focusRingOnWrapper` on the wrapper.
+ * the input itself. Pair it with `focusRing` on the wrapper.
  */
 export const focusRingNone = {
   outline: 'none',
   boxShadow: 'none',
 } as const;
-
-/** The ring, for a wrapper that owns a field's shape. See `focusRingNone`. */
-export const focusRingOnWrapper = focusRing;
 
 /**
  * The class every text field's *shape owner* wears — the wrapper that draws

@@ -24,6 +24,7 @@ import type { ListRowProps } from './types';
 export function ListRow({
   leading,
   title,
+  titleWraps = false,
   titleAccessory,
   subtitle,
   trailing,
@@ -35,6 +36,7 @@ export function ListRow({
   emphasis = 'default',
   accessibilityLabel,
   style,
+  accessibilityExpanded,
   testID,
 }: ListRowProps) {
   const styles = useThemedStyles(stylesFor);
@@ -46,6 +48,7 @@ export function ListRow({
       testID={testID}
       onPress={onPress}
       accessibilityRole={accessibilityRole}
+      accessibilityExpanded={accessibilityExpanded}
       tone={tone}
       accessibilityLabel={spokenName}
       padding={padding}
@@ -57,7 +60,7 @@ export function ListRow({
         <View style={styles.titleRow}>
           <Text
             style={[styles.title, emphasis === 'strong' && styles.titleStrong]}
-            numberOfLines={1}
+            numberOfLines={titleWraps ? undefined : 1}
             ellipsizeMode="tail"
             maxFontSizeMultiplier={fontScaleCap.dense}
           >

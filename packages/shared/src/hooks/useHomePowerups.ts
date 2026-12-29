@@ -23,10 +23,10 @@ import { useTranslation } from 'react-i18next';
 // handed in by each Home from its platform's Powerups entry (the module the
 // build flag aliases to its `.off` twin). Importing them here by value would
 // carry every Powerup's copy into a build with Powerups off (spec 027 §3).
-import type { PowerupCatalogParams } from '../powerups/catalog';
-import type { PowerupEntry } from '../powerups/registry';
-import type { PowerupsCatalogEntry } from '../types/ui/index';
-import type { PowerupAllowlist } from '../utils/powerupSwitches';
+import type { PowerupCatalogParams } from '../powerups';
+import type { PowerupEntry } from '../powerups';
+import type { PowerupsCatalogEntry } from '../types';
+import type { PowerupAllowlist } from '../utils';
 import type { HomePowerupTab, HomeSubTabKey } from './useHomeShell';
 
 export interface UseHomePowerupTabsParams {
@@ -41,6 +41,23 @@ export interface UseHomePowerupTabsParams {
    */
   allowlist: PowerupAllowlist;
 }
+
+/**
+ * Whether an installed Powerup has a Home tab on `networkId`: what a failed
+ * availability check hides, and so when Home owes the user a notice.
+ */
+export const hasInstalledPowerupTab = (
+  powerups: readonly PowerupEntry[],
+  installed: readonly string[],
+  networkId: string | null
+): boolean =>
+  networkId !== null &&
+  powerups.some(
+    (entry) =>
+      entry.entries.tab !== undefined &&
+      installed.includes(entry.id) &&
+      (entry.networks as readonly string[]).includes(networkId)
+  );
 
 /** The installed Powerups, as Home surfaces — `useHomeShell`'s `powerupTabs` input. */
 export function useHomePowerupTabs({
