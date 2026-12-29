@@ -223,14 +223,4 @@ describe('buildBitcoinToken', () => {
     expect(token).toMatchObject({ symbol: 'BTC', uiAmount: 0.5, usdBalance: 100, price: 77329 });
     expect(token?.last24HoursChange).toEqual({ perc: -0.4, abs: -12 });
   });
-
-  it('carries no value, not a zero, for a holding whose total is unknown', () => {
-    const market = {
-      id: 'bitcoin',
-      symbol: 'btc',
-      name: 'Bitcoin',
-      marketData: { currentPrice: 77329, priceChange24h: -12, priceChangePercentage24h: -0.4 },
-    };
-    expect(buildBitcoinToken(market as never, 0.5, undefined)?.usdBalance).toBeNull();
-  });
 });

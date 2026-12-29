@@ -423,8 +423,7 @@ export function buildBitcoinToken(
     logo: 'https://raw.githubusercontent.com/trustwallet/assets/master/blockchains/bitcoin/info/logo.png',
     price: md.currentPrice,
     uiAmount: nativeAmount ?? 0,
-    // Unknown stays unknown: the row then shows the holding without a value.
-    usdBalance: usdTotal ?? null,
+    usdBalance: usdTotal ?? 0,
     last24HoursChange: md.priceChangePercentage24h
       ? { perc: md.priceChangePercentage24h, abs: md.priceChange24h }
       : null,
