@@ -24,7 +24,7 @@ trustPolicyExclude:
   - 'semver@6.3.1'
   # The 1.x line is published by its author without provenance while 2.x has
   # it. react-native-web pulls it in through fbjs.
-  - 'ua-parser-js@1.0.41'
+  - 'ua-parser-js@1.0.42'
 # A dependency of a dependency may only come from the registry, never from a
 # git URL or a tarball.
 blockExoticSubdeps: true
