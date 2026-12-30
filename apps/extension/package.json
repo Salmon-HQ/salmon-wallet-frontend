@@ -1,6 +1,6 @@
 {
   "name": "@salmon/extension",
-  "version": "0.18.0",
+  "version": "0.19.0",
   "private": true,
   "scripts": {
     "postinstall": "node -e \"try{require.resolve('wxt')}catch{process.exit(0)};require('child_process').execSync('wxt prepare',{stdio:'inherit'})\"",
