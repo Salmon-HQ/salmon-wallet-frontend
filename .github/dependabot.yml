@@ -8,6 +8,11 @@ updates:
     # Updates land on staging first, the integration branch; main only moves
     # when staging ships.
     target-branch: staging
+    # Without a prefix Dependabot guesses the title's case from recent commits
+    # and sometimes writes "Bump", which the PR title check refuses.
+    commit-message:
+      prefix: chore
+      include: scope
     schedule:
       interval: weekly
       day: monday
@@ -36,6 +41,9 @@ updates:
         update-types: [minor, patch]
     # Majors need a human decision in a wallet; they arrive as separate PRs.
     ignore:
+      # The newer jscpd counts duplicated lines differently on the same tree
+      # and trips the duplication ceiling; it moves together with a new ceiling.
+      - dependency-name: jscpd
       # Expo SDK owns these versions (`npx expo install --check`
       # in apps/mobile lists the expected ones). Bumping them out of
       # band breaks the native build silently; they move only in a deliberate
@@ -81,6 +89,11 @@ updates:
   - package-ecosystem: github-actions
     directory: /
     target-branch: staging
+    # Without a prefix Dependabot guesses the title's case from recent commits
+    # and sometimes writes "Bump", which the PR title check refuses.
+    commit-message:
+      prefix: chore
+      include: scope
     schedule:
       interval: weekly
       day: monday
