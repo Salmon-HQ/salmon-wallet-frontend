@@ -14,7 +14,7 @@
   },
   "dependencies": {
     "@bitcoinerlab/secp256k1": "2.0.0",
-    "@noble/hashes": "^1.8.0",
+    "@noble/hashes": "^2.5.1",
     "@onsol/tldparser-kit": "^1.0.2",
     "@scure/bip39": "~2.4.0",
     "@solana-name-service/sns-sdk-kit": "^1.0.1",
