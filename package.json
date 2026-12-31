@@ -159,7 +159,7 @@
       "@solana-program/system@^0.14.0": "0.15.0"
     },
     "patchedDependencies": {
-      "expo-camera@58.0.14": "patches/expo-camera@58.0.14.patch",
+      "expo-camera@58.0.15": "patches/expo-camera@58.0.15.patch",
       "react-native-fast-crypto@3.0.0": "patches/react-native-fast-crypto@3.0.0.patch"
     }
   }
